@@ -1,5 +1,5 @@
 import os, re, time, uuid, hashlib, hmac, json, base64, secrets, smtplib, ssl, threading, logging, shutil
-import concurrent.futures
+import concurrent.futures, collections
 import html as _html
 import urllib.request, urllib.error, urllib.parse
 from email.message import EmailMessage
@@ -2375,6 +2375,69 @@ def extract():
         return err("Trop de conversions d'un coup, patiente un peu", 429)
     nettoyer()
     b = body()
+    # Gratuit (ou anonyme) quand l'abonnement est actif : stockage en ligne imposé, jamais de fichier local.
+    forced = paywall_on() and not request_premium()
+    online = R2_OK and (b.get("store") == "online" or forced)
+    return extraire(b, online, forced)
+
+
+# ── Téléchargement de playlist qui continue appli fermée ──
+# L'appli envoie toute sa file : un fil du serveur convertit chaque son et le range sur R2 (clé partagée meta/…),
+#  même si la page disparaît. À son retour, /api/extract trouve le son déjà prêt et répond tout de suite.
+PREFETCH_MAX, PREFETCH_QUEUE_MAX = 50, 300
+_pf_q, _pf_lock, _pf_thread = collections.deque(), threading.Lock(), [None]
+
+
+def _pf_worker():
+    while True:
+        with _pf_lock:
+            if not _pf_q:
+                _pf_thread[0] = None
+                return
+            item = _pf_q.popleft()
+        try:
+            with app.test_request_context("/api/extract", method="POST"):
+                nettoyer()
+                extraire(item, True, False)
+        except Exception as e:
+            log.warning("Préparation en arrière-plan échouée (%s) : %s", item.get("url", "")[:80], str(e)[:200])
+
+
+@app.post("/api/prefetch")
+def prefetch():
+    b = body()
+    forced = paywall_on() and not request_premium()
+    if not R2_OK or not (b.get("store") == "online" or forced):
+        return jsonify(ok=True, queued=0)        # stockage sur l'appareil : le fichier doit de toute façon venir jusqu'au téléphone
+    if limited("prefetch:" + ip(), 5, 600):
+        return err("Trop de conversions d'un coup, patiente un peu", 429)
+    items, seen = [], set()
+    for it in b.get("items") if isinstance(b.get("items"), list) else []:
+        if not isinstance(it, dict) or not isinstance(it.get("url"), str):
+            continue
+        url = it["url"].strip()[:500]
+        if not (SPT_RE.match(url) or FIND_URL_RE.match(url) or TT_RE.match(url)):
+            continue
+        k = (url, str(it.get("title") or "")[:120])
+        if k in seen:
+            continue
+        seen.add(k)
+        try: dur = int(float(it.get("duration") or 0))
+        except Exception: dur = 0
+        items.append({"url": url, "title": str(it.get("title") or "")[:120], "author": str(it.get("author") or "")[:60],
+                      "duration": dur, "store": "online"})
+        if len(items) >= PREFETCH_MAX:
+            break
+    with _pf_lock:
+        items = items[:max(0, PREFETCH_QUEUE_MAX - len(_pf_q))]
+        _pf_q.extend(items)
+        if items and _pf_thread[0] is None:
+            _pf_thread[0] = threading.Thread(target=_pf_worker, name="prefetch", daemon=True)
+            _pf_thread[0].start()
+    return jsonify(ok=True, queued=len(items))
+
+
+def extraire(b, online, forced):
     raw = str(b.get("url", "")).strip()
     spotify = bool(SPT_RE.match(raw))
     found = bool(FIND_URL_RE.match(raw))
@@ -2387,9 +2450,6 @@ def extract():
         url = trouver_lien(raw)
     if not url or not (spotify or found or TT_RE.match(url)):
         return err("Lien TikTok invalide")
-    # Gratuit (ou anonyme) quand l'abonnement est actif : stockage en ligne imposé, jamais de fichier local.
-    forced = paywall_on() and not request_premium()
-    online = R2_OK and (b.get("store") == "online" or forced)
     # Spotify : le son vient du titre envoyé par l'appli, donc la clé en dépend (sinon le premier venu choisit le son de tous)
     key = hashlib.sha1((f"{url}|{title_in}|{author_in}|{b.get('duration') or ''}" if spotify else url).encode()).hexdigest()
     if online:  # déjà converti par quelqu'un : on réutilise, sans retélécharger

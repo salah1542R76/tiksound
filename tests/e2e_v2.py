@@ -3145,3 +3145,77 @@ def test_radio_toggle_in_player_menu(live, mk):
     c.page.click("#opt >> text=Radio : désactivée")
     c.page.wait_for_function("S.player.radio===true")                  # le menu se ferme puis applique le choix
     assert "Radio activée" in toasts(c)
+
+
+# ═══════════════════════════ Téléchargement de playlist en arrière-plan / appli fermée ═══════════════════════════
+def pending_tracks(n=3):
+    return [dict(id=f"t{i}", title=f"Son {i}", author="A", duration=60, url=f"https://www.tiktok.com/@a/video/72345678901234567{i:02d}",
+                 local=False, remote="", pending=True, added=i) for i in range(1, n + 1)]
+
+
+def extract_route(c, mode):
+    """mode["v"] : "ok" (son prêt), "hang" pour t2 (la page se ferme pendant ce son), "net" (réseau coupé en fond)."""
+    import json as _j
+    sent = []
+
+    def ex(r):
+        url = _j.loads(r.request.post_data or "{}")["url"]
+        sent.append(url)
+        if mode["v"] == "net":
+            return r.abort()
+        if mode["v"] == "hang" and url.endswith("02"):
+            return                                                       # pas de réponse : la page est fermée avant
+        r.fulfill(status=200, content_type="application/json", body=_j.dumps({"id": "x", "url": url, "title": "", "author": "A",
+                  "cover": "", "duration": 60, "audio_url": c.live.base + "/__m/silence.wav", "remote": True}))
+    c.ctx.route(re.compile(r".*/api/extract$"), ex)
+    return sent
+
+
+def test_playlist_download_resumes_by_itself_after_the_app_was_closed(live, mk):
+    no_paywall(live)
+    c = opened(mk, pending_tracks(3), paywall=False)
+    mode = {"v": "hang"}; extract_route(c, mode)
+    c.ev("void dlAll(['t1','t2','t3'])")
+    c.page.wait_for_function("!S.tracks.find(t=>t.id==='t1').pending && DLP.on")
+    c.page.wait_for_timeout(200)
+    mode["v"] = "ok"
+    c.page.reload(); c.booted()                                          # appli fermée puis rouverte
+    c.page.wait_for_function("S.tracks.every(t=>!t.pending)", timeout=9000)
+    assert c.ev("S.dlq.length") == 0
+    assert "Reprise du téléchargement" in toasts(c)
+
+
+def test_stopped_download_does_not_restart_on_reopen(live, mk):
+    no_paywall(live)
+    c = opened(mk, pending_tracks(3), paywall=False)
+    mode = {"v": "hang"}; sent = extract_route(c, mode)
+    c.ev("void dlAll(['t1','t2','t3'])")
+    c.page.wait_for_function("DLP.on && !S.tracks.find(t=>t.id==='t1').pending")
+    c.ev("dlpCancel()")
+    c.page.reload(); c.booted()
+    c.page.wait_for_timeout(800)
+    assert c.ev("S.tracks.filter(t=>t.pending).length") == 2 and c.ev("DLP.on") is False
+
+
+def test_download_cut_while_in_background_resumes_on_return(live, mk):
+    no_paywall(live)
+    c = opened(mk, pending_tracks(2), paywall=False)
+    mode = {"v": "net"}; extract_route(c, mode)
+    set_hidden(c, True)
+    c.ev("void dlAll(['t1','t2'])")
+    c.page.wait_for_function("!DLP.on", timeout=9000)                   # le téléphone a coupé le réseau : tout a échoué en fond
+    assert c.ev("S.dlq.length") == 2
+    mode["v"] = "ok"
+    set_hidden(c, False)
+    c.page.wait_for_function("S.tracks.every(t=>!t.pending)", timeout=9000)
+
+
+def test_playlist_download_asks_the_server_to_prepare_every_sound(live, mk):
+    c = opened(mk, pending_tracks(3))                                    # compte gratuit : stockage en ligne
+    extract_route(c, {"v": "ok"})
+    asked = []
+    c.ctx.route(re.compile(r".*/api/prefetch$"), lambda r: (asked.append(r.request.post_data_json), r.fulfill(status=200, content_type="application/json", body='{"queued":3}')))
+    c.ev("void dlAll(['t1','t2','t3'])")
+    c.page.wait_for_function("S.tracks.every(t=>!t.pending)")
+    assert len(asked) == 1 and asked[0]["store"] == "online"
+    assert [i["url"] for i in asked[0]["items"]] == [t["url"] for t in pending_tracks(3)][::-1]   # le serveur part de la fin

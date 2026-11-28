@@ -1082,7 +1082,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=13"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=14"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2320,12 +2320,24 @@ async function dlAll(ids){
   if(!list.length) return;
   if(DLP.on) return toast(_t("Un téléchargement est déjà en cours…"));
   let fail=[], okN=0; dlpStart(list.length,_t("Téléchargement"));
-  const run=async arr=>{ const bad=[]; for(const id of arr){ if(DLP.stop) break; const t=S.tracks.find(x=>x.id===id); dlpItem(t&&t.title); const ok=await dl(id,true); dlpDone(ok); if(ok) okN++; else bad.push(id); } return bad; };
+  S.dlq=list.slice(); save();                                  // file gardée : reprise à la réouverture de l'appli
+  // Le serveur prépare toute la file de son côté, même appli fermée ; dans l'ordre inverse, pour qu'on se rejoigne au milieu
+  api("/api/prefetch",{method:"POST",body:{store:storeMode(),items:list.slice().reverse().map(id=>{ const t=S.tracks.find(x=>x.id===id); return {url:t.url,title:t.title,author:t.author,duration:t.duration||0}; })}}).catch(()=>{});
+  const run=async arr=>{ const bad=[]; for(const id of arr){ if(DLP.stop) break; const t=S.tracks.find(x=>x.id===id); dlpItem(t&&t.title); const ok=await dl(id,true); dlpDone(ok); if(ok){ okN++; S.dlq=S.dlq.filter(x=>x!==id); save(); } else bad.push(id); } return bad; };
   fail=await run(list);
   if(fail.length&&!DLP.stop){ DLP.total+=fail.length; DLP.fail=0; DLP.label=_t("Nouvel essai"); await sleep(1500); fail=await run(fail); }
+  S.dlq=document.hidden&&!DLP.stop?fail:[]; save();            // échoué en arrière-plan (réseau coupé par le téléphone) : on reprend au retour
   dlpEnd();
   toast(DLP.stop?_t("{0} son{1} téléchargé{2} · arrêté",okN,pS(okN),okN>1?"s":""):_t("{0} / {1} sons prêts{2}",okN,list.length,fail.length?` · ${_t("{0} introuvable{1}",fail.length,fail.length>1?"s":"")}`:""),{type:fail.length?"":"ok",ms:5000});
 }
+function dlResume(){                                           // téléchargement interrompu (appli fermée ou en fond) : on continue
+  const left=(S.dlq||[]).filter(id=>{ const t=S.tracks.find(x=>x.id===id); return t&&t.pending; });
+  if(!left.length){ if(S.dlq&&S.dlq.length){ S.dlq=[]; save(); } return; }
+  if(DLP.on||document.hidden) return;
+  toast(_t("Reprise du téléchargement…"));
+  dlAll(left);
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&BOOTED) dlResume(); });
 async function pasteIt(){ try{ $("#u2").value=await navigator.clipboard.readText(); if(linksIn($("#u2").value).length) toast(_t("Lien collé")); }catch(e){ toast(_t("Colle le lien à la main")); $("#u2").focus(); } }
 async function loadCovers(){ for(const t of S.tracks){ if(COVERS[t.id]) continue; try{ const b=await dbop("get","cv:"+t.id); if(b) COVERS[t.id]=URL.createObjectURL(b); }catch(e){} } render(); }
 
@@ -3990,6 +4002,7 @@ showMoved(location.hostname);
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();
+  dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
   { let w=null,n=""; try{ w=localStorage.getItem("tkwel"); n=localStorage.getItem("tknew")||""; }catch(e){}
     const deep=P_||PL_||U_||shared||PREM_;   // lien direct (import, playlist, profil, partage, retour paiement) : on ne cache pas ce que la personne vient voir

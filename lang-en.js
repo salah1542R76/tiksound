@@ -420,6 +420,7 @@ window.TK_EN={
 "Téléchargement de « {0} »…": "Downloading “{0}”…",
 "Prêt à écouter": "Ready to play",
 "Un téléchargement est déjà en cours…": "A download is already running…",
+"Reprise du téléchargement…": "Resuming download…",
 "Téléchargement": "Download",
 "Nouvel essai": "Retrying",
 "{0} son{1} téléchargé{2} · arrêté": "{0} sound{1} downloaded · stopped",
