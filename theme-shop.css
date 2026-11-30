@@ -1,0 +1,110 @@
+/* The preview and equipped theme share the same lightweight CSS artwork. */
+[data-shop-skin="christmas-wave"], html[data-shop-theme="christmas-wave"] {
+  --shop-bg:#141f18; --shop-card:#24372b; --shop-accent:#ffd484; --shop-muted:#c9d7c8;
+  --shop-art:radial-gradient(ellipse at 48% 0,#992f36,transparent 57%),linear-gradient(155deg,#163b27,#141811 70%);
+  --shop-pattern:radial-gradient(circle at 50% 5px,#ffe89a 2px,transparent 4px) 0 0/32px 22px repeat-x,
+                 radial-gradient(circle,#fff9 1px,transparent 2px) 10px 13px/31px 47px;
+  --shop-radius:14px;
+}
+[data-shop-skin="frozen-night"], html[data-shop-theme="frozen-night"] {
+  --shop-bg:#0b172b; --shop-card:#132b45; --shop-accent:#8edfff; --shop-muted:#bed7e5;
+  --shop-art:conic-gradient(from 35deg at 38% 105%,#1d426a,#529dd2 14%,#101b31 33%,#174c71 46%,#0b172b 63%,#162b48);
+  --shop-pattern:repeating-linear-gradient(34deg,transparent 0 27px,#b5ecff23 28px,transparent 30px 60px);
+  --shop-radius:5px;
+}
+[data-shop-skin="aurora-winter"], html[data-shop-theme="aurora-winter"] {
+  --shop-bg:#0b1524; --shop-card:#15283b; --shop-accent:#7cefc2; --shop-muted:#b8d6d6;
+  --shop-art:radial-gradient(ellipse at 73% 28%,#497d70 12%,transparent 51%),
+             conic-gradient(from 248deg at 68% 100%,#101a2d,#443774,#4bc394 22%,#141733 31%,#102838 46%,#15152a);
+  --shop-pattern:radial-gradient(circle,#d9ffedaa 1px,transparent 2px) 7px 15px/53px 27px,
+                 radial-gradient(circle,#c9aaffaa 1px,transparent 2px) 29px 5px/47px 35px;
+  --shop-radius:22px;
+}
+[data-shop-skin="winter-cabin"], html[data-shop-theme="winter-cabin"] {
+  --shop-bg:#241a16; --shop-card:#3b2720; --shop-accent:#ffbc7c; --shop-muted:#e0cabb;
+  --shop-art:radial-gradient(ellipse at 78% 24%,#ac6844,transparent 52%),linear-gradient(154deg,#764831,#261b19 80%);
+  --shop-pattern:repeating-linear-gradient(91deg,transparent 0 12px,#2b100c37 13px 14px,transparent 16px 25px),
+                 radial-gradient(circle,#ffe1c088 1px,transparent 2px) 12px 17px/47px 43px;
+  --shop-radius:12px;
+}
+[data-shop-skin="cyber-frost"], html[data-shop-theme="cyber-frost"] {
+  --shop-bg:#160d24; --shop-card:#291a42; --shop-accent:#ac9cff; --shop-muted:#d3c6ec;
+  --shop-art:radial-gradient(ellipse at 16% 12%,#125b79,transparent 59%),linear-gradient(155deg,#28183e,#471366 55%,#1e153d);
+  --shop-pattern:linear-gradient(#b4a9ff36 1px,transparent 1px) 0 0/19px 19px,
+                 linear-gradient(90deg,#b4a9ff36 1px,transparent 1px) 0 0/19px 19px;
+  --shop-radius:4px;
+}
+[data-shop-skin="midnight-snow"], html[data-shop-theme="midnight-snow"] {
+  --shop-bg:#0c1018; --shop-card:#1a202c; --shop-accent:#e2ebf8; --shop-muted:#c4cbd8;
+  --shop-art:radial-gradient(ellipse at 70% 48%,#354254,transparent 39%),linear-gradient(145deg,#090b12,#1b2330);
+  --shop-pattern:radial-gradient(circle,#fff9 1px,transparent 1.8px) 0 0/71px 43px,
+                 radial-gradient(circle,#c4d6eb88 1px,transparent 2px) 17px 9px/41px 59px;
+  --shop-radius:30px;
+}
+html[data-shop-theme] {
+  color-scheme:dark;
+  --bg:var(--shop-bg); --tx:#f5f6fa; --mut:var(--shop-muted); --cardS:var(--shop-card);
+  --card:color-mix(in srgb,var(--shop-card) 82%,transparent);
+  --glass:color-mix(in srgb,var(--shop-bg) 86%,transparent);
+  --br:color-mix(in srgb,var(--shop-accent) 20%,transparent);
+  --br2:color-mix(in srgb,var(--shop-accent) 35%,transparent);
+}
+html[data-shop-theme] #aurora {background:var(--shop-art);opacity:.72}
+html[data-shop-theme] #aurora>i {display:none}
+html[data-shop-theme] #aurora::after {
+  content:"";position:absolute;inset:-42px 0 0;background:var(--shop-pattern);
+  opacity:.65;pointer-events:none;
+}
+html[data-shop-theme]:not([data-bg="shop"]) #aurora {background:none}
+html[data-shop-theme="christmas-wave"][data-motion="on"] #aurora::after,
+html[data-shop-theme="winter-cabin"][data-motion="on"] #aurora::after,
+html[data-shop-theme="midnight-snow"][data-motion="on"] #aurora::after {
+  animation:shop-snow 24s linear infinite;
+}
+html[data-shop-theme="aurora-winter"][data-motion="on"] #aurora::after {
+  animation:shop-aurora 12s ease-in-out infinite alternate;
+}
+@keyframes shop-snow { to {transform:translateY(42px)} }
+@keyframes shop-aurora { to {opacity:.32;transform:translateX(2%)} }
+html[data-shop-theme] #np .pi-btn.xl {border-radius:var(--shop-radius);box-shadow:0 0 28px color-mix(in srgb,var(--shop-accent) 35%,transparent)}
+html[data-shop-theme] .np-viz i {background:linear-gradient(var(--shop-accent),var(--shop-card));border-radius:var(--shop-radius)}
+html[data-shop-theme="christmas-wave"] .np-viz i:nth-child(3n) {background:#f5948f}
+html[data-shop-theme="frozen-night"] .np-viz i {clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%)}
+html[data-shop-theme="winter-cabin"] .np-viz i:nth-child(even) {background:#e28155}
+html[data-shop-theme="cyber-frost"] .np-viz i {background:#7bdcff;box-shadow:0 0 7px #a080ff}
+html[data-shop-theme="midnight-snow"] .np-viz i {width:2px;margin-inline:1px}
+.shop-head {display:flex;align-items:center;gap:16px;margin:8px 0 22px}
+.shop-head h1,.shop-head p {margin:0}
+.shop-head .btn {margin-left:auto}
+.shop-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.shop-card {padding:0;overflow:hidden;border-radius:18px;text-align:left}
+.shop-card-foot {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;color:var(--tx)}
+.shop-card-foot>span {color:var(--mut);white-space:nowrap}
+.shop-card:focus-visible {outline:2px solid var(--ac);outline-offset:3px}
+.shop-preview {
+  display:grid;grid-template-columns:1fr 1fr;place-items:center;min-height:138px;
+  padding:18px;color:var(--shop-accent);background:var(--shop-pattern),var(--shop-art);
+}
+.shop-symbol {font-size:3.65rem;line-height:1;text-shadow:0 0 25px currentColor}
+.shop-player {
+  display:flex;align-items:flex-end;gap:4px;position:relative;width:100%;max-width:118px;height:62px;
+  padding:12px 10px 22px;background:var(--shop-card);border:1px solid currentColor;border-radius:var(--shop-radius);
+}
+.shop-player i {height:25%;width:9%;background:currentColor;border-radius:2px}
+.shop-player i:nth-child(2n) {height:57%}
+.shop-player i:nth-child(3n) {height:80%}
+.shop-player i:nth-child(4n) {height:100%}
+.shop-player b {position:absolute;inset:auto 10px 10px;height:3px;background:linear-gradient(90deg,currentColor 62%,#fff3 62%);border-radius:3px}
+.shop-detail .shop-preview {min-height:172px;border-radius:14px}
+.shop-detail p {margin-top:12px}
+.shop-detail ul {padding-inline-start:22px;margin-bottom:18px}
+.shop-detail li+li {margin-top:5px}
+@media(max-width:450px){
+  .shop-head {flex-wrap:wrap;gap:9px}
+  .shop-head .btn {margin-left:0}
+  .shop-grid {gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shop-card-foot {align-items:flex-start;flex-direction:column;gap:2px;padding:9px}
+  .shop-preview {min-height:101px;padding:9px}
+  .shop-symbol {font-size:2.2rem}
+}
+@media(prefers-reduced-motion:reduce){html[data-shop-theme] #aurora::after{animation:none!important}}

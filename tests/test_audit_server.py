@@ -66,11 +66,14 @@ def test_library_put_returns_what_was_stored(app, make_client, signup):
 
 
 # ── 10 : la branche TikTok n'accepte que des adresses tiktok.com ──
-@pytest.mark.parametrize("url", ["http://127.0.0.1:1/x?a=tiktok.com", "http://169.254.169.254/latest/meta-data/?x=tiktok.com",
-                                 "https://www.youtube.com/live/abcdefghijk?tiktok.com"])
-def test_extract_refuses_hosts_other_than_tiktok(app, make_client, rec, url):
+@pytest.mark.parametrize("url, status", [
+    ("http://127.0.0.1:1/x?a=tiktok.com", 400),
+    ("http://169.254.169.254/latest/meta-data/?x=tiktok.com", 400),
+    ("https://www.youtube.com/live/abcdefghijk?tiktok.com", 422),
+])
+def test_extract_refuses_hosts_other_than_tiktok(app, make_client, rec, url, status):
     r = make_client().post("/api/extract", json={"url": url, "store": "local"})
-    assert r.status_code == 400 and rec.calls == [] and mp3s() == []
+    assert r.status_code == status and rec.calls == [] and mp3s() == []
 
 
 def test_short_link_resolution_never_opens_another_host(app, monkeypatch):
@@ -217,33 +220,18 @@ def mem_r2(app, monkeypatch):
     return s3
 
 
-def test_spotify_cache_does_not_follow_the_first_callers_title(app, make_client, mem_r2, monkeypatch):
-    def fake_search(opts, title, author, want):
-        write_mp3(opts)
-        return {"title": title, "duration": want, "thumbnail": ""}
-    monkeypatch.setattr(app, "audio_from_search", fake_search)
-    c = make_client()
-    bad = c.post("/api/extract", json={"url": SPOT, "title": "Chanson piégée", "author": "Pirate", "duration": 180, "store": "online"}).get_json()
-    good = c.post("/api/extract", json={"url": SPOT, "title": "Vrai titre", "author": "Vrai artiste", "duration": 180, "store": "online"}).get_json()
-    assert bad["title"] == "Chanson piégée" and good["title"] == "Vrai titre" and good["audio_url"] != bad["audio_url"]
-    again = c.post("/api/extract", json={"url": SPOT, "title": "Vrai titre", "author": "Vrai artiste", "duration": 180, "store": "online"}).get_json()
-    assert again["audio_url"] == good["audio_url"]                      # même demande : le cache sert toujours
-
-
-def test_found_cache_stores_the_real_title(app, make_client, mem_r2, rec):
-    rec.info = {"title": "Vrai titre YouTube", "uploader": "Chaîne - Topic", "duration": 200, "thumbnail": ""}
-    yt = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-
-    class Pre(RecYDL):
-        def process_ie_result(self, info, download=True):
-            write_mp3(self.opts)
-            return info
-    app.yt_dlp.YoutubeDL = Pre
-    c = make_client()
-    first = c.post("/api/extract", json={"url": yt, "title": "Titre inventé", "author": "Pirate", "store": "online"}).get_json()
-    assert first["title"] == "Titre inventé"                            # la personne garde son titre
-    other = c.post("/api/extract", json={"url": yt, "store": "online"}).get_json()
-    assert other["title"] == "Vrai titre YouTube" and other["author"] == "Chaîne"
+@pytest.mark.parametrize("url", [SPOT, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"])
+def test_provider_metadata_does_not_convert_or_poison_the_audio_cache(app, make_client, mem_r2, rec, monkeypatch, url):
+    monkeypatch.delenv("YOUTUBE_DATA_API_KEY", raising=False)
+    monkeypatch.setattr(app, "provider_json", lambda *a: {"title": "Vrai titre", "author_name": "Vrai artiste"})
+    client = make_client()
+    forged = {"url": url, "title": "Titre inventé", "author": "Pirate", "store": "online"}
+    denied = client.post("/api/extract", json=forged)
+    assert denied.status_code == 422 and denied.json["open_url"] == url
+    actual = client.post("/api/stream-source", json=forged)
+    assert actual.status_code == 200
+    assert (actual.json["title"], actual.json["author"]) == ("Vrai titre", "Vrai artiste")
+    assert mem_r2.objs == {} and rec.calls == [] and mp3s() == []
 
 
 # ── 42 : la page d'accueil se revalide en 304 ──

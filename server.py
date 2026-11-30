@@ -1,3 +1,4 @@
+import glob
 import os, re, time, uuid, hashlib, hmac, json, base64, secrets, smtplib, ssl, threading, logging, shutil
 import concurrent.futures, collections
 import html as _html
@@ -8,8 +9,11 @@ from flask import Flask, request, jsonify, send_from_directory, make_response
 from werkzeug.middleware.proxy_fix import ProxyFix
 import yt_dlp
 from i18n_server import T, lang
+from music_match import rank_search, versions
+from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
+from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("tiksound")
@@ -78,6 +82,7 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
 STATIQUE = {
     "lang-en.js":           "text/javascript",
     "sw.js":                "text/javascript",
+    "theme-shop.css":       "text/css",
     "icon-192.png":         "image/png",
     "icon-512.png":         "image/png",
     "icon-maskable-512.png": "image/png",
@@ -97,12 +102,42 @@ USER_RE = re.compile(r"^[A-Za-z0-9_-]{3,24}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 TT_RE = re.compile(r"^https?://([a-z0-9-]+\.)*tiktok\.com/", re.I)
 SPT_RE = re.compile(r"^https://open\.spotify\.com/track/[A-Za-z0-9]{22}$")
-SP_RE = re.compile(r"open\.spotify\.com/(?:intl-[a-z]+/)?(playlist|album|track)/([A-Za-z0-9]{22})")
 # Résultats de la recherche de sons : une vidéo YouTube ou un titre SoundCloud (pas de playlist / album)
 FIND_URL_RE = re.compile(r"^https://(?:(?:www\.|m\.|music\.)?youtube\.com/watch\?v=[\w-]{11}(?:&[^\s]*)?|youtu\.be/[\w-]{11}"
                          r"|(?:www\.|m\.)?soundcloud\.com/(?!sets/|discover|search|stream)[\w-]+/(?!sets/)[\w-]+/?)$")
 def ok_url(u):
     return bool(TT_RE.match(u) or SPT_RE.match(u) or FIND_URL_RE.match(u))
+
+def provider_link(raw):
+    """Normalize single public provider tracks without following user-controlled redirects."""
+    try:
+        p = urllib.parse.urlsplit(raw)
+        if p.scheme != "https" or p.username or p.password or p.port:
+            return None
+        host = p.hostname
+    except ValueError:
+        return None
+    path = p.path.rstrip("/")
+    if host in {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}:
+        if host == "youtu.be":
+            video = path.removeprefix("/")
+        elif path == "/watch":
+            video = urllib.parse.parse_qs(p.query).get("v", [""])[0]
+        else:
+            m = re.fullmatch(r"/(?:shorts|live|embed)/([A-Za-z0-9_-]{11})", path)
+            video = m.group(1) if m else ""
+        if re.fullmatch(r"[A-Za-z0-9_-]{11}", video):
+            return "youtube", "https://www.youtube.com/watch?v=" + video, video
+    if host in {"on.soundcloud.com", "snd.sc"} and re.fullmatch(r"/[A-Za-z0-9]+", path):
+        return "soundcloud", "https://" + host + path, ""
+    if host in {"soundcloud.com", "www.soundcloud.com", "m.soundcloud.com"}:
+        url = "https://soundcloud.com" + path
+        if FIND_URL_RE.fullmatch(url):
+            return "soundcloud", url, ""
+    if host == "open.spotify.com" and SPT_RE.fullmatch("https://open.spotify.com" + path):
+        return "spotify", "https://open.spotify.com" + path, ""
+    return None
+
 
 # ── Email ────────────────────────────────────────────────────────────────────
 RESEND_KEY = os.environ.get("RESEND_API_KEY", "")
@@ -111,7 +146,7 @@ SMTP_HOST  = os.environ.get("SMTP_HOST", "")
 SMTP_PORT  = int(os.environ.get("SMTP_PORT", "587") or 587)
 SMTP_USER  = os.environ.get("SMTP_USER", "")
 SMTP_PASS  = os.environ.get("SMTP_PASS", "")
-MAIL_FROM  = os.environ.get("MAIL_FROM") or (f"TikWave <{SMTP_USER}>" if SMTP_USER else "TikWave <no-reply@tikwave.fr>")
+MAIL_FROM  = os.environ.get("MAIL_FROM") or (f"TIKWAVE <{SMTP_USER}>" if SMTP_USER else "TIKWAVE <no-reply@tikwave.fr>")
 MAIL_ON    = bool(RESEND_KEY or BREVO_KEY or SMTP_HOST)
 if not MAIL_ON:
     log.warning("Aucun service email configuré : les codes seront affichés dans les logs du serveur.")
@@ -121,7 +156,7 @@ def send_mail(to, subject, html_body, text_body):
     name, addr = parseaddr(MAIL_FROM)
     try:
         if BREVO_KEY:
-            payload = {"sender": {"name": name or "TikWave", "email": addr}, "to": [{"email": to}],
+            payload = {"sender": {"name": name or "TIKWAVE", "email": addr}, "to": [{"email": to}],
                        "subject": subject, "htmlContent": html_body, "textContent": text_body}
             req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=json.dumps(payload).encode(),
                                          headers={"api-key": BREVO_KEY, "Content-Type": "application/json",
@@ -138,7 +173,7 @@ def send_mail(to, subject, html_body, text_body):
                 return 200 <= r.status < 300
         if SMTP_HOST:
             msg = EmailMessage()
-            msg["From"] = formataddr((name or "TikWave", addr))
+            msg["From"] = formataddr((name or "TIKWAVE", addr))
             msg["To"] = to
             msg["Subject"] = subject
             msg.set_content(text_body)
@@ -166,11 +201,11 @@ def send_mail(to, subject, html_body, text_body):
 def mail_code(to, code, purpose, username=""):
     u = _html.escape(username or "")
     if purpose == "register":
-        subject = T("{code} est ton code TikWave", code=code)
+        subject = T("{code} est ton code TIKWAVE", code=code)
         title = T("Bienvenue {pseudo}", pseudo=u) if u else T("Bienvenue")
-        intro = T("Voici ton code pour vérifier ton adresse email et activer ton compte TikWave :")
+        intro = T("Voici ton code pour vérifier ton adresse email et activer ton compte TIKWAVE :")
     else:
-        subject = T("{code} : réinitialise ton mot de passe TikWave", code=code)
+        subject = T("{code} : réinitialise ton mot de passe TIKWAVE", code=code)
         title = T("Mot de passe oublié ?")
         intro = T("Voici ton code pour choisir un nouveau mot de passe :")
     outro = T("Ce code expire dans {min} minutes. Si tu n'es pas à l'origine de cette demande, ignore simplement cet email.",
@@ -181,7 +216,7 @@ def mail_code(to, code, purpose, username=""):
     html_body = f"""<!doctype html><html><body style="margin:0;background:#0b0b0c;padding:32px 12px;font-family:Arial,Helvetica,sans-serif;color:#ececee">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:460px;background:#151517;border:1px solid #26262a;border-radius:22px"><tr><td style="padding:32px">
-<div style="font:800 22px Arial,sans-serif;letter-spacing:-.5px;margin-bottom:22px">TikWave</div>
+<div style="font:800 22px Arial,sans-serif;letter-spacing:-.5px;margin-bottom:22px">TIKWAVE</div>
 <div style="font:700 20px Arial,sans-serif;margin-bottom:10px;color:#ffffff">{title}</div>
 <p style="color:#a0a0aa;font-size:15px;line-height:1.55;margin:0 0 24px">{intro}</p>
 <div style="text-align:center;margin:0 0 24px;white-space:nowrap">{digits}</div>
@@ -214,6 +249,7 @@ def now_iso():
 
 def init_db():
     stmts = [
+        SPOTIFY_IMPORT_DDL,
         """CREATE TABLE IF NOT EXISTS users (
             id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, username TEXT UNIQUE NOT NULL,
             pw_hash TEXT NOT NULL, color INTEGER DEFAULT 0, created TEXT, bio TEXT DEFAULT '', avatar TEXT DEFAULT '')""",
@@ -227,7 +263,7 @@ def init_db():
             user_id TEXT NOT NULL, url TEXT NOT NULL, created TEXT, PRIMARY KEY (user_id, url))""",
         """CREATE TABLE IF NOT EXISTS posts (
             id TEXT PRIMARY KEY, user_id TEXT NOT NULL, url TEXT NOT NULL, title TEXT, author TEXT,
-            cover TEXT, duration INTEGER DEFAULT 0, created TEXT)""",
+            cover TEXT, duration INTEGER DEFAULT 0, created TEXT, edit TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS post_likes (
             user_id TEXT NOT NULL, post_id TEXT NOT NULL, created TEXT, PRIMARY KEY (user_id, post_id))""",
         """CREATE TABLE IF NOT EXISTS playlist_likes (
@@ -244,6 +280,7 @@ def init_db():
             max_uses INTEGER DEFAULT 1, uses INTEGER DEFAULT 0, days INTEGER DEFAULT 0, created TEXT,
             revoked INTEGER DEFAULT 0)""",
     ]
+    stmts.append(THEME_ORDERS_DDL)
     for s in stmts:
         if not IS_SQLITE:  # PostgreSQL : REAL = 4 octets, trop peu précis pour un horodatage
             s = re.sub(r"\bREAL\b", "DOUBLE PRECISION", s)
@@ -258,12 +295,19 @@ def init_db():
                          ("premium_until", "BIGINT DEFAULT 0"), ("plan_status", "TEXT DEFAULT ''"),
                          ("cancel_at_end", "INTEGER DEFAULT 0"), ("stripe_customer_id", "TEXT DEFAULT ''"),
                          ("stripe_sub_id", "TEXT DEFAULT ''"), ("gift_until", "BIGINT DEFAULT 0"),
-                         ("gift_key_id", "TEXT DEFAULT ''")]:
+                         ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''")]:
             if col not in cols:
                 try: x(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
                 except Exception: pass
     except Exception as e:
         log.warning("migration: %s", e)
+    try:
+        if not IS_SQLITE:
+            x("ALTER TABLE posts ADD COLUMN IF NOT EXISTS edit TEXT DEFAULT ''")
+        elif "edit" not in {c["name"] for c in inspect(engine).get_columns("posts")}:
+            x("ALTER TABLE posts ADD COLUMN edit TEXT DEFAULT ''")
+    except Exception as e:
+        log.warning("Migration des publications : %s", e)
     for s in ["CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_lc ON users (lower(username))",
               "CREATE INDEX IF NOT EXISTS ix_pl_user ON public_playlists (user_id)",
               "CREATE INDEX IF NOT EXISTS ix_likes_pl ON playlist_likes (playlist_id)",
@@ -271,7 +315,7 @@ def init_db():
               "CREATE UNIQUE INDEX IF NOT EXISTS ux_posts_user_url ON posts (user_id, url)",
               "CREATE INDEX IF NOT EXISTS ix_posts_created ON posts (created)",
               "CREATE INDEX IF NOT EXISTS ix_plikes_post ON post_likes (post_id)",
-              "CREATE INDEX IF NOT EXISTS ix_users_stripe_cust ON users (stripe_customer_id)"]:
+              "CREATE INDEX IF NOT EXISTS ix_users_stripe_cust ON users (stripe_customer_id)", LIVE_ORDER_INDEX]:
         try: x(s)
         except Exception as e: log.warning("index: %s (doublons de pseudo existants ?)", e)
 
@@ -531,6 +575,7 @@ def user_json(row, private=True):
         try: d["ui"] = json.loads(getattr(row, "ui", "") or "{}")
         except Exception: d["ui"] = {}
         d["ui_v"] = getattr(row, "ui_v", "") or ""
+        d.update(theme_access(q, row.id, getattr(row, "shop_theme", "") or ""))
     ps = premium_state(row)
     d["premium"] = ps["premium"]
     try: cos = json.loads(getattr(row, "cosm", "") or "{}") if ps["premium"] else {}
@@ -904,6 +949,8 @@ def delete_me():
         c.execute(text("DELETE FROM playlist_likes WHERE playlist_id IN (SELECT id FROM public_playlists WHERE user_id=:u)"), p)
         c.execute(text("DELETE FROM public_playlists WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM libraries WHERE user_id=:u"), p)
+        c.execute(text("DELETE FROM spotify_import_tokens WHERE user_id=:u"), p)
+        c.execute(text("DELETE FROM theme_orders WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM users WHERE id=:u"), p)
     resp = make_response(jsonify(ok=True))
     resp.delete_cookie("tk_sess")
@@ -1103,7 +1150,7 @@ def like_track():
 
 
 # ── Sons publiés (indépendants, hors playlists) ──────────────────────────────
-POST_SELECT = ("SELECT p.id,p.user_id,p.url,p.title,p.author,p.cover,p.duration,p.created,u.username,u.color,u.avatar,u.email,u.premium_until,u.gift_until,u.cosm,(CASE WHEN COALESCE(u.avatar_img,'')<>'' THEN COALESCE(NULLIF(u.imgv,''),'1') ELSE '' END) AS pic,"
+POST_SELECT = ("SELECT p.id,p.user_id,p.url,p.title,p.author,p.cover,p.duration,p.created,p.edit,u.username,u.color,u.avatar,u.email,u.premium_until,u.gift_until,u.cosm,(CASE WHEN COALESCE(u.avatar_img,'')<>'' THEN COALESCE(NULLIF(u.imgv,''),'1') ELSE '' END) AS pic,"
                "(SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id) AS likes "
                "FROM posts p JOIN users u ON u.id=p.user_id ")
 
@@ -1116,9 +1163,15 @@ def post_likes_of(cu, rows):
                                        .bindparams(bindparam("ids", expanding=True)), {"u": cu["sub"], "ids": [r.id for r in rows]})}
 
 def post_json(r, cu, mine):
-    return {"id": r.id, "url": r.url, "title": r.title or T("Son TikTok"), "author": r.author or "", "cover": live_cover(r.cover),
-            "duration": r.duration or 0, "created": r.created, "username": r.username, "color": r.color or 0, "pic": r.pic or "",
-            "likes": int(r.likes or 0), "liked": r.id in mine, "mine": bool(cu and cu["sub"] == r.user_id), **list_badge(r)}
+    result = {"id": r.id, "url": r.url, "title": r.title or T("Son TikTok"), "author": r.author or "", "cover": live_cover(r.cover),
+              "duration": r.duration or 0, "created": r.created, "username": r.username, "color": r.color or 0, "pic": r.pic or "",
+              "likes": int(r.likes or 0), "liked": r.id in mine, "mine": bool(cu and cu["sub"] == r.user_id), **list_badge(r)}
+    if r.edit:
+        edit = json.loads(r.edit)
+        result.update(publishedFx=edit["fx"], remote="/api/media/" + edit["key"])
+    return result
+
+
 
 @app.get("/api/posts")
 def list_posts():
@@ -1189,11 +1242,29 @@ def recs():
                    posts=[post_json(r, cu, mine) for r in rows], playlists=[pl_summary(r, lk) for r in pls])
 
 
+def editable_audio_key(track_url, remote):
+    """Require a stored original for the given source, never a third-party URL."""
+    if not R2_OK or not TT_RE.match(track_url):
+        return None
+    key = "audio/" + hashlib.sha1(track_url.encode()).hexdigest() + ".mp3"
+    base_url = os.environ.get("R2_PUBLIC_URL", "").rstrip("/")
+    if not base_url or remote != base_url + "/" + key:
+        return None
+    try:
+        meta = s3().head_object(Bucket=os.environ["R2_BUCKET"], Key=key)
+        if meta.get("ContentLength", 0) > 0:
+            return key
+    except Exception:
+        log.warning("Source audio indisponible pour une publication modifiée")
+    return None
+
+
 @app.post("/api/posts")
 def create_post():
     u, e = require_auth()
     if e: return e
-    tr = clean_tracks([body()])
+    request_data = body()
+    tr = clean_tracks([request_data])
     if not tr:
         return err("Son invalide (lien TikTok requis)")
     t = tr[0]
@@ -1204,9 +1275,18 @@ def create_post():
         return err("Trop de publications, réessaie plus tard", 429)
     if q1("SELECT COUNT(*) AS n FROM posts WHERE user_id=:u", u=u["sub"]).n >= 1000:
         return err("Maximum 1000 sons publiés", 400)
+    edit = ""
+    fx = clean_audio_fx(request_data.get("fx"))
+    if fx:
+        if request_data.get("edit_authorized") is not True:
+            return err("Confirme que tu as le droit de modifier et publier ce son")
+        key = editable_audio_key(t["url"], request_data.get("remote"))
+        if not key:
+            return err("Pour publier un son modifié, ajoute d’abord une source audio autorisée au stockage en ligne")
+        edit = json.dumps({"fx": fx, "key": key})
     pid = uuid.uuid4().hex
-    x("INSERT INTO posts (id,user_id,url,title,author,cover,duration,created) VALUES (:i,:u,:l,:t,:a,:c,:d,:n)",
-      i=pid, u=u["sub"], l=t["url"], t=t["title"], a=t["author"], c=t["cover"], d=t["duration"], n=now_iso())
+    x("INSERT INTO posts (id,user_id,url,title,author,cover,duration,created,edit) VALUES (:i,:u,:l,:t,:a,:c,:d,:n,:ed)",
+      i=pid, u=u["sub"], l=t["url"], t=t["title"], a=t["author"], c=t["cover"], d=t["duration"], n=now_iso(), ed=edit)
     return jsonify(id=pid)
 
 
@@ -1242,6 +1322,26 @@ def like_post(pid):
 
 
 # ── Bibliothèque synchronisée entre appareils ────────────────────────────────
+FX_RATES = {"1", "0.75", "1.25", "1.5", "2", "slowed", "spedup", "uslow", "uspeed", "slowrev"}
+FX_EQS = {"flat", "bass", "voice", "bassmax", "treble", "warm", "lofi", "night", "custom"}
+
+
+def clean_audio_fx(raw):
+    if not isinstance(raw, dict):
+        return {}
+    fx = {}
+    for field, choices in (("rate", FX_RATES), ("eq", FX_EQS)):
+        value = raw.get(field)
+        if isinstance(value, str) and value in choices:
+            fx[field] = value
+    if isinstance(raw.get("eqc"), dict):
+        fx["eqc"] = {k: to_int(raw["eqc"].get(k), 0, -12, 12) for k in ("b", "m", "t")}
+    for field in ("rev", "dist"):
+        if field in raw:
+            fx[field] = to_int(raw[field], 0, 0, 100)
+    return fx
+
+
 def clean_library(d):
     d = d if isinstance(d, dict) else {}
     r2 = os.environ.get("R2_PUBLIC_URL", "").rstrip("/")
@@ -1261,9 +1361,19 @@ def clean_library(d):
         except Exception: dur = 0
         try: added = max(0, int(float(t.get("added") or 0)))
         except Exception: added = 0
-        tracks.append({"url": url, "title": str(t.get("title") or "Son TikTok")[:120],
-                       "author": str(t.get("author") or "")[:60], "duration": dur,
-                       "fav": bool(t.get("fav")), "added": added, "remote": remote})
+        item = {"url": url, "title": str(t.get("title") or "Son TikTok")[:120],
+                "author": str(t.get("author") or "")[:60], "duration": dur,
+                "fav": bool(t.get("fav")), "added": added, "remote": remote}
+        cover = t.get("cover")
+        if isinstance(cover, str) and cover.startswith("https://"):
+            item["cover"] = cover[:500]
+        if isinstance(t.get("fx"), dict):
+            item["fx"] = clean_audio_fx(t["fx"])
+        if t.get("last"):
+            item["last"] = to_int(t["last"], 0, 0, int(time.time() * 1000) + 300_000)
+            item["plays"] = to_int(t.get("plays"), 1, 0, 1_000_000)
+            item["pos"] = to_int(t.get("pos"), 0, 0, dur or 36000)
+        tracks.append(item)
     pls = []
     raw_p = d.get("pls") if isinstance(d.get("pls"), list) else []
     for p in raw_p[:200]:
@@ -1275,9 +1385,21 @@ def clean_library(d):
         raw_u = p.get("urls") if isinstance(p.get("urls"), list) else []
         urls = [u for u in raw_u[:1500] if isinstance(u, str) and u in seen]
         pub_id = str(p.get("pubId") or "")
-        pls.append({"id": pid, "name": str(p.get("name") or "Playlist")[:40], "urls": urls,
-                    "pub": bool(p.get("pub")), "pubId": pub_id if re.fullmatch(r"[0-9a-f]{32}", pub_id) else ""})
-    return {"tracks": tracks, "pls": pls}
+        playlist = {"id": pid, "name": str(p.get("name") or "Playlist")[:40], "urls": urls,
+                    "pub": bool(p.get("pub")), "pubId": pub_id if re.fullmatch(r"[0-9a-f]{32}", pub_id) else ""}
+        spotify = parse_spotify_url(p.get("spSource"))
+        if spotify and p.get("sp") == ":".join(spotify):
+            playlist.update(sp=p["sp"], spSource="https://open.spotify.com/" + "/".join(spotify))
+            cover = p.get("spCover")
+            if isinstance(cover, str) and cover.startswith("https://"):
+                playlist["spCover"] = cover[:500]
+        pls.append(playlist)
+    result = {"tracks": tracks, "pls": pls}
+    settings = d.get("settings")
+    if isinstance(settings, dict):
+        result["settings"] = {"fx": clean_audio_fx(settings.get("fx")),
+                              "invertSwipe": settings.get("invertSwipe") is True}
+    return result
 
 
 @app.get("/api/me/library")
@@ -1300,7 +1422,7 @@ def put_library():
     cur = q1("SELECT updated FROM libraries WHERE user_id=:u", u=u["sub"])
     if (cur.updated if cur else None) != (b.get("base") or None):
         return err("Bibliothèque modifiée sur un autre appareil", 409)
-    ver = f"{time.time():.3f}"
+    ver = uuid.uuid4().hex
     try:
         if cur:
             res = x("UPDATE libraries SET data=:d, updated=:v WHERE user_id=:u AND updated=:o",
@@ -1557,6 +1679,10 @@ def stripe_webhook():
     return jsonify(ok=True)
 
 
+register_theme_shop(app, engine=engine, q=q, q1=q1, x=x, body=body, auth=require_auth,
+                    err=err, verify=verify_stripe_signature, log=log)
+
+
 # ── Clés d'accès (Premium offert) ────────────────────────────────────────────
 KEY_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"      # sans 0 O 1 I L : pas de confusion à la dictée
 
@@ -1664,7 +1790,7 @@ def index_html():
 def og_tags(title, desc, image="", url=""):
     e = lambda s: _html.escape(str(s or ""), quote=True)
     t = [f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">',
-         '<meta property="og:type" content="website">', '<meta property="og:site_name" content="TikWave">',
+         '<meta property="og:type" content="website">', '<meta property="og:site_name" content="TIKWAVE">',
          f'<meta name="twitter:card" content="{"summary_large_image" if image else "summary"}">']
     if image: t.append(f'<meta property="og:image" content="{e(image)}">')
     if url: t.append(f'<meta property="og:url" content="{e(url)}">')
@@ -1679,15 +1805,15 @@ def preview_for(args):
         if p:
             tr = json.loads(p.tracks or "[]")
             cov = next((c for c in (live_cover(t.get("cover")) for t in tr) if c), "")
-            desc = (T("Playlist de {n} sons par @{pseudo}. Écoute-la sur TikWave.", n=len(tr), pseudo=p.username) if len(tr) != 1
-                    else T("Playlist de 1 son par @{pseudo}. Écoute-la sur TikWave.", pseudo=p.username))
-            return og_tags(f"{p.name} · TikWave", desc, cov, f"{base}/?pl={pid}")
+            desc = (T("Playlist de {n} sons par @{pseudo}. Écoute-la sur TIKWAVE.", n=len(tr), pseudo=p.username) if len(tr) != 1
+                    else T("Playlist de 1 son par @{pseudo}. Écoute-la sur TIKWAVE.", pseudo=p.username))
+            return og_tags(f"{p.name} · TIKWAVE", desc, cov, f"{base}/?pl={pid}")
     if uname:
         u = q1("SELECT username,bio,avatar_img,imgv FROM users WHERE lower(username)=:u", u=uname.lower())
         if u:
             img = f"{base}/api/img/{u.username}/a" if getattr(u, "avatar_img", "") else ""
-            return og_tags(T("@{pseudo} sur TikWave", pseudo=u.username), u.bio or T("Ses playlists de sons TikTok."), img, f"{base}/?u={u.username}")
-    return og_tags(T("TikWave · les sons TikTok, sans la vidéo"), T("Colle un lien TikTok, garde uniquement le son et écoute-le en playlist, écran éteint."))
+            return og_tags(T("@{pseudo} sur TIKWAVE", pseudo=u.username), u.bio or T("Ses playlists de sons TikTok."), img, f"{base}/?u={u.username}")
+    return og_tags(T("TIKWAVE · les sons TikTok, sans la vidéo"), T("Colle un lien TikTok, garde uniquement le son et écoute-le en playlist, écran éteint."))
 
 @app.get("/")
 def accueil():
@@ -1972,58 +2098,9 @@ def fetch_thumb(url):
     except Exception:
         return ""
 
-def _find(d, key):
-    if isinstance(d, dict):
-        if key in d: return d[key]
-        for v in d.values():
-            r = _find(v, key)
-            if r is not None: return r
-    elif isinstance(d, list):
-        for v in d:
-            r = _find(v, key)
-            if r is not None: return r
-    return None
+register_spotify_import(app, x=x, q1=q1, auth=require_auth, user=current_user, body=body,
+                        err=err, limited=limited, ip=ip, log=log, allowed=ok_url)
 
-@app.post("/api/spotify")
-def spotify_import():
-    if limited("spotify:" + ip(), 15, 600):
-        return err("Trop d'imports d'un coup, patiente un peu", 429)
-    m = SP_RE.search(str(body().get("url", "")))
-    if not m:
-        return err("Lien Spotify invalide (playlist, album ou titre)")
-    kind, sid = m.group(1), m.group(2)
-    try:
-        req = urllib.request.Request(f"https://open.spotify.com/embed/{kind}/{sid}",
-                                     headers={"User-Agent": UA, "Accept-Language": "fr,en;q=0.8"})
-        with urllib.request.urlopen(req, timeout=12) as r:
-            html = r.read(3_000_000).decode("utf8", "ignore")
-        raw = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
-        ent = _find(json.loads(raw.group(1)), "entity")
-        items = ent.get("trackList") or ([ent] if kind == "track" else [])
-        name = str(ent.get("name") or ent.get("title") or "Import Spotify")[:60]
-        tracks = []
-        for it in items:
-            uri = str(it.get("uri") or "")
-            tid = uri.split(":")[-1]
-            title = str(it.get("title") or it.get("name") or "")[:120]
-            if not title or len(tid) != 22:
-                continue
-            artist = it.get("subtitle")
-            if not artist and isinstance(it.get("artists"), list) and it["artists"]:
-                artist = it["artists"][0].get("name")
-            try: dur = int(float(it.get("duration") or it.get("duration_ms") or 0) / 1000)
-            except Exception: dur = 0
-            tracks.append({"url": f"https://open.spotify.com/track/{tid}", "title": title,
-                           "author": str(artist or "")[:60].replace("\xa0", " "), "cover": "", "duration": dur})
-        if not tracks:
-            raise ValueError("aucun titre dans la page Spotify")
-    except urllib.error.HTTPError as e:
-        log.warning("Import Spotify : HTTP %s sur %s/%s", e.code, kind, sid)
-        return err("Spotify a refusé la lecture de cette playlist (elle doit être publique, pas privée).", 502)
-    except Exception as e:
-        log.warning("Import Spotify échoué (%s/%s) : %r", kind, sid, e)
-        return err("Impossible de lire ce lien Spotify. Vérifie que la playlist est publique.", 502)
-    return jsonify(name=name, sid=f"{kind}:{sid}", tracks=tracks[:300])
 
 BAD_WORDS = ("cover", "karaoke", "instrumental", "reaction", "nightcore", "sped up", "speed up", "slowed",
              "8d", "remix", "live", "tutorial", "lesson", "piano", "acoustic", "mashup", "bass boosted", "reverb",
@@ -2286,18 +2363,24 @@ def _find_items(entries, src):
     return out
 
 def _rank(q, items):
-    """Le plus ressemblant d'abord : mots de la recherche retrouvés dans titre + artiste, phrase exacte en bonus,
-    reprises / versions modifiées (cover, sped up, lyrics…) en dernier sauf si on les a demandées."""
-    want, qn = _tokens(q), _norm(q)
-    def score(it):
-        t = _norm(it["title"] + " " + it["author"])
-        s = sum(1 for w in want if w in t) / len(want) if want else 0
-        s += 0.5 if qn and qn in _norm(it["title"]) else 0
-        raw = (it["title"] + " " + it["author"]).lower()          # avec les parenthèses : « (cover) », « [sped up] »
-        s -= sum(0.6 for w in BAD_WORDS + ("lyrics",) if w in raw and w not in q.lower())
-        s += 0.3 if "official" in t or "topic" in it["author"].lower() else 0
-        return s
-    return sorted(items, key=score, reverse=True)
+    return rank_search(q, items)
+
+
+def find_public(query):
+    rows = q("SELECT url,title,author,cover,duration FROM posts ORDER BY created DESC LIMIT 250")
+    tracks = [dict(src="tikwave", url=row.url, title=row.title or "", author=row.author or "",
+                   cover=live_cover(row.cover), duration=row.duration or 0) for row in rows]
+    return rank_search(query, tracks, minimum=0.6)[:12]
+
+
+def find_response(query, pools, page):
+    start, end = page * FIND_N, (page + 1) * FIND_N
+    results = {source: tracks[start:end] for source, tracks in pools.items() if source != "tikwave" or tracks}
+    ordered = _rank(query, [track for tracks in results.values() for track in tracks])
+    return jsonify(q=query, sources=list(results), results=results,
+                   ordered=[dict(track, versions=sorted(versions(track["title"]))) for track in ordered],
+                   more=any(len(tracks) > end for tracks in pools.values()))
+
 
 def _find_yd(prefix, q, n):
     o = {"quiet": True, "extract_flat": True, "skip_download": True, "socket_timeout": 12}
@@ -2340,33 +2423,116 @@ def find():
     jobs = {"youtube": find_yt, "soundcloud": find_sc}
     if SPOTIFY_ID and SPOTIFY_SECRET:
         jobs["spotify"] = find_spotify
-    key = (q.lower(), tuple(jobs))
+    page = to_int(request.args.get("page"), 0, 0, 2)
+    key = (q.casefold(), tuple(jobs))
     hit = _find_cache.get(key)
-    if hit and time.time() - hit[0] < 900:
-        return jsonify(**hit[1])
+    if hit and time.monotonic() - hit[0] < 900:
+        return find_response(q, dict(hit[1], tikwave=find_public(q)), page)
     if limited("find:" + ip(), 30, 600):
         return err("Trop de recherches d'un coup, patiente un peu", 429)
     out, late = {}, False
     futs = {k: _FIND_POOL.submit(f, q) for k, f in jobs.items()}
     try:
-        end = time.time() + FIND_TIMEOUT                 # un seul délai pour toutes les plateformes
+        end = time.monotonic() + FIND_TIMEOUT                 # un seul délai pour toutes les plateformes
         for k, f in futs.items():
             try:
-                out[k] = _rank(q, f.result(timeout=max(0, end - time.time())))[:FIND_N]
+                out[k] = _rank(q, f.result(timeout=max(0, end - time.monotonic())))[:12]
             except Exception as e:
-                late = late or not f.done()
+                late = True
                 log.warning("Recherche %s échouée pour « %s » : %s", k, q, str(e)[:200])
                 out[k] = []
     finally:
         for f in futs.values():
             f.cancel()                                   # pas encore lancée : on l'oublie ; bloquée : elle finit en arrière-plan, la réponse part
 
-    res = {"q": q, "sources": list(jobs), "results": out}
-    if any(out.values()) and not late:                   # résultat partiel : pas gardé 15 min
-        if len(_find_cache) > 300:
+    if any(out.values()) and not late:
+        if len(_find_cache) >= 300:
             _find_cache.clear()
-        _find_cache[key] = (time.time(), res)
-    return jsonify(**res)
+        _find_cache[key] = (time.monotonic(), out)
+    return find_response(q, dict(out, tikwave=find_public(q)), page)
+
+
+PROVIDER_OEMBED = {
+    "youtube": "https://www.youtube.com/oembed",
+    "soundcloud": "https://soundcloud.com/oembed",
+    "spotify": "https://open.spotify.com/oembed",
+}
+
+
+def provider_json(endpoint, params):
+    req = urllib.request.Request(endpoint + "?" + urllib.parse.urlencode(params), headers={"User-Agent": UA})
+    # The origin is fixed by the caller. Never follow redirects from metadata services.
+    with urllib.request.build_opener(_Stop()).open(req, timeout=6) as response:
+        return json.loads(response.read(256 * 1024))
+
+
+def resolve_soundcloud_link(url):
+    for _ in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with _OP.open(req, timeout=3):
+                return None
+        except urllib.error.HTTPError as error:
+            target = error.headers.get("Location")
+            if error.code not in (301, 302, 303, 307, 308) or not target:
+                return None
+            link = provider_link(urllib.parse.urljoin(url, target))
+            if not link or link[0] != "soundcloud":
+                return None
+            _, url, _ = link
+            if url.startswith("https://soundcloud.com/"):
+                return url
+        except OSError:
+            return None
+    return None
+
+
+@app.post("/api/stream-source")
+def stream_source():
+    if limited("stream-source:" + ip(), 50, 600):
+        return err("Trop de demandes, réessaie dans un instant", 429)
+    raw = body().get("url")
+    link = provider_link(raw) if isinstance(raw, str) and len(raw) <= 500 else None
+    if not link:
+        return err("Lien musical invalide")
+    kind, url, video = link
+    if kind == "soundcloud" and not url.startswith("https://soundcloud.com/"):
+        canonical = resolve_soundcloud_link(url)
+        if not canonical:
+            return err("Ce morceau est indisponible ou privé", 404, open_url=url)
+        url = canonical
+    key = os.environ.get("YOUTUBE_DATA_API_KEY", "")
+    embed = kind == "soundcloud"
+    data = {}
+    if kind == "youtube" and key:
+        try:
+            details = provider_json("https://www.googleapis.com/youtube/v3/videos",
+                                    {"part": "status,snippet", "id": video, "key": key})
+            result = next(iter(details.get("items", [])), {}) if isinstance(details, dict) else {}
+            status = result.get("status", {})
+            embed = status.get("embeddable") is True and status.get("madeForKids") is False
+            snippet = result.get("snippet", {})
+            data = {"title": snippet.get("title"), "author_name": snippet.get("channelTitle"),
+                    "thumbnail_url": snippet.get("thumbnails", {}).get("high", {}).get("url")}
+        except (OSError, ValueError, TypeError):
+            log.warning("La vérification YouTube a échoué")
+    if not isinstance(data, dict) or not data.get("title"):
+        try:
+            data = provider_json(PROVIDER_OEMBED[kind], {"url": url, "format": "json"})
+        except urllib.error.HTTPError as error:
+            log.info("Métadonnées %s indisponibles (HTTP %s)", kind, error.code)
+            if error.code in {401, 403, 404, 410}:
+                return err("Ce morceau est indisponible ou privé", 404, open_url=url)
+            return err("La source ne répond pas pour le moment", 502, open_url=url)
+        except (OSError, ValueError, TypeError):
+            log.warning("Métadonnées %s indisponibles", kind)
+            return err("La source ne répond pas pour le moment", 502, open_url=url)
+    if not isinstance(data, dict) or not data.get("title"):
+        return err("Ce morceau est indisponible ou privé", 404, open_url=url)
+    cover = str(data.get("thumbnail_url") or "")[:500]
+    return jsonify(url=url, source=kind, title=str(data["title"])[:120],
+                   author=str(data.get("author_name") or "")[:60],
+                   cover=cover if cover.startswith("https://") else "", embed=embed)
 
 
 @app.post("/api/extract")
@@ -2385,6 +2551,7 @@ def extract():
 # L'appli envoie toute sa file : un fil du serveur convertit chaque son et le range sur R2 (clé partagée meta/…),
 #  même si la page disparaît. À son retour, /api/extract trouve le son déjà prêt et répond tout de suite.
 PREFETCH_MAX, PREFETCH_QUEUE_MAX = 50, 300
+_CONVERSIONS = threading.BoundedSemaphore(2)
 _pf_q, _pf_lock, _pf_thread = collections.deque(), threading.Lock(), [None]
 
 
@@ -2416,7 +2583,7 @@ def prefetch():
         if not isinstance(it, dict) or not isinstance(it.get("url"), str):
             continue
         url = it["url"].strip()[:500]
-        if not (SPT_RE.match(url) or FIND_URL_RE.match(url) or TT_RE.match(url)):
+        if not TT_RE.match(url):
             continue
         k = (url, str(it.get("title") or "")[:120])
         if k in seen:
@@ -2437,93 +2604,84 @@ def prefetch():
     return jsonify(ok=True, queued=len(items))
 
 
+def cleanup_conversion(uid, keep_mp3=False):
+    for path in glob.glob(f"audio/{uid}.*"):
+        if keep_mp3 and path.endswith(".mp3"):
+            continue
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def extraire(b, online, forced):
-    raw = str(b.get("url", "")).strip()
-    spotify = bool(SPT_RE.match(raw))
-    found = bool(FIND_URL_RE.match(raw))
-    title_in = str(b.get("title") or "")[:120]; author_in = str(b.get("author") or "")[:60]
-    if spotify:
-        url = raw
-    elif found:
-        url = raw
-    else:
-        url = trouver_lien(raw)
-    if not url or not (spotify or found or TT_RE.match(url)):
+    raw = str(b.get("url", "")).strip()[:500]
+    provider = provider_link(raw)
+    if provider:
+        return err("Utilise le lecteur officiel pour ce morceau", 422, open_url=provider[1])
+    url = trouver_lien(raw)
+    if not url or not TT_RE.match(url):
         return err("Lien TikTok invalide")
-    # Spotify : le son vient du titre envoyé par l'appli, donc la clé en dépend (sinon le premier venu choisit le son de tous)
-    key = hashlib.sha1((f"{url}|{title_in}|{author_in}|{b.get('duration') or ''}" if spotify else url).encode()).hexdigest()
-    if online:  # déjà converti par quelqu'un : on réutilise, sans retélécharger
+    key = hashlib.sha1(url.encode()).hexdigest()
+    if online:
         try:
             m = json.loads(s3().get_object(Bucket=os.environ["R2_BUCKET"], Key=f"meta/{key}.json")["Body"].read())
-            if found:
-                m.update(title=title_in or m.get("title", ""), author=author_in or m.get("author", ""))
             return jsonify(**m)
         except Exception:
             pass
+    if not _CONVERSIONS.acquire(timeout=3):
+        return err("Trop de demandes, réessaie dans un instant", 503, retry=True)
+    try:
+        return convert_tiktok(url, key, online, forced)
+    finally:
+        _CONVERSIONS.release()
+
+
+def convert_tiktok(url, key, online, forced):
     uid = uuid.uuid4().hex
+    try:
+        return convert_tiktok_file(url, key, online, forced, uid)
+    except Exception:
+        cleanup_conversion(uid)
+        raise
+
+
+def convert_tiktok_file(url, key, online, forced, uid):
     opts = {
         "format": "bestaudio/best",
         "outtmpl": f"audio/{uid}.%(ext)s",
         "quiet": True,
         "noplaylist": True,
-        "socket_timeout": 20,
+        "socket_timeout": 12,
+        "retries": 1,
+        "extractor_retries": 1,
+        "fragment_retries": 1,
         "match_filter": no_long_or_live,
-        # TikTok : souvent pas de piste audio seule, la vidéo entière (20 min ≈ 150-375 Mo) ; ailleurs, 20 min d'audio tiennent dans 100 Mo
-        "max_filesize": 100_000_000 if (spotify or found) else 400_000_000,
+        "max_filesize": 400_000_000,
         "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "128"}],
     }
-    opts.update(_net_opts())
-    info, twin = None, False
-    if spotify:
-        try: want = int(float(b.get("duration") or 0))
-        except Exception: want = 0
-        info = audio_from_search(opts, title_in, author_in, want)
-        if not info:
-            return err(T("Aucune version audio trouvée pour « {titre} ».", titre=title_in[:50]), 502, retry=True)
-    elif found:
-        yt = _is_yt(url)
-        if not (yt and yt_blocked()):
-            try:
-                with yt_dlp.YoutubeDL(opts) as y:
-                    pre = y.extract_info(url, download=False)
-                    if pre.get("is_live") or (pre.get("duration") or 0) > FIND_MAX_DUR:
-                        return err("Ce son est trop long (plus de 20 min) ou en direct.")
-                    info = y.process_ie_result(pre, download=True)
-            except Exception as ex:
-                log.warning("Téléchargement %s échoué : %s", url, str(ex)[:300])
-                if yt:
-                    _note_yt_error(ex)
-        if not info and yt and title_in:
-            try: want = int(float(b.get("duration") or 0))
-            except Exception: want = 0
-            info = soundcloud_twin(opts, title_in, author_in, want)
-            if info:   # un autre son choisi d'après le titre envoyé : jamais rangé sous la clé partagée du lien
-                key = hashlib.sha1(f"twin|{url}|{title_in}|{author_in}".encode()).hexdigest()
-                twin = True
-        if not info:
-            if yt and yt_blocked():
-                return err("YouTube bloque le serveur en ce moment et ce son est introuvable sur SoundCloud. Essaie un résultat SoundCloud.", 502, retry=True)
-            return err("Impossible de récupérer ce son pour le moment. Essaie un autre résultat.", 502, retry=True)
-    else:
-        essais = [url.replace("/photo/", "/video/"), url] if "/photo/" in url else [url]
-        for u in essais:
-            try:
-                with yt_dlp.YoutubeDL(opts) as y:
-                    info = y.extract_info(u, download=True)
-                url = u
+    info = None
+    attempts = [url.replace("/photo/", "/video/"), url] if "/photo/" in url else [url]
+    for attempt in attempts:
+        try:
+            with yt_dlp.YoutubeDL(opts) as y:
+                info = y.extract_info(attempt, download=True)
+            if info:
+                url = attempt
                 break
-            except Exception as ex:
-                log.warning("Extraction TikTok échouée (%s) : %s", u, str(ex)[:300])
-                continue
-        if not info:
-            return err("Impossible de récupérer le son. Vérifie que le lien est public.", 500)
-    if not os.path.exists(f"audio/{uid}.mp3"):            # yt-dlp a sauté le téléchargement (filtre ci-dessus)
+        except Exception as ex:
+            log.warning("Extraction TikTok échouée (%s) : %s", attempt, str(ex)[:300])
+    if not info:
+        cleanup_conversion(uid)
+        return err("Impossible de récupérer le son. Vérifie que le lien est public.", 502, retry=True)
+    if not os.path.isfile(f"audio/{uid}.mp3") or os.path.getsize(f"audio/{uid}.mp3") <= 0:
+        cleanup_conversion(uid)
         return err("Ce son est trop long (plus de 20 min) ou en direct.")
     cover = info.get("thumbnail", "") or ""
     try: duration = int(float(info.get("duration") or 0))
     except Exception: duration = 0
-    res = dict(id=uid, url=url, title=(title_in or titre(info)) if spotify else (title_in or str(info.get("title") or "")[:120] or titre(info)) if found else titre(info),
-               author=author_in if spotify or (found and author_in) else re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or ""),
+    res = dict(id=uid, url=url, title=titre(info),
+               author=re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or ""),
                cover=cover, cover_data=fetch_thumb(cover), duration=duration, audio_url=f"/audio/{uid}.mp3")
     if online:
         try:
@@ -2531,21 +2689,17 @@ def extraire(b, online, forced):
             s3().upload_file(f"audio/{uid}.mp3", bucket, f"audio/{key}.mp3",
                              ExtraArgs={"ContentType": "audio/mpeg", "CacheControl": "public, max-age=31536000"})
             res.update(remote=True, audio_url=os.environ["R2_PUBLIC_URL"].rstrip("/") + f"/audio/{key}.mp3")
-            meta = res
-            if found and not twin:   # le cache partagé garde le vrai titre, pas celui envoyé par l'appli
-                meta = dict(res, title=str(info.get("title") or "")[:120] or titre(info),
-                            author=re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or ""))
-            s3().put_object(Bucket=bucket, Key=f"meta/{key}.json", Body=json.dumps(meta).encode(),
+            s3().put_object(Bucket=bucket, Key=f"meta/{key}.json", Body=json.dumps(res).encode(),
                             ContentType="application/json")
-            try: os.remove(f"audio/{uid}.mp3")
-            except Exception: pass
+            cleanup_conversion(uid)
         except Exception as e:
             if forced:
                 log.warning("Envoi R2 échoué (stockage en ligne imposé) : %s", e)
-                try: os.remove(f"audio/{uid}.mp3")
-                except Exception: pass
+                cleanup_conversion(uid)
                 return err("Le stockage en ligne ne répond pas, réessaie dans un instant.", 502, retry=True)
             log.warning("Envoi R2 échoué, repli en local : %s", e)
+            res.update(remote=False, audio_url=f"/audio/{uid}.mp3")
+    cleanup_conversion(uid, keep_mp3=not res.get("remote"))
     return jsonify(**res)
 
 @app.get("/ads/<path:f>")

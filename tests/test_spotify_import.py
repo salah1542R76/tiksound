@@ -1,0 +1,70 @@
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+
+import spotify_import as spotify
+
+PLAYLIST = "a" * 22
+ORIGINAL = "b" * 22
+SECOND = "c" * 22
+HIGH = "https://soundcloud.com/artist/song"
+REMIX = "https://soundcloud.com/artist/song-remix"
+
+
+@pytest.fixture
+def configured(monkeypatch):
+    monkeypatch.setenv("SPOTIFY_CLIENT_ID", "test-client")
+    monkeypatch.setenv("SPOTIFY_CLIENT_SECRET", "test-secret")
+    monkeypatch.setenv("PUBLIC_URL", "https://tikwave.example")
+
+
+def item(track_id, name, isrc=""):
+    return {"id": track_id, "type": "track", "name": name, "artists": [{"name": "Beyoncé"}],
+            "duration_ms": 200000, "external_ids": {"isrc": isrc}}
+
+
+def test_spotify_oauth_playlist_order_match_and_account_scope(app, configured, make_client, signup, monkeypatch):
+    client, other = make_client(), make_client()
+    signup(client,"spotify@example.com","spot_owner")
+    signup(other,"other@example.com","spot_other")
+    url = f"https://open.spotify.com/playlist/{PLAYLIST}"
+    assert client.post("/api/spotify",json={"url":url}).json["spotify_connect"]
+    requested = []
+    monkeypatch.setattr(spotify,"spotify_request",lambda *args: {"access_token":"fixture-access","refresh_token":"fixture-refresh"})
+    started = client.get("/api/spotify/connect")
+    params = parse_qs(urlsplit(started.location).query)
+    assert "playlist-read-collaborative" in params["scope"][0]
+    assert params["redirect_uri"] == ["https://tikwave.example/api/spotify/callback"]
+    bad = other.get("/api/spotify/callback",query_string={"state":params["state"][0],"code":"test"})
+    assert "spotify=denied" in bad.location
+    result = client.get("/api/spotify/callback", query_string={"state":params["state"][0],"code":"test"})
+    assert "spotify=connected" in result.location
+    assert other.post("/api/spotify",json={"url":url}).status_code == 401
+    def music(path, token):
+        assert token == "fixture-access"
+        requested.append(path)
+        if "offset=0" in path:
+            return {"items":[{"item":item(ORIGINAL,"Déjà Vu","USAAA0100001")},{"item":None}],"next":"page2"}
+        if "offset=2" in path:
+            return {"items":[{"track":item(SECOND,"Halo")}]}
+        return {"name":"Original name","images":[{"url":"https://i.scdn.co/image/a"}]}
+    monkeypatch.setattr(spotify,"api_request",music)
+    input_data = {"url":url,"library":[{"url":HIGH,"title":"Deja Vu","author":"Beyonce","duration":200},
+                                       {"url":REMIX,"title":"Déjà Vu (Remix)","author":"Beyoncé","duration":200}]}
+    imported = client.post("/api/spotify",json=input_data)
+    assert imported.status_code == 200, imported.json
+    data = imported.json
+    assert data["source_url"] == url and data["name"] == "Original name"
+    assert data["cover"] == "https://i.scdn.co/image/a" and data["unavailable"] == 1
+    assert [t["title"] for t in data["tracks"]] == ["Déjà Vu","Halo"]
+    first = data["tracks"][0]
+    assert first["isrc"] == "USAAA0100001"
+    assert [t["url"] for t in first["matches"] if t["status"] == "high"] == [HIGH]
+    assert requested[-1].endswith("items?limit=50&offset=2")
+
+
+@pytest.mark.parametrize("url",["https://open.spotify.com.evil.example/playlist/" + PLAYLIST,
+                                "https://open.spotify.com@evil.example/playlist/" + PLAYLIST,
+                                "http://open.spotify.com/playlist/" + PLAYLIST])
+def test_import_rejects_untrusted_urls(make_client, configured, url):
+    assert make_client().post("/api/spotify",json={"url":url}).status_code == 400

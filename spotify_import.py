@@ -1,0 +1,271 @@
+"""Import metadata from Spotify's official Web API using the account's consent."""
+import base64
+from collections import Counter, defaultdict
+import hmac
+import json
+import os
+import re
+import secrets
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from flask import jsonify, redirect, request
+
+from music_match import normalize, recording_matches
+
+ID = r"[A-Za-z0-9]{22}"
+PATH = re.compile(rf"/(?:intl-[a-zA-Z-]+/)?(playlist|album|track)/({ID})/?")
+TRACK_LIMIT = 300
+DDL = """CREATE TABLE IF NOT EXISTS spotify_import_tokens (
+    user_id TEXT PRIMARY KEY, token TEXT NOT NULL, refresh TEXT NOT NULL, expires BIGINT NOT NULL)"""
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def spotify_request(url, headers, params=None):
+    data = urlencode(params).encode() if params is not None else None
+    req = Request(url, headers=headers, data=data)
+    with build_opener(NoRedirect()).open(req, timeout=5) as response:
+        return json.loads(response.read(2_000_000))
+
+
+def api_request(path, token):
+    return spotify_request("https://api.spotify.com/v1/" + path, {"Authorization": "Bearer " + token})
+
+
+def parse_spotify_url(raw):
+    if not isinstance(raw, str) or len(raw) > 600:
+        return None
+    try:
+        url = urlsplit(raw.strip())
+        if url.scheme == "https" and url.netloc == "open.spotify.com":
+            match = PATH.fullmatch(url.path)
+            return match.groups() if match else None
+    except ValueError:
+        pass
+    return None
+
+
+def image_url(images):
+    for image in images or []:
+        url = image.get("url") if isinstance(image, dict) else None
+        if isinstance(url, str) and url.startswith("https://"):
+            return url[:500]
+    return ""
+
+
+def track_metadata(item):
+    if not isinstance(item, dict):
+        return None
+    # Development Mode uses item; the older public Web API returns track.
+    track = item.get("item", item.get("track", item))
+    if not isinstance(track, dict) or track.get("type") not in (None, "track") or track.get("is_local"):
+        return None
+    ident = track.get("id")
+    title = track.get("name")
+    if not isinstance(ident, str) or not re.fullmatch(ID, ident) or not isinstance(title, str) or not title:
+        return None
+    author = ", ".join(a.get("name", "") for a in track.get("artists", []) if isinstance(a, dict))[:60]
+    album = track.get("album") or {}
+    isrc = (track.get("external_ids") or {}).get("isrc", "")
+    return {"url": "https://open.spotify.com/track/" + ident, "title": title[:120], "author": author,
+            "cover": image_url(album.get("images")), "duration": max(0, min(36000, int(track.get("duration_ms") or 0) // 1000)),
+            "isrc": isrc if isinstance(isrc, str) and re.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", isrc) else ""}
+
+
+def read_import(kind, ident, token):
+    base = f"{kind}s/{ident}"
+    details = api_request(base, token)
+    if kind == "track":
+        items, truncated = [details], False
+    else:
+        resource = "items" if kind == "playlist" else "tracks"
+        items, offset, truncated = [], 0, False
+        while offset < TRACK_LIMIT:
+            page = api_request(f"{base}/{resource}?limit=50&offset={offset}", token)
+            batch = page.get("items") or []
+            items.extend(batch[:TRACK_LIMIT - offset])
+            offset += len(batch)
+            if not batch or not page.get("next"):
+                break
+            truncated = offset >= TRACK_LIMIT
+    tracks = [track_metadata(item) for item in items]
+    return {
+        "name": str(details.get("name") or "Spotify")[:40],
+        "sid": f"{kind}:{ident}",
+        "source_url": f"https://open.spotify.com/{kind}/{ident}",
+        "cover": image_url(details.get("images")),
+        "tracks": [track for track in tracks if track],
+        "unavailable": sum(track is None for track in tracks),
+        "truncated": truncated,
+    }
+
+
+def match_input(value, allowed):
+    if not isinstance(value, dict):
+        return None
+    url = value.get("url", "")
+    if not isinstance(url, str) or len(url) > 500 or not allowed(url):
+        return None
+    try:
+        duration = max(0, min(36000, int(value.get("duration") or 0)))
+    except (TypeError, ValueError, OverflowError):
+        duration = 0
+    return {"url": url, "title": str(value.get("title") or "")[:120], "author": str(value.get("author") or "")[:60],
+            "duration": duration, "cover": image_url([{"url": value.get("cover")}]),
+            "isrc": str(value.get("isrc") or "")[:12]}
+
+
+def candidate_list(values, allowed, limit):
+    if not isinstance(values, list):
+        return []
+    return [item for value in values[:limit] if (item := match_input(value, allowed))]
+
+
+def offered_matches(track, candidates):
+    return recording_matches(track, [item for item in candidates if item["url"] != track["url"]])
+
+
+def library_matches(tracks, candidates):
+    index = defaultdict(list)
+    stop = {"les", "the", "with", "and", "feat", "official", "audio", "video"}
+
+    def terms(track):
+        words = {word for word in normalize(track["title"]).split() if len(word) >= 2 and word not in stop}
+        if track.get("isrc"):
+            words.add("isrc:" + track["isrc"].upper())
+        return words
+
+    for position, item in enumerate(candidates):
+        for word in terms(item):
+            index[word].append(position)
+    known = {}
+    for track in tracks:
+        if track["url"] not in known:
+            overlap = Counter(position for word in sorted(terms(track)) for position in index[word])
+            positions = [position for position, _ in sorted(overlap.items(), key=lambda entry: (-entry[1], entry[0]))[:48]]
+            known[track["url"]] = offered_matches(track, [candidates[position] for position in positions])
+        track["matches"] = known[track["url"]]
+
+
+def register_spotify_import(app, *, x, q1, auth, user, body, err, limited, ip, log, allowed):
+    def config():
+        return (os.environ.get("SPOTIFY_CLIENT_ID", "").strip(),
+                os.environ.get("SPOTIFY_CLIENT_SECRET", "").strip(),
+                os.environ.get("PUBLIC_URL", "").strip().rstrip("/"))
+
+    def exchange(params):
+        ident, secret, _ = config()
+        basic = base64.b64encode(f"{ident}:{secret}".encode()).decode()
+        return spotify_request("https://accounts.spotify.com/api/token",
+                               {"Authorization": "Basic " + basic, "Content-Type": "application/x-www-form-urlencoded"}, params)
+
+    def save_token(uid, data, old_refresh=""):
+        token = data["access_token"]
+        expires = int(time.time()) + max(60, int(data.get("expires_in", 3600)))
+        x("""INSERT INTO spotify_import_tokens (user_id,token,refresh,expires) VALUES (:u,:t,:r,:e)
+             ON CONFLICT (user_id) DO UPDATE SET token=:t,refresh=:r,expires=:e""",
+          u=uid, t=token, r=data.get("refresh_token") or old_refresh, e=expires)
+        return token
+
+    def account_token(uid):
+        row = q1("SELECT token,refresh,expires FROM spotify_import_tokens WHERE user_id=:u", u=uid)
+        if row and row.expires > time.time() + 30:
+            return row.token
+        if row and row.refresh:
+            try:
+                data = exchange({"grant_type": "refresh_token", "refresh_token": row.refresh})
+                return save_token(uid, data, row.refresh)
+            except HTTPError as error:
+                if error.code not in (400, 401):
+                    raise
+        return None
+
+    @app.get("/api/spotify/connect")
+    def spotify_connect():
+        account, failure = auth()
+        if failure:
+            return failure
+        ident, secret, base = config()
+        if not ident or not secret or not base.startswith("https://"):
+            return err("L’import Spotify doit être configuré sur le serveur", 503)
+        state = secrets.token_urlsafe(32)
+        params = {"client_id": ident, "redirect_uri": base + "/api/spotify/callback",
+                  "response_type": "code", "scope": "playlist-read-private playlist-read-collaborative", "state": state}
+        response = redirect("https://accounts.spotify.com/authorize?" + urlencode(params))
+        response.set_cookie("tk_spotify_state", account["sub"] + ":" + state, max_age=600,
+                            secure=True, httponly=True, samesite="Lax", path="/api/spotify/callback")
+        return response
+
+    @app.get("/api/spotify/callback")
+    def spotify_callback():
+        account, failure = auth()
+        state = request.args.get("state", "")
+        expected = request.cookies.get("tk_spotify_state", "")
+        valid = (not failure and bool(state) and bool(re.fullmatch(r"[A-Za-z0-9_-]{43}", state))
+                 and hmac.compare_digest(expected.encode(), (account["sub"] + ":" + state).encode()))
+        result = "denied"
+        if valid and request.args.get("code"):
+            try:
+                data = exchange({"grant_type": "authorization_code", "code": request.args["code"],
+                                 "redirect_uri": config()[2] + "/api/spotify/callback"})
+                save_token(account["sub"], data)
+                result = "connected"
+            except (OSError, ValueError, KeyError, TypeError):
+                log.warning("Spotify n’a pas confirmé la connexion")
+        response = redirect(f"/?spotify={result}#ajouter", code=303)
+        response.delete_cookie("tk_spotify_state", path="/api/spotify/callback", secure=True, httponly=True, samesite="Lax")
+        return response
+
+    @app.post("/api/spotify")
+    def spotify_import():
+        if limited("spotify:" + ip(), 15, 600):
+            return err("Trop d'imports d'un coup, patiente un peu", 429)
+        data = body()
+        target = parse_spotify_url(data.get("url"))
+        if not target:
+            return err("Lien Spotify invalide (playlist, album ou titre)")
+        kind, ident = target
+        client, secret, base = config()
+        if not client or not secret or (kind == "playlist" and not base.startswith("https://")):
+            return err("L’import Spotify doit être configuré sur le serveur", 503)
+        account = user()
+        try:
+            token = account_token(account["sub"]) if account else None
+            if not token:
+                if kind == "playlist":
+                    return err("Connecte ton compte Spotify pour importer cette playlist", 401, spotify_connect=True)
+                token = exchange({"grant_type": "client_credentials"})["access_token"]
+            result = read_import(kind, ident, token)
+            candidates = candidate_list(data.get("library"), allowed, 500)
+            library_matches(result["tracks"], candidates)
+            return jsonify(result)
+        except HTTPError as error:
+            if error.code == 401 and account and kind == "playlist":
+                return err("Connecte ton compte Spotify pour importer cette playlist", 401, spotify_connect=True)
+            if error.code in (403, 404):
+                return err("Spotify ne donne pas accès à ce contenu avec ce compte", 403)
+            if error.code == 429:
+                return err("Trop d'imports d'un coup, patiente un peu", 429)
+            log.warning("Métadonnées Spotify indisponibles : HTTP %s", error.code)
+            return err("La source ne répond pas pour le moment", 502)
+        except (URLError, OSError, ValueError, KeyError, TypeError):
+            log.warning("Métadonnées Spotify indisponibles")
+            return err("La source ne répond pas pour le moment", 502)
+
+
+    @app.post("/api/spotify/match")
+    def spotify_match():
+        if limited("spotify-match:" + ip(), 60, 600):
+            return err("Trop de recherches d'un coup, patiente un peu", 429)
+        data = body()
+        target = match_input(data.get("track"), allowed)
+        if not target or not parse_spotify_url(target["url"]):
+            return err("Lien Spotify invalide (playlist, album ou titre)")
+        candidates = candidate_list(data.get("candidates"), allowed, 40)
+        return jsonify(matches=offered_matches(target, candidates))

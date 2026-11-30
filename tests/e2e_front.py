@@ -1053,3 +1053,70 @@ def test_stalled_network_falls_back_to_the_cached_app(live, browser):
     assert time.time() - t0 < 6                                                  # ~3 s d'attente au plus, pas 8
     stall["s"] = 0
     ctx.close()
+
+
+def test_official_soundcloud_adds_without_conversion_and_stops_old_audio(live, mk, monkeypatch):
+    monkeypatch.setattr(live.app, "provider_json", lambda *args: {"title": "Cloud track", "author_name": "Artist"})
+    c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    c.ctx.route("https://w.soundcloud.com/player/**", lambda r: r.fulfill(status=200, body="Official widget"))
+    c.seed(tracks(2)); c.open()
+    c.ev("void play(['t1'],0)")
+    c.page.wait_for_function("!au.paused")
+    c.ev("document.querySelector('#u2').value='https://soundcloud.com/artist/cloud-song'")
+    c.ev("void convert('u2')")
+    c.page.wait_for_function("S.tracks.some(t=>t.title==='Cloud track'&&!t.local&&!t.pending)")
+    c.ev("void play([S.tracks.find(t=>t.title==='Cloud track').id],0)")
+    c.page.wait_for_selector("#official-player iframe")
+    assert c.ev("au1.paused&&au2.paused")
+    c.ev("togglePlay()")
+    c.page.wait_for_selector("#official-player", state="detached")
+    assert not c.logs
+
+
+def test_remote_pause_resume_and_directional_swipe(live, mk):
+    c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    c.seed(tracks(3)); c.open()
+    c.ev("void play(['t1','t2','t3'],1)")
+    c.page.wait_for_function("!au.paused&&au.src.includes('n=2')")
+    c.ev("togglePlay()")
+    assert c.ev("au.paused")
+    c.ev("togglePlay(); openNP()")
+    c.page.wait_for_function("""() => {
+      const el=document.querySelector('#npc'), r=el.getBoundingClientRect();
+      return !au.paused&&document.querySelector('#np.on')&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }""")
+    cover = c.page.locator("#npc").bounding_box()
+    x, y = int(cover["x"] + cover["width"] / 2), int(cover["y"] + cover["height"] / 2)
+    touch = c.ctx.new_cdp_session(c.page)
+    def gesture(dx):
+        for kind, points in (("touchStart", [{"x": x,"y": y}]),
+                             ("touchMove", [{"x": x+dx//2,"y": y}]),
+                             ("touchMove", [{"x": x+dx,"y": y}]), ("touchEnd", [])):
+            touch.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+    gesture(-100)
+    c.page.wait_for_function("curT().id==='t3'&&!au.paused")
+    gesture(100)
+    c.page.wait_for_function("curT().id==='t2'&&!au.paused")
+    c.ev("S.player.invertSwipe=true")
+    gesture(100)
+    c.page.wait_for_function("curT().id==='t3'&&!au.paused")
+    assert c.ev("Number(!au1.paused)+Number(!au2.paused)===1")
+    assert not c.logs
+
+
+def test_global_bass_applies_to_next_track_and_can_be_disabled_for_one(live, mk):
+    c = mk()
+    c.seed(tracks(3)); c.open()
+    c.ev("void play(['t1','t2','t3'],0)")
+    c.page.wait_for_function("!au.paused")
+    c.ev("setEq('bass'); fxSetGlobal()")
+    c.page.wait_for_function("!au.paused&&au===au2&&FX.lo.gain.value>5")
+    assert c.ev("S.fxGlobal.eq") == "bass"
+    c.ev("step(1)")
+    c.page.wait_for_function("curT().id==='t2'&&!au.paused&&au===au2&&FX.lo.gain.value>5")
+    c.ev("fxReset()")
+    c.page.wait_for_function("!au.paused&&au===au1")
+    assert c.ev("curT().fx") == {}
+    c.ev("step(1)")
+    c.page.wait_for_function("curT().id==='t3'&&!au.paused&&au===au2&&FX.lo.gain.value>5")
+    assert not c.logs

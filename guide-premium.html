@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guide Premium TikWave</title>
+<title>Guide Premium TIKWAVE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -130,8 +130,8 @@ th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
 </svg>
 
 <header class="top"><div class="wrap">
-  <div class="eyebrow"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>TikWave · mise en route de l'abonnement</div>
-  <h1>Passer TikWave en mode Premium</h1>
+  <div class="eyebrow"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>TIKWAVE · mise en route de l'abonnement</div>
+  <h1>Passer TIKWAVE en mode Premium</h1>
   <p class="lead">Cinq étapes pour brancher Stripe, offrir le Premium à tes amis et afficher des pubs. Coche au fur et à mesure : ta progression reste sur cet appareil.</p>
   <div class="chips"><span class="chip">2,99 € par mois</span><span class="chip">Stripe + Render</span><span class="chip">Environ 30 minutes</span><span class="chip">Aucune clé dans le code</span></div>
   <div class="prog" aria-live="polite"><div class="prog-h"><span>Ta progression</span><span id="pt">0 / 0</span></div><div class="bar"><i id="pb"></i></div></div>
@@ -176,9 +176,9 @@ th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
   <div class="sh"><span class="num">1</span><h2>Stripe, en mode test</h2></div>
   <p>Dans le tableau de bord Stripe, active le <b>mode test</b> (en haut à droite). Les noms des menus changent parfois : cherche le même mot-clé.</p>
   <div class="todo">
-    <label class="chk"><input type="checkbox" data-k="s1"><span class="t"><b>Produit et tarif.</b> Catalogue de produits, Ajouter un produit, « TikWave Premium », tarif <b>récurrent, 2,99 €, mensuel</b>. Copie l'identifiant du tarif (<code>price_…</code>) : c'est <code>STRIPE_PRICE_ID</code>.</span></label>
+    <label class="chk"><input type="checkbox" data-k="s1"><span class="t"><b>Produit et tarif.</b> Catalogue de produits, Ajouter un produit, « TIKWAVE Premium », tarif <b>récurrent, 2,99 €, mensuel</b>. Copie l'identifiant du tarif (<code>price_…</code>) : c'est <code>STRIPE_PRICE_ID</code>.</span></label>
     <label class="chk"><input type="checkbox" data-k="s2"><span class="t"><b>Clé secrète.</b> Développeurs, Clés API, clé secrète (<code>sk_test_…</code>) : c'est <code>STRIPE_SECRET_KEY</code>. Ne la colle jamais dans le code ni dans un message.</span></label>
-    <label class="chk"><input type="checkbox" data-k="s2b"><span class="t"><b>Clé publique.</b> Même page : la clé « publiable » (<code>pk_test_…</code>) est <code>STRIPE_PUBLISHABLE_KEY</code>. Elle n'est pas secrète : le navigateur s'en sert pour afficher le formulaire de paiement, qui s'ouvre directement dans TikWave.</span></label>
+    <label class="chk"><input type="checkbox" data-k="s2b"><span class="t"><b>Clé publique.</b> Même page : la clé « publiable » (<code>pk_test_…</code>) est <code>STRIPE_PUBLISHABLE_KEY</code>. Elle n'est pas secrète : le navigateur s'en sert pour afficher le formulaire de paiement, qui s'ouvre directement dans TIKWAVE.</span></label>
     <label class="chk"><input type="checkbox" data-k="s3"><span class="t"><b>Portail client.</b> Paramètres, Facturation, Portail client, <b>Activer</b>. Autorise « Résilier les abonnements » et « Mettre à jour le moyen de paiement ».</span></label>
     <label class="chk"><input type="checkbox" data-k="s4"><span class="t"><b>Webhook.</b> Développeurs, Webhooks, Ajouter un endpoint. Adresse :
       <code id="wh">https://tikwave.fr/api/stripe/webhook</code><button class="cp" data-copy="#wh">Copier</button><br>
@@ -198,7 +198,7 @@ th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
     <tr><td><code>STRIPE_PRICE_ID</code></td><td>Le tarif du produit (<code>price_…</code>)</td><td><span class="pill p-req">Obligatoire</span></td></tr>
     <tr><td><code>STRIPE_WEBHOOK_SECRET</code></td><td>L'endpoint webhook (<code>whsec_…</code>)</td><td><span class="pill p-req">Obligatoire</span></td></tr>
     <tr><td><code>R2_ACCOUNT_ID</code> <code>R2_ACCESS_KEY_ID</code> <code>R2_SECRET_ACCESS_KEY</code> <code>R2_BUCKET</code> <code>R2_PUBLIC_URL</code></td><td>Ton stockage Cloudflare R2. Sans lui, l'abonnement reste désactivé.</td><td><span class="pill p-req">Obligatoire</span></td></tr>
-    <tr><td><code>ADMIN_EMAIL</code></td><td>L'e-mail de ton compte TikWave (plusieurs possibles, séparés par des virgules)</td><td><span class="pill p-rec">Conseillé</span></td></tr>
+    <tr><td><code>ADMIN_EMAIL</code></td><td>L'e-mail de ton compte TIKWAVE (plusieurs possibles, séparés par des virgules)</td><td><span class="pill p-rec">Conseillé</span></td></tr>
     <tr><td><code>PUBLIC_URL</code></td><td>L'adresse du site, sans « / » final, si les retours de paiement pointent au mauvais endroit</td><td><span class="pill p-opt">Facultatif</span></td></tr>
     <tr><td><code>ADSENSE_CLIENT</code></td><td>Ton ID éditeur Google (<code>ca-pub-…</code>)</td><td><span class="pill p-ads">Pubs Google</span></td></tr>
     <tr><td><code>ADSENSE_SLOT</code></td><td>Le numéro de ton unité d'annonce (chiffres)</td><td><span class="pill p-ads">Pubs Google</span></td></tr>
@@ -213,9 +213,9 @@ th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
 <section id="test">
   <div class="sh"><span class="num">3</span><h2>Tester sans dépenser un centime</h2></div>
   <div class="todo">
-    <label class="chk"><input type="checkbox" data-k="t1"><span class="t">Crée un compte TikWave qui n'est <b>pas</b> celui de <code>ADMIN_EMAIL</code>.</span></label>
+    <label class="chk"><input type="checkbox" data-k="t1"><span class="t">Crée un compte TIKWAVE qui n'est <b>pas</b> celui de <code>ADMIN_EMAIL</code>.</span></label>
     <label class="chk"><input type="checkbox" data-k="t2"><span class="t">Touche l'étoile, <b>Passer Premium</b>. Le formulaire Stripe s'affiche dans la fenêtre : carte <code>4242 4242 4242 4242</code>, une date future, n'importe quel CVC. Carte avec validation 3D Secure : <code>4000 0025 0000 3155</code>.<button class="cp" data-copy="4242 4242 4242 4242">Copier la carte</button></span></label>
-    <label class="chk"><input type="checkbox" data-k="t3"><span class="t">Tu reviens sur TikWave : « Bienvenue dans Premium ». Si ça tarde, regarde le dépannage (webhook).</span></label>
+    <label class="chk"><input type="checkbox" data-k="t3"><span class="t">Tu reviens sur TIKWAVE : « Bienvenue dans Premium ». Si ça tarde, regarde le dépannage (webhook).</span></label>
     <label class="chk"><input type="checkbox" data-k="t4"><span class="t">Profil, Premium, <b>Gérer mon abonnement</b> : résilie. Le Premium reste actif jusqu'à la fin de la période payée.</span></label>
     <label class="chk"><input type="checkbox" data-k="t5"><span class="t">Paiement refusé : carte <code>4000 0000 0000 0341</code> (elle s'enregistre, mais le débit échoue).</span></label>
     <label class="chk"><input type="checkbox" data-k="t6"><span class="t"><b>Passer en vrai</b> : désactive le mode test, recrée produit, tarif et webhook en mode réel, puis remplace les trois variables Stripe sur Render.</span></label>
@@ -249,12 +249,12 @@ th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
   <p>Le branchement est prêt et testé. Mais Google décide si ton site est accepté, et trois points risquent de bloquer.</p>
   <div class="verdict">
     <div class="lamp red"><span class="dot" aria-hidden="true"></span><div><h3>Droits d'auteur : risque élevé de refus</h3>
-      <p>Google interdit d'afficher ses annonces à côté de contenus protégés que tu n'as pas l'autorisation d'utiliser, et sa politique de droits d'auteur cite les sites qui permettent de copier ou télécharger de la musique. TikWave sert à extraire le son de vidéos TikTok et à l'enregistrer en MP3. Un refus, voire une fermeture du compte, est une issue réaliste.</p>
+      <p>Google interdit d'afficher ses annonces à côté de contenus protégés que tu n'as pas l'autorisation d'utiliser, et sa politique de droits d'auteur cite les sites qui permettent de copier ou télécharger de la musique. TIKWAVE sert à extraire le son de vidéos TikTok et à l'enregistrer en MP3. Un refus, voire une fermeture du compte, est une issue réaliste.</p>
       <p class="src">Sources : <a href="https://adsense.googleblog.com/2012/08/" target="_blank" rel="noopener">blog AdSense, copyright</a> · <a href="https://support.google.com/adspolicy/answer/6018015" target="_blank" rel="noopener">politique Google sur les droits d'auteur</a></p></div></div>
     <div class="lamp amber"><span class="dot" aria-hidden="true"></span><div><h3>Adresse du site : prends un domaine à toi</h3>
       <p>Google vérifie que tu contrôles le site. Les adresses gratuites d'hébergeur (<code>….onrender.com</code>) passent plus difficilement, d'après des retours d'éditeurs ; je n'ai pas trouvé de règle officielle qui l'interdise. Render permet d'ajouter ton propre nom de domaine.</p></div></div>
     <div class="lamp amber"><span class="dot" aria-hidden="true"></span><div><h3>Consentement obligatoire en Europe</h3>
-      <p>Pour l'Espace économique européen, le Royaume-Uni et la Suisse, Google exige un message de consentement certifié. Google propose le sien, et il demande l'adresse d'une page de confidentialité : TikWave en fournit une (<code>/confidentialite</code>).</p>
+      <p>Pour l'Espace économique européen, le Royaume-Uni et la Suisse, Google exige un message de consentement certifié. Google propose le sien, et il demande l'adresse d'une page de confidentialité : TIKWAVE en fournit une (<code>/confidentialite</code>).</p>
       <p class="src">Source : <a href="https://support.google.com/adsense/answer/10960768" target="_blank" rel="noopener">message sur les réglementations européennes</a></p></div></div>
   </div>
 
@@ -269,7 +269,7 @@ th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)
   </ol>
   <p class="note">Google ne verse l'argent qu'à partir de 70 € de gains cumulés. <a href="https://support.google.com/adsense/answer/1709871" target="_blank" rel="noopener">Détail des seuils de paiement</a>.</p>
 
-  <h3>Ce que TikWave respecte pour toi</h3>
+  <h3>Ce que TIKWAVE respecte pour toi</h3>
   <div class="grid g2">
     <div class="card"><ul style="margin:0;padding-left:18px">
       <li>Libellé « Publicité », comme l'exigent les règles de Google.</li>

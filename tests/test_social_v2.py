@@ -28,13 +28,13 @@ def test_link_preview_for_shared_playlist_and_profile(app, make_client, signup):
     c = make_client(); signup(c, "o@example.com", "owner")
     pid = make_pl(c)
     html = make_client().get(f"/?pl={pid}").get_data(as_text=True)
-    assert '<meta property="og:title" content="Ma &lt;playlist&gt; · TikWave">' in html
+    assert '<meta property="og:title" content="Ma &lt;playlist&gt; · TIKWAVE">' in html
     assert 'og:image" content="https://p16.tiktokcdn.com/c.jpg"' in html
     assert "par @owner" in html
     html = make_client().get("/?u=owner").get_data(as_text=True)
-    assert 'og:title" content="@owner sur TikWave"' in html
+    assert 'og:title" content="@owner sur TIKWAVE"' in html
     plain = make_client().get("/?pl=inconnu").get_data(as_text=True)
-    assert 'og:title" content="TikWave' in plain                     # titre par défaut, pas d'erreur
+    assert 'og:title" content="TIKWAVE' in plain                     # titre par défaut, pas d'erreur
     r = make_client().get("/")
     assert r.headers["Cache-Control"] == "no-cache" and "X-Tiksound" in r.headers
 
