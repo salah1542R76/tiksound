@@ -1859,8 +1859,26 @@ def test_header_search_opens_the_original_search_page(live, mk):
     assert "YouTube" in results.inner_text() and "SoundCloud" in results.inner_text()
     assert results.locator("a").count() == 0
     results.locator(".fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
-    c.page.get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for()
+    results.locator(".fr").first.get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for()
     assert c.ev("S.tracks.length") == 0
+
+
+def test_plus_finds_exact_copy_when_youtube_title_carries_the_artist(live, mk):
+    no_paywall(live)
+    c = mk(); c.seed([]); c.open()
+    youtube = dict(src="youtube", url="https://www.youtube.com/watch?v=aO0nqbH85tQ", title="Spektrem - Shine (Slowed + Reverb)", author="", duration=327)
+    other = dict(youtube, url="https://www.youtube.com/watch?v=bO0nqbH85tQ", title="Spektrem - Shine (Remix)")
+    audio = dict(src="tikwave", url="https://www.tiktok.com/@artist/video/1234", title="Shine (Slowed + Reverb)", author="Spektrem", duration=326)
+    fake_find(c, dict(sources=["youtube", "tikwave"], results={}, ordered=[youtube, other, audio]))
+    c.ev("location.hash='ajouter'")
+    c.page.fill("#fq", "spektrem shine slowed"); c.page.press("#fq", "Enter")
+    c.page.wait_for_selector("#fres .fr")
+    assert c.page.locator("#fres .fr").first.locator(".a").first.inner_text().startswith("5:27")
+    c.page.locator("#fres .fr").nth(1).get_by_role("button", name="Ajouter à la bibliothèque").click()
+    c.page.locator("#fres .fr").nth(1).get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for()
+    c.page.locator("#fres .fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
+    c.page.wait_for_function("location.hash==='#bibliotheque' && S.tracks.length===1 && S.tracks[0].local && !au.paused")
+    assert c.ev("curT().url") == audio["url"]
 
 
 def test_plus_prepares_exact_tikwave_audio_from_search(live, mk):

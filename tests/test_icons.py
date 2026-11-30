@@ -71,4 +71,4 @@ def test_manifest_icons_exist_and_maskable_is_separate(make_client):
 
 def test_service_worker_does_not_swallow_icons():
     sw = open("sw.js").read()
-    assert "tk-v21" in sw
+    assert "tk-v22" in sw

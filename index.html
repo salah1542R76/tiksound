@@ -341,6 +341,7 @@ nav a.on{background:var(--ac);color:var(--on);font-weight:500;box-shadow:0 4px 1
 #fpanel .empty{padding:12px}
 .find-status{margin:8px 4px 0}
 .fr-source{color:var(--mut);font-size:12px;white-space:nowrap}
+.fr .m .fr-note{white-space:normal;color:var(--mut)}
 #mobile-search{display:none}
 @media(min-width:761px){nav{overflow-x:auto;scrollbar-width:none}nav a[href="#profil"]{display:none}}
 @media(max-width:1030px){.hdr .don span{display:none}nav a{padding-inline:10px}}
@@ -1135,7 +1136,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=21"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=22"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2363,7 +2364,7 @@ async function revokeKey(id){
 // ═══════════════════════════════════════════════════════════════════════════
 //  Recherche de sons
 // ═══════════════════════════════════════════════════════════════════════════
-const FR={items:[],history:[],controller:null,page:0,more:false,timer:null,adding:new Set()};
+const FR={items:[],history:[],controller:null,page:0,more:false,timer:null,adding:new Set(),notes:new WeakMap()};
 try{
   const history=JSON.parse(localStorage.getItem("tk-find-history")||"[]");
   if(Array.isArray(history)) FR.history=history.filter(x=>typeof x==="string").slice(0,8);
@@ -2466,11 +2467,18 @@ function findStatus(message=""){
 }
 const findHas=r=>S.tracks.find(t=>!t.tmp&&(r.src==="library"?t.id===r.id:r.publishedFx?t.variant===r.id:r.url&&sameSource(t.url,r.url)&&!t.variant));
 const recordingText=s=>findFold(s).replace(/[^\p{L}\p{N}]+/gu," ").trim();
+// « Artiste - Titre » prime sur la chaîne (souvent un compte de reprises) ; sinon l'artiste répété en tête du titre est retiré.
+function recordingKey(t){
+  const dash=String(t.title||"").match(/^(.+?)\s[-–—]\s(.+)$/);
+  const artist=recordingText(dash?dash[1]:t.author||"");
+  let title=recordingText(dash?dash[2]:t.title||"");
+  if(artist&&title.startsWith(artist+" ")) title=title.slice(artist.length+1);
+  return artist&&title?artist+"|"+title:"";
+}
 function exactRecording(target, tracks){
-  if(!(target.duration&&target.title&&target.author)) return null;
-  const title=recordingText(target.title), artist=recordingText(target.author);
-  if(!title||!artist) return null;
-  const matches=tracks.filter(t=>t.duration&&Math.abs(t.duration-target.duration)<=2&&recordingText(t.title)===title&&recordingText(t.author)===artist);
+  const key=target.duration&&recordingKey(target);
+  if(!key) return null;
+  const matches=tracks.filter(t=>t.duration&&Math.abs(t.duration-target.duration)<=2&&recordingKey(t)===key);
   return matches.length===1?matches[0]:null;
 }
 function findAudio(r){
@@ -2486,7 +2494,7 @@ function findDraw(){
       const action=ready?_t("Écouter"):_t("Ajouter à la bibliothèque");
       const source={youtube:"YouTube",soundcloud:"SoundCloud",spotify:"Spotify"}[r.src];
       return `<div class="fr" data-k="${k}"><span class="fcv">${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:I("music",20)}</span>
-        <span class="m"><b>${esc(r.title)}</b><span class="a">${esc(r.author||"")}${r.duration?" · "+fm(r.duration):""}${source?` <span class="fr-source">· ${source}</span>`:""}</span></span>
+        <span class="m"><b>${esc(r.title)}</b><span class="a">${[r.author&&esc(r.author),r.duration&&fm(r.duration),source&&`<span class="fr-source">${source}</span>`].filter(Boolean).join(" · ")}</span>${FR.notes.has(r)?`<span class="a fr-note" role="status">${esc(FR.notes.get(r))}</span>`:""}</span>
         <button type="button" class="icon-btn ring fdl ${ready?"done":""}" onclick="findAdd(${k})" aria-label="${esc(action)}" title="${esc(action)}" ${busy?'disabled aria-busy="true"':""}>${busy?'<span class="spin-i"></span>':I(ready?"play":"plus",18)}</button></div>`; }).join("")}</div>
     ${FR.more?`<button class="btn alt sm" type="button" onclick="findGo(true,true)">${_t("Plus de résultats")}</button>`:""}`;
   findPanel();
@@ -2502,7 +2510,7 @@ async function findAdd(k){
   if(available) return playFound(available.id);
   const candidate=providerLink(r.url)&&!r.publishedFx
     ?exactRecording(r,FR.items.filter(t=>t.src==="tikwave"&&(t.publishedFx||!providerLink(t.url)))):r;
-  if(!candidate){ findStatus(_t("Aucun audio compatible trouvé pour ce titre.")); return; }
+  if(!candidate){ FR.notes.set(r,_t("Aucun audio compatible trouvé pour ce titre.")); findDraw(); return; }
   const stored=findHas(candidate);
   if(!stored&&candidate.src!=="tikwave") return;
   const id=stored?.id||ensureTrack(candidate);
