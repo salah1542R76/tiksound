@@ -275,6 +275,7 @@ section[data-v=playlists] .row.sel .rn::after{content:"✓";position:absolute;to
 .fr .m .a{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fsrc{font-style:normal;font-weight:700;font-size:11px;color:var(--c);margin-right:6px;text-transform:uppercase;letter-spacing:.04em}
 .fdl{flex:none}.fdl.done{background:var(--ac);color:var(--on);border-color:transparent}
+.find-saved{display:flex;align-items:center;color:var(--mut)}
 .fnote{font-size:12.5px;margin:10px 4px 0}
 .fhint{display:inline-flex;align-items:center;gap:6px;margin:10px 2px 0;font-size:14px;color:var(--mut);text-align:left}
 .hsrc{display:flex;flex-wrap:wrap;column-gap:18px}
@@ -871,9 +872,8 @@ button,a{-webkit-tap-highlight-color:transparent}
 .qr{display:grid;place-items:center;margin:6px 0 10px}.qr svg{width:min(280px,80vw);height:auto;border-radius:14px}
 .foot{max-width:1080px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left));font-size:13px}.foot a{color:var(--mut)}
 .gad-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-#official-player iframe{display:block;width:100%;min-height:166px;border:0;border-radius:12px}
-#official-player.youtube iframe{aspect-ratio:16/9;min-height:200px}
-#official-player p{margin:12px 0}
+#pl[data-external] .prog,#pl[data-external] .vol,#np[data-external] #npsk,#np[data-external] .np-time,
+:is(#pl,#np,#car)[data-external] .pp,#np[data-external] .np-viz,#np[data-external] #nprate,#np[data-external] #nploop{display:none}
 #npc{touch-action:pan-y;translate:var(--swipe-x,0px);transition:translate .28s cubic-bezier(.2,1.25,.3,1),transform .5s cubic-bezier(.2,.9,.3,1)}
 #npc.swiping{transition:none}
 #npc img{pointer-events:none}
@@ -936,7 +936,7 @@ button,a{-webkit-tap-highlight-color:transparent}
     <details><summary>Comment récupérer le son d'une vidéo TikTok ?</summary><p>Dans TikTok, touche « Partager » puis « Copier le lien », colle-le ici et touche « Convertir en son ». Tu peux coller jusqu'à 20 liens d'un coup.</p></details>
     <details><summary>Ça marche avec YouTube et SoundCloud ?</summary><p>Oui. Dans « Ajouter », cherche un son par titre ou artiste : les résultats viennent de YouTube ou de SoundCloud. Tu peux aussi coller le lien d'une vidéo YouTube ou d'un titre SoundCloud, comme un lien TikTok. Les playlists YouTube et SoundCloud ne sont pas prises en charge.</p></details>
     <details><summary>Comment importer ma playlist Spotify ?</summary><p>Dans « Ajouter », colle le lien sous « Importer depuis Spotify ». Connecte ton compte pour une playlist, puis vérifie les correspondances avant d’enregistrer.</p></details>
-    <details><summary>Ça marche écran éteint ?</summary><p>Sur les appareils compatibles, les sons lus dans TIKWAVE peuvent continuer écran verrouillé. Les lecteurs intégrés suivent les règles de leur plateforme.</p></details>
+    <details><summary>Ça marche écran éteint ?</summary><p>Sur les appareils compatibles, les sons lus dans TIKWAVE peuvent continuer écran verrouillé.</p></details>
     <details><summary>Quelle différence avec Spotify ?</summary><p>Spotify a le catalogue officiel et permet d'écouter écran éteint, et hors ligne avec Spotify Premium. TIKWAVE garde les versions exactes entendues sur TikTok, comme les sped up et les remix, qu'on ne trouve souvent pas sur Spotify. Tu peux aussi les transformer : slowed, sped up, bass boost, boucle A-B, minuterie de sommeil, mode voiture, et l'appli se personnalise à fond. Ces fonctions sont gratuites ; Premium ajoute la réverbe, « Slowed + reverb », plus de presets d'égaliseur, des thèmes en plus et l'écoute hors ligne, sans pub.</p></details>
     <details><summary>Mes playlists sont-elles publiques ?</summary><p>Non, elles sont privées par défaut. Tu choisis d'en rendre une publique pour la partager dans Explorer et sur ton profil.</p></details>
     <details><summary>Et les droits d'auteur ?</summary><p data-th>TIKWAVE est fait pour un usage personnel. Les sons restent à leurs auteurs ; un ayant droit peut demander le retrait d'un contenu sur la page <a href="/signalement" target="_blank" rel="noopener">Signaler un contenu</a>.</p></details>
@@ -947,7 +947,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 <section data-v="ajouter" hidden>
   <h2>Ajouter des sons</h2>
   <form class="fnd gcard" onsubmit="event.preventDefault();findGo()" role="search">
-    <div class="fnd-bar"><span data-i="search" data-s="18"></span><input id="fq" type="search" oninput="findInput()" onfocus="findRecent()" enterkeyhint="search" maxlength="100" placeholder="Cherche un son : titre, artiste…" aria-label="Chercher un son"><button class="btn sm" id="fgo">Chercher</button></div>
+    <div class="fnd-bar"><span data-i="search" data-s="18"></span><input id="fq" type="search" oninput="findInput()" onfocus="findRecent()" enterkeyhint="search" maxlength="100" placeholder="Titre ou artiste" aria-label="Chercher un son"><button class="btn sm" id="fgo">Chercher</button></div>
     <div id="frec"></div>
     <div id="fres" aria-live="polite"></div>
   </form>
@@ -1027,6 +1027,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   <div class="ctl">
     <button class="pi-btn hide-m" onclick="step(-1)" aria-label="Précédent" data-i="prev"></button>
     <button class="pi-btn p pp" onclick="togglePlay()" aria-label="Lecture / Pause"><span class="i-play" data-i="play"></span><span class="i-pause" data-i="pause"></span></button>
+    <a id="plsource" class="icon-btn ring" target="_blank" rel="noopener noreferrer" hidden data-i="ext"></a>
     <button class="pi-btn" onclick="step(1)" aria-label="Suivant" data-i="next"></button>
   </div>
   <div class="vol">
@@ -1051,6 +1052,7 @@ button,a{-webkit-tap-highlight-color:transparent}
           <button class="icon-btn" id="npsh" onclick="toggleShuffle()" aria-label="Aléatoire" data-i="shuffle" data-s="22"></button>
           <button class="pi-btn lg" onclick="step(-1)" aria-label="Précédent" data-i="prev" data-s="28"></button>
           <button class="pi-btn p xl pp" onclick="togglePlay()" aria-label="Lecture / Pause"><span class="i-play" data-i="play" data-s="34"></span><span class="i-pause" data-i="pause" data-s="34"></span></button>
+          <a id="npsource" class="btn alt sm" target="_blank" rel="noopener noreferrer" hidden></a>
           <button class="pi-btn lg" onclick="step(1)" aria-label="Suivant" data-i="next" data-s="28"></button>
           <button class="icon-btn" id="nprp" onclick="cycleRepeat()" aria-label="Répéter"></button>
         </div>
@@ -1072,6 +1074,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   <div class="car-c">
     <button class="car-b" onclick="step(-1)" aria-label="Précédent" data-i="prev" data-s="56"></button>
     <button class="car-b p pp" onclick="togglePlay()" aria-label="Lecture / Pause"><span class="i-play" data-i="play" data-s="72"></span><span class="i-pause" data-i="pause" data-s="72"></span></button>
+    <a id="carsource" class="car-b p" target="_blank" rel="noopener noreferrer" hidden data-i="ext" data-s="56"></a>
     <button class="car-b" onclick="step(1)" aria-label="Suivant" data-i="next" data-s="56"></button>
   </div>
   <button class="car-b fav" id="carf" onclick="favCur();carSync()" aria-label="Favori" data-i="heart" data-s="40"></button>
@@ -1096,7 +1099,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=16"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=17"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1951,7 +1954,7 @@ function focTrap(e){
 function openSh(id){ const o=$("#"+id); clearTimeout(SHT[id]); o.classList.remove("closing"); o.hidden=false; const s=o.querySelector(".sheet"); s.style.transform=""; focIn(o); }
 function closeSh(id){
   const o=$("#"+id); if(o.hidden) return;
-  if(id==="gen"){ $("#official-player")?.remove(); SP_IMPORT=null; }
+  if(id==="gen") SP_IMPORT=null;
   focOut(o);
   o.classList.add("closing"); o.querySelector(".sheet").style.transform=""; clearTimeout(SHT[id]); SHT[id]=setTimeout(()=>{ o.hidden=true; o.classList.remove("closing"); },260);
   if(id==="ps" && psRes){ const r=psRes; psRes=null; r(null); }
@@ -2110,7 +2113,6 @@ const offlineLocked=()=>PAYWALL&&!isPrem()&&navigator.onLine===false;
 const offlineNotice=()=>toast(_t("Hors ligne : l'écoute sans connexion est réservée à Premium"),{type:"err"});
 function resumeAudio(){
   if(offlineLocked()) return offlineNotice();
-  if(isProviderTrack(curT())) return openProvider(curT(), LOADN);
   if(!au.getAttribute("src")) return;
   AUDIO_INTENT=true;
   if(au.error){ const position=lastTU; au.load(); if(position>0) au.currentTime=position; }
@@ -2322,7 +2324,7 @@ async function revokeKey(id){
 //  Recherche de sons
 // ═══════════════════════════════════════════════════════════════════════════
 const FSRC={youtube:["YouTube","#ff3d3d"],soundcloud:["SoundCloud","#ff7a1a"],spotify:["Spotify","#1ed760"],library:[_t("Ta bibliothèque"),"#b5d3ff"],tikwave:["TIKWAVE","#b5d3ff"]};
-const FR={items:[],src:"all",version:"all",run:new Set(),history:[],controller:null,page:0,more:false,timer:null};
+const FR={items:[],src:"all",history:[],controller:null,page:0,more:false,timer:null};
 try{
   const history=JSON.parse(localStorage.getItem("tk-find-history")||"[]");
   if(Array.isArray(history)) FR.history=history.filter(x=>typeof x==="string").slice(0,8);
@@ -2330,18 +2332,18 @@ try{
 const findFold=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
 function findRecent(){
   const value=findFold($("#fq").value);
-  const recent=FR.history.filter(item=>findFold(item).startsWith(value));
+  const recent=value?[]:FR.history;
   $("#frec").innerHTML=recent.length?`<div class="chips fchips">${recent.map(q=>`<button type="button" class="chip" onclick="document.getElementById('fq').value=this.textContent;findGo()">${esc(q)}</button>`).join("")}</div>`:"";
 }
 function findInput(){
   clearTimeout(FR.timer); FR.controller?.abort(); findRecent();
+  $("#fres").replaceChildren();
   const value=$("#fq").value.trim();
   if(value.length>=4) FR.timer=setTimeout(()=>findGo(false),650);
-  else $("#fres").replaceChildren();
 }
 function findLocal(query){
   const words=findFold(query).split(/\s+/);
-  return S.tracks.filter(t=>!t.tmp&&t.url&&words.every(word=>findFold(t.title+" "+(t.author||"")).includes(word)))
+  return S.tracks.filter(t=>!t.tmp&&(t.url||t.local||t.remote)&&words.every(word=>findFold(t.title+" "+(t.author||"")).includes(word)))
     .slice(0,8).map(t=>({...t,src:"library"}));
 }
 async function findGo(manual=true,more=false){
@@ -2357,7 +2359,7 @@ async function findGo(manual=true,more=false){
   const controller=new AbortController(), page=more?FR.page+1:0;
   FR.controller=controller;
   if(!more){
-    Object.assign(FR,{items:findLocal(q),src:"all",version:"all",sources:["library"],page:0,more:false});
+    Object.assign(FR,{items:findLocal(q),src:"all",sources:["library"],page:0,more:false});
     if(FR.items.length) findDraw();
     else box.innerHTML=`<p class="a fwait"><span class="spin-i"></span>${_t("Recherche sur YouTube et SoundCloud…")}</p>`;
   }
@@ -2375,30 +2377,33 @@ async function findGo(manual=true,more=false){
     if(FR.items.length){ findDraw(); box.append(status); } else box.replaceChildren(status);
   }finally{ if(FR.controller===controller) $("#fgo").removeAttribute("aria-busy"); }
 }
-const FIND_VERSIONS={original:_t("Original"),remix:"Remix",cover:_t("Reprise"),live:_t("En concert"),slowed:"Slowed","sped up":"Sped up",reverb:_t("Réverbe"),"bass boosted":"Bass Boost",instrumental:"Instrumental",acoustic:_t("Acoustique"),edit:_t("Version éditée"),remaster:_t("Remasterisé")};
-const findVersionFits=r=>FR.version==="all"||(FR.version==="original"?!r.versions?.length:r.versions?.includes(FR.version));
-const findHas=r=>S.tracks.find(t=>sameSource(t.url,r.url)&&!t.tmp&&!t.variant);
+const findHas=r=>S.tracks.find(t=>!t.tmp&&(r.src==="library"?t.id===r.id:r.url&&sameSource(t.url,r.url)&&!t.variant));
 function findDraw(){
   const box=$("#fres"); if(!box) return;
   if(!FR.items.length){ box.innerHTML=`<p class="empty">${_t("Aucun son trouvé. Essaie avec le titre et l'artiste.")}</p>`; return; }
   const srcs=(FR.sources||[]).filter(k=>FSRC[k]&&FR.items.some(r=>r.src===k));
-  const options=Object.entries(FIND_VERSIONS).map(([key,label])=>`<option value="${key}" ${FR.version===key?"selected":""}>${label}</option>`).join("");
-  const filters=`<select class="chip" aria-label="${_t("Filtrer par version")}" onchange="FR.version=this.value;findDraw()"><option value="all">${_t("Toutes les versions")}</option>${options}</select>`;
-  const visible=FR.items.some(r=>(FR.src==="all"||r.src===FR.src)&&findVersionFits(r));
-  box.innerHTML=`<div class="chips fchips">${[["all",_t("Tout")],...srcs.map(k=>[k,FSRC[k][0]])].map(([k,l])=>`<button type="button" class="chip ${FR.src===k?"on":""}" onclick="FR.src='${k}';findDraw()">${l}</button>`).join("")}${filters}</div>
-    <div class="flist">${FR.items.map((r,k)=>{ if((FR.src!=="all"&&r.src!==FR.src)||!findVersionFits(r)) return "";
+  const filters=srcs.length>1?`<div class="chips fchips">${[["all",_t("Tout")],...srcs.map(k=>[k,FSRC[k][0]])].map(([k,l])=>`<button type="button" class="chip ${FR.src===k?"on":""}" aria-pressed="${FR.src===k}" onclick="FR.src='${k}';findDraw()">${l}</button>`).join("")}</div>`:"";
+  box.innerHTML=`${filters}<div class="flist">${FR.items.map((r,k)=>{ if(FR.src!=="all"&&r.src!==FR.src) return "";
       const has=findHas(r), [sn,sc]=FSRC[r.src]||[r.src,"#888"];
+      const source=has?trackProvider(has):providerLink(r.url);
+      const open=source?_t("Ouvrir dans {0}",source.name):"";
+      const link=source?`<a class="icon-btn ring fdl ${has?"done":""}" href="${esc(source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(open)}" title="${esc(open)}">${I("ext",18)}</a>`:"";
       const action=has?_t("Écouter"):_t("Ajouter à la bibliothèque");
+      const saved=_t("Déjà dans ta bibliothèque");
+      const button=has&&source?`<span class="find-saved" role="img" aria-label="${esc(saved)}" title="${esc(saved)}">${I("check",18)}</span>`:
+        `<button type="button" class="icon-btn ring fdl ${has?"done":""}" onclick="findAdd(${k})" aria-label="${esc(action)}" title="${esc(action)}">${I(has?"play":"plus",18)}</button>`;
       return `<div class="fr" data-k="${k}"><span class="fcv">${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:I("music",20)}</span>
-        <span class="m"><b>${esc(r.title)}</b><span class="a"><i class="fsrc" style="--c:${sc}">${sn}</i>${esc(r.author||"")}${r.duration?" · "+fm(r.duration):""}</span></span>
-        <button type="button" class="icon-btn ring fdl ${has?"done":""}" onclick="findAdd(${k})" aria-label="${action}" title="${action}">${I(has?"play":"plus",18)}</button></div>`; }).join("")}</div>
-    ${visible?"":`<p class="empty">${_t("Aucun résultat avec ces filtres.")}</p>`}
+        <span class="m"><b>${esc(r.title)}</b><span class="a"><i class="fsrc" style="--c:${sc}">${esc(sn)}</i>${esc(r.author||"")}${r.duration?" · "+fm(r.duration):""}</span></span>
+        ${link}${button}</div>`; }).join("")}</div>
     ${FR.more?`<button class="btn alt sm" type="button" onclick="findGo(true,true)">${_t("Plus de résultats")}</button>`:""}`;
 }
 function findAdd(k){
   const r=FR.items[k]; if(!r) return;
   const has=findHas(r); if(has) return play([has.id],0);
-  addStreamTrack(r); findDraw();
+  if(r.src==="tikwave"&&!providerLink(r.url)){
+    ensureTrack(r); save(); render(); toast(_t("« {0} » ajouté",r.title),{type:"ok"});
+  }else addStreamTrack(r);
+  findDraw();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2568,7 +2573,17 @@ function providerLink(raw){
   return null;
 }
 function sameSource(a,b){ return a===b || !!a&&!!b&&(providerLink(a)?.url||a)===(providerLink(b)?.url||b); }
-function isProviderTrack(t){ return !!t&&!t.local&&!t.remote&&!!providerLink(t.url); }
+function trackProvider(t){ return t&&!t.local&&!t.remote?providerLink(t.url):null; }
+function isProviderTrack(t){ return !!trackProvider(t); }
+function showSourceLink(player,link,t){
+  const source=trackProvider(t);
+  player.toggleAttribute("data-external",!!source);
+  link.hidden=!source;
+  if(!source){ link.removeAttribute("href"); return; }
+  const label=_t("Ouvrir dans {0}",source.name);
+  link.href=source.url; link.title=label; link.setAttribute("aria-label",label);
+  if(link.id==="npsource") link.textContent=label;
+}
 function addStreamTrack(t,notify=true){
   const source=providerLink(t.url);
   if(!source) return null;
@@ -2657,7 +2672,8 @@ function dlpEnd(){ DLP.on=false; $("#dlp").hidden=true; }
 function dlpCancel(){ DLP.stop=true; DLP.controller?.abort(); dlpDraw(); }
 async function dl(id,silent,queueSignal){
   const t=S.tracks.find(x=>x.id===id); if(!t||!t.url) return false;
-  if(providerLink(t.url)){ if(!silent) toast(_t("Utilise le lecteur officiel pour ce morceau"),{action:_t("Écouter"),fn:()=>play([id],0)}); return false; }
+  const source=providerLink(t.url);
+  if(source){ if(!silent) toast(_t("Ce morceau peut être écouté sur {0}.",source.name),{action:_t("Écouter"),fn:()=>play([id],0)}); return false; }
   if(t.local) return true;
   if(TRACK_DOWNLOADS.has(id)) return TRACK_DOWNLOADS.get(id);
   const own=!silent&&!DLP.on;
@@ -2815,47 +2831,17 @@ function play(ids, i){
   if(S.player.shuffle && q.length>1){ const cur=q[qi]; const rest=smartShuf(q.filter((_,k)=>k!==qi)); q=[cur,...rest]; qi=0; }
   return loadCur();
 }
-function playL(key, i){ const ids=LISTS[key]; if(!ids) return; if(ids[i]===q[qi]&&(au.getAttribute("src")||isProviderTrack(curT()))){ togglePlay(); return; } play(ids,i); }
+function playL(key, i){ const ids=LISTS[key]; if(!ids) return; if(ids[i]===q[qi]&&au.getAttribute("src")){ togglePlay(); return; } play(ids,i); }
 let AUDIO_INTENT=false, AUDIO_RETRY=0, AUDIO_LOADED=null;
-const PROVIDER_STATUS=new Map();
 function pauseAudio(){
   AUDIO_INTENT=false;
   au.pause();
-  if($("#official-player")) closeSh("gen");
 }
 function startAudio(generation){
   return au.play().catch(error=>{
     if(error.name!=="AbortError"&&generation===LOADN&&AUDIO_INTENT&&!au.error) toast(_t("Lecture bloquée, touche ▶"));
   });
 }
-function providerPlayerURL(source,checked){
-  if(source.kind==="soundcloud") return "https://w.soundcloud.com/player/?url="+encodeURIComponent(source.url)+"&auto_play=false&download=true";
-  if(source.kind==="spotify") return "https://open.spotify.com/embed/track/"+source.id;
-  if(source.kind==="youtube"&&checked?.embed) return "https://www.youtube-nocookie.com/embed/"+source.id;
-  return "";
-}
-async function openProvider(t,generation){
-  const source=providerLink(t?.url); if(!source||generation!==LOADN) return;
-  if(!navigator.onLine) return toast(_t("Connexion impossible, vérifie ton réseau"),{type:"err"});
-  const frame=providerPlayerURL(source,PROVIDER_STATUS.get(source.url));
-  const markup=frame?'<iframe title="'+esc(_t("Lecteur de {0}",source.name))+'" src="'+esc(frame)+'" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>':"";
-  const link='<a class="btn alt" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(_t("Ouvrir dans {0}",source.name))+'</a>';
-  openGen(t.title,'<div id="official-player" class="'+source.kind+'">'+markup+'<p class="sub">'+esc(frame?_t("Les commandes de lecture sont dans le lecteur officiel."):_t("Ce morceau peut être écouté sur {0}.",source.name))+'</p>'+link+'</div>');
-  if(source.kind!=="youtube"||PROVIDER_STATUS.has(source.url)) return;
-  const panel=$("#official-player");
-  try{
-    const checked=await api("/api/stream-source",{method:"POST",body:{url:source.url},signal:AbortSignal.timeout(14000)});
-    if(PROVIDER_STATUS.size>=100) PROVIDER_STATUS.delete(PROVIDER_STATUS.keys().next().value);
-    PROVIDER_STATUS.set(source.url,checked);
-    if(checked.embed&&generation===LOADN&&panel.isConnected&&!document.hidden) openProvider(t,generation);
-  }catch(error){
-    if(generation===LOADN&&panel.isConnected&&error.status===404) panel.querySelector("p").textContent=error.message;
-  }
-}
-document.addEventListener("visibilitychange",()=>{
-  if(document.hidden&&$("#official-player.youtube")) closeSh("gen");
-});
-
 async function loadCur(){
   if(AD.on) return;                          // une pub tourne : le son visé (q/qi) se chargera juste après
   if(offlineLocked()) return offlineNotice();
@@ -2868,11 +2854,11 @@ async function loadCur(){
   SRCURL=""; AUDIO_INTENT=true;
   updatePlaying();
   if(isProviderTrack(t)){
+    AUDIO_INTENT=false;
     usePlain(); fxSleep();
-    if(document.hidden){ AUDIO_INTENT=false; showPlayer(t); return; }
     showPlayer(t); if(!$("#np").hidden) renderNP(); onTime();
-    t.last=Date.now(); t.plays=(t.plays||0)+1; S.lastId=t.id; save();
-    return openProvider(t,my);
+    S.lastId=t.id; save();
+    return;
   }
   FX_SCOPE="track"; fxLoad(t);                 // les effets de CE son (ou aucun) : dès qu'on le vise, avant tout chargement
   if(adDue()){
@@ -2919,6 +2905,7 @@ async function autoAccent(t){ if(!uiv("autoAcc")){ if(ACC_NOW){ ACC_NOW=null; ap
 function showPlayer(t){
   carSync(); autoAccent(t);
   $("#pl").hidden=false; document.body.classList.remove("nopl");
+  showSourceLink($("#pl"),$("#plsource"),t);
   $("#pt").textContent=t.title; $("#pa").textContent=t.author||_t("Son TikTok");
   const src=cvSrc(t);
   $("#pc").innerHTML=`<span>${esc(initial(t))}</span>${src?`<img src="${esc(src)}" alt="">`:""}`;
@@ -2935,7 +2922,7 @@ function step(d,skipRestart=false){
 }
 function togglePlay(){
   if(AD.on) return;
-  if(isProviderTrack(curT())) return $("#official-player")?pauseAudio():resumeAudio();
+  if(isProviderTrack(curT())) return;
   if(!au.getAttribute("src")){
     if(AUDIO_INTENT&&curT()) return pauseAudio();
     const id=curT()?.id||S.lastId;
@@ -3329,7 +3316,7 @@ function carMode(on){
 function carWake(){ if(!navigator.wakeLock||document.hidden||$("#car").hidden) return; try{ wakeL&&wakeL.release(); }catch(e){} wakeL=null;
   navigator.wakeLock.request("screen").then(l=>{ if($("#car").hidden||wakeL) l.release(); else wakeL=l; }).catch(()=>{}); }
 document.addEventListener("visibilitychange",carWake);
-function carSync(){ const t=curT(); if(!t||$("#car").hidden) return; $("#cart").textContent=t.title; $("#cara").textContent=t.author||_t("Son TikTok"); $("#carf").classList.toggle("on",!!t.fav); }
+function carSync(){ const t=curT(); if(!t||$("#car").hidden) return; $("#cart").textContent=t.title; $("#cara").textContent=t.author||_t("Son TikTok"); $("#carf").classList.toggle("on",!!t.fav); showSourceLink($("#car"),$("#carsource"),t); }
 
 // Volume
 (function(){
@@ -3367,6 +3354,7 @@ function openNP(){ if(!curT()) return; clearTimeout(NPT); renderNP(); const n=$(
 function closeNP(){ const n=$("#np"); focOut(n); n.classList.remove("on"); clearTimeout(NPT); NPT=setTimeout(()=>{ n.hidden=true; n.querySelector(".np-in").style.transform=""; },350); document.body.classList.remove("noscroll"); }
 function renderNP(){
   const t=curT(); if(!t) return; const src=cvSrc(t);
+  showSourceLink($("#np"),$("#npsource"),t);
   const nb=S.ui.npbg||"cover"; $("#npbg").style.backgroundImage=nb==="plain"?"none":(src&&nb==="cover")?`url("${src.replace(/"/g,"%22")}")`:`radial-gradient(circle at 30% 20%,var(--ac),transparent 65%)`;
   $("#npc").innerHTML=`<span>${esc(initial(t))}</span>${src?`<img src="${esc(src)}" alt="">`:""}`;
   $("#npt").textContent=t.title; $("#npa").textContent=t.author||_t("Son TikTok");
@@ -3446,6 +3434,7 @@ function toggleFav(id){ const t=S.tracks.find(x=>x.id===id); if(!t) return; t.fa
 function favCur(){ const t=curT(); if(t) toggleFav(t.id); }
 function trackMenu(id){
   const t=S.tracks.find(x=>x.id===id); if(!t) return;
+  const source=providerLink(t.url);
   showOptions(t.title,[
     {l:q[qi]===id&&!au.paused?_t("Pause"):_t("Lire"),i:q[qi]===id&&!au.paused?"pause":"play",fn:()=>q[qi]===id&&au.src?togglePlay():play([id],0)},
     {l:_t("Lire ensuite"),i:"next1",fn:()=>queueNext(id)},
@@ -3459,7 +3448,7 @@ function trackMenu(id){
     t.pending&&{l:storeMode()==="local"?_t("Télécharger sur l'appareil"):_t("Préparer pour l'écoute"),i:"dl",fn:()=>dl(id)},
     t.local&&isPrem()&&{l:_t("Enregistrer le fichier MP3"),i:"dl",fn:()=>saveMp3(id)},
     t.url&&{l:_t("Copier le lien TikTok"),i:"copy",fn:()=>copyTxt(t.url,_t("Lien copié"))},
-    t.url&&{l:_t("Ouvrir sur TikTok"),i:"ext",fn:()=>window.open(t.url,"_blank","noopener")},
+    t.url&&{l:source?_t("Ouvrir dans {0}",source.name):_t("Ouvrir sur TikTok"),i:"ext",fn:()=>window.open(source?.url||t.url,"_blank","noopener")},
     {l:_t("Supprimer"),i:"trash",danger:true,fn:()=>delTrack(id)}
   ], [t.author, t.plays?plural(t.plays,"écoute"):"", t.duration?fm(t.duration):""].filter(Boolean).join(" · "));
 }

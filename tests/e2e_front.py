@@ -1055,10 +1055,9 @@ def test_stalled_network_falls_back_to_the_cached_app(live, browser):
     ctx.close()
 
 
-def test_official_soundcloud_adds_without_conversion_and_stops_old_audio(live, mk, monkeypatch):
+def test_soundcloud_link_uses_existing_player_layout_and_stops_old_audio(live, mk, monkeypatch):
     monkeypatch.setattr(live.app, "provider_json", lambda *args: {"title": "Cloud track", "author_name": "Artist"})
     c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    c.ctx.route("https://w.soundcloud.com/player/**", lambda r: r.fulfill(status=200, body="Official widget"))
     c.seed(tracks(2)); c.open()
     c.ev("void play(['t1'],0)")
     c.page.wait_for_function("!au.paused")
@@ -1066,10 +1065,18 @@ def test_official_soundcloud_adds_without_conversion_and_stops_old_audio(live, m
     c.ev("void convert('u2')")
     c.page.wait_for_function("S.tracks.some(t=>t.title==='Cloud track'&&!t.local&&!t.pending)")
     c.ev("void play([S.tracks.find(t=>t.title==='Cloud track').id],0)")
-    c.page.wait_for_selector("#official-player iframe")
+    source = c.page.locator("#plsource")
+    source.wait_for()
+    assert source.get_attribute("href") == "https://soundcloud.com/artist/cloud-song"
+    assert c.page.locator("#official-player, iframe[src*='soundcloud.com/player']").count() == 0
     assert c.ev("au1.paused&&au2.paused")
-    c.ev("togglePlay()")
-    c.page.wait_for_selector("#official-player", state="detached")
+    c.page.click("#pc")
+    c.page.get_by_role("link", name="Ouvrir dans SoundCloud").last.wait_for()
+    assert not c.page.locator("#npsk").is_visible()
+    c.ev("void play(['t1'],0)")
+    c.page.wait_for_function("!au.paused")
+    assert c.page.locator("#npsk").is_visible()
+    assert not source.is_visible()
     assert not c.logs
 
 

@@ -428,7 +428,7 @@ def test_car_mode_big_controls_and_escape(live, mk):
     c.page.click("#car .car-b[aria-label=Suivant]")
     playing_src(c, 2)
     assert c.page.inner_text("#cart") == "Son 2"
-    box = c.page.locator("#car .car-b.p").bounding_box()
+    box = c.page.locator("#car").get_by_role("button", name="Lecture / Pause").bounding_box()
     assert box["width"] >= 120                                   # vraiment gros
     c.page.keyboard.press("Escape")
     c.page.wait_for_selector("#car", state="hidden")
@@ -1845,6 +1845,8 @@ def test_search_bar_shows_five_results_per_platform_with_filters(live, mk):
     c.page.wait_for_selector("#fres .fr")
     assert c.page.locator("#fres .fr").count() == 10
     assert "YouTube" in c.page.inner_text("#fres") and "SoundCloud" in c.page.inner_text("#fres")
+    assert c.page.locator("#fres select").count() == 0
+    assert c.page.get_by_role("link", name="Ouvrir dans SoundCloud").count() == 5
     c.page.click("#fres .fchips button:has-text('SoundCloud')")
     assert c.page.locator("#fres .fr:visible").count() == 5
     assert "Alone SC 0" in c.page.inner_text("#fres")
@@ -1860,10 +1862,10 @@ def test_adding_a_search_result_keeps_the_official_stream_reference(live, mk):
     c.page.wait_for_function("S.tracks.length===1 && S.tracks[0].local===false && !S.tracks[0].pending")
     t = c.ev("S.tracks[0]")
     assert t["url"] == "https://www.youtube.com/watch?v=vid00000000" and t["title"] == "Alone 0"
-    c.page.wait_for_selector("#fres .fr >> nth=0 >> .fdl.done")
-    c.page.click("#fres .fr >> nth=0 >> .fdl.done")
-    c.page.wait_for_selector("#official-player a")
-    assert c.page.get_attribute("#official-player a", "href") == t["url"]
+    first = c.page.locator("#fres .fr").first
+    assert first.get_by_role("img", name="Déjà dans ta bibliothèque").is_visible()
+    assert first.get_by_role("link", name="Ouvrir dans YouTube").get_attribute("href") == t["url"]
+    assert c.page.locator("#official-player").count() == 0
 
 
 def test_search_result_already_in_library_is_marked(live, mk):
