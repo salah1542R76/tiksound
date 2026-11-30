@@ -1846,10 +1846,14 @@ def test_search_bar_shows_five_results_per_platform_with_filters(live, mk):
     assert c.page.locator("#fres .fr").count() == 10
     assert "YouTube" in c.page.inner_text("#fres") and "SoundCloud" in c.page.inner_text("#fres")
     assert c.page.locator("#fres select").count() == 0
-    assert c.page.get_by_role("link", name="Ouvrir dans SoundCloud").count() == 5
+    assert c.page.get_by_role("link", name="Ouvrir dans SoundCloud").count() == 0
     c.page.click("#fres .fchips button:has-text('SoundCloud')")
     assert c.page.locator("#fres .fr:visible").count() == 5
     assert "Alone SC 0" in c.page.inner_text("#fres")
+    first = c.page.locator("#fres .fr").first
+    first.get_by_role("button", name="Ajouter à la bibliothèque").click()
+    first.get_by_role("button", name="Écouter").click()
+    assert c.page.locator("#plsource").get_attribute("href") == "https://soundcloud.com/dj/alone-0"
 
 
 def test_adding_a_search_result_keeps_the_official_stream_reference(live, mk):

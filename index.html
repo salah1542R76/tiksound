@@ -1101,7 +1101,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=18"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=19"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2391,7 +2391,8 @@ function findDraw(){
   const filters=srcs.length>1?`<div class="chips fchips">${[["all",_t("Tout")],...srcs.map(k=>[k,FSRC[k][0]])].map(([k,l])=>`<button type="button" class="chip ${FR.src===k?"on":""}" aria-pressed="${FR.src===k}" onclick="FR.src='${k}';findDraw()">${l}</button>`).join("")}</div>`:"";
   box.innerHTML=`${filters}<div class="flist">${FR.items.map((r,k)=>{ if(FR.src!=="all"&&r.src!==FR.src) return "";
       const has=findHas(r), [sn,sc]=FSRC[r.src]||[r.src,"#888"];
-      const source=has?trackProvider(has):providerLink(r.url);
+      const provider=has?trackProvider(has):providerLink(r.url);
+      const source=provider?.kind==="soundcloud"?null:provider;
       const open=source?_t("Ouvrir dans {0}",source.name):"";
       const link=source?`<a class="icon-btn ring fdl ${has?"done":""}" href="${esc(source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(open)}" title="${esc(open)}">${I("ext",18)}</a>`:"";
       const action=has?_t("Écouter"):_t("Ajouter à la bibliothèque");
@@ -2581,11 +2582,13 @@ function providerLink(raw){
 function sameSource(a,b){ return a===b || !!a&&!!b&&(providerLink(a)?.url||a)===(providerLink(b)?.url||b); }
 function trackProvider(t){ return t&&!t.local&&!t.remote?providerLink(t.url):null; }
 function isProviderTrack(t){ return !!trackProvider(t); }
+const needsDownload=t=>!!t?.pending&&!isProviderTrack(t);
+const canAttachAudio=t=>!!t?.attachedAudio||["youtube","spotify"].includes(trackProvider(t)?.kind);
 const AUDIO_ATTACHING=new Set();
 const audioExtension=name=>/\.(?:mp3|m4a|aac|wav|flac|ogg|oga|opus|aif|aiff|webm)$/i.exec(name||"")?.[0].toLowerCase();
 function pickTrackAudio(id){
   const t=S.tracks.find(x=>x.id===id);
-  if(!(t?.attachedAudio||isProviderTrack(t))||AUDIO_ATTACHING.has(id)) return;
+  if(!canAttachAudio(t)||AUDIO_ATTACHING.has(id)) return;
   const input=$("#track-audio-file");
   input.dataset.id=id; input.click();
 }
@@ -2612,7 +2615,7 @@ function probeAudioFile(file){
 }
 async function attachTrackAudio(id,file){
   const t=S.tracks.find(x=>x.id===id);
-  if(!(t?.attachedAudio||isProviderTrack(t))||AUDIO_ATTACHING.has(id)) return;
+  if(!canAttachAudio(t)||AUDIO_ATTACHING.has(id)) return;
   AUDIO_ATTACHING.add(id);
   try{
     const duration=await probeAudioFile(file);
@@ -2883,11 +2886,24 @@ function withAds(items,every=12){      // intercale un bandeau en haut puis tous
 
 const curT = () => S.tracks.find(x=>x.id===q[qi]);
 const playable = t => !!(t && (t.local || t.remote || isProviderTrack(t)));
+function queuedAudioIndex(ids, start=0){
+  if(start>=ids.length) return -1;
+  const tracksById=new Map(S.tracks.map(t=>[t.id,t]));
+  for(let i=start;i<ids.length;i++){
+    const t=tracksById.get(ids[i]);
+    if(t&&(t.local||t.remote||needsDownload(t))) return i;
+  }
+  return -1;
+}
 function shuf(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-function play(ids, i){
+function play(ids, i, wholePlaylist=false){
   if(!ids||!ids.length) return;
   q=ids.slice(); qi=Math.max(0,Math.min(i||0,q.length-1));
   if(S.player.shuffle && q.length>1){ const cur=q[qi]; const rest=smartShuf(q.filter((_,k)=>k!==qi)); q=[cur,...rest]; qi=0; }
+  if(wholePlaylist){
+    const first=queuedAudioIndex(q,qi);
+    if(first>=0) qi=first;
+  }
   return loadCur();
 }
 function playL(key, i){ const ids=LISTS[key]; if(!ids) return; if(ids[i]===q[qi]&&au.getAttribute("src")){ togglePlay(); return; } play(ids,i); }
@@ -2939,7 +2955,8 @@ async function loadCur(){
       t.local=false;
       if(t.attachedAudio){
         delete t.attachedAudio; save(); render(); loadCur();
-        return toast(_t("Fichier introuvable"),{type:"err",action:_t("Ajouter un fichier audio"),fn:()=>pickTrackAudio(t.id)});
+        const retry=canAttachAudio(t)?{action:_t("Ajouter un fichier audio"),fn:()=>pickTrackAudio(t.id)}:{};
+        return toast(_t("Fichier introuvable"),{type:"err",...retry});
       }
       t.pending=!t.remote&&!!t.url&&!providerLink(t.url);
       save(); render(); return toast(_t("Fichier audio introuvable : retélécharge-le"),{type:"err"});
@@ -3020,12 +3037,25 @@ function npExpose(){
 function onEnded(){
   if(AD.on){ if(AD.audio) endAd(true); return; }
   { const t=curT(); if(t&&t.pos) t.pos=0; }
-  if(sleepEnd===true||(sleepEnd==="queue"&&qi>=q.length-1)){ sleepEnd=false; renderNP(); toast(_t("Bonne nuit")); updatePlaying(); return; }
+  const next=queuedAudioIndex(q,qi+1);
+  if(sleepEnd===true||(sleepEnd==="queue"&&next<0)){ sleepEnd=false; renderNP(); toast(_t("Bonne nuit")); updatePlaying(); return; }
   if(S.player.repeat==="one"){ if(offlineLocked()){ offlineNotice(); updatePlaying(); return; } if(adDue()){ loadCur(); return; } adTick(); save(); { const t=curT(); au.currentTime=(t&&t.cut&&t.cut.a)||0; } au.play(); return; }
-  if(qi<q.length-1) return step(1);
-  if(S.player.radio){ const q0=q;            // la radio passe avant « répéter la file » ; rien si l'utilisateur a lancé autre chose entre-temps
-    return radioMore(q0).then(n=>{ if(q!==q0||!au.paused) return; if(n||S.player.repeat==="all") step(1); else updatePlaying(); }); }
-  if(S.player.repeat==="all") step(1); else updatePlaying();
+  if(next>=0){ qi=next; return loadCur(); }
+  const repeatQueue=()=>{
+    const first=S.player.repeat==="all"?queuedAudioIndex(q):-1;
+    if(first>=0){ qi=first; return loadCur(); }
+    updatePlaying();
+  };
+  if(S.player.radio){
+    const queue=q, generation=LOADN;
+    return radioMore(queue).then(()=>{
+      if(q!==queue||generation!==LOADN||!au.paused) return;
+      const nextRadio=queuedAudioIndex(q,qi+1);
+      if(nextRadio>=0){ qi=nextRadio; return loadCur(); }
+      repeatQueue();
+    });
+  }
+  repeatQueue();
 }
 let lastTU=0, statSave=0;
 function onTime(){
@@ -3307,7 +3337,10 @@ function fxHTML(){
 function openFx(){
   const t=curT();
   if(t?.publishedFx) return toast(_t("Ce morceau conserve les effets de sa publication."));
-  if(isProviderTrack(t)) return toast(_t("Ajoute un fichier audio pour utiliser les effets."),{action:_t("Ajouter un fichier audio"),fn:()=>pickTrackAudio(t.id)});
+  if(isProviderTrack(t)){
+    if(canAttachAudio(t)) return toast(_t("Ajoute un fichier audio pour utiliser les effets."),{action:_t("Ajouter un fichier audio"),fn:()=>pickTrackAudio(t.id)});
+    return toast(_t("Les effets sont disponibles sur les sons lus dans TIKWAVE."));
+  }
   FX_SCOPE="track"; fxLoad(t); openGen(_t("Effets audio"),fxHTML()); $$("#genb input[type=range]").forEach(paintRange);
 }
 function smartShuf(ids){
@@ -3427,7 +3460,7 @@ function closeNP(){ const n=$("#np"); focOut(n); n.classList.remove("on"); clear
 function renderNP(){
   const t=curT(); if(!t) return; const src=cvSrc(t);
   showSourceLink($("#np"),$("#npsource"),t);
-  $("#npaudio").hidden=!isProviderTrack(t);
+  $("#npaudio").hidden=!canAttachAudio(t)||!!t.attachedAudio;
   const nb=S.ui.npbg||"cover"; $("#npbg").style.backgroundImage=nb==="plain"?"none":(src&&nb==="cover")?`url("${src.replace(/"/g,"%22")}")`:`radial-gradient(circle at 30% 20%,var(--ac),transparent 65%)`;
   $("#npc").innerHTML=`<span>${esc(initial(t))}</span>${src?`<img src="${esc(src)}" alt="">`:""}`;
   $("#npt").textContent=t.title; $("#npa").textContent=t.author||_t("Son TikTok");
@@ -3517,9 +3550,9 @@ function trackMenu(id){
     {l:t.fav?_t("Retirer des favoris"):_t("Ajouter aux favoris"),i:"heart",fn:()=>toggleFav(id)},
     (()=>{ const p=location.hash==="#playlists"&&S.pls.find(x=>x.id===openPl); return p&&p.ids.includes(id)&&{l:_t("Retirer de « {0} »",p.name),i:"x",fn:()=>rmFrom(p.id,id)}; })(),
     {l:_t("Modifier (titre, pochette, étiquettes)"),i:"edit",fn:()=>editTrack(id)},
-    (t.attachedAudio||isProviderTrack(t))&&{l:t.attachedAudio?_t("Remplacer le fichier audio"):_t("Ajouter un fichier audio"),i:"up2",fn:()=>pickTrackAudio(id)},
+    canAttachAudio(t)&&{l:t.attachedAudio?_t("Remplacer le fichier audio"):_t("Ajouter un fichier audio"),i:"up2",fn:()=>pickTrackAudio(id)},
     {l:S.pins.includes(id)?_t("Retirer de l'accueil"):_t("Épingler à l'accueil"),i:"pin",fn:()=>togglePin(id)},
-    t.pending&&{l:storeMode()==="local"?_t("Télécharger sur l'appareil"):_t("Préparer pour l'écoute"),i:"dl",fn:()=>dl(id)},
+    needsDownload(t)&&{l:storeMode()==="local"?_t("Télécharger sur l'appareil"):_t("Préparer pour l'écoute"),i:"dl",fn:()=>dl(id)},
     t.local&&isPrem()&&{l:t.attachedAudio?_t("Enregistrer le fichier audio"):_t("Enregistrer le fichier MP3"),i:"dl",fn:()=>saveMp3(id)},
     t.url&&{l:source?_t("Copier le lien"):_t("Copier le lien TikTok"),i:"copy",fn:()=>copyTxt(t.url,_t("Lien copié"))},
     t.url&&{l:source?_t("Ouvrir dans {0}",source.name):_t("Ouvrir sur TikTok"),i:"ext",fn:()=>window.open(source?.url||t.url,"_blank","noopener")},
@@ -3678,10 +3711,11 @@ function bannerHTML(u){
 }
 function card(t, key, i, actions=true){
   const c=q[qi]===t.id, pl=c&&!au.paused&&!!au.src, src=cvSrc(t);
+  const listedAudio=t.local||t.remote||trackProvider(t)?.kind==="soundcloud";
   return `<div class="tc ${c?"cur":""} ${pl?"pl":""}" data-id="${t.id}">
     <button class="art" onclick="playL('${key}',${i})" aria-label="${_t("Lire {0}",esc(t.title))}">
       <b>${esc(initial(t))}</b>${src?`<img src="${esc(src)}" alt="" loading="lazy">`:""}
-      ${t.local||t.remote?"":`<span class="bg">${t.pending?_t("⤓ À télécharger"):_t("Démo")}</span>`}${t.duration&&(t.local||t.remote)?`<span class="dur">${fm(t.duration)}</span>`:""}
+      ${listedAudio?"":`<span class="bg">${needsDownload(t)?_t("⤓ À télécharger"):_t("Démo")}</span>`}${t.duration&&listedAudio?`<span class="dur">${fm(t.duration)}</span>`:""}
       <span class="ov"><span><span class="ip-play">${I("play",24)}</span><span class="ip-pause">${I("pause",24)}</span></span></span>
       <span class="eqm"><i></i><i></i><i></i><i></i></span>
     </button>
@@ -3694,7 +3728,7 @@ function row(t, key, i, extra=""){
   return `<div class="row ${c?"cur":""} ${pl?"pl":""}" data-id="${t.id}">
     <button class="rn" onclick="playL('${key}',${i})" aria-label="${_t("Lire")}"><span class="n">${i+1}</span><span class="ip-play">${I("play",14)}</span><span class="ip-pause">${I("pause",14)}</span><span class="eqm"><i></i><i></i><i></i></span></button>
     ${cover(t)}
-    <div class="m" onclick="playL('${key}',${i})"><div class="t">${esc(t.title)}</div><div class="a ell">${esc(t.author||_t("Son TikTok"))}${t.pending?` · <span class="tag">${_t("à télécharger")}</span>`:""}${t.plays&&key==="top"?" · "+plural(t.plays,"écoute"):""}</div></div>
+    <div class="m" onclick="playL('${key}',${i})"><div class="t">${esc(t.title)}</div><div class="a ell">${esc(t.author||_t("Son TikTok"))}${needsDownload(t)?` · <span class="tag">${_t("à télécharger")}</span>`:""}${t.plays&&key==="top"?" · "+plural(t.plays,"écoute"):""}</div></div>
     ${t.duration?`<span class="a dur2">${fm(t.duration)}</span>`:""}${extra}
     <button class="icon-btn sm fav ${t.fav?"on":""} ${POP===t.id?"pop":""}" onclick="toggleFav('${t.id}')" aria-label="${_t("Favori")}">${I("heart",16)}</button>
     <button class="icon-btn sm" onclick="trackMenu('${t.id}')" aria-label="${_t("Options")}">${I("dots",16)}</button>
@@ -3797,7 +3831,7 @@ const byAdded=a=>[...a].sort((x,y)=>(y.added||0)-(x.added||0));   // plus récen
 function libList(){
   const sq=($("#sq").value||"").toLowerCase().trim(), f=S.ui.filter;
   let a=libT().filter(t=>((t.title||"")+" "+(t.author||"")+" "+(t.tags||[]).map(x=>"#"+x).join(" ")).toLowerCase().includes(sq));
-  if(f==="fav") a=a.filter(t=>t.fav); else if(f==="pending") a=a.filter(t=>t.pending); else if(f==="local") a=a.filter(t=>t.local);
+  if(f==="fav") a=a.filter(t=>t.fav); else if(f==="pending") a=a.filter(needsDownload); else if(f==="local") a=a.filter(t=>t.local);
   else if(f==="never") a=a.filter(t=>!t.plays); else if(f==="short") a=a.filter(t=>t.duration&&t.duration<60);
   else if(String(f).startsWith("tag:")){ const g=f.slice(4); a=a.filter(t=>(t.tags||[]).includes(g)); }
   const s=S.ui.sort;
@@ -3822,7 +3856,7 @@ function renderLib(){
     :bigEmpty("music",_t("Ta bibliothèque est vide"),_t("Colle un lien TikTok pour ajouter ton premier son. {0}",isPrem()?_t("Il sera stocké sur ton appareil."):_t("Tu pourras l'écouter dès qu'il est prêt.")),`<a class="btn" href="#ajouter">${I("plus",18)}${_t("Ajouter un son")}</a>`);
 }
 function renderFilters(n){                  // n : nombre de sons de la liste affichée
-  const T=libT(), pend=T.filter(t=>t.pending).length, fav=T.filter(t=>t.fav).length, loc=T.filter(t=>t.local).length;
+  const T=libT(), pend=T.filter(needsDownload).length, fav=T.filter(t=>t.fav).length, loc=T.filter(t=>t.local).length;
   if(S.ui.filter==="pending"&&!pend) S.ui.filter="all";
   const tags={}; T.forEach(t=>(t.tags||[]).forEach(g=>tags[g]=(tags[g]||0)+1));
   const topTags=Object.entries(tags).sort((x,y)=>y[1]-x[1]).slice(0,6).map(([g,n])=>["tag:"+g,"#"+esc(g),n]);
@@ -3846,12 +3880,12 @@ function renderPlaylists(){
     const byId=new Map(S.tracks.map(t=>[t.id,t]));
     if(!pl.smart) pl.ids=pl.ids.filter(id=>byId.has(id));
     const ts=pl.ids.map(id=>byId.get(id)).filter(Boolean); LISTS.pl=ts.map(t=>t.id);
-    const tot=ts.reduce((s,t)=>s+(t.duration||0),0), pend=ts.some(t=>t.pending);
+    const tot=ts.reduce((s,t)=>s+(t.duration||0),0), pend=ts.some(needsDownload);
     safeSet(v,`<button class="ib back" onclick="openPl=null;render()">${I("back",16)} ${_t("Playlists")}</button>
     <div class="pl-hero gcard"><div class="pl-art">${plArt(pl)}</div>
       <div class="pl-info"><span class="eyebrow">${pl.smart?`${I("spark",13)}${_t("Playlist auto")}`:pl.pub?`${I("globe",13)}${_t("Playlist publique")}`:`${I("lock",13)}${_t("Playlist privée")}`}</span>
         <h2>${esc(pl.name)}</h2><p class="a">${plural(ts.length,"son")}${tot?" · "+fmtLen(tot):""}${pl.from?` · ${_t("partagée par {0}",esc(pl.from))}`:""}${spotifySource(pl.spSource)?` <a class="lnk" href="${esc(pl.spSource)}" target="_blank" rel="noopener noreferrer">${_t("Voir la source Spotify")}</a>`:""}</p>
-        <div class="pl-btns"><button class="btn" onclick="play(LISTS.pl,0)" ${ts.length?"":"disabled"}>${I("play",16)}${_t("Lire")}</button>
+        <div class="pl-btns"><button class="btn" onclick="play(LISTS.pl,0,true)" ${ts.length?"":"disabled"}>${I("play",16)}${_t("Lire")}</button>
           <button class="icon-btn ring" onclick="shufflePl()" ${ts.length?"":"disabled"} aria-label="${_t("Aléatoire")}" title="${_t("Aléatoire")}">${I("shuffle",18)}</button>
           ${pl.smart||pl.from?"":`<button class="icon-btn ring" onclick="openPicker('${pl.id}')" aria-label="${_t("Ajouter des sons")}" title="${_t("Ajouter des sons")}">${I("plus",18)}</button>`}
           ${ts.length?`<button class="icon-btn ring" onclick="selToggle()" aria-label="${_t("Sélectionner plusieurs sons")}" title="${_t("Sélectionner plusieurs sons")}">${I("check",18)}</button>`:""}
@@ -3867,7 +3901,7 @@ function renderPlaylists(){
       ${S.pls.length?plFolders():bigEmpty("queue",_t("Crée ta première playlist"),_t("Range tes sons, écoute-les à la suite, et rends-les publiques pour les partager avec la communauté."))}`);
   }
 }
-function shufflePl(){ const ids=smartShuf(LISTS.pl.slice()); const sh=S.player.shuffle; S.player.shuffle=false; play(ids,0); S.player.shuffle=sh; }
+function shufflePl(){ const ids=smartShuf(LISTS.pl.slice()); const sh=S.player.shuffle; S.player.shuffle=false; play(ids,0,true); S.player.shuffle=sh; }
 function plMenu(pid){
   const p=S.pls.find(x=>x.id===pid); if(!p) return;
   showOptions(p.name,[
@@ -3880,7 +3914,7 @@ function plMenu(pid){
     {l:_t("Renommer"),i:"edit",fn:()=>renamePl(pid)},
     {l:S.pins.includes("pl:"+pid)?_t("Retirer de l'accueil"):_t("Épingler à l'accueil"),i:"pin",fn:()=>togglePin("pl:"+pid)},
     {l:_t("Ajouter à la file d'attente"),i:"queue",fn:()=>{ p.ids.forEach(id=>q.push(id)); if(!au.src) play(p.ids,0); else toast(_t("Ajouté à la file")); }},
-    p.ids.some(id=>{const t=S.tracks.find(x=>x.id===id);return t&&t.pending})&&{l:_t("Tout télécharger"),i:"dl",fn:()=>dlAll(p.ids)},
+    p.ids.some(id=>needsDownload(S.tracks.find(x=>x.id===id)))&&{l:_t("Tout télécharger"),i:"dl",fn:()=>dlAll(p.ids)},
     p.pub&&p.pubId&&{l:_t("Voir la page publique"),i:"globe",fn:()=>viewPublicPl(p.pubId)},
     p.pub&&p.pubId&&{l:_t("QR code de la playlist"),i:"qr",fn:()=>showQR(location.origin+"/?pl="+p.pubId,p.name)},
     {l:p.pub?_t("Rendre privée"):_t("Rendre publique"),i:p.pub?"lock":"globe",fn:()=>togglePub(pid)},

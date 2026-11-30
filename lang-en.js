@@ -42,6 +42,7 @@ window.TK_EN={
   "Appliquer à tous mes sons":"Apply to all my tracks",
   "Réinitialiser les effets":"Reset audio effects",
   "Utiliser les effets globaux":"Use global effects",
+  "Les effets sont disponibles sur les sons lus dans TIKWAVE.":"Audio effects are available for tracks played in TIKWAVE.",
   "Ajouter un fichier audio":"Add an audio file",
   "Ajoute un fichier audio pour utiliser les effets.":"Add an audio file to use effects.",
   "Remplacer le fichier audio":"Replace the audio file",

@@ -1072,6 +1072,7 @@ def test_soundcloud_link_uses_existing_player_layout_and_stops_old_audio(live, m
     assert c.ev("au1.paused&&au2.paused")
     c.page.click("#pc")
     c.page.get_by_role("link", name="Ouvrir dans SoundCloud").last.wait_for()
+    assert not c.page.get_by_role("button", name="Ajouter un fichier audio").is_visible()
     assert not c.page.locator("#npsk").is_visible()
     c.ev("void play(['t1'],0)")
     c.page.wait_for_function("!au.paused")
@@ -1080,11 +1081,8 @@ def test_soundcloud_link_uses_existing_player_layout_and_stops_old_audio(live, m
     assert not c.logs
 
 
-@pytest.mark.parametrize("source", [
-    "https://soundcloud.com/artist/cloud-song",
-    "https://open.spotify.com/track/" + "A" * 22,
-])
-def test_linked_track_plays_an_attached_audio_file_with_bass_boost(live, mk, source):
+def test_linked_track_plays_an_attached_audio_file_with_bass_boost(live, mk):
+    source = "https://open.spotify.com/track/" + "A" * 22
     c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     c.seed([dict(id="linked", title="Song", url=source, fav=True, added=1)],
            pls=[dict(id="playlist", name="Mix", ids=["linked"])])
@@ -1121,7 +1119,7 @@ def test_linked_track_plays_an_attached_audio_file_with_bass_boost(live, mk, sou
 
 def test_invalid_attachment_keeps_existing_audio(live, mk):
     c = mk()
-    c.seed([dict(id="linked", title="Song", url="https://soundcloud.com/artist/cloud-song", added=1)])
+    c.seed([dict(id="linked", title="Song", url="https://open.spotify.com/track/" + "B" * 22, added=1)])
     c.open()
     c.ev("void play(['linked'],0)")
     c.page.click("#pc")
@@ -1137,6 +1135,31 @@ def test_invalid_attachment_keeps_existing_audio(live, mk):
     c.page.get_by_text("Ce fichier audio ne peut pas être lu sur cet appareil.").wait_for()
     assert c.ev("curT().local && !au.paused")
     assert c.ev("(async()=>(await dbop('get','linked')).name)()") == "long.wav"
+    assert not c.logs
+
+
+def test_soundcloud_stays_in_a_mixed_playlist_and_available_audio_plays(live, mk):
+    c = mk()
+    native = tracks(1)[0]
+    linked = dict(id="cloud", title="Lien SoundCloud", url="https://soundcloud.com/artist/link",
+                  added=2, pending=True)
+    stored = dict(id="stored", title="Son SoundCloud", url="https://soundcloud.com/artist/stored",
+                  added=3, remote="{BASE}/__m/long.wav")
+    c.seed([native, linked, stored], fxGlobal={"eq": "bass"},
+           pls=[dict(id="mix", name="Mix", ids=["cloud", native["id"], "cloud", "stored"])])
+    c.open()
+    c.page.locator('a[href="#bibliotheque"]').first.click()
+    tile = c.page.locator('#lib [data-id="cloud"]')
+    tile.wait_for()
+    assert tile.locator(".bg").count() == 0
+    assert c.page.locator("#filters").get_by_text("À télécharger").count() == 0
+    c.ev("location.hash='playlists'; openPl='mix'; render()")
+    c.page.locator(".pl-btns").get_by_role("button", name="Lire", exact=True).click()
+    c.page.wait_for_function("curT().id==='t1' && !au.paused && Number.isFinite(au.duration)")
+    assert c.ev("q.includes('cloud')")
+    c.ev("au.currentTime=au.duration-0.15")
+    c.page.wait_for_function("curT().id==='stored' && !au.paused && au===au2 && FX.lo.gain.value===7")
+    assert not c.page.locator("#plsource").is_visible()
     assert not c.logs
 
 
