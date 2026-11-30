@@ -5,7 +5,7 @@ La version conserve l’application Flask, la base PostgreSQL et le stockage R2.
 ## Lecture et compatibilité
 
 - Les liens vers un catalogue servent à identifier un titre. La lecture audio utilise une source compatible disponible dans TIKWAVE.
-- La recherche près du profil propose une liste de résultats commune et reconnaît les fautes simples dans la bibliothèque. Ctrl+K ou ⌘K ouvre la recherche.
+- « Ajouter » rassemble le champ, l’historique et la liste des résultats. Le champ près du profil et Ctrl+K ou ⌘K y donnent accès. Le classement favorise les titres, artistes et versions qui correspondent à la requête.
 - L’ajout utilise une source audio compatible disponible. Le lecteur signale les anciens liens sans audio et l’enchaînement continue au prochain titre disponible.
 - Les préréglages d’égaliseur peuvent se cumuler. Les mélanges sont enregistrés par titre ou comme réglage par défaut et se synchronisent avec le compte.
 - Les commandes système, la reprise en cas d’interruption et les effets audio s’appliquent à la lecture audio de TIKWAVE. Vérifier le verrouillage prolongé sur Android et iOS pour la lecture en arrière-plan.

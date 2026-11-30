@@ -553,11 +553,13 @@ def test_home_sections_can_be_hidden(live, mk):
 
 def test_header_search_near_profile_and_playlist_import(live, mk):
     c = opened(mk, [dict(tracks(1)[0], title="Marshmello")])
-    search = c.page.locator("header #fq")
-    assert search.is_visible()
+    header_search = c.page.locator("header #header-query")
+    assert header_search.is_visible()
     assert c.page.locator("header #header-profile").is_visible()
     c.page.keyboard.press("Control+k")
     assert c.ev("document.activeElement.id") == "fq"
+    assert c.ev("location.hash") == "#ajouter"
+    search = c.page.locator("#fq")
     search.fill("marshmlelo")
     c.page.locator("#fres .fr").get_by_text("Marshmello").wait_for()
     c.page.get_by_role("button", name="Effacer la recherche").click()
@@ -1844,15 +1846,17 @@ def fake_find(c, payload=None, fail_extract=False):
     c.ctx.route(re.compile(r".*/api/extract$"), ex)
 
 
-def test_header_search_shows_one_list_for_all_sources(live, mk):
+def test_header_search_opens_the_original_search_page(live, mk):
     no_paywall(live)
     c = mk(); fake_find(c); c.seed([]); c.open()
-    c.page.fill("#fq", "alone")
-    c.page.press("#fq", "Enter")
+    c.page.fill("#header-query", "alone")
+    c.page.press("#header-query", "Enter")
     c.page.wait_for_selector("#fres .fr")
+    assert c.ev("location.hash") == "#ajouter"
+    assert c.page.locator("#fq").input_value() == "alone"
     results = c.page.locator("#fres")
     assert results.locator(".fr").count() == 10
-    assert "YouTube" not in results.inner_text() and "SoundCloud" not in results.inner_text()
+    assert "YouTube" in results.inner_text() and "SoundCloud" in results.inner_text()
     assert results.locator("a").count() == 0
     results.locator(".fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
     c.page.get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for()
@@ -1866,9 +1870,10 @@ def test_plus_prepares_exact_tikwave_audio_from_search(live, mk):
     spotify = dict(src="spotify", url="https://open.spotify.com/track/"+"A"*22, title="Alone 0", author=artist, duration=200)
     audio = dict(src="tikwave", url="https://www.tiktok.com/@artist/video/1234", title="Alone 0", author=artist, duration=200)
     fake_find(c, dict(sources=["spotify", "tikwave"], results={}, ordered=[spotify, audio]))
+    c.page.keyboard.press("Control+k")
     c.page.fill("#fq", "alone"); c.page.press("#fq", "Enter")
     c.page.locator("#fres .fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
-    c.page.wait_for_function("S.tracks.length===1 && S.tracks[0].local && !au.paused")
+    c.page.wait_for_function("location.hash==='#bibliotheque' && S.tracks.length===1 && S.tracks[0].local && !au.paused")
     assert c.ev("curT().url") == audio["url"]
     assert c.ev("au.src.startsWith('blob:')")
 
@@ -1911,6 +1916,20 @@ def test_search_errors_and_empty_results_are_explained(live, mk):
     c2.page.fill("#fq", "alone"); c2.page.press("#fq", "Enter")
     c2.page.wait_for_selector("#fres .empty")
     assert "Impossible" in c2.page.inner_text("#fres")
+
+
+@pytest.mark.parametrize("width", [390, 761, 857, 950, 1024, 1440])
+def test_explorer_stays_on_the_same_row_as_other_links(live, mk, width):
+    c = mk(viewport={"width": width, "height": 840})
+    c.seed([]); c.open()
+    c.ev("document.querySelector('#premb').hidden=false;document.querySelector('#inst').hidden=false")
+    assert c.page.locator("#header-query").is_visible() == (width > 760)
+    assert c.ev("""() => {
+      const links=[...document.querySelectorAll('header nav a')].filter(a=>a.getClientRects().length);
+      const rects=links.map(a=>a.getBoundingClientRect());
+      const nav=document.querySelector('header nav').getBoundingClientRect();
+      return rects.every(r=>Math.abs(r.top-rects[0].top)<1) && rects.at(-1).right<=nav.right+1;
+    }""")
 
 def _visible_icons(c, tid):
     return c.ev(f"""[...document.querySelectorAll('#lib .tc[data-id={tid}] .ov .ip-play, #lib .tc[data-id={tid}] .ov .ip-pause')]

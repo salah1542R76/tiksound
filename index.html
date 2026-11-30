@@ -319,34 +319,45 @@ body.nopl #dlp{bottom:24px}
 
 /* ── Header / nav ───────────────────────────── */
 header{position:sticky;top:0;z-index:15;padding-top:env(safe-area-inset-top,0px);border-width:0 0 1px}
-.bar{max-width:1080px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:12px max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));gap:12px}
-.logo{font-weight:800;font-size:22px;text-decoration:none;display:flex;align-items:center;gap:9px;letter-spacing:-.02em}
+.bar{max-width:1080px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:12px max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));gap:clamp(7px,1vw,12px)}
+.logo{font-weight:800;font-size:22px;text-decoration:none;display:flex;align-items:center;gap:9px;letter-spacing:-.02em;flex:none}
 .lg-eq{display:inline-flex;gap:2px;align-items:flex-end;height:18px;padding:5px;box-sizing:content-box;border-radius:9px;background:var(--ac)}
 .lg-eq i{width:3px;height:100%;transform-origin:bottom;transform:scaleY(.4);background:var(--on);border-radius:2px;animation:bar .9s ease-in-out infinite alternate;animation-play-state:paused}
 .lg-eq i:nth-child(2){animation-duration:.6s;transform:scaleY(.8)}.lg-eq i:nth-child(3){animation-duration:.75s;transform:scaleY(.6)}
 html.playing .lg-eq i{animation-play-state:running}
-nav{display:flex;gap:2px;flex-wrap:wrap;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--br)}
-nav a{text-decoration:none;padding:7px 14px;border-radius:99px;color:var(--mut);font-size:15px;transition:color .2s,background .25s}
+nav{display:flex;gap:2px;flex-wrap:nowrap;min-width:0;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--br)}
+nav a{text-decoration:none;padding:7px 14px;border-radius:99px;color:var(--mut);font-size:15px;white-space:nowrap;transition:color .2s,background .25s}
 nav a:hover{color:var(--tx)}
 nav a.on{background:var(--ac);color:var(--on);font-weight:500;box-shadow:0 4px 18px color-mix(in oklab,var(--ac) 35%,transparent)}
-.hdr{display:flex;gap:8px;align-items:center}
+.hdr{display:flex;gap:8px;align-items:center;flex:none}
+.hdr .don{white-space:nowrap}
 .hdr-search{position:relative;width:clamp(130px,16vw,220px);min-width:0}
 .hdr-search .fnd-bar{gap:5px;padding:0 5px;border:1px solid var(--br2);background:var(--card);border-radius:99px}
-.hdr-search #fq{padding:8px 1px}
-.hdr-search #fq::-webkit-search-cancel-button{appearance:none}
+.hdr-search #header-query{padding:8px 1px;width:100%}
 .hdr-search .icon-btn{width:34px;height:34px;flex:none}
-#fpanel{position:absolute;top:calc(100% + 10px);right:0;width:min(480px,calc(100vw - 24px));max-height:min(65dvh,560px);overflow:auto;padding:12px;background:var(--cardS)}
+#add-search{padding:14px;margin:4px 0 18px}
+#add-search .fnd-bar>span{display:flex;color:var(--mut);flex:none}
+#fq::-webkit-search-cancel-button{appearance:none}
 #fpanel .empty{padding:12px}
+.find-status{margin:8px 4px 0}
+.fr-source{color:var(--mut);font-size:12px;white-space:nowrap}
 #mobile-search{display:none}
-@media(min-width:761px){nav a[href="#profil"]{display:none}}
+@media(min-width:761px){nav{overflow-x:auto;scrollbar-width:none}nav a[href="#profil"]{display:none}}
 @media(max-width:1030px){.hdr .don span{display:none}nav a{padding-inline:10px}}
 @media(max-width:460px){.hdr .don{display:none}header .bar{padding-inline:12px}}
 @media(max-width:360px){#header-custom{display:none}}
-@media(max-width:850px){
+@media(min-width:761px) and (max-width:950px){
+  header .bar{padding-inline:12px}
+  nav a{padding-inline:8px}
+  .hdr-search{width:clamp(105px,15vw,150px)}
+  #premt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .prem-btn{padding-inline:10px}
+}
+@media(min-width:761px) and (max-width:800px){.hdr .don{display:none}}
+@media(max-width:760px){
   #mobile-search{display:grid}
-  .hdr-search{display:none;position:absolute;top:100%;left:12px;right:12px;width:auto;background:var(--cardS);padding:7px;border:1px solid var(--br2);border-radius:18px}
-  .hdr-search.open{display:block}
-  #fpanel{position:static;width:auto;border:0;box-shadow:none;padding:0}
+  .hdr-search{display:none}
+  #fres .fr .m .a{white-space:normal}
 }
 .ic{display:none}
 main{max-width:1080px;margin:auto;padding:36px max(20px,env(safe-area-inset-right)) 36px max(20px,env(safe-area-inset-left))}
@@ -919,14 +930,12 @@ button,a{-webkit-tap-highlight-color:transparent}
     <button class="icon-btn ring" id="inst" hidden onclick="installApp()" aria-label="Installer l'application" title="Installer l'app" data-i="dl"></button>
     <button id="header-custom" class="icon-btn ring" onclick="openCustom()" aria-label="Personnaliser" title="Personnaliser" data-i="palette"></button>
     <a class="don" id="don" href="#" target="_blank" rel="noopener" onclick="return donate(event)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z"/></svg><span>Faire un don</span></a>
-    <button id="mobile-search" type="button" class="icon-btn ring" onclick="focusSearch()" aria-label="Chercher un son" aria-controls="header-search" aria-expanded="false" data-i="search"></button>
-    <form class="hdr-search" id="header-search" onsubmit="event.preventDefault();findGo()" role="search">
+    <button id="mobile-search" type="button" class="icon-btn ring" onclick="focusSearch()" aria-label="Chercher un son" aria-controls="add-search" data-i="search"></button>
+    <form class="hdr-search" id="header-search" onsubmit="event.preventDefault();submitHeaderSearch()" role="search" aria-label="Recherche rapide">
       <div class="fnd-bar">
-        <button class="icon-btn" type="submit" id="fgo" aria-label="Chercher" data-i="search" data-s="18"></button>
-        <input id="fq" type="search" autocomplete="off" oninput="findInput()" onfocus="showSearch()" onkeydown="searchKey(event)" enterkeyhint="search" maxlength="100" placeholder="Titre ou artiste" aria-label="Chercher un son">
-        <button class="icon-btn" type="button" id="fclear" onclick="clearSearch()" aria-label="Effacer la recherche" data-i="x" data-s="16" hidden></button>
+        <button class="icon-btn" type="submit" aria-label="Chercher" data-i="search" data-s="18"></button>
+        <input id="header-query" type="search" autocomplete="off" enterkeyhint="search" maxlength="100" placeholder="Titre ou artiste" aria-label="Chercher un son">
       </div>
-      <div id="fpanel" class="gcard" hidden><div id="frec"></div><div id="fres" aria-live="polite"></div></div>
     </form>
     <a href="#profil" id="header-profile" class="icon-btn ring" aria-label="Profil" title="Profil" data-i="user"></a>
   </div>
@@ -969,6 +978,16 @@ button,a{-webkit-tap-highlight-color:transparent}
 <!-- Ajouter -->
 <section data-v="ajouter" hidden>
   <h2>Ajouter des sons</h2>
+  <form class="gcard" id="add-search" onsubmit="event.preventDefault();findGo()" role="search" aria-label="Recherche de musique">
+    <div class="fnd-bar">
+      <span data-i="search" data-s="18" aria-hidden="true"></span>
+      <input id="fq" type="search" autocomplete="off" oninput="findInput()" onfocus="findRecent()" onkeydown="searchKey(event)" enterkeyhint="search" maxlength="100" placeholder="Titre ou artiste" aria-label="Chercher un son">
+      <button class="icon-btn" type="button" id="fclear" onclick="clearSearch()" aria-label="Effacer la recherche" data-i="x" data-s="16" hidden></button>
+      <button class="btn sm" type="submit" id="fgo">Chercher</button>
+    </div>
+    <div id="fpanel" hidden><div id="frec"></div><div id="fres" aria-live="polite"></div></div>
+    <p id="find-status" class="a find-status" role="status" hidden></p>
+  </form>
   <p class="lead" style="margin-top:-6px">Colle un ou plusieurs liens TikTok (un par ligne) : on garde uniquement le son.</p>
   <div class="paste"><textarea id="u2" rows="2" placeholder="Liens musicaux" aria-label="Liens musicaux"></textarea>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn alt" onclick="pasteIt()"><span data-i="clip" data-s="18"></span>Coller</button><button class="btn" id="go" onclick="convert('u2',this)">Convertir en son</button></div></div>
@@ -1116,7 +1135,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=20"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=21"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2344,27 +2363,32 @@ async function revokeKey(id){
 // ═══════════════════════════════════════════════════════════════════════════
 //  Recherche de sons
 // ═══════════════════════════════════════════════════════════════════════════
-const FR={items:[],history:[],controller:null,page:0,more:false,timer:null};
+const FR={items:[],history:[],controller:null,page:0,more:false,timer:null,adding:new Set()};
 try{
   const history=JSON.parse(localStorage.getItem("tk-find-history")||"[]");
   if(Array.isArray(history)) FR.history=history.filter(x=>typeof x==="string").slice(0,8);
 }catch(e){}
 const findFold=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
-function showSearch(){
-  $("#header-search").classList.add("open"); $("#mobile-search").setAttribute("aria-expanded","true"); findRecent();
+function focusSearch(){
+  if(location.hash!=="#ajouter"){ location.hash="ajouter"; route(); }
+  $("#fq").focus({preventScroll:true});
 }
-function focusSearch(){ showSearch(); $("#fq").focus(); }
+function submitHeaderSearch(){
+  const query=$("#header-query").value.trim();
+  focusSearch();
+  if(query){ $("#fq").value=query; findGo(); }
+}
 function searchKey(event){
   if(event.key!=="ArrowDown"||$("#fpanel").hidden) return;
   const first=$("#fpanel button");
   if(first){ event.preventDefault(); first.focus(); }
 }
 function closeSearch(){
-  $("#header-search").classList.remove("open"); $("#mobile-search").setAttribute("aria-expanded","false");
-  $("#fpanel").hidden=true; clearTimeout(FR.timer); FR.controller?.abort();
+  clearTimeout(FR.timer); FR.controller?.abort();
+  $("#fres .fwait")?.remove(); findPanel();
 }
 function findPanel(){
-  $("#fpanel").hidden=!$("#header-search").classList.contains("open")||!($("#frec").hasChildNodes()||$("#fres").hasChildNodes());
+  $("#fpanel").hidden=!($("#frec").hasChildNodes()||$("#fres").hasChildNodes());
 }
 function findRecent(){
   const value=findFold($("#fq").value);
@@ -2372,10 +2396,11 @@ function findRecent(){
   $("#frec").innerHTML=recent.length?`<div class="chips fchips">${recent.map(q=>`<button type="button" class="chip" onclick="document.getElementById('fq').value=this.textContent;findGo()">${esc(q)}</button>`).join("")}</div>`:"";
   findPanel();
 }
-function clearSearch(){ $("#fq").value=""; findInput(); focusSearch(); }
+function clearSearch(){ $("#fq").value=""; findInput(); $("#fq").focus(); }
 function findInput(){
   clearTimeout(FR.timer); FR.controller?.abort();
   const value=$("#fq").value.trim();
+  $("#header-query").value=value; findStatus();
   $("#fclear").hidden=!value; $("#fres").replaceChildren();
   FR.items=value.length>=2?findLocal(value):[]; FR.more=false;
   if(FR.items.length) findDraw();
@@ -2407,7 +2432,7 @@ async function findGo(manual=true,more=false){
     FR.history=[q,...FR.history.filter(item=>findFold(item)!==findFold(q))].slice(0,8);
     try{ localStorage.setItem("tk-find-history",JSON.stringify(FR.history)); }catch(e){}
   }
-  $("#fclear").hidden=false; showSearch();
+  $("#fclear").hidden=false; $("#header-query").value=q; findRecent(); findStatus();
   FR.controller?.abort();
   const controller=new AbortController(), page=more?FR.page+1:0;
   FR.controller=controller;
@@ -2422,8 +2447,11 @@ async function findGo(manual=true,more=false){
     const d=await api("/api/find?q="+encodeURIComponent(q)+"&page="+page,{signal:controller.signal});
     if(controller.signal.aborted) return;
     const incoming=d.ordered||d.sources.flatMap(key=>d.results[key]||[]);
-    for(const item of incoming) if(!FR.items.some(t=>sameSource(item.url,t.url))) FR.items.push(item);
+    for(const item of incoming){
+      if(!FR.items.some(t=>item.publishedFx?(t.id===item.id||t.variant===item.id):!t.publishedFx&&sameSource(item.url,t.url))) FR.items.push(item);
+    }
     FR.page=page; FR.more=!!d.more; findDraw();
+    if(d.unavailable?.length) findStatus(_t("Certains catalogues sont temporairement indisponibles."));
   }catch(e){
     if(controller.signal.aborted) return;
     const status=document.createElement("p"); status.className="empty";
@@ -2432,14 +2460,21 @@ async function findGo(manual=true,more=false){
     findPanel();
   }finally{ if(FR.controller===controller) $("#fgo").removeAttribute("aria-busy"); }
 }
-const findHas=r=>S.tracks.find(t=>!t.tmp&&(r.src==="library"?t.id===r.id:r.url&&sameSource(t.url,r.url)&&!t.variant));
+function findStatus(message=""){
+  const status=$("#find-status");
+  status.textContent=message; status.hidden=!message;
+}
+const findHas=r=>S.tracks.find(t=>!t.tmp&&(r.src==="library"?t.id===r.id:r.publishedFx?t.variant===r.id:r.url&&sameSource(t.url,r.url)&&!t.variant));
+const recordingText=s=>findFold(s).replace(/[^\p{L}\p{N}]+/gu," ").trim();
 function exactRecording(target, tracks){
   if(!(target.duration&&target.title&&target.author)) return null;
-  const title=findFold(target.title), artist=findFold(target.author);
-  const matches=tracks.filter(t=>t.duration&&Math.abs(t.duration-target.duration)<=2&&findFold(t.title)===title&&findFold(t.author)===artist);
+  const title=recordingText(target.title), artist=recordingText(target.author);
+  if(!title||!artist) return null;
+  const matches=tracks.filter(t=>t.duration&&Math.abs(t.duration-target.duration)<=2&&recordingText(t.title)===title&&recordingText(t.author)===artist);
   return matches.length===1?matches[0]:null;
 }
 function findAudio(r){
+  if(r.publishedFx&&r.src==="tikwave") return findHas(r);
   const same=S.tracks.find(t=>!t.tmp&&(t.local||t.remote)&&(t.id===r.id||!t.variant&&r.url&&sameSource(t.url,r.url)));
   return same||(providerLink(r.url)?exactRecording(r,S.tracks.filter(t=>!t.tmp&&!t.variant&&(t.local||t.remote))):null);
 }
@@ -2447,31 +2482,46 @@ function findDraw(){
   const box=$("#fres");
   if(!FR.items.length){ box.innerHTML=`<p class="empty">${_t("Aucun son trouvé. Essaie avec le titre et l'artiste.")}</p>`; findPanel(); return; }
   box.innerHTML=`<div class="flist">${FR.items.map((r,k)=>{
-      const has=findHas(r);
-      const action=has?_t("Écouter"):_t("Ajouter à la bibliothèque");
+      const has=findHas(r), ready=!!(has?.local||has?.remote), busy=FR.adding.has(r);
+      const action=ready?_t("Écouter"):_t("Ajouter à la bibliothèque");
+      const source={youtube:"YouTube",soundcloud:"SoundCloud",spotify:"Spotify"}[r.src];
       return `<div class="fr" data-k="${k}"><span class="fcv">${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:I("music",20)}</span>
-        <span class="m"><b>${esc(r.title)}</b><span class="a">${esc(r.author||"")}${r.duration?" · "+fm(r.duration):""}</span></span>
-        <button type="button" class="icon-btn ring fdl ${has?"done":""}" onclick="findAdd(${k},this)" aria-label="${esc(action)}" title="${esc(action)}">${I(has?"play":"plus",18)}</button></div>`; }).join("")}</div>
+        <span class="m"><b>${esc(r.title)}</b><span class="a">${esc(r.author||"")}${r.duration?" · "+fm(r.duration):""}${source?` <span class="fr-source">· ${source}</span>`:""}</span></span>
+        <button type="button" class="icon-btn ring fdl ${ready?"done":""}" onclick="findAdd(${k})" aria-label="${esc(action)}" title="${esc(action)}" ${busy?'disabled aria-busy="true"':""}>${busy?'<span class="spin-i"></span>':I(ready?"play":"plus",18)}</button></div>`; }).join("")}</div>
     ${FR.more?`<button class="btn alt sm" type="button" onclick="findGo(true,true)">${_t("Plus de résultats")}</button>`:""}`;
   findPanel();
 }
-async function findAdd(k,button){
-  const r=FR.items[k]; if(!r) return;
-  const existing=findHas(r), available=findAudio(r);
-  if(available){ closeSearch(); return play([available.id],0); }
-  const candidate=providerLink(r.url)?exactRecording(r,FR.items.filter(t=>t.src==="tikwave"&&!providerLink(t.url))):r;
-  if(!candidate) return toast(_t("Aucun audio compatible trouvé pour ce titre."),{type:"err"});
-  const stored=findHas(candidate);
-  if(!stored&&!existing&&candidate.src!=="tikwave") return;
-  const id=stored?.id||ensureTrack(candidate);
-  save(); render();
-  if(button) button.disabled=true;
-  if(await dl(id)){ closeSearch(); play([id],0); }
-  else if(button) button.disabled=false;
+function playFound(id){
+  if(location.hash!=="#bibliotheque") location.hash="bibliotheque";
+  return play([id],0);
 }
-for(const eventName of ["pointerdown","focusin"]) document.addEventListener(eventName,event=>{
-  if($("#header-search").classList.contains("open")&&!event.target.closest("#header-search,#mobile-search")) closeSearch();
-});
+async function findAdd(k){
+  const r=FR.items[k]; if(!r||FR.adding.has(r)) return;
+  if(offlineLocked()) return offlineNotice();
+  const available=findAudio(r);
+  if(available) return playFound(available.id);
+  const candidate=providerLink(r.url)&&!r.publishedFx
+    ?exactRecording(r,FR.items.filter(t=>t.src==="tikwave"&&(t.publishedFx||!providerLink(t.url)))):r;
+  if(!candidate){ findStatus(_t("Aucun audio compatible trouvé pour ce titre.")); return; }
+  const stored=findHas(candidate);
+  if(!stored&&candidate.src!=="tikwave") return;
+  const id=stored?.id||ensureTrack(candidate);
+  const track=S.tracks.find(t=>t.id===id);
+  if(track?.remote){ delete track.tmp; save(); return playFound(id); }
+  if(!track) return;
+  FR.adding.add(r); findStatus(); findDraw();
+  let ok=false;
+  try{
+    ok=await dl(id);
+    if(ok&&location.hash==="#ajouter"&&FR.items.includes(r)) playFound(id);
+    if(!ok&&!stored&&track.pending&&!track.fav&&!S.pls.some(p=>p.ids.includes(id))){
+      S.tracks=S.tracks.filter(t=>t!==track); save(); render();
+    }
+  }finally{
+    FR.adding.delete(r);
+    if(location.hash==="#ajouter"&&FR.items.includes(r)) findDraw();
+  }
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Extraction audio
@@ -4708,9 +4758,9 @@ addEventListener("online", ()=>{ pillSync(); ping(); toast(_t("De retour en lign
 addEventListener("offline", ()=>{ pillSync(); if(offlineLocked()&&!AD.on&&!au.paused){ au.pause(); offlineNotice(); } });
 addEventListener("keydown", e=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==="k"&&!FOC.length){ e.preventDefault(); focusSearch(); return; }
-  if(e.key==="Escape"&&$("#header-search").classList.contains("open")){
+  if(e.key==="Escape"&&document.activeElement?.closest("#add-search,#header-search")){
     e.preventDefault(); closeSearch();
-    if($("#mobile-search").getClientRects().length) $("#mobile-search").focus(); else document.activeElement.blur();
+    document.activeElement.blur();
     return;
   }
   if(e.key==="Escape"&&SEL){ selEnd(); return; }
@@ -4737,6 +4787,7 @@ addEventListener("keydown", e=>{
 function route(){
   let v=location.hash.slice(1)||"accueil";
   if(!document.querySelector(`[data-v="${v}"]`)) v="accueil";
+  if(v!=="ajouter") closeSearch();
   if(v!=="perso") PZ.snap=null;              // chaque visite de Personnaliser repart de ce qui est affiché
   $$("section[data-v]").forEach(e=>e.hidden=e.dataset.v!==v);
   const nv=v==="user-profile"?"decouvrir":v==="perso"?"profil":v;

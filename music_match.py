@@ -43,11 +43,14 @@ def _similar(left, right):
     if width < 4 or abs(len(left) - len(right)) > 2:
         return 0.0
     previous = list(range(len(right) + 1))
+    older = None
     for row, a in enumerate(left, start=1):
         current = [row]
         for column, b in enumerate(right, start=1):
             current.append(min(current[-1] + 1, previous[column] + 1, previous[column - 1] + (a != b)))
-        previous = current
+            if older is not None and column > 1 and a == right[column - 2] and left[row - 2] == b:
+                current[-1] = min(current[-1], older[column - 2] + 1)
+        older, previous = previous, current
     distance = previous[-1]
     return 1 - distance / width if distance <= (1 if width < 7 else 2) else 0.0
 
@@ -64,18 +67,45 @@ def _coverage(query, candidate):
 
 def rank_search(query, items, *, minimum=0):
     wanted, desired = _words(query), versions(query)
+    requested_lyrics = bool({"lyrics", "paroles"} & set(normalize(query).split()))
     ranked = []
-    for item in {item["url"]: item for item in items}.values():
-        title = _words(item.get("title"))
-        relevance = _coverage(wanted, title + _words(item.get("author")))
+    for item in {(item["url"], item.get("id") if item.get("publishedFx") else None): item for item in items}.values():
+        name, artist = item.get("title") or "", item.get("author") or ""
+        title, artist_words = _words(name), _words(artist)
+        relevance = _coverage(wanted, title + artist_words)
         if relevance < minimum:
             continue
-        actual = versions(item.get("title"))
+        actual = versions(name)
+        main_title = _title(name, artist)
         score = (relevance * 4 + _coverage(wanted, title) * 1.2 + (wanted == title)
                  + len(actual & desired) * 0.8 - len(actual - desired) * 1.1 - len(desired - actual) * 1.6)
+        if wanted and wanted in (main_title, artist_words + main_title, main_title + artist_words):
+            score += 1.3
+        words = set(normalize(name).split())
+        if words & {"lyrics", "paroles"}:
+            score += 0.5 if requested_lyrics else -0.75
+        elif {"official", "audio"} <= words:
+            score += 0.28
+        if item.get("remote") or item.get("src") == "tikwave":
+            score += 0.25
         ranked.append((score, item))
     ranked.sort(key=lambda pair: pair[0], reverse=True)
     return [item for _, item in ranked]
+
+
+def distinct_catalog_tracks(items):
+    seen = {}
+    for item in items:
+        title = item.get("title") or ""
+        artist = "" if re.search(r"\s[-–—]\s", title) else normalize(item.get("author"))
+        key = (tuple(_words(title)), artist)
+        durations = seen.setdefault(key, [])
+        duration = item.get("duration") or 0
+        if duration and any(abs(duration - other) <= 3 for other in durations):
+            continue
+        if duration:
+            durations.append(duration)
+        yield item
 
 
 def _title(title, artist):

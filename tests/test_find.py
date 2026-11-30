@@ -69,6 +69,7 @@ def test_one_platform_failing_does_not_break_the_others(app, make_client, monkey
     monkeypatch.setattr(app.yt_dlp, "YoutubeDL", Half)
     d = make_client().get("/api/find?q=alone").get_json()
     assert d["results"]["youtube"] == [] and len(d["results"]["soundcloud"]) == 5
+    assert d["unavailable"] == ["youtube"]
 
 
 def test_spotify_results_only_when_keys_are_set(app, make_client, ydl, monkeypatch):

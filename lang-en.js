@@ -1,6 +1,9 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Recherche rapide":"Quick search",
+  "Recherche de musique":"Music search",
+  "Certains catalogues sont temporairement indisponibles.":"Some catalogs are temporarily unavailable.",
   "Effacer la recherche":"Clear search",
   "Audio indisponible dans TikWave":"Audio unavailable in TikWave",
   "Aucun audio compatible trouvé pour ce titre.":"No compatible audio found for this track.",

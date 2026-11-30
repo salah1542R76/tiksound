@@ -1,4 +1,4 @@
-from music_match import rank_search, recording_matches
+from music_match import distinct_catalog_tracks, rank_search, recording_matches
 
 
 def track(title, url, author="Beyoncé", duration=200, **extra):
@@ -11,6 +11,17 @@ def test_spelling_accent_and_music_version_ranking():
     wrong = track("Jealous", "wrong")
     assert rank_search("beyonce deja vuu", [wrong, remix, original, original]) == [original, remix, wrong]
     assert rank_search("bey deja vu remix", [original, remix])[0] == remix
+
+
+def test_search_prefers_audio_and_keeps_distinct_versions():
+    lyrics = track("Beyoncé - Déjà Vu (Lyrics)", "lyrics")
+    official = track("Beyoncé – Déjà Vu (Official Audio)", "official", duration=202)
+    remix = track("Beyoncé - Déjà Vu (Remix)", "remix")
+    unrelated = track("Déjà", "unrelated")
+    ranked = rank_search("beyonce deaj vu", [lyrics, remix, unrelated, official])
+    assert ranked[0] == official
+    assert list(distinct_catalog_tracks(ranked)) == [official, remix, unrelated]
+    assert rank_search("beyonce deja vu lyrics", [official, lyrics])[0] == lyrics
 
 
 def test_only_same_version_and_consistent_metadata_auto_match():

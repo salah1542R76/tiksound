@@ -44,3 +44,8 @@ def test_publish_edits_requires_permission_and_preserves_settings(app, make_clie
     row = next(p for p in make_client().get("/api/posts").json["posts"] if p["id"] == published.json["id"])
     assert row["publishedFx"] == payload["fx"] and row["remote"] == "/api/media/" + key
     assert row["username"] == "soundeditor" and "email" not in row
+    monkeypatch.setattr(app, "find_yt", lambda _: [])
+    monkeypatch.setattr(app, "find_sc", lambda _: [])
+    search = make_client().get("/api/find?q=authorized+original").json["ordered"][0]
+    assert search["id"] == row["id"] and search["remote"] == row["remote"]
+    assert search["publishedFx"] == row["publishedFx"]

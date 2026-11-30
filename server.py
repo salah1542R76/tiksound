@@ -9,7 +9,7 @@ from flask import Flask, request, jsonify, send_from_directory, make_response
 from werkzeug.middleware.proxy_fix import ProxyFix
 import yt_dlp
 from i18n_server import T, lang
-from music_match import rank_search, versions
+from music_match import distinct_catalog_tracks, rank_search, versions
 from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
@@ -1166,10 +1166,23 @@ def post_json(r, cu, mine):
     result = {"id": r.id, "url": r.url, "title": r.title or T("Son TikTok"), "author": r.author or "", "cover": live_cover(r.cover),
               "duration": r.duration or 0, "created": r.created, "username": r.username, "color": r.color or 0, "pic": r.pic or "",
               "likes": int(r.likes or 0), "liked": r.id in mine, "mine": bool(cu and cu["sub"] == r.user_id), **list_badge(r)}
-    if r.edit:
-        edit = json.loads(r.edit)
-        result.update(publishedFx=edit["fx"], remote="/api/media/" + edit["key"])
+    result.update(published_audio(r.edit))
     return result
+
+
+def published_audio(raw):
+    if not raw:
+        return {}
+    try:
+        edit = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(edit, dict) or not isinstance(edit.get("fx"), dict):
+        return {}
+    key = edit.get("key")
+    if not isinstance(key, str) or not re.fullmatch(r"audio/[0-9a-f]{40}\.mp3", key):
+        return {}
+    return {"publishedFx": edit["fx"], "remote": "/api/media/" + key}
 
 
 
@@ -2326,10 +2339,10 @@ def soundcloud_twin(opts, title, author, want):
     return None
 
 
-# ── Recherche de sons : 5 résultats par plateforme, téléchargeables comme un lien TikTok ──
+# ── Recherche de sons et de sources audio compatibles ──
 SPOTIFY_ID = os.environ.get("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET", "")
-FIND_N, FIND_MAX_DUR, FIND_TIMEOUT = 5, 1200, 25
+FIND_N, FIND_MAX_DUR, FIND_TIMEOUT = 5, 1200, 18
 _find_cache, _sp_token = {}, {"t": "", "exp": 0}
 # Fils partagés par toutes les recherches (8 requêtes × 3 plateformes, comme avant) : des recherches bloquées attendent leur tour
 # au lieu de s'empiler sans limite en arrière-plan.
@@ -2365,7 +2378,7 @@ def _find_items(entries, src):
         author = re.sub(r"\s*-\s*Topic$", "", str(e.get("uploader") or e.get("channel") or ""))[:60]
         out.append({"src": src, "url": url, "title": str(e.get("title") or "")[:120], "author": author,
                     "duration": d, "cover": _cover(e, src)})
-        if len(out) >= 12:
+        if len(out) >= 18:
             break
     return out
 
@@ -2374,35 +2387,36 @@ def _rank(q, items):
 
 
 def find_public(query):
-    rows = q("SELECT url,title,author,cover,duration FROM posts ORDER BY created DESC LIMIT 250")
-    tracks = [dict(src="tikwave", url=row.url, title=row.title or "", author=row.author or "",
-                   cover=live_cover(row.cover), duration=row.duration or 0) for row in rows]
-    return rank_search(query, tracks, minimum=0.6)[:12]
+    rows = q("SELECT id,url,title,author,cover,duration,edit FROM posts ORDER BY created DESC LIMIT 250")
+    tracks = [dict(id=row.id, src="tikwave", url=row.url, title=row.title or "", author=row.author or "",
+                   cover=live_cover(row.cover), duration=row.duration or 0, **published_audio(row.edit)) for row in rows]
+    return rank_search(query, tracks, minimum=0.6)[:15]
 
 
-def find_response(query, pools, page):
+def find_response(query, pools, page, unavailable=()):
     start, end = page * FIND_N, (page + 1) * FIND_N
     results = {source: tracks[start:end] for source, tracks in pools.items() if source != "tikwave" or tracks}
     ordered = _rank(query, [track for tracks in results.values() for track in tracks])
     return jsonify(q=query, sources=list(results), results=results,
                    ordered=[dict(track, versions=sorted(versions(track["title"]))) for track in ordered],
+                   unavailable=list(unavailable),
                    more=any(len(tracks) > end for tracks in pools.values()))
 
 
 def _find_yd(prefix, q, n):
-    o = {"quiet": True, "extract_flat": True, "skip_download": True, "socket_timeout": 12}
+    o = {"quiet": True, "extract_flat": True, "skip_download": True, "socket_timeout": 9, "retries": 0}
     o.update(_net_opts())
     with yt_dlp.YoutubeDL(o) as y:
         return (y.extract_info(f"{prefix}{n}:{q}", download=False) or {}).get("entries") or []
 
 def find_yt(q):
-    return _find_items(_find_yd("ytsearch", q, 10), "youtube")
+    return _find_items(_find_yd("ytsearch", q, 18), "youtube")
 
 def find_sc(q):
-    return _find_items(_find_yd("scsearch", q, 8), "soundcloud")
+    return _find_items(_find_yd("scsearch", q, 15), "soundcloud")
 
 def find_spotify(q):
-    """Titres Spotify (clés développeur gratuites requises). Le son est ensuite trouvé sur YouTube/SoundCloud."""
+    """Métadonnées des titres Spotify via l’API officielle."""
     if time.time() > _sp_token["exp"]:
         tok = base64.b64encode(f"{SPOTIFY_ID}:{SPOTIFY_SECRET}".encode()).decode()
         req = urllib.request.Request("https://accounts.spotify.com/api/token", data=b"grant_type=client_credentials",
@@ -2437,26 +2451,27 @@ def find():
         return find_response(q, dict(hit[1], tikwave=find_public(q)), page)
     if limited("find:" + ip(), 30, 600):
         return err("Trop de recherches d'un coup, patiente un peu", 429)
-    out, late = {}, False
+    out, unavailable = {}, []
     futs = {k: _FIND_POOL.submit(f, q) for k, f in jobs.items()}
     try:
         end = time.monotonic() + FIND_TIMEOUT                 # un seul délai pour toutes les plateformes
         for k, f in futs.items():
             try:
-                out[k] = _rank(q, f.result(timeout=max(0, end - time.monotonic())))[:12]
+                ranked = _rank(q, f.result(timeout=max(0, end - time.monotonic())))
+                out[k] = list(distinct_catalog_tracks(ranked))[:15]
             except Exception as e:
-                late = True
+                unavailable.append(k)
                 log.warning("Recherche %s échouée pour « %s » : %s", k, q, str(e)[:200])
                 out[k] = []
     finally:
         for f in futs.values():
             f.cancel()                                   # pas encore lancée : on l'oublie ; bloquée : elle finit en arrière-plan, la réponse part
 
-    if any(out.values()) and not late:
+    if any(out.values()) and not unavailable:
         if len(_find_cache) >= 300:
             _find_cache.clear()
         _find_cache[key] = (time.monotonic(), out)
-    return find_response(q, dict(out, tikwave=find_public(q)), page)
+    return find_response(q, dict(out, tikwave=find_public(q)), page, unavailable)
 
 
 PROVIDER_OEMBED = {
