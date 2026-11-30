@@ -579,7 +579,7 @@ details.fold summary::-webkit-details-marker{display:none}details.fold summary .
 .swr{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent;transition:transform .2s;padding:0}.sw.on{border-color:var(--tx);box-shadow:0 0 0 2px var(--bg) inset}
 .box{padding:20px;margin-top:16px}
 .box h3{font-size:20px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
-.kv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--br)}
+.kv{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--br)}
 .kv:first-of-type{border-top:0}
 .note{background:var(--card);border:1px dashed var(--br2);border-radius:var(--r);padding:16px 18px;margin-top:22px;color:var(--mut);font-size:14px}
 .note b{color:var(--tx)}
@@ -1136,7 +1136,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=23"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=24"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1215,7 +1215,7 @@ function loadShopStyle(){
   const link=document.createElement("link");
   link.id="shop-css";
   link.rel="stylesheet";
-  link.href="/theme-shop.css?v=1";
+  link.href="/theme-shop.css?v=2";
   document.head.appendChild(link);
 }
 function shopPreview(k){
@@ -1228,11 +1228,19 @@ function drawShop(){
   const section=$("#theme-shop");
   if(!section || location.hash!=="#boutique") return;
   loadShopStyle();
-  section.innerHTML=`<div class="shop-head"><button class="icon-btn ring" onclick="openCustom('theme')" aria-label="${_t("Retour")}">${I("back",18)}</button>
-    <div><p class="a">${_t("Nouvelle collection")}</p><h1>Winter Collection</h1></div>
-    </div>
-    <div class="shop-grid">${Object.entries(WINTER_THEMES).map(([k,t])=>`<button type="button" class="shop-card glass" onclick="openShopTheme('${k}')">
-    ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong><span>${shopActive()===k?_t("Équipé"):shopOwned(k)?_t("Équiper"):"Premium"}</span></span></button>`).join("")}</div>`;
+  const open=Object.keys(WINTER_THEMES).some(shopOwned);
+  section.innerHTML=`<div class="shop-head"><button class="icon-btn ring" onclick="openCustom('theme')" aria-label="${_t("Retour")}">${I("back",18)}</button><b>${_t("Boutique")}</b></div>
+    <div class="shop-hero" data-shop-skin="aurora-winter"><div class="shop-hero-tx">
+      <span class="shop-pill">${I("star",14)} ${_t("Inclus avec Premium")}</span>
+      <h1>Winter Collection</h1><p>${_t("Six thèmes d'hiver pour tout TIKWAVE : fond, couleurs, lecteur et curseur.")}</p>
+      ${open?"":`<button class="btn" onclick="${ME?"openPremium()":"openAuth()"}">${ME?_t("Passer Premium"):_t("Se connecter")}</button>`}
+    </div><span class="shop-hero-art" aria-hidden="true">❄</span></div>
+    <div class="shop-sec"><h2>${_t("Collection d'hiver")}</h2><span class="a">${_t("6 thèmes")}</span></div>
+    <div class="shop-grid">${Object.entries(WINTER_THEMES).map(([k,t])=>{
+      const state=shopActive()===k?_t("Équipé"):shopOwned(k)?_t("Équiper"):"Premium";
+      return `<button type="button" class="shop-card${shopActive()===k?" on":""}" onclick="openShopTheme('${k}')">
+      ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong><span class="shop-card-d">${t.detail}</span>
+      <span class="shop-tag${shopOwned(k)?"":" lock"}">${shopOwned(k)?"":I("star",12)}${state}</span></span></button>`; }).join("")}</div>`;
 }
 function openShopTheme(k){
   const t=WINTER_THEMES[k]; if(!t) return;
@@ -1243,7 +1251,7 @@ function openShopTheme(k){
   else if(!ME) action=`<button class="btn" onclick="closeSh('gen');openAuth()">${_t("Se connecter")}</button>`;
   else action=`<p class="a">${_t("Inclus avec Premium")}</p><button class="btn" onclick="closeSh('gen');openPremium()">${_t("Passer Premium")}</button>`;
   openGen(t.name,`<div class="shop-detail">${shopPreview(k)}
-    <p>${t.detail}</p><ul><li>${_t("Palette et arrière-plan exclusifs")}</li>
+    <span class="shop-pill">${I("star",14)} ${_t("Inclus avec Premium")}</span><p>${t.detail}</p><ul><li>${_t("Palette et arrière-plan exclusifs")}</li>
     <li>${_t("Curseur exclusif sur ordinateur")}</li><li>${_t("Lecteur et visualiseur personnalisés")}</li></ul>
     ${action}</div>`);
 }
