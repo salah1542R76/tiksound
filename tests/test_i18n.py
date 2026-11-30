@@ -51,10 +51,10 @@ def test_signup_email_is_written_in_the_user_language(app, make_client):
     make_client().post("/api/auth/register", headers=EN,
                        json={"email": "a@example.com", "username": "alice", "password": "motdepasse1"})
     m = app.OUTBOX[-1]
-    assert re.fullmatch(r"\d{6} is your TikWave code", m["subject"])
+    assert re.fullmatch(r"\d{6} is your TIKWAVE code", m["subject"])
     assert "Welcome alice" in m["text"] and "expires in 15 minutes" in m["text"]
     make_client().post("/api/auth/register", json={"email": "b@example.com", "username": "bruno", "password": "motdepasse1"})
-    assert app.OUTBOX[-1]["subject"].endswith("est ton code TikWave")
+    assert app.OUTBOX[-1]["subject"].endswith("est ton code TIKWAVE")
 
 
 @pytest.mark.parametrize("path,fr,en", [
@@ -82,7 +82,7 @@ def test_manifest_follows_the_browser_language(make_client):
     en = json.loads(make_client().get("/manifest.webmanifest", headers={"Accept-Language": "en-US"}).get_data(as_text=True))
     fr = json.loads(make_client().get("/manifest.webmanifest").get_data(as_text=True))
     assert fr["lang"] == "fr" and en["lang"] == "en"
-    assert en["description"] != fr["description"] and en["name"] == "TikWave"
+    assert en["description"] != fr["description"] and en["name"] == "TIKWAVE"
     assert [s["name"] for s in en["shortcuts"]] == ["Add a sound", "My sounds", "Explore"]
 
 

@@ -9,6 +9,8 @@ from flask import Flask, request, jsonify, send_from_directory, make_response
 from werkzeug.middleware.proxy_fix import ProxyFix
 import yt_dlp
 from i18n_server import T, lang
+from music_match import rank_search, versions
+from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
@@ -100,7 +102,6 @@ USER_RE = re.compile(r"^[A-Za-z0-9_-]{3,24}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 TT_RE = re.compile(r"^https?://([a-z0-9-]+\.)*tiktok\.com/", re.I)
 SPT_RE = re.compile(r"^https://open\.spotify\.com/track/[A-Za-z0-9]{22}$")
-SP_RE = re.compile(r"open\.spotify\.com/(?:intl-[a-z]+/)?(playlist|album|track)/([A-Za-z0-9]{22})")
 # Résultats de la recherche de sons : une vidéo YouTube ou un titre SoundCloud (pas de playlist / album)
 FIND_URL_RE = re.compile(r"^https://(?:(?:www\.|m\.|music\.)?youtube\.com/watch\?v=[\w-]{11}(?:&[^\s]*)?|youtu\.be/[\w-]{11}"
                          r"|(?:www\.|m\.)?soundcloud\.com/(?!sets/|discover|search|stream)[\w-]+/(?!sets/)[\w-]+/?)$")
@@ -145,7 +146,7 @@ SMTP_HOST  = os.environ.get("SMTP_HOST", "")
 SMTP_PORT  = int(os.environ.get("SMTP_PORT", "587") or 587)
 SMTP_USER  = os.environ.get("SMTP_USER", "")
 SMTP_PASS  = os.environ.get("SMTP_PASS", "")
-MAIL_FROM  = os.environ.get("MAIL_FROM") or (f"TikWave <{SMTP_USER}>" if SMTP_USER else "TikWave <no-reply@tikwave.fr>")
+MAIL_FROM  = os.environ.get("MAIL_FROM") or (f"TIKWAVE <{SMTP_USER}>" if SMTP_USER else "TIKWAVE <no-reply@tikwave.fr>")
 MAIL_ON    = bool(RESEND_KEY or BREVO_KEY or SMTP_HOST)
 if not MAIL_ON:
     log.warning("Aucun service email configuré : les codes seront affichés dans les logs du serveur.")
@@ -155,7 +156,7 @@ def send_mail(to, subject, html_body, text_body):
     name, addr = parseaddr(MAIL_FROM)
     try:
         if BREVO_KEY:
-            payload = {"sender": {"name": name or "TikWave", "email": addr}, "to": [{"email": to}],
+            payload = {"sender": {"name": name or "TIKWAVE", "email": addr}, "to": [{"email": to}],
                        "subject": subject, "htmlContent": html_body, "textContent": text_body}
             req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=json.dumps(payload).encode(),
                                          headers={"api-key": BREVO_KEY, "Content-Type": "application/json",
@@ -172,7 +173,7 @@ def send_mail(to, subject, html_body, text_body):
                 return 200 <= r.status < 300
         if SMTP_HOST:
             msg = EmailMessage()
-            msg["From"] = formataddr((name or "TikWave", addr))
+            msg["From"] = formataddr((name or "TIKWAVE", addr))
             msg["To"] = to
             msg["Subject"] = subject
             msg.set_content(text_body)
@@ -200,11 +201,11 @@ def send_mail(to, subject, html_body, text_body):
 def mail_code(to, code, purpose, username=""):
     u = _html.escape(username or "")
     if purpose == "register":
-        subject = T("{code} est ton code TikWave", code=code)
+        subject = T("{code} est ton code TIKWAVE", code=code)
         title = T("Bienvenue {pseudo}", pseudo=u) if u else T("Bienvenue")
-        intro = T("Voici ton code pour vérifier ton adresse email et activer ton compte TikWave :")
+        intro = T("Voici ton code pour vérifier ton adresse email et activer ton compte TIKWAVE :")
     else:
-        subject = T("{code} : réinitialise ton mot de passe TikWave", code=code)
+        subject = T("{code} : réinitialise ton mot de passe TIKWAVE", code=code)
         title = T("Mot de passe oublié ?")
         intro = T("Voici ton code pour choisir un nouveau mot de passe :")
     outro = T("Ce code expire dans {min} minutes. Si tu n'es pas à l'origine de cette demande, ignore simplement cet email.",
@@ -215,7 +216,7 @@ def mail_code(to, code, purpose, username=""):
     html_body = f"""<!doctype html><html><body style="margin:0;background:#0b0b0c;padding:32px 12px;font-family:Arial,Helvetica,sans-serif;color:#ececee">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:460px;background:#151517;border:1px solid #26262a;border-radius:22px"><tr><td style="padding:32px">
-<div style="font:800 22px Arial,sans-serif;letter-spacing:-.5px;margin-bottom:22px">TikWave</div>
+<div style="font:800 22px Arial,sans-serif;letter-spacing:-.5px;margin-bottom:22px">TIKWAVE</div>
 <div style="font:700 20px Arial,sans-serif;margin-bottom:10px;color:#ffffff">{title}</div>
 <p style="color:#a0a0aa;font-size:15px;line-height:1.55;margin:0 0 24px">{intro}</p>
 <div style="text-align:center;margin:0 0 24px;white-space:nowrap">{digits}</div>
@@ -248,6 +249,7 @@ def now_iso():
 
 def init_db():
     stmts = [
+        SPOTIFY_IMPORT_DDL,
         """CREATE TABLE IF NOT EXISTS users (
             id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, username TEXT UNIQUE NOT NULL,
             pw_hash TEXT NOT NULL, color INTEGER DEFAULT 0, created TEXT, bio TEXT DEFAULT '', avatar TEXT DEFAULT '')""",
@@ -947,6 +949,7 @@ def delete_me():
         c.execute(text("DELETE FROM playlist_likes WHERE playlist_id IN (SELECT id FROM public_playlists WHERE user_id=:u)"), p)
         c.execute(text("DELETE FROM public_playlists WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM libraries WHERE user_id=:u"), p)
+        c.execute(text("DELETE FROM spotify_import_tokens WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM theme_orders WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM users WHERE id=:u"), p)
     resp = make_response(jsonify(ok=True))
@@ -1382,8 +1385,15 @@ def clean_library(d):
         raw_u = p.get("urls") if isinstance(p.get("urls"), list) else []
         urls = [u for u in raw_u[:1500] if isinstance(u, str) and u in seen]
         pub_id = str(p.get("pubId") or "")
-        pls.append({"id": pid, "name": str(p.get("name") or "Playlist")[:40], "urls": urls,
-                    "pub": bool(p.get("pub")), "pubId": pub_id if re.fullmatch(r"[0-9a-f]{32}", pub_id) else ""})
+        playlist = {"id": pid, "name": str(p.get("name") or "Playlist")[:40], "urls": urls,
+                    "pub": bool(p.get("pub")), "pubId": pub_id if re.fullmatch(r"[0-9a-f]{32}", pub_id) else ""}
+        spotify = parse_spotify_url(p.get("spSource"))
+        if spotify and p.get("sp") == ":".join(spotify):
+            playlist.update(sp=p["sp"], spSource="https://open.spotify.com/" + "/".join(spotify))
+            cover = p.get("spCover")
+            if isinstance(cover, str) and cover.startswith("https://"):
+                playlist["spCover"] = cover[:500]
+        pls.append(playlist)
     result = {"tracks": tracks, "pls": pls}
     settings = d.get("settings")
     if isinstance(settings, dict):
@@ -1780,7 +1790,7 @@ def index_html():
 def og_tags(title, desc, image="", url=""):
     e = lambda s: _html.escape(str(s or ""), quote=True)
     t = [f'<meta property="og:title" content="{e(title)}">', f'<meta property="og:description" content="{e(desc)}">',
-         '<meta property="og:type" content="website">', '<meta property="og:site_name" content="TikWave">',
+         '<meta property="og:type" content="website">', '<meta property="og:site_name" content="TIKWAVE">',
          f'<meta name="twitter:card" content="{"summary_large_image" if image else "summary"}">']
     if image: t.append(f'<meta property="og:image" content="{e(image)}">')
     if url: t.append(f'<meta property="og:url" content="{e(url)}">')
@@ -1795,15 +1805,15 @@ def preview_for(args):
         if p:
             tr = json.loads(p.tracks or "[]")
             cov = next((c for c in (live_cover(t.get("cover")) for t in tr) if c), "")
-            desc = (T("Playlist de {n} sons par @{pseudo}. Écoute-la sur TikWave.", n=len(tr), pseudo=p.username) if len(tr) != 1
-                    else T("Playlist de 1 son par @{pseudo}. Écoute-la sur TikWave.", pseudo=p.username))
-            return og_tags(f"{p.name} · TikWave", desc, cov, f"{base}/?pl={pid}")
+            desc = (T("Playlist de {n} sons par @{pseudo}. Écoute-la sur TIKWAVE.", n=len(tr), pseudo=p.username) if len(tr) != 1
+                    else T("Playlist de 1 son par @{pseudo}. Écoute-la sur TIKWAVE.", pseudo=p.username))
+            return og_tags(f"{p.name} · TIKWAVE", desc, cov, f"{base}/?pl={pid}")
     if uname:
         u = q1("SELECT username,bio,avatar_img,imgv FROM users WHERE lower(username)=:u", u=uname.lower())
         if u:
             img = f"{base}/api/img/{u.username}/a" if getattr(u, "avatar_img", "") else ""
-            return og_tags(T("@{pseudo} sur TikWave", pseudo=u.username), u.bio or T("Ses playlists de sons TikTok."), img, f"{base}/?u={u.username}")
-    return og_tags(T("TikWave · les sons TikTok, sans la vidéo"), T("Colle un lien TikTok, garde uniquement le son et écoute-le en playlist, écran éteint."))
+            return og_tags(T("@{pseudo} sur TIKWAVE", pseudo=u.username), u.bio or T("Ses playlists de sons TikTok."), img, f"{base}/?u={u.username}")
+    return og_tags(T("TIKWAVE · les sons TikTok, sans la vidéo"), T("Colle un lien TikTok, garde uniquement le son et écoute-le en playlist, écran éteint."))
 
 @app.get("/")
 def accueil():
@@ -2088,58 +2098,9 @@ def fetch_thumb(url):
     except Exception:
         return ""
 
-def _find(d, key):
-    if isinstance(d, dict):
-        if key in d: return d[key]
-        for v in d.values():
-            r = _find(v, key)
-            if r is not None: return r
-    elif isinstance(d, list):
-        for v in d:
-            r = _find(v, key)
-            if r is not None: return r
-    return None
+register_spotify_import(app, x=x, q1=q1, auth=require_auth, user=current_user, body=body,
+                        err=err, limited=limited, ip=ip, log=log, allowed=ok_url)
 
-@app.post("/api/spotify")
-def spotify_import():
-    if limited("spotify:" + ip(), 15, 600):
-        return err("Trop d'imports d'un coup, patiente un peu", 429)
-    m = SP_RE.search(str(body().get("url", "")))
-    if not m:
-        return err("Lien Spotify invalide (playlist, album ou titre)")
-    kind, sid = m.group(1), m.group(2)
-    try:
-        req = urllib.request.Request(f"https://open.spotify.com/embed/{kind}/{sid}",
-                                     headers={"User-Agent": UA, "Accept-Language": "fr,en;q=0.8"})
-        with urllib.request.urlopen(req, timeout=12) as r:
-            html = r.read(3_000_000).decode("utf8", "ignore")
-        raw = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
-        ent = _find(json.loads(raw.group(1)), "entity")
-        items = ent.get("trackList") or ([ent] if kind == "track" else [])
-        name = str(ent.get("name") or ent.get("title") or "Import Spotify")[:60]
-        tracks = []
-        for it in items:
-            uri = str(it.get("uri") or "")
-            tid = uri.split(":")[-1]
-            title = str(it.get("title") or it.get("name") or "")[:120]
-            if not title or len(tid) != 22:
-                continue
-            artist = it.get("subtitle")
-            if not artist and isinstance(it.get("artists"), list) and it["artists"]:
-                artist = it["artists"][0].get("name")
-            try: dur = int(float(it.get("duration") or it.get("duration_ms") or 0) / 1000)
-            except Exception: dur = 0
-            tracks.append({"url": f"https://open.spotify.com/track/{tid}", "title": title,
-                           "author": str(artist or "")[:60].replace("\xa0", " "), "cover": "", "duration": dur})
-        if not tracks:
-            raise ValueError("aucun titre dans la page Spotify")
-    except urllib.error.HTTPError as e:
-        log.warning("Import Spotify : HTTP %s sur %s/%s", e.code, kind, sid)
-        return err("Spotify a refusé la lecture de cette playlist (elle doit être publique, pas privée).", 502)
-    except Exception as e:
-        log.warning("Import Spotify échoué (%s/%s) : %r", kind, sid, e)
-        return err("Impossible de lire ce lien Spotify. Vérifie que la playlist est publique.", 502)
-    return jsonify(name=name, sid=f"{kind}:{sid}", tracks=tracks[:300])
 
 BAD_WORDS = ("cover", "karaoke", "instrumental", "reaction", "nightcore", "sped up", "speed up", "slowed",
              "8d", "remix", "live", "tutorial", "lesson", "piano", "acoustic", "mashup", "bass boosted", "reverb",
@@ -2402,18 +2363,24 @@ def _find_items(entries, src):
     return out
 
 def _rank(q, items):
-    """Le plus ressemblant d'abord : mots de la recherche retrouvés dans titre + artiste, phrase exacte en bonus,
-    reprises / versions modifiées (cover, sped up, lyrics…) en dernier sauf si on les a demandées."""
-    want, qn = _tokens(q), _norm(q)
-    def score(it):
-        t = _norm(it["title"] + " " + it["author"])
-        s = sum(1 for w in want if w in t) / len(want) if want else 0
-        s += 0.5 if qn and qn in _norm(it["title"]) else 0
-        raw = (it["title"] + " " + it["author"]).lower()          # avec les parenthèses : « (cover) », « [sped up] »
-        s -= sum(0.6 for w in BAD_WORDS + ("lyrics",) if w in raw and w not in q.lower())
-        s += 0.3 if "official" in t or "topic" in it["author"].lower() else 0
-        return s
-    return sorted(items, key=score, reverse=True)
+    return rank_search(q, items)
+
+
+def find_public(query):
+    rows = q("SELECT url,title,author,cover,duration FROM posts ORDER BY created DESC LIMIT 250")
+    tracks = [dict(src="tikwave", url=row.url, title=row.title or "", author=row.author or "",
+                   cover=live_cover(row.cover), duration=row.duration or 0) for row in rows]
+    return rank_search(query, tracks, minimum=0.6)[:12]
+
+
+def find_response(query, pools, page):
+    start, end = page * FIND_N, (page + 1) * FIND_N
+    results = {source: tracks[start:end] for source, tracks in pools.items() if source != "tikwave" or tracks}
+    ordered = _rank(query, [track for tracks in results.values() for track in tracks])
+    return jsonify(q=query, sources=list(results), results=results,
+                   ordered=[dict(track, versions=sorted(versions(track["title"]))) for track in ordered],
+                   more=any(len(tracks) > end for tracks in pools.values()))
+
 
 def _find_yd(prefix, q, n):
     o = {"quiet": True, "extract_flat": True, "skip_download": True, "socket_timeout": 12}
@@ -2456,33 +2423,33 @@ def find():
     jobs = {"youtube": find_yt, "soundcloud": find_sc}
     if SPOTIFY_ID and SPOTIFY_SECRET:
         jobs["spotify"] = find_spotify
-    key = (q.lower(), tuple(jobs))
+    page = to_int(request.args.get("page"), 0, 0, 2)
+    key = (q.casefold(), tuple(jobs))
     hit = _find_cache.get(key)
-    if hit and time.time() - hit[0] < 900:
-        return jsonify(**hit[1])
+    if hit and time.monotonic() - hit[0] < 900:
+        return find_response(q, dict(hit[1], tikwave=find_public(q)), page)
     if limited("find:" + ip(), 30, 600):
         return err("Trop de recherches d'un coup, patiente un peu", 429)
     out, late = {}, False
     futs = {k: _FIND_POOL.submit(f, q) for k, f in jobs.items()}
     try:
-        end = time.time() + FIND_TIMEOUT                 # un seul délai pour toutes les plateformes
+        end = time.monotonic() + FIND_TIMEOUT                 # un seul délai pour toutes les plateformes
         for k, f in futs.items():
             try:
-                out[k] = _rank(q, f.result(timeout=max(0, end - time.time())))[:FIND_N]
+                out[k] = _rank(q, f.result(timeout=max(0, end - time.monotonic())))[:12]
             except Exception as e:
-                late = late or not f.done()
+                late = True
                 log.warning("Recherche %s échouée pour « %s » : %s", k, q, str(e)[:200])
                 out[k] = []
     finally:
         for f in futs.values():
             f.cancel()                                   # pas encore lancée : on l'oublie ; bloquée : elle finit en arrière-plan, la réponse part
 
-    res = {"q": q, "sources": list(jobs), "results": out}
-    if any(out.values()) and not late:                   # résultat partiel : pas gardé 15 min
-        if len(_find_cache) > 300:
+    if any(out.values()) and not late:
+        if len(_find_cache) >= 300:
             _find_cache.clear()
-        _find_cache[key] = (time.time(), res)
-    return jsonify(**res)
+        _find_cache[key] = (time.monotonic(), out)
+    return find_response(q, dict(out, tikwave=find_public(q)), page)
 
 
 PROVIDER_OEMBED = {

@@ -1,4 +1,4 @@
-"""Renommage Tiksound -> TikWave : le nouveau nom partout où il est visible, les identifiants techniques conservés."""
+"""Renommage Tiksound -> TIKWAVE : le nouveau nom partout où il est visible, les identifiants techniques conservés."""
 import json
 import os
 import re
@@ -26,30 +26,30 @@ def test_served_pages_show_only_the_new_name(make_client, path):
     body = re.sub(r"<!--moved-->.*?<!--/moved-->", "", body, flags=re.S)
     body = body.replace("X-Tiksound", "")
     assert not old_name_in(body), old_name_in(body)[:5]
-    assert "TikWave" in body
+    assert "TIKWAVE" in body
 
 
 def test_manifest_uses_the_new_name(make_client):
     m = json.loads(make_client().get("/manifest.webmanifest").get_data(as_text=True))
-    assert m["name"] == "TikWave" and m["short_name"] == "TikWave"
+    assert m["name"] == "TIKWAVE" and m["short_name"] == "TIKWAVE"
 
 
 def test_link_previews_use_the_new_name(make_client):
     html = make_client().get("/").get_data(as_text=True)
-    assert 'og:site_name" content="TikWave"' in html
-    assert 'og:title" content="TikWave' in html
+    assert 'og:site_name" content="TIKWAVE"' in html
+    assert 'og:title" content="TIKWAVE' in html
 
 
 def test_emails_are_signed_tikwave(app, make_client):
     r = make_client().post("/api/auth/register", json={"email": "a@example.com", "username": "alice", "password": "motdepasse1"})
     assert r.status_code == 200
     mail = app.OUTBOX[-1]
-    assert "TikWave" in mail["subject"] and "TikWave" in mail["text"]
+    assert "TIKWAVE" in mail["subject"] and "TIKWAVE" in mail["text"]
     assert "Tiksound" not in mail["subject"] + mail["text"]
-    assert app.MAIL_FROM == "TikWave <no-reply@tikwave.fr>"
+    assert app.MAIL_FROM == "TIKWAVE <no-reply@tikwave.fr>"
 
 
-@pytest.mark.parametrize("name", ["tikwave", "TikWave", "tikwav", "tiksound"])
+@pytest.mark.parametrize("name", ["tikwave", "TIKWAVE", "tikwav", "tiksound"])
 def test_brand_usernames_stay_reserved(make_client, name):
     d = make_client().get(f"/api/auth/username?u={name}").get_json()
     assert d["available"] is False

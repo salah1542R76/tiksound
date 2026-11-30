@@ -1102,3 +1102,21 @@ def test_remote_pause_resume_and_directional_swipe(live, mk):
     c.page.wait_for_function("curT().id==='t3'&&!au.paused")
     assert c.ev("Number(!au1.paused)+Number(!au2.paused)===1")
     assert not c.logs
+
+
+def test_global_bass_applies_to_next_track_and_can_be_disabled_for_one(live, mk):
+    c = mk()
+    c.seed(tracks(3)); c.open()
+    c.ev("void play(['t1','t2','t3'],0)")
+    c.page.wait_for_function("!au.paused")
+    c.ev("setEq('bass'); fxSetGlobal()")
+    c.page.wait_for_function("!au.paused&&au===au2&&FX.lo.gain.value>5")
+    assert c.ev("S.fxGlobal.eq") == "bass"
+    c.ev("step(1)")
+    c.page.wait_for_function("curT().id==='t2'&&!au.paused&&au===au2&&FX.lo.gain.value>5")
+    c.ev("fxReset()")
+    c.page.wait_for_function("!au.paused&&au===au1")
+    assert c.ev("curT().fx") == {}
+    c.ev("step(1)")
+    c.page.wait_for_function("curT().id==='t3'&&!au.paused&&au===au2&&FX.lo.gain.value>5")
+    assert not c.logs

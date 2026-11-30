@@ -1,6 +1,6 @@
-# TikWave (ex-Tiksound)
+# TIKWAVE (ex-Tiksound)
 
-Site de musique (PWA) : on colle un lien TikTok (ou on cherche un son sur YouTube / SoundCloud, ou on importe une playlist Spotify), le serveur garde uniquement le son en MP3, et l'appli le range dans une bibliothèque avec playlists, effets audio, personnalisation et abonnement Premium.
+Site de musique (PWA) avec bibliothèque, playlists, effets audio, personnalisation et abonnement Premium. Les nouveaux titres YouTube, SoundCloud et Spotify sont rangés sous forme de liens et s’écoutent avec le lecteur du fournisseur. Les sources audio compatibles continuent à utiliser le lecteur TIKWAVE.
 
 Le propriétaire n'est pas développeur : il parle français, tutoie, et veut des explications simples sans jargon. Interface en français (au tutoiement) et en anglais.
 
@@ -14,7 +14,7 @@ Le propriétaire n'est pas développeur : il parle français, tutoie, et veut de
 | `i18n_server.py` | Traductions anglaises du serveur (messages d'erreur, e-mails, aperçus de liens) et choix de la langue d'une requête |
 | `index.html` | Toute l'appli front en un seul fichier (HTML + CSS + JS, ~380 Ko) |
 | `lang-en.js` | Traductions anglaises de l'appli (chargé seulement pour les visiteurs en anglais) |
-| `sw.js` | Service worker (cache `tk-vN` : augmenter N à chaque livraison d'`index.html` ou de `lang-en.js`, avec `?v=N` dans `index.html`, et mettre à jour `tests/test_icons.py`). Actuellement `tk-v14`. Le `SHELL` (page, manifest, `lang-en.js?v=N`, icônes) est gardé dès l'installation : l'appli s'ouvre hors ligne après une seule visite |
+| `sw.js` | Service worker (cache `tk-vN` : augmenter N à chaque livraison d'`index.html` ou de `lang-en.js`, avec `?v=N` dans `index.html`, et mettre à jour `tests/test_icons.py`). Actuellement `tk-v15`. Le `SHELL` (page, manifest, `lang-en.js?v=N`, icônes) est gardé dès l'installation : l'appli s'ouvre hors ligne après une seule visite |
 | `promo.mp4`, `promo-poster.jpg` | Vidéo de présentation de l'accueil (nouveaux visiteurs). Servie par `statique` (morceaux 206, cache long via `?v=N`), jamais gardée par le service worker. La remplacer = changer `?v=` dans `index.html` |
 | `manifest.webmanifest`, icônes, favicons | PWA installable (le serveur traduit le manifest en anglais) |
 | `conditions.html`, `confidentialite.html`, `signalement.html` + `*.en.html` | Pages légales en français et en anglais (à faire relire) |
@@ -53,7 +53,7 @@ Dépendances : `pip install -r requirements.txt pytest playwright pillow opencv-
 - **Écran éteint** (`visibilitychange`) : les effets continuent sur `au2` (le moteur reste allumé). Si le système coupe le moteur (`statechange` hors `running`, iPhone surtout), `fxCut` repasse sur `au1` au même endroit et `fxBack` remet les effets au retour.
 - **Téléchargement de playlist en fond** : `dlAll` garde la file dans `S.dlq` (retirée son par son) et demande au serveur de préparer toute la file (`POST /api/prefetch`, 50 sons max, ordre inverse). Un fil du serveur (`_pf_worker`) convertit chaque son avec `extraire` et le range sur R2, même appli fermée : au retour, `/api/extract` le trouve prêt. Seulement en stockage en ligne. `dlResume` reprend la file au démarrage et au retour au premier plan ; une file arrêtée par « Arrêter » n'est pas reprise. Sur iPhone, rien ne tourne dans la page appli fermée : seul le serveur avance.
 - **Effets sur les sons en ligne** : si R2 refuse la lecture directe (CORS), le son passe par `GET /api/media/<clé>`. Les gardes `REROUTEN` / `LOADN` évitent que deux changements rapides se marchent dessus.
-- **Recherche** : `GET /api/find?q=` (YouTube + SoundCloud, Spotify si clés). Si YouTube bloque le serveur, le même son est cherché sur SoundCloud (`soundcloud_twin`).
+- **Recherche** : le moteur classe les résultats par titre, artiste et version et affiche les publications TIKWAVE. L’import Spotify utilise l’API officielle et présente les correspondances à vérifier.
 - **Explorer** : les sons publiés (`/api/posts`) sont relus à chaque visite ; `POSTS_GEN` jette les réponses arrivées après une remise à zéro ; « Voir » après une publication amène le son à l'écran (`POSTS_FOCUS`). Le flux des playlists est rafraîchi s'il a plus d'une minute.
 - **Recommandations** : `POST /api/recs` reçoit les artistes / mots les plus présents de la bibliothèque (`recSeeds`) et les liens à exclure, classe les sons publiés (artiste exact +3, artiste dans le titre +2, mot du titre +1, puis j'aime) et renvoie des playlists publiques proches (page 0). Bibliothèque vide = tendances (`mode: "trend"`). Rien n'est enregistré, jamais d'e-mail (`post_json`, `pl_summary`). Explorer affiche « Suggestions pour toi » (`#recs`, cache 5 min). **Radio** (menu du lecteur, `S.player.radio`, désactivée par défaut) : à la fin de la file, `radioMore` ajoute 5 sons proches (écoutés en passant, `tmp`) et passe avant « répéter la file ».
 - **Quoi de neuf ?** : liste `NEWS` dans `index.html` (seulement ce qui est vraiment en ligne, texte simple traduit). Montrée une fois aux habitués quand `NEWV` dépasse la valeur gardée (`localStorage` `tknew`), jamais par-dessus un lien direct ni à un nouveau visiteur (lui voit `welcome`), et toujours dans Profil > Réglages et données. Ajouter une nouveauté = une ligne dans `NEWS` + augmenter `NEWV` + traduction.

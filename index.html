@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="TikWave">
+<meta name="apple-mobile-web-app-title" content="TIKWAVE">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="shortcut icon" href="/favicon.ico">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -20,7 +20,7 @@
 <meta name="msapplication-TileColor" content="#0b0b0c">
 <meta name="msapplication-TileImage" content="/icon-192.png">
 <!--og-->
-<title>TikWave – tes sons TikTok en playlist</title>
+<title>TIKWAVE – tes sons en playlist</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -878,14 +878,19 @@ button,a{-webkit-tap-highlight-color:transparent}
 #npc.swiping{transition:none}
 #npc img{pointer-events:none}
 @media(prefers-reduced-motion:reduce){#npc{transition:none}}
+#sp-review{max-height:52dvh;overflow:auto;margin:12px 0}
+.sp-review-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:12px 0;border-bottom:1px solid var(--br)}
+.sp-review-row strong,.sp-review-row span{grid-column:1/-1}
+.sp-review-row select{min-width:0;max-width:100%;font-size:16px}
+@media(max-width:520px){.sp-review-row{grid-template-columns:1fr}.sp-review-row .chip{justify-self:start}}
 </style>
 </head>
 <body class="nopl">
-<div id="splash" aria-hidden="true"><div class="spl"><span class="lg-eq"><i></i><i></i><i></i></span><b>TikWave</b></div></div>
+<div id="splash" aria-hidden="true"><div class="spl"><span class="lg-eq"><i></i><i></i><i></i></span><b>TIKWAVE</b></div></div>
 <div id="aurora" aria-hidden="true"><i></i><i></i><i></i><b id="bgimg"></b><b id="ambient"></b></div>
 
 <header class="glass"><div class="bar">
-  <a class="logo" href="#accueil">TikWave</a>
+  <a class="logo" href="#accueil">TIKWAVE</a>
   <nav>
     <a href="#accueil"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>Accueil</span></a>
     <a href="#ajouter"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Ajouter</span></a>
@@ -905,7 +910,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 <div id="adsense" class="gad" aria-label="Publicité"></div>
 
 <main>
-<!--moved--><div class="note" id="moved" hidden><b>Tiksound devient TikWave.</b> Nouvelle adresse : <a href="https://tikwave.fr/">tikwave.fr</a>. Tes sons restent ici tant que tu ne les as pas emportés : exporte une sauvegarde, puis importe-la sur tikwave.fr (Profil, « Réglages et données »). Si tu as un compte, connecte-toi là-bas.<br><button class="btn sm" onclick="exportData()" style="margin-top:10px">Sauvegarder mes sons</button></div><!--/moved-->
+<!--moved--><div class="note" id="moved" hidden><b>TIKWAVE a changé d’adresse.</b> Nouvelle adresse : <a href="https://tikwave.fr/">tikwave.fr</a>. Tes sons restent ici tant que tu ne les as pas emportés : exporte une sauvegarde, puis importe-la sur tikwave.fr (Profil, « Réglages et données »). Si tu as un compte, connecte-toi là-bas.<br><button class="btn sm" onclick="exportData()" style="margin-top:10px">Sauvegarder mes sons</button></div><!--/moved-->
 <!-- Accueil -->
 <section data-v="accueil">
   <div class="hello" id="hello"></div>
@@ -922,19 +927,19 @@ button,a{-webkit-tap-highlight-color:transparent}
   </div>
   <!-- promo : remplacer la vidéo = changer ?v= (cache d'un an sous la même adresse) -->
   <div class="promo gcard" id="promo">
-    <div class="m"><span class="eyebrow">TikWave en vidéo</span><p>Regarde comment garder le son d'un TikTok et l'écouter en playlist.</p></div>
-    <video src="/promo.mp4?v=1" data-poster="/promo-poster.jpg?v=1" preload="none" playsinline controls width="720" height="1280" aria-label="Vidéo de présentation de TikWave" onplay="promoPlay(this)"></video>
+    <div class="m"><span class="eyebrow">TIKWAVE en vidéo</span><p>Regarde comment garder le son d'un TikTok et l'écouter en playlist.</p></div>
+    <video src="/promo.mp4?v=1" data-poster="/promo-poster.jpg?v=1" preload="none" playsinline controls width="720" height="1280" aria-label="Vidéo de présentation de TIKWAVE" onplay="promoPlay(this)"></video>
   </div>
   <div id="home-dyn"></div>
   <div class="faq"><h2>Questions fréquentes</h2>
     <details><summary>C'est gratuit ?</summary><p>Oui. La version gratuite permet d'ajouter et d'écouter tes sons en ligne, avec quelques publicités. Premium retire les pubs, garde les sons sur ton appareil pour l'écoute hors ligne et débloque des effets et des thèmes en plus.</p></details>
     <details><summary>Comment récupérer le son d'une vidéo TikTok ?</summary><p>Dans TikTok, touche « Partager » puis « Copier le lien », colle-le ici et touche « Convertir en son ». Tu peux coller jusqu'à 20 liens d'un coup.</p></details>
     <details><summary>Ça marche avec YouTube et SoundCloud ?</summary><p>Oui. Dans « Ajouter », cherche un son par titre ou artiste : les résultats viennent de YouTube ou de SoundCloud. Tu peux aussi coller le lien d'une vidéo YouTube ou d'un titre SoundCloud, comme un lien TikTok. Les playlists YouTube et SoundCloud ne sont pas prises en charge.</p></details>
-    <details><summary>Comment importer ma playlist Spotify ?</summary><p>Dans Spotify, ouvre une playlist publique, un album ou un titre, touche « Partager » puis « Copier le lien ». Dans TikWave, va dans « Ajouter », colle le lien sous « Importer depuis Spotify » et touche « Importer ». Une playlist est créée avec tous les titres ; chaque son est cherché sur YouTube ou SoundCloud au moment où tu l'écoutes, donc la version peut parfois différer de celle de Spotify.</p></details>
-    <details><summary>Ça marche écran éteint ?</summary><p>Sur les appareils compatibles, les sons lus dans TikWave peuvent continuer écran verrouillé. Les lecteurs intégrés suivent les règles de leur plateforme.</p></details>
-    <details><summary>Quelle différence avec Spotify ?</summary><p>Spotify a le catalogue officiel et permet d'écouter écran éteint, et hors ligne avec Spotify Premium. TikWave garde les versions exactes entendues sur TikTok, comme les sped up et les remix, qu'on ne trouve souvent pas sur Spotify. Tu peux aussi les transformer : slowed, sped up, bass boost, boucle A-B, minuterie de sommeil, mode voiture, et l'appli se personnalise à fond. Ces fonctions sont gratuites ; Premium ajoute la réverbe, « Slowed + reverb », plus de presets d'égaliseur, des thèmes en plus et l'écoute hors ligne, sans pub.</p></details>
+    <details><summary>Comment importer ma playlist Spotify ?</summary><p>Dans « Ajouter », colle le lien sous « Importer depuis Spotify ». Connecte ton compte pour une playlist, puis vérifie les correspondances avant d’enregistrer.</p></details>
+    <details><summary>Ça marche écran éteint ?</summary><p>Sur les appareils compatibles, les sons lus dans TIKWAVE peuvent continuer écran verrouillé. Les lecteurs intégrés suivent les règles de leur plateforme.</p></details>
+    <details><summary>Quelle différence avec Spotify ?</summary><p>Spotify a le catalogue officiel et permet d'écouter écran éteint, et hors ligne avec Spotify Premium. TIKWAVE garde les versions exactes entendues sur TikTok, comme les sped up et les remix, qu'on ne trouve souvent pas sur Spotify. Tu peux aussi les transformer : slowed, sped up, bass boost, boucle A-B, minuterie de sommeil, mode voiture, et l'appli se personnalise à fond. Ces fonctions sont gratuites ; Premium ajoute la réverbe, « Slowed + reverb », plus de presets d'égaliseur, des thèmes en plus et l'écoute hors ligne, sans pub.</p></details>
     <details><summary>Mes playlists sont-elles publiques ?</summary><p>Non, elles sont privées par défaut. Tu choisis d'en rendre une publique pour la partager dans Explorer et sur ton profil.</p></details>
-    <details><summary>Et les droits d'auteur ?</summary><p data-th>TikWave est fait pour un usage personnel. Les sons restent à leurs auteurs ; un ayant droit peut demander le retrait d'un contenu sur la page <a href="/signalement" target="_blank" rel="noopener">Signaler un contenu</a>.</p></details>
+    <details><summary>Et les droits d'auteur ?</summary><p data-th>TIKWAVE est fait pour un usage personnel. Les sons restent à leurs auteurs ; un ayant droit peut demander le retrait d'un contenu sur la page <a href="/signalement" target="_blank" rel="noopener">Signaler un contenu</a>.</p></details>
   </div>
 </section>
 
@@ -942,8 +947,9 @@ button,a{-webkit-tap-highlight-color:transparent}
 <section data-v="ajouter" hidden>
   <h2>Ajouter des sons</h2>
   <form class="fnd gcard" onsubmit="event.preventDefault();findGo()" role="search">
-    <div class="fnd-bar"><span data-i="search" data-s="18"></span><input id="fq" type="search" enterkeyhint="search" maxlength="100" placeholder="Cherche un son : titre, artiste…" aria-label="Chercher un son"><button class="btn sm" id="fgo">Chercher</button></div>
-    <div id="fres"></div>
+    <div class="fnd-bar"><span data-i="search" data-s="18"></span><input id="fq" type="search" oninput="findInput()" onfocus="findRecent()" enterkeyhint="search" maxlength="100" placeholder="Cherche un son : titre, artiste…" aria-label="Chercher un son"><button class="btn sm" id="fgo">Chercher</button></div>
+    <div id="frec"></div>
+    <div id="fres" aria-live="polite"></div>
   </form>
   <p class="lead" style="margin-top:-6px">Colle un ou plusieurs liens TikTok (un par ligne) : on garde uniquement le son.</p>
   <div class="paste"><textarea id="u2" rows="2" placeholder="Liens TikTok, YouTube ou SoundCloud" aria-label="Liens musicaux"></textarea>
@@ -952,7 +958,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   <div class="prog-list" id="prog"></div>
   <div class="help">
     <div class="gcard"><h3><span data-i="phone"></span>Depuis TikTok</h3><ol><li>Ouvre la vidéo dont tu veux le son.</li><li data-th>Touche <b>Partager</b> puis <b>Copier le lien</b>.</li><li data-th>Reviens ici et touche <b>Coller</b>.</li></ol></div>
-    <div class="gcard"><h3><span data-i="spark"></span>Astuces</h3><ol><li>Tu peux coller jusqu'à 20 liens d'un coup.</li><li data-th>Sur Android, installe l'app puis partage directement depuis TikTok vers <b>TikWave</b>.</li><li id="tip-store">Les sons sont stockés sur ton appareil : ils marchent hors ligne.</li></ol></div>
+    <div class="gcard"><h3><span data-i="spark"></span>Astuces</h3><ol><li>Tu peux coller jusqu'à 20 liens d'un coup.</li><li data-th>Sur Android, installe l'app puis partage directement depuis TikTok vers <b>TIKWAVE</b>.</li><li id="tip-store">Les sons sont stockés sur ton appareil : ils marchent hors ligne.</li></ol></div>
   </div>
   <div id="add-recent"></div>
   <div class="gcard" style="margin-top:22px;padding:18px;border-radius:20px">
@@ -1090,7 +1096,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=14"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=15"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1139,7 +1145,7 @@ const ADS_EVERY = 5;
 const ADS = [
   // {type:"image", title:"Ma marque", text:"Une phrase d'accroche", img:"ads/pub1.jpg", url:"https://exemple.com", cta:"Découvrir", seconds:8},
   // {type:"audio", title:"Pub radio", text:"Écoute la suite", audio:"ads/pub2.mp3", url:"https://exemple.com", cta:"En savoir plus"},
-  // {type:"text",  title:"TikWave reste gratuit", text:"Un petit don aide beaucoup.", url:"https://paypal.me/LinaHai69", cta:"Faire un don", slots:["banner"]},
+  // {type:"text",  title:"TIKWAVE reste gratuit", text:"Un petit don aide beaucoup.", url:"https://paypal.me/LinaHai69", cta:"Faire un don", slots:["banner"]},
 ];
 const COL     = ["#8d8d97","#7f9bd6","#d68a8a","#6fbf8e","#c9b46a","#a98ad8","#e08cbc","#5fbcc4","#e39a5f","#94b85a"];
 const ACCENTS = [[_t("Argent"),"#dcdce0"],[_t("Lilas"),"#b9a4ff"],[_t("Rose"),"#ff8fc7"],[_t("Corail"),"#ff8a7a"],[_t("Ambre"),"#ffc861"],[_t("Menthe"),"#6fe3b4"],[_t("Ciel"),"#7cc8ff"],[_t("Citron"),"#e2f26b"]];
@@ -1458,7 +1464,7 @@ async function api(path, opt={}) {
   return d;
 }
 function ping(manual) {
-  return fetch(API_URL+"/api/health").then(async r=>{ if(r.ok){ try{ const j=await r.json(); setAdsense(j.adsense); setPaywall(!!j.paywall); }catch(e){} } ONLINE=r.ok;DOWN=!ONLINE;$("#demo").hidden=!DOWN;if(manual)toast(ONLINE?_t("Service disponible"):_t("Toujours indisponible"),{type:ONLINE?"ok":"err"});return ONLINE})
+  return fetch(API_URL+"/api/health",{signal:AbortSignal.timeout(15000)}).then(async r=>{ if(r.ok){ try{ const j=await r.json(); setAdsense(j.adsense); setPaywall(!!j.paywall); }catch(e){} } ONLINE=r.ok;DOWN=!ONLINE;$("#demo").hidden=!DOWN;if(manual)toast(ONLINE?_t("Service disponible"):_t("Toujours indisponible"),{type:ONLINE?"ok":"err"});return ONLINE})
     .catch(()=>{ONLINE=false;DOWN=true;$("#demo").hidden=false;if(manual)toast(_t("Toujours indisponible"),{type:"err"});return false});
 }
 
@@ -1942,7 +1948,7 @@ function focTrap(e){
 function openSh(id){ const o=$("#"+id); clearTimeout(SHT[id]); o.classList.remove("closing"); o.hidden=false; const s=o.querySelector(".sheet"); s.style.transform=""; focIn(o); }
 function closeSh(id){
   const o=$("#"+id); if(o.hidden) return;
-  if(id==="gen") $("#official-player")?.remove();
+  if(id==="gen"){ $("#official-player")?.remove(); SP_IMPORT=null; }
   focOut(o);
   o.classList.add("closing"); o.querySelector(".sheet").style.transform=""; clearTimeout(SHT[id]); SHT[id]=setTimeout(()=>{ o.hidden=true; o.classList.remove("closing"); },260);
   if(id==="ps" && psRes){ const r=psRes; psRes=null; r(null); }
@@ -2137,13 +2143,13 @@ function fmtPrice(p){
   catch(e){ return (p.amount/100).toFixed(2).replace(".",",")+" "+p.currency+" / "+per; }
 }
 async function openPremium(){
-  openGen("TikWave Premium",`<div class="skel" style="height:150px"></div>`);
+  openGen("TIKWAVE Premium",`<div class="skel" style="height:150px"></div>`);
   const p=await loadPrice();
-  if(!$("#gen").hidden&&$("#gent").textContent==="TikWave Premium") $("#genb").innerHTML=premHTML(p);
+  if(!$("#gen").hidden&&$("#gent").textContent==="TIKWAVE Premium") $("#genb").innerHTML=premHTML(p);
 }
 function premHTML(p){
   const price=fmtPrice(p), head=price?`<div class="prem-price">${esc(price)}</div>`:"";
-  const perks=`<ul class="perks">${[_t("Aucune pub, nulle part"),_t("Sons stockés sur ton appareil, écoute hors ligne"),_t("Enregistre tes sons en MP3"),_t("Tu soutiens TikWave")].map(x=>`<li>${I("check",16)}<span>${x}</span></li>`).join("")}</ul>`;
+  const perks=`<ul class="perks">${[_t("Aucune pub, nulle part"),_t("Sons stockés sur ton appareil, écoute hors ligne"),_t("Enregistre tes sons en MP3"),_t("Tu soutiens TIKWAVE")].map(x=>`<li>${I("check",16)}<span>${x}</span></li>`).join("")}</ul>`;
   if(!ME) return `${head}${perks}<button class="btn" style="width:100%" onclick="closeSh('gen');openAuth('register')">${_t("Créer un compte pour continuer")}</button>
     <p class="a" style="margin-top:14px;text-align:center">${_t("Déjà un compte ?")} <button class="lnk" onclick="closeSh('gen');openAuth('login')">${_t("Se connecter")}</button><br>${_t("Tu as une clé d'accès ? Connecte-toi d'abord, puis entre-la ici.")}</p>`;
   if(premActive()) return `<p class="prem-state">${I("star",18)}<span>${esc(premStatus())}</span></p>${ME.premium_src==="stripe"?`<button class="btn alt" style="width:100%" onclick="openPortal()">${_t("Gérer mon abonnement")}</button>`:""}${perks}`;
@@ -2310,59 +2316,193 @@ async function revokeKey(id){
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-//  Recherche de sons : 5 résultats par plateforme, téléchargés comme un lien TikTok
+//  Recherche de sons
 // ═══════════════════════════════════════════════════════════════════════════
-const FSRC={youtube:["YouTube","#ff3d3d"],soundcloud:["SoundCloud","#ff7a1a"],spotify:["Spotify","#1ed760"]};
-const FR={items:[],src:"all",busy:false,run:new Set()};
-async function findGo(){
-  const i=$("#fq"), q=(i.value||"").trim(), box=$("#fres");
-  if(q.length<2) return toast(_t("Écris au moins 2 lettres"));
-  if(FR.busy) return;
-  FR.busy=true; $("#fgo").disabled=true; i.blur();
-  box.innerHTML=`<p class="a fwait"><span class="spin-i"></span>${_t("Recherche sur YouTube et SoundCloud…")}</p>`;
-  try{
-    const d=await api("/api/find?q="+encodeURIComponent(q));
-    FR.items=d.sources.flatMap(k=>d.results[k]||[]); FR.src="all"; FR.sources=d.sources; findDraw();
-  }catch(e){ box.innerHTML=`<p class="empty">${esc(e.message||_t("Recherche impossible pour le moment"))}</p>`; }
-  FR.busy=false; $("#fgo").disabled=false;
+const FSRC={youtube:["YouTube","#ff3d3d"],soundcloud:["SoundCloud","#ff7a1a"],spotify:["Spotify","#1ed760"],library:[_t("Ta bibliothèque"),"#b5d3ff"],tikwave:["TIKWAVE","#b5d3ff"]};
+const FR={items:[],src:"all",version:"all",run:new Set(),history:[],controller:null,page:0,more:false,timer:null};
+try{
+  const history=JSON.parse(localStorage.getItem("tk-find-history")||"[]");
+  if(Array.isArray(history)) FR.history=history.filter(x=>typeof x==="string").slice(0,8);
+}catch(e){}
+const findFold=s=>String(s||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
+function findRecent(){
+  const value=findFold($("#fq").value);
+  const recent=FR.history.filter(item=>findFold(item).startsWith(value));
+  $("#frec").innerHTML=recent.length?`<div class="chips fchips">${recent.map(q=>`<button type="button" class="chip" onclick="document.getElementById('fq').value=this.textContent;findGo()">${esc(q)}</button>`).join("")}</div>`:"";
 }
+function findInput(){
+  clearTimeout(FR.timer); FR.controller?.abort(); findRecent();
+  const value=$("#fq").value.trim();
+  if(value.length>=4) FR.timer=setTimeout(()=>findGo(false),650);
+  else $("#fres").replaceChildren();
+}
+function findLocal(query){
+  const words=findFold(query).split(/\s+/);
+  return S.tracks.filter(t=>!t.tmp&&t.url&&words.every(word=>findFold(t.title+" "+(t.author||"")).includes(word)))
+    .slice(0,8).map(t=>({...t,src:"library"}));
+}
+async function findGo(manual=true,more=false){
+  clearTimeout(FR.timer);
+  const q=$("#fq").value.trim(), box=$("#fres");
+  if(q.length<2){ if(manual) toast(_t("Écris au moins 2 lettres")); return; }
+  if(manual&&!more){
+    FR.history=[q,...FR.history.filter(item=>findFold(item)!==findFold(q))].slice(0,8);
+    try{ localStorage.setItem("tk-find-history",JSON.stringify(FR.history)); }catch(e){}
+    $("#frec").replaceChildren();
+  }
+  FR.controller?.abort();
+  const controller=new AbortController(), page=more?FR.page+1:0;
+  FR.controller=controller;
+  if(!more){
+    Object.assign(FR,{items:findLocal(q),src:"all",version:"all",sources:["library"],page:0,more:false});
+    if(FR.items.length) findDraw();
+    else box.innerHTML=`<p class="a fwait"><span class="spin-i"></span>${_t("Recherche sur YouTube et SoundCloud…")}</p>`;
+  }
+  $("#fgo").setAttribute("aria-busy","true");
+  try{
+    const d=await api("/api/find?q="+encodeURIComponent(q)+"&page="+page,{signal:controller.signal});
+    if(controller.signal.aborted) return;
+    const incoming=d.ordered||d.sources.flatMap(key=>d.results[key]||[]);
+    for(const item of incoming) if(!FR.items.some(t=>sameSource(item.url,t.url))) FR.items.push(item);
+    FR.sources=[...new Set([...FR.sources,...d.sources])]; FR.page=page; FR.more=!!d.more; findDraw();
+  }catch(e){
+    if(controller.signal.aborted) return;
+    const status=document.createElement("p"); status.className="empty";
+    status.textContent=e.message||_t("Recherche impossible pour le moment");
+    if(FR.items.length){ findDraw(); box.append(status); } else box.replaceChildren(status);
+  }finally{ if(FR.controller===controller) $("#fgo").removeAttribute("aria-busy"); }
+}
+const FIND_VERSIONS={original:_t("Original"),remix:"Remix",cover:_t("Reprise"),live:_t("En concert"),slowed:"Slowed","sped up":"Sped up",reverb:_t("Réverbe"),"bass boosted":"Bass Boost",instrumental:"Instrumental",acoustic:_t("Acoustique"),edit:_t("Version éditée"),remaster:_t("Remasterisé")};
+const findVersionFits=r=>FR.version==="all"||(FR.version==="original"?!r.versions?.length:r.versions?.includes(FR.version));
 const findHas=r=>S.tracks.find(t=>sameSource(t.url,r.url)&&!t.tmp&&!t.variant);
 function findDraw(){
   const box=$("#fres"); if(!box) return;
   if(!FR.items.length){ box.innerHTML=`<p class="empty">${_t("Aucun son trouvé. Essaie avec le titre et l'artiste.")}</p>`; return; }
-  const srcs=(FR.sources||[]).filter(k=>FR.items.some(r=>r.src===k));
-  box.innerHTML=`<div class="chips fchips">${[["all",_t("Tout")],...srcs.map(k=>[k,FSRC[k][0]])].map(([k,l])=>`<button type="button" class="chip ${FR.src===k?"on":""}" onclick="FR.src='${k}';findDraw()">${l}</button>`).join("")}</div>
-    <div class="flist">${FR.items.map((r,k)=>{ if(FR.src!=="all"&&r.src!==FR.src) return "";
-      const has=findHas(r), run=FR.run.has(r.url), [sn,sc]=FSRC[r.src]||[r.src,"#888"];
+  const srcs=(FR.sources||[]).filter(k=>FSRC[k]&&FR.items.some(r=>r.src===k));
+  const options=Object.entries(FIND_VERSIONS).map(([key,label])=>`<option value="${key}" ${FR.version===key?"selected":""}>${label}</option>`).join("");
+  const filters=`<select class="chip" aria-label="${_t("Filtrer par version")}" onchange="FR.version=this.value;findDraw()"><option value="all">${_t("Toutes les versions")}</option>${options}</select>`;
+  const visible=FR.items.some(r=>(FR.src==="all"||r.src===FR.src)&&findVersionFits(r));
+  box.innerHTML=`<div class="chips fchips">${[["all",_t("Tout")],...srcs.map(k=>[k,FSRC[k][0]])].map(([k,l])=>`<button type="button" class="chip ${FR.src===k?"on":""}" onclick="FR.src='${k}';findDraw()">${l}</button>`).join("")}${filters}</div>
+    <div class="flist">${FR.items.map((r,k)=>{ if((FR.src!=="all"&&r.src!==FR.src)||!findVersionFits(r)) return "";
+      const has=findHas(r), [sn,sc]=FSRC[r.src]||[r.src,"#888"];
+      const action=has?_t("Écouter"):_t("Ajouter à la bibliothèque");
       return `<div class="fr" data-k="${k}"><span class="fcv">${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:I("music",20)}</span>
         <span class="m"><b>${esc(r.title)}</b><span class="a"><i class="fsrc" style="--c:${sc}">${sn}</i>${esc(r.author||"")}${r.duration?" · "+fm(r.duration):""}</span></span>
-        <button type="button" class="icon-btn ring fdl ${has?"done":run?"run":""}" onclick="findAdd(${k})" aria-label="${has?_t("Écouter"):run?_t("Téléchargement…"):_t("Télécharger")}" title="${has?_t("Écouter"):_t("Télécharger")}">${has?I("play",17):run?'<span class="spin-i"></span>':I("dl",18)}</button></div>`; }).join("")}</div>
-    <p class="a fnote">${_t("Les sons sont convertis comme un lien TikTok : {0}.",storeMode()==="local"?_t("enregistrés sur ton appareil"):_t("stockés en ligne"))}</p>`;
+        <button type="button" class="icon-btn ring fdl ${has?"done":""}" onclick="findAdd(${k})" aria-label="${action}" title="${action}">${I(has?"play":"plus",18)}</button></div>`; }).join("")}</div>
+    ${visible?"":`<p class="empty">${_t("Aucun résultat avec ces filtres.")}</p>`}
+    ${FR.more?`<button class="btn alt sm" type="button" onclick="findGo(true,true)">${_t("Plus de résultats")}</button>`:""}`;
 }
 function findAdd(k){
   const r=FR.items[k]; if(!r) return;
   const has=findHas(r); if(has) return play([has.id],0);
-  addStreamTrack(r);
+  addStreamTrack(r); findDraw();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Extraction audio
 // ═══════════════════════════════════════════════════════════════════════════
 let converting=false;
-async function importSpotify(){
-  const i=$("#spurl"), b=$("#spgo"), url=(i.value||"").trim();
-  if(!url) return toast(_t("Colle un lien Spotify"));
-  b.disabled=true;
+let SP_IMPORT=null;
+function spotifySource(url){
+  return /^https:\/\/open\.spotify\.com\/(?:playlist|album|track)\/[A-Za-z0-9]{22}$/.test(url||"")?url:"";
+}
+const spotifyChoices=matches=>(matches||[]).map(candidate=>({candidate,exact:candidate.status==="high"}));
+function spotifyStatus(row){
+  if(row.match.some(m=>m.exact)) return _t("Forte confiance");
+  if(row.match.length) return _t("Version similaire");
+  return _t("À valider");
+}
+function renderSpotifyReview(){
+  const review=SP_IMPORT; if(!review) return;
+  const rows=review.rows.map((row,i)=>`<div class="sp-review-row">
+    <strong>${esc(row.track.title)}</strong><span class="a">${esc(row.track.author)} · ${esc(spotifyStatus(row))}</span>
+    <select aria-label="${esc(_t("Version pour {0}",row.track.title))}" onchange="SP_IMPORT.rows[${i}].choice=this.value">
+      <option value="spotify">${_t("Conserver le lien Spotify")}</option>
+      ${row.match.map(({candidate})=>`<option value="${esc(candidate.url)}" ${row.choice===candidate.url?"selected":""}>${esc(candidate.title)} · ${esc(candidate.author)}</option>`).join("")}
+      <option value="skip" ${row.choice==="skip"?"selected":""}>${_t("Ignorer ce morceau")}</option>
+    </select>
+    <button class="chip" type="button" onclick="spotifyLookup(${i},this)" ${row.loading?"disabled":""}>${row.loading?_t("Recherche…"):_t("Chercher des alternatives")}</button>
+  </div>`).join("");
+  const counts=[review.rows.filter(row=>row.match.some(m=>m.exact)).length,review.rows.filter(row=>row.match.length&&!row.match.some(m=>m.exact)).length];
+  const unmatched=review.rows.length-counts[0]-counts[1];
+  const src=spotifySource(review.data.source_url), label=_t("{0} de forte confiance · {1} similaires · {2} à valider · {3} indisponibles",...counts,unmatched,review.data.unavailable||0);
+  const detail=`<p class="sub">${esc(label)}</p>${review.data.truncated?`<p class="a">${_t("Les 300 premiers morceaux sont affichés.")}</p>`:""}
+    ${src?`<a class="lnk" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${_t("Voir la source Spotify")}</a>`:""}
+    <div id="sp-review">${rows}</div><button class="btn" type="button" onclick="saveSpotifyImport()" ${rows?"":"disabled"}>${_t("Enregistrer la playlist")}</button>`;
+  if(!$("#sp-review")) openGen(review.data.name,detail);
+  else {
+    const current=$("#sp-review").scrollTop;
+    $("#genb").innerHTML=detail;
+    $("#sp-review").scrollTop=current;
+  }
+}
+async function spotifyLookup(i,button){
+  const review=SP_IMPORT, row=review?.rows[i]; if(!row||row.loading) return;
+  row.loading=true; button.disabled=true; button.textContent=_t("Recherche…");
   try{
-    const d=await api("/api/spotify",{method:"POST",body:{url}});
-    const ids=[...new Set(d.tracks.map(ensureTrack))];
-    const old=d.sid&&S.pls.find(p=>p.sp===d.sid);
-    if(old){ const add=ids.filter(x=>!old.ids.includes(x)); old.ids.push(...add); save(); i.value=""; render();
-      toast(add.length?_t("{0} nouveau{1} son{2} ajouté{3} à « {4} »",add.length,add.length>1?"x":"",add.length>1?"s":"",add.length>1?"s":"",old.name):_t("« {0} » est déjà à jour",old.name),{type:"ok"}); location.hash="playlists"; }
-    else { S.pls.push({id:newId("p"),name:d.name,ids,sp:d.sid||""}); save(); i.value=""; render();
-      toast(_t("{0} sons importés dans « {1} »",ids.length,d.name),{type:"ok",action:_t("Tout télécharger"),fn:()=>dlAll(ids),ms:9000}); location.hash="playlists"; }
-  }catch(e){ toast(e.message,{type:"err"}); }
-  b.disabled=false;
+    const query=[row.track.title,row.track.author.split(",")[0]].join(" ");
+    const d=await api("/api/find?q="+encodeURIComponent(query),{signal:AbortSignal.timeout(15000)});
+    if(SP_IMPORT!==review) return;
+    const list=Object.values(d.results||{}).flat().filter(t=>t.url!==row.track.url);
+    const matched=await api("/api/spotify/match",{method:"POST",body:{track:row.track,candidates:[...row.match.map(m=>m.candidate),...list]},signal:AbortSignal.timeout(5000)});
+    if(SP_IMPORT!==review) return;
+    const choices=spotifyChoices(matched.matches);
+    const previous=row.match.find(m=>m.candidate.url===row.choice);
+    if(previous&&!choices.some(m=>m.candidate.url===row.choice)) choices.push(previous);
+    row.match=choices;
+    if(!choices.length) toast(_t("Aucune alternative fiable n’a été trouvée"));
+  }catch(e){ toast(e.name==="TimeoutError"?_t("Recherche impossible pour le moment"):e.message,{type:"err"}); }
+  finally{ row.loading=false; if(SP_IMPORT===review&&$("#sp-review")) renderSpotifyReview(); }
+}
+function saveSpotifyImport(){
+  const review=SP_IMPORT; if(!review) return;
+  const {data,rows}=review, ids=rows.filter(row=>row.choice!=="skip").map(row=>{
+    const selected=row.match.find(m=>m.candidate.url===row.choice)?.candidate||row.track;
+    return ensureTrack(selected);
+  });
+  if(!ids.length) return toast(_t("Sélectionne au moins un morceau"));
+  const old=S.pls.find(p=>p.sp===data.sid);
+  const item=old||{id:newId("p"),name:data.name,sp:data.sid,ids:[]};
+  const imported=new Set(ids);
+  Object.assign(item,{ids:[...ids,...item.ids.filter(id=>!imported.has(id))],spCover:data.cover||"",spSource:spotifySource(data.source_url)});
+  if(!old) S.pls.push(item);
+  SP_IMPORT=null; save(); closeSh("gen"); $("#spurl").value=""; openPl=item.id;
+  if(location.hash==="#playlists") render(); else location.hash="playlists";
+  toast(_t("{0} sons importés dans « {1} »",ids.length,item.name),{type:"ok"});
+}
+function connectSpotify(){
+  if(!ME){ openAuth("login"); return; }
+  try{ sessionStorage.setItem("tk_spotify_import",$("#spurl").value); }catch(e){}
+  location.assign("/api/spotify/connect");
+}
+async function importSpotify(){
+  const input=$("#spurl"), button=$("#spgo"), url=input.value.trim();
+  if(!url||button.disabled) return;
+  button.disabled=true;
+  try{
+    const library=libT().filter(t=>t.url&&playable(t)&&!t.variant).slice(0,500)
+      .map(({url,title,author,duration,cover,isrc})=>({url,title,author,duration,cover,isrc}));
+    const data=await api("/api/spotify",{method:"POST",body:{url,library},signal:AbortSignal.timeout(45000)});
+    SP_IMPORT={data,rows:data.tracks.map(track=>{
+      const match=spotifyChoices(track.matches);
+      const exact=match.filter(m=>m.exact);
+      return {track,match,choice:exact.length===1?exact[0].candidate.url:"spotify",loading:false};
+    })};
+    renderSpotifyReview();
+  }catch(e){
+    if(e.data?.spotify_connect){
+      toast(e.message,{action:_t("Connecter Spotify"),fn:connectSpotify,ms:8500});
+    }else toast(e.name==="TimeoutError"?_t("La source ne répond pas pour le moment"):e.message,{type:"err"});
+  }finally{ button.disabled=false; }
+}
+function spotifyReturn(){
+  const url=new URL(location.href), result=url.searchParams.get("spotify");
+  if(result!=="connected"&&result!=="denied") return;
+  url.searchParams.delete("spotify"); history.replaceState(null,"",url);
+  let value="";
+  try{ value=sessionStorage.getItem("tk_spotify_import")||""; sessionStorage.removeItem("tk_spotify_import"); }catch(e){}
+  if(result==="denied") return toast(_t("La connexion Spotify n’a pas abouti"),{type:"err"});
+  if(value){ $("#spurl").value=value; importSpotify(); }
 }
 const TRACK_DOWNLOADS=new Map();
 function downloadError(error){
@@ -2420,7 +2560,7 @@ function providerLink(raw){
     if(["soundcloud.com","www.soundcloud.com","m.soundcloud.com"].includes(h)&&/^\/(?!sets\/|discover|search|stream)[\w-]+\/(?!sets$)[\w-]+$/.test(path)){
       return {kind:"soundcloud",name:"SoundCloud",url:"https://soundcloud.com"+path};
     }
-    if(h==="open.spotify.com"&&/^\/track\/[A-Za-z0-9]{22}$/.test(path)) return {kind:"spotify",name:"Spotify",url:"https://open.spotify.com"+path};
+    if(h==="open.spotify.com"&&/^\/track\/[A-Za-z0-9]{22}$/.test(path)) return {kind:"spotify",name:"Spotify",id:path.split("/").pop(),url:"https://open.spotify.com"+path};
   }catch(e){}
   return null;
 }
@@ -2599,7 +2739,7 @@ function runAd(a){
       AD.audio=true;
       usePlain();
       au.src=a.audio; au.defaultPlaybackRate=1; au.playbackRate=1; lastTU=0;
-      try{ navigator.mediaSession.metadata=new MediaMetadata({title:a.title||_t("Publicité"),artist:"TikWave"}); }catch(e){}
+      try{ navigator.mediaSession.metadata=new MediaMetadata({title:a.title||_t("Publicité"),artist:"TIKWAVE"}); }catch(e){}
       au.play().catch(()=>endAd(false));
       AD.timer=setTimeout(()=>endAd(false),(AD.secs+15)*1000);              // filet de sécurité : réseau bloqué, lecture refusée…
     } else AD.timer=setTimeout(()=>endAd(true),AD.secs*1000);
@@ -2687,6 +2827,7 @@ function startAudio(generation){
 }
 function providerPlayerURL(source,checked){
   if(source.kind==="soundcloud") return "https://w.soundcloud.com/player/?url="+encodeURIComponent(source.url)+"&auto_play=false&download=true";
+  if(source.kind==="spotify") return "https://open.spotify.com/embed/track/"+source.id;
   if(source.kind==="youtube"&&checked?.embed) return "https://www.youtube-nocookie.com/embed/"+source.id;
   return "";
 }
@@ -2754,7 +2895,7 @@ async function loadCur(){
   const rs=S.player.resume!==false&&t.pos>5&&(!t.duration||t.pos<t.duration-8)?t.pos:0, st0=rs||(t.cut&&t.cut.a)||0;
   AUDIO_LOADED=t.id;
   if(st0){ const el=au; el.currentTime=st0; el.addEventListener("loadedmetadata",()=>{ if(my===LOADN&&el===au&&el.currentTime<st0-1) el.currentTime=st0; },{once:true}); if(rs) toast(_t("Reprise à {0}",fm(rs))); }
-  FADE=(+S.player.fade||0)>0&&!rs&&!LOOP?0:1; volApply();   // fondu : le son démarre muet, la minuterie de 100 ms le fait monter
+  FADE=(+S.player.fade||0)>0&&!rs&&!LOOP&&!document.hidden?0:1; volApply();   // fondu : le son démarre muet, la minuterie de 100 ms le fait monter
   applyRate(); lastTU=0;
   if(AUDIO_INTENT) startAudio(my);
   adTick();
@@ -2781,7 +2922,7 @@ function showPlayer(t){
   $("#plf").classList.toggle("on",!!t.fav);
   const amb=$("#ambient"); amb.style.backgroundImage=src?`url("${src.replace(/"/g,"%22")}")`:""; amb.classList.toggle("on",!!src);
   document.title=t.title+" · TIKWAVE";
-  if("mediaSession" in navigator){ try{ navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.author||"TikWave",album:"TikWave",artwork:src?[{src,sizes:"512x512"}]:[]}); }catch(e){} }
+  if("mediaSession" in navigator){ try{ navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.author||"TIKWAVE",album:"TIKWAVE",artwork:src?[{src,sizes:"512x512"}]:[]}); }catch(e){} }
 }
 function step(d,skipRestart=false){
   if(AD.on||!q.length) return;
@@ -3171,7 +3312,7 @@ const WEL=[["music",_t("Colle un lien TikTok"),_t("Touche « Partager » puis «
   ["queue",_t("Range et écoute"),_t("Crée des playlists, écoute écran éteint, ajoute des effets (bass boost, slowed, boucle…) depuis le lecteur.")],
   ["palette",_t("À ton image"),_t("Thèmes, couleurs, fond, police, pages : touche la palette en haut pour tout personnaliser.")]];
 function welcome(i){ try{ localStorage.setItem("tkwel","1"); }catch(e){} newsSeen(); const [ic,ti,tx]=WEL[i];
-  openGen(_t("Bienvenue sur TikWave"),`<div class="wel"><div class="wel-i">${I(ic,40)}</div><h3>${ti}</h3><p>${tx}</p><div class="wel-d">${WEL.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
+  openGen(_t("Bienvenue sur TIKWAVE"),`<div class="wel"><div class="wel-i">${I(ic,40)}</div><h3>${ti}</h3><p>${tx}</p><div class="wel-d">${WEL.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div>
     <div class="nw">${i<WEL.length-1?`<button class="btn alt" onclick="closeSh('gen')">${_t("Passer")}</button><button class="btn" style="flex:1" onclick="welcome(${i+1})">${_t("Suivant")}</button>`:`<button class="btn" style="flex:1" onclick="closeSh('gen');location.hash='ajouter'">${_t("Commencer")}</button>`}</div></div>`); }
 // Mode voiture : très gros boutons, l'écran reste allumé
 let wakeL=null;
@@ -3496,7 +3637,7 @@ async function setPlCover(pid,file){
 }
 function rmPlCover(pid){ const p=S.pls.find(x=>x.id===pid); if(!p) return; delete p.cover; delete PLCOVERS[pid]; dbop("delete","pcv:"+pid).catch(()=>{}); save(); render(); }
 (async()=>{ for(const p of S.pls.filter(x=>x.cover)){ try{ const b=await dbop("get","pcv:"+p.id); if(b) PLCOVERS[p.id]=URL.createObjectURL(b); }catch(e){} } if(Object.keys(PLCOVERS).length) render(); })();
-function plArt(p,cls=""){ if(p.smart) return smartArt(p); if(PLCOVERS[p.id]) return `<div class="plx plimg ${cls}"><img src="${PLCOVERS[p.id]}" alt=""></div>`; if(p.emoji||p.color) return `<div class="plx ${cls}" style="--pc:${esc(p.color||"var(--ac)")}">${p.emoji?`<span>${esc(p.emoji)}</span>`:mos(p)}</div>`; return mos(p); }
+function plArt(p,cls=""){ if(p.smart) return smartArt(p); if(PLCOVERS[p.id]) return `<div class="plx plimg ${cls}"><img src="${PLCOVERS[p.id]}" alt=""></div>`; if(p.emoji||p.color) return `<div class="plx ${cls}" style="--pc:${esc(p.color||"var(--ac)")}">${p.emoji?`<span>${esc(p.emoji)}</span>`:mos(p)}</div>`; if(/^https:\/\//.test(p.spCover||"")) return `<div class="plx plimg ${cls}"><img src="${esc(p.spCover)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`; return mos(p); }
 const smartArt = p => `<div class="smart sm-${p.id.split(":")[1]}">${I(p.icon,48)}</div>`;
 function bigEmpty(icon, title, text, cta){ return `<div class="big-empty"><div class="ill">${I(icon,44)}</div><h3>${title}</h3><p>${text}</p>${cta||""}</div>`; }
 function skel(n=6, h=220){ return `<div class="grid">${Array.from({length:n},()=>`<div class="skel" style="height:${h}px"></div>`).join("")}</div>`; }
@@ -3531,7 +3672,7 @@ function featsHTML(){
   return `<div class="sec-h"><h2>${_t("Effets et outils")}</h2></div><div class="feats">${F.map(([k,ic,n,d,p])=>`<button class="feat gcard" data-feat="${k}" onclick="featTap('${k}')"><span class="fi">${I(ic,18)}</span><span class="fn">${n}${p&&lock?pBadge():""}</span><span class="fd">${d}</span></button>`).join("")}</div>`;
 }
 function featTap(k){
-  if(k==="off") return toast(_t("Installe TikWave sur ton écran d'accueil, lance un son puis verrouille ton téléphone : la lecture continue."));
+  if(k==="off") return toast(_t("Installe TIKWAVE sur ton écran d'accueil, lance un son puis verrouille ton téléphone : la lecture continue."));
   if(!curT()){ if(S.tracks.length) return toast(_t("Lance d'abord un son")); toast(_t("Ajoute d'abord des sons")); return $("#u1").focus(); }
   if(k==="car") return carMode(true);
   if(k==="sleep") return pickSleep();
@@ -3636,7 +3777,7 @@ function renderPlaylists(){
     safeSet(v,`<button class="ib back" onclick="openPl=null;render()">${I("back",16)} ${_t("Playlists")}</button>
     <div class="pl-hero gcard"><div class="pl-art">${plArt(pl)}</div>
       <div class="pl-info"><span class="eyebrow">${pl.smart?`${I("spark",13)}${_t("Playlist auto")}`:pl.pub?`${I("globe",13)}${_t("Playlist publique")}`:`${I("lock",13)}${_t("Playlist privée")}`}</span>
-        <h2>${esc(pl.name)}</h2><p class="a">${plural(ts.length,"son")}${tot?" · "+fmtLen(tot):""}${pl.from?` · ${_t("partagée par {0}",esc(pl.from))}`:""}</p>
+        <h2>${esc(pl.name)}</h2><p class="a">${plural(ts.length,"son")}${tot?" · "+fmtLen(tot):""}${pl.from?` · ${_t("partagée par {0}",esc(pl.from))}`:""}${spotifySource(pl.spSource)?` <a class="lnk" href="${esc(pl.spSource)}" target="_blank" rel="noopener noreferrer">${_t("Voir la source Spotify")}</a>`:""}</p>
         <div class="pl-btns"><button class="btn" onclick="play(LISTS.pl,0)" ${ts.length?"":"disabled"}>${I("play",16)}${_t("Lire")}</button>
           <button class="icon-btn ring" onclick="shufflePl()" ${ts.length?"":"disabled"} aria-label="${_t("Aléatoire")}" title="${_t("Aléatoire")}">${I("shuffle",18)}</button>
           ${pl.smart||pl.from?"":`<button class="icon-btn ring" onclick="openPicker('${pl.id}')" aria-label="${_t("Ajouter des sons")}" title="${_t("Ajouter des sons")}">${I("plus",18)}</button>`}
@@ -3740,7 +3881,7 @@ function renderProf(){
     <div class="kv"><span>${_t("Stockage utilisé sur l'appareil")}</span><span class="a" id="stor">…</span></div>
     <div class="kv"><span>${_t("Sauvegarde (playlists, titres, réglages)")}</span><span style="display:flex;gap:8px"><button class="btn alt sm" onclick="exportData()">${I("dl",16)}${_t("Exporter")}</button><label class="btn alt sm" style="cursor:pointer">${I("up2",16)}${_t("Importer")}<input type="file" accept="application/json,.json" hidden onchange="importData(this.files[0]);this.value=''"></label></span></div>
     <div class="kv"><span>${_t("Raccourcis clavier")}</span><button class="btn alt sm" onclick="showShortcuts()">${I("kbd",16)}${_t("Voir")}</button></div>
-    <div class="kv"><span>${_t("Les nouveautés de TikWave")}</span><button class="btn alt sm" onclick="whatsNew()">${I("spark",16)}${_t("Voir")}</button></div>
+    <div class="kv"><span>${_t("Les nouveautés de TIKWAVE")}</span><button class="btn alt sm" onclick="whatsNew()">${I("spark",16)}${_t("Voir")}</button></div>
     ${isIOS()&&!isStandalone()?`<div class="kv"><span>${_t("Installer sur iPhone : touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b>")}</span></div>`:""}
   </details>`;
   if(ME) h+=`<div class="box gcard danger-z"><h3 style="color:var(--err)">${_t("Zone sensible")}</h3><div class="kv"><span>${_t("Supprimer mon compte et mes playlists publiques")}</span><button class="btn alt sm" style="color:var(--err)" onclick="deleteAccount()">${I("trash",16)}${_t("Supprimer")}</button></div></div>`;
@@ -4033,7 +4174,7 @@ function libSnap(){
     tracks.push(item);
   }
   const byId=new Map(S.tracks.map(t=>[t.id,t]));
-  return {tracks, settings:{fx:S.fxGlobal||{},invertSwipe:!!S.player.invertSwipe}, pls:S.pls.filter(p=>!p.smart).slice(0,200).map(p=>({id:p.id,name:p.name,urls:plUrls(p,byId,seen),pub:!!p.pub,pubId:p.pubId||""}))};
+  return {tracks, settings:{fx:S.fxGlobal||{},invertSwipe:!!S.player.invertSwipe}, pls:S.pls.filter(p=>!p.smart).slice(0,200).map(p=>({id:p.id,name:p.name,urls:plUrls(p,byId,seen),pub:!!p.pub,pubId:p.pubId||"",...(spotifySource(p.spSource)?{sp:p.sp,spSource:p.spSource,spCover:p.spCover||""}:{})}))};
 }
 function plUrls(p,byId,seen){ return p.ids.map(i=>byId.get(i)).filter(t=>t&&seen.has(t.url)).map(t=>t.url).slice(0,1500); }
 async function syncLibrary(manual){
@@ -4100,13 +4241,14 @@ async function syncLibrary(manual){
           if(lp){
             const b=bP.get(sp.id); if(!b) continue;
             if(lp.name===b.name && lp.name!==sp.name){ lp.name=sp.name; changed=true; }
+            if(!lp.sp&&sp.sp){ Object.assign(lp,{sp:sp.sp,spSource:sp.spSource,spCover:sp.spCover}); changed=true; }
             const lu=plUrls(lp,byId,seen), bu=b.urls, su=sp.urls; let mu=null;
             if(same(lu,bu)) mu=su;
             else if(!same(su,bu)){ const rm=new Set(bu.filter(u=>!su.includes(u))); mu=lu.filter(u=>!rm.has(u)); for(const u of su) if(!bu.includes(u)&&!mu.includes(u)) mu.push(u); }
             if(mu && !same(mu,lu)){ const has=new Set(lu);   // les sons hors synchro (au-delà des limites, sans lien) restent
               lp.ids=[...new Set(ids(mu).concat(lp.ids.filter(i=>{ const t=byId.get(i); return t&&!has.has(t.url); })))]; changed=true; }
           }
-          else if(!bp.has(sp.id)){ S.pls.push({id:sp.id,name:sp.name,ids:ids(sp.urls),pub:sp.pub,pubId:sp.pubId||null,owner:sp.pub?ME.id:undefined}); changed=true; }
+          else if(!bp.has(sp.id)){ S.pls.push({id:sp.id,name:sp.name,ids:ids(sp.urls),pub:sp.pub,pubId:sp.pubId||null,owner:sp.pub?ME.id:undefined,...(sp.sp?{sp:sp.sp,spSource:sp.spSource,spCover:sp.spCover}:{})}); changed=true; }
         }
         const before=S.pls.length;
         S.pls=S.pls.filter(p=>p.smart || sIds.has(p.id) || !bp.has(p.id));
@@ -4178,7 +4320,7 @@ function sharePl(pid){
   const j=JSON.stringify({n:p.name,b:ME?ME.username:"",t:it.map(t=>[t.url,t.title,t.author])});
   shareLink(location.origin+location.pathname+"?p="+encodeURIComponent(btoa(unescape(encodeURIComponent(j)))), p.name);
 }
-function shareLink(link,title){ if(navigator.share) navigator.share({title:title+" · TikWave",url:link}).catch(()=>{}); else copyTxt(link,_t("Lien copié")); }
+function shareLink(link,title){ if(navigator.share) navigator.share({title:title+" · TIKWAVE",url:link}).catch(()=>{}); else copyTxt(link,_t("Lien copié")); }
 
 // Import d'une playlist partagée par lien (?p=)
 let imp=null;
@@ -4380,7 +4522,7 @@ function donate(e){ const u=donUrl(); if(!u){ e.preventDefault(); toast(_t("Lien
 let deferredInstall=null;
 addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); deferredInstall=e; $("#inst").hidden=false; });
 function installApp(){ if(!deferredInstall) return; deferredInstall.prompt(); deferredInstall.userChoice.finally(()=>{ deferredInstall=null; $("#inst").hidden=true; }); }
-addEventListener("appinstalled", ()=>{ toast(_t("TikWave est installé"),{type:"ok"}); $("#inst").hidden=true; });
+addEventListener("appinstalled", ()=>{ toast(_t("TIKWAVE est installé"),{type:"ok"}); $("#inst").hidden=true; });
 addEventListener("online", ()=>{ pillSync(); ping(); toast(_t("De retour en ligne"),{type:"ok"}); });
 addEventListener("offline", ()=>{ pillSync(); if(offlineLocked()&&!AD.on&&!au.paused){ au.pause(); offlineNotice(); } });
 addEventListener("keydown", e=>{
@@ -4450,6 +4592,7 @@ showMoved(location.hostname);
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();
+  spotifyReturn();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
   if(SHOP_==="success") { restoreShop(null,true); setTimeout(()=>restoreShop(null,true),2500); }

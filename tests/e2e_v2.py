@@ -1058,7 +1058,7 @@ def test_whats_new_reachable_from_settings(live, mk):
     c = opened(mk, tracks(2), paywall=False)
     c.page.goto(live.base + "/#profil")
     c.page.click("#profil-content details.setd summary")
-    c.page.click("#profil-content details.setd .kv:has-text('Les nouveautés de TikWave') button")
+    c.page.click("#profil-content details.setd .kv:has-text('Les nouveautés de TIKWAVE') button")
     c.page.wait_for_selector("#gen:not([hidden]) .wn")
 
 
@@ -1850,19 +1850,20 @@ def test_search_bar_shows_five_results_per_platform_with_filters(live, mk):
     assert "Alone SC 0" in c.page.inner_text("#fres")
 
 
-def test_downloading_a_search_result_adds_it_to_the_library(live, mk):
+def test_adding_a_search_result_keeps_the_official_stream_reference(live, mk):
     no_paywall(live)
     c = mk(); fake_find(c); c.seed([]); c.open()
     c.ev("location.hash='ajouter'")
     c.page.fill("#fq", "alone"); c.page.press("#fq", "Enter")
     c.page.wait_for_selector("#fres .fr")
     c.page.click("#fres .fr >> nth=0 >> button.fdl")
-    c.page.wait_for_function("S.tracks.length===1 && S.tracks[0].local===true && !S.tracks[0].pending")
+    c.page.wait_for_function("S.tracks.length===1 && S.tracks[0].local===false && !S.tracks[0].pending")
     t = c.ev("S.tracks[0]")
     assert t["url"] == "https://www.youtube.com/watch?v=vid00000000" and t["title"] == "Alone 0"
     c.page.wait_for_selector("#fres .fr >> nth=0 >> .fdl.done")
-    c.page.click("#fres .fr >> nth=0 >> .fdl.done")                      # ✓ : touche = écouter
-    c.page.wait_for_function("curT() && curT().id===S.tracks[0].id && !au.paused")
+    c.page.click("#fres .fr >> nth=0 >> .fdl.done")
+    c.page.wait_for_selector("#official-player a")
+    assert c.page.get_attribute("#official-player a", "href") == t["url"]
 
 
 def test_search_result_already_in_library_is_marked(live, mk):
@@ -1873,7 +1874,7 @@ def test_search_result_already_in_library_is_marked(live, mk):
     c.ev("location.hash='ajouter'")
     c.page.fill("#fq", "alone"); c.page.press("#fq", "Enter")
     c.page.wait_for_selector("#fres .fr")
-    assert c.page.locator("#fres .fr >> nth=1 >> .fdl.done").count() == 1
+    assert c.page.locator("#fres .fr:has-text('Alone 1') .fdl.done").count() == 1
 
 
 def test_search_errors_and_empty_results_are_explained(live, mk):
@@ -1882,14 +1883,12 @@ def test_search_errors_and_empty_results_are_explained(live, mk):
     c.ev("location.hash='ajouter'")
     c.page.fill("#fq", "zzz"); c.page.press("#fq", "Enter")
     c.page.wait_for_selector("#fres .empty")
-    c2 = mk(); fake_find(c2, fail_extract=True); c2.seed([]); c2.open()
+    c2 = mk(); c2.seed([]); c2.open()
+    c2.ctx.route(re.compile(r"/api/find\?"),json_route(503,{"error":"Impossible de chercher ce morceau"}))
     c2.ev("location.hash='ajouter'")
     c2.page.fill("#fq", "alone"); c2.page.press("#fq", "Enter")
-    c2.page.wait_for_selector("#fres .fr")
-    c2.page.click("#fres .fr >> nth=0 >> button.fdl")
-    c2.page.wait_for_function("document.querySelector('#toasts').innerText.includes('Impossible')")
-    c2.page.wait_for_selector("#fres .fr >> nth=0 >> button.fdl:not(.run):not(.done)")
-
+    c2.page.wait_for_selector("#fres .empty")
+    assert "Impossible" in c2.page.inner_text("#fres")
 
 def _visible_icons(c, tid):
     return c.ev(f"""[...document.querySelectorAll('#lib .tc[data-id={tid}] .ov .ip-play, #lib .tc[data-id={tid}] .ov .ip-pause')]
@@ -1910,7 +1909,7 @@ def test_a_card_shows_only_one_play_or_pause_button(live, mk):
     assert box["height"] <= 60 and box["y"] + box["height"] <= art["y"] + art["height"]   # un seul rond, dans la pochette
 
 
-# ═══════════════════════════ Renommage TikWave ═══════════════════════════
+# ═══════════════════════════ Renommage TIKWAVE ═══════════════════════════
 def _export(c):
     with c.page.expect_download() as dl:
         c.ev("exportData()")
@@ -1950,7 +1949,7 @@ def test_old_address_shows_how_to_move_and_new_address_does_not(live, mk):
     assert c.page.locator("#moved").is_hidden()
     c.ev("showMoved('tiksound-cqj3.onrender.com')")
     txt = c.page.inner_text("#moved")
-    assert "TikWave" in txt and "tikwave.fr" in txt
+    assert "TIKWAVE" in txt and "tikwave.fr" in txt
     assert c.page.locator("#moved a[href^='https://tikwave.fr']").count() == 1
     assert c.page.locator("#moved button").count() >= 1
 
@@ -2426,7 +2425,7 @@ def test_subscribe_button_says_it_out_loud(live, mk):
 
 def test_launch_screen_says_tikwave(live, mk):
     c = opened(mk, tracks(1))
-    assert "TikWave" in c.page.inner_text("#splash", timeout=2000) if c.page.locator("#splash").count() else False
+    assert "TIKWAVE" in c.page.inner_text("#splash", timeout=2000) if c.page.locator("#splash").count() else False
     c.page.wait_for_function("document.getElementById('splash').hidden")
 
 
@@ -2818,16 +2817,19 @@ def test_every_customize_switch_and_slider_has_a_name(live, mk):
     assert not unnamed, unnamed[:5]
 
 
-def test_batch_convert_stops_on_cancel_and_leaves_a_running_download_alone(live, mk):
+def test_batch_convert_cancels_active_transfer_and_skips_the_queue(live, mk):
     c = opened(mk, [])
-    c.ev("""ONLINE=true; grab=async(url,id)=>{ if(url.endsWith('/1')) dlpCancel();
-        return {title:'OK '+url.slice(-1),author:'',url,remote:true,audio_url:'https://r2.example.test/a.mp3'}; }; 0""")
+    c.ev("""ONLINE=true; window.startedURLs=[];
+        grab=async(url,id,signal)=>{
+          window.startedURLs.push(url);
+          dlpCancel(); signal.throwIfAborted();
+        }; 0""")
     c.ev("document.getElementById('u2').value=[1,2,3].map(i=>'https://www.tiktok.com/@a/video/'+i).join(' ')")
     c.ev("convert('u2', null)")
-    assert c.ev("S.tracks.length") == 1                                     # « Annuler » arrête après le son en cours
-    c.ev("dlpStart(5,'Téléchargement'); dlpCancel(); dlpDraw()")
-    assert c.ev("document.getElementById('dlpe').textContent") == "Arrêt après ce son…"
-    c.ev("DLP.stop=false")
+    assert c.ev("window.startedURLs.map(url=>url.slice(-1))") == ["1"]
+    assert c.ev("S.tracks.length") == 0
+    assert c.ev("document.getElementById('dlpe').textContent") == "Annulé"
+    c.ev("dlpStart(5,'Téléchargement')")
     c.ev("document.getElementById('u2').value='https://www.tiktok.com/@a/video/7 https://www.tiktok.com/@a/video/8'")
     c.ev("convert('u2', null)")
     assert c.ev("[DLP.on, document.getElementById('dlp').hidden, DLP.done, DLP.label]") == [True, False, 0, "Téléchargement"]
@@ -3219,3 +3221,31 @@ def test_playlist_download_asks_the_server_to_prepare_every_sound(live, mk):
     c.page.wait_for_function("S.tracks.every(t=>!t.pending)")
     assert len(asked) == 1 and asked[0]["store"] == "online"
     assert [i["url"] for i in asked[0]["items"]] == [t["url"] for t in pending_tracks(3)][::-1]   # le serveur part de la fin
+
+
+def test_spotify_review_can_swap_an_automatic_match_and_preserve_order(live, mk):
+    no_paywall(live)
+    c = opened(mk, [], paywall=False)
+    original = "https://open.spotify.com/track/" + "a" * 22
+    second = "https://open.spotify.com/track/" + "b" * 22
+    source = "https://open.spotify.com/playlist/" + "c" * 22
+    soundcloud = "https://soundcloud.com/artist/title"
+    c.ctx.route(re.compile(r"/api/spotify$"), json_route(200,{
+        "name":"Playlist importée","sid":"playlist:"+"c"*22,"source_url":source,
+        "tracks":[{"title":"Premier","author":"Artiste","url":original,"matches":[
+            {"title":"Premier","author":"Artiste","url":soundcloud,"status":"high"}
+        ]},{"title":"Deuxième","author":"Artiste","url":second,"matches":[]}],
+        "unavailable":1,"truncated":False,"cover":"",
+    }))
+    c.ev("location.hash='ajouter'")
+    c.page.fill("#spurl", source)
+    c.page.click("#spgo")
+    c.page.wait_for_selector("#sp-review")
+    assert "1 indisponibles" in c.page.inner_text("#genb")
+    selection = c.page.locator("#sp-review select").first
+    assert selection.input_value() == soundcloud
+    selection.select_option("spotify")
+    c.page.get_by_role("button", name="Enregistrer la playlist").click()
+    assert c.ev("S.pls[0].ids.map(id=>S.tracks.find(t=>t.id===id).url)") == [original,second]
+    assert c.ev("S.pls[0].spSource") == source
+    assert not c.logs

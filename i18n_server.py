@@ -26,6 +26,10 @@ def T(fr, **kw):
 
 
 EN = {
+    "L’import Spotify doit être configuré sur le serveur": "Spotify import needs to be configured on the server",
+    "Connecte ton compte Spotify pour importer cette playlist": "Connect your Spotify account to import this playlist",
+    "Spotify ne donne pas accès à ce contenu avec ce compte": "Spotify does not provide access to this content for this account",
+
     "Confirme que tu as le droit de modifier et publier ce son": "Confirm that you have permission to edit and publish this track",
     "Pour publier un son modifié, ajoute d’abord une source audio autorisée au stockage en ligne": "To publish an edited track, first add an authorized audio source to online storage",
 
@@ -133,22 +137,22 @@ EN = {
     "Impossible de récupérer le son. Vérifie que le lien est public.": "Couldn't get the sound. Check that the link is public.",
     "Le stockage en ligne ne répond pas, réessaie dans un instant.": "Online storage isn't responding, try again in a moment.",
     # e-mails
-    "{code} est ton code TikWave": "{code} is your TikWave code",
+    "{code} est ton code TIKWAVE": "{code} is your TIKWAVE code",
     "Bienvenue": "Welcome",
     "Bienvenue {pseudo}": "Welcome {pseudo}",
-    "Voici ton code pour vérifier ton adresse email et activer ton compte TikWave :":
-        "Here is your code to verify your email address and activate your TikWave account:",
-    "{code} : réinitialise ton mot de passe TikWave": "{code}: reset your TikWave password",
+    "Voici ton code pour vérifier ton adresse email et activer ton compte TIKWAVE :":
+        "Here is your code to verify your email address and activate your TIKWAVE account:",
+    "{code} : réinitialise ton mot de passe TIKWAVE": "{code}: reset your TIKWAVE password",
     "Mot de passe oublié ?": "Forgot your password?",
     "Voici ton code pour choisir un nouveau mot de passe :": "Here is your code to choose a new password:",
     "Ce code expire dans {min} minutes. Si tu n'es pas à l'origine de cette demande, ignore simplement cet email.":
         "This code expires in {min} minutes. If you didn't ask for it, just ignore this email.",
     # aperçus de liens partagés
-    "Playlist de {n} sons par @{pseudo}. Écoute-la sur TikWave.": "A playlist of {n} sounds by @{pseudo}. Listen on TikWave.",
-    "Playlist de 1 son par @{pseudo}. Écoute-la sur TikWave.": "A playlist with 1 sound by @{pseudo}. Listen on TikWave.",
-    "@{pseudo} sur TikWave": "@{pseudo} on TikWave",
+    "Playlist de {n} sons par @{pseudo}. Écoute-la sur TIKWAVE.": "A playlist of {n} sounds by @{pseudo}. Listen on TIKWAVE.",
+    "Playlist de 1 son par @{pseudo}. Écoute-la sur TIKWAVE.": "A playlist with 1 sound by @{pseudo}. Listen on TIKWAVE.",
+    "@{pseudo} sur TIKWAVE": "@{pseudo} on TIKWAVE",
     "Ses playlists de sons TikTok.": "Their TikTok sound playlists.",
-    "TikWave · les sons TikTok, sans la vidéo": "TikWave · TikTok sounds, without the video",
+    "TIKWAVE · les sons TikTok, sans la vidéo": "TIKWAVE · TikTok sounds, without the video",
     "Colle un lien TikTok, garde uniquement le son et écoute-le en playlist, écran éteint.":
         "Paste a TikTok link, keep only the sound and play it in a playlist with the screen off.",
 }
