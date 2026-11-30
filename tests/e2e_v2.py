@@ -362,8 +362,13 @@ def test_crossfade_starts_a_skipped_sound_silent(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(2), paywall=False, player={"shuffle": False, "repeat": "all", "rate": "1", "fade": 4})
     c.ev("void play(['t1','t2'],0)"); playing_src(c, 1)
-    c.ev("au.currentTime=30"); c.page.wait_for_function("FADE>0.99")
-    c.ev("window.V=null; au1.addEventListener('playing',()=>window.V=FADE,{once:true}); step(1)")
+    c.page.wait_for_function("Number.isFinite(au.duration) && au.duration > 30")
+    c.ev("au.currentTime=30")
+    c.page.wait_for_function("!au.seeking && au.currentTime>=30 && FADE>0.99")
+    c.ev("""window.V=null; au1.addEventListener('playing',function capture(){
+        if(!au1.src.includes('n=2')) return;
+        window.V=FADE; au1.removeEventListener('playing',capture);
+    }); step(1)""")
     c.page.wait_for_function("window.V!==null")
     assert c.ev("V") < 0.5
 
@@ -372,6 +377,7 @@ def test_seek_bar_unfreezes_after_cancel_and_seeks_once_on_release(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(2), paywall=False)
     start(c, 1); playing_src(c, 1)
+    c.page.wait_for_function("Number.isFinite(au.duration) && au.duration > 0")
     c.ev("const s=document.getElementById('npsk'); s.dispatchEvent(new PointerEvent('pointerdown')); s.dispatchEvent(new PointerEvent('pointercancel'))")
     assert c.ev("seeking") is False
     c.ev("au.currentTime=1; const s=document.getElementById('npsk'); s.dispatchEvent(new PointerEvent('pointerdown')); s.value=500; s.dispatchEvent(new Event('input'))")
@@ -2958,8 +2964,9 @@ def test_light_theme_fields_have_visible_edges_and_names(live, mk):
     c = opened(mk, tracks(1), paywall=False)
     c.ev("setUI('theme','clair'); location.hash='profil'")
     c.page.wait_for_timeout(200)
-    cols = c.ev("""['#spurl','#langsel','#storsel'].flatMap(s=>{ const e=document.querySelector(s);
-        return [getComputedStyle(e).borderTopColor, getComputedStyle(e.closest('section > div')).borderTopColor]; })""")
+    cols = c.ev("""['#fq','#spurl','#langsel','#storsel'].flatMap(s=>{ const e=document.querySelector(s);
+        const container=e.closest('.fnd-bar,section > :is(div,details)');
+        return [getComputedStyle(e).borderTopColor, getComputedStyle(container).borderTopColor]; })""")
     assert not [w for w in cols if w.startswith("rgba(255, 255, 255")], cols
     assert c.ev("document.getElementById('storsel').getAttribute('aria-labelledby')") == "stor-h"
     assert c.ev("document.getElementById('stor-h').textContent").startswith("Stockage")

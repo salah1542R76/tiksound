@@ -1165,8 +1165,7 @@ def test_remote_pause_resume_and_directional_swipe(live, mk):
     c.page.wait_for_function("curT().id==='t2'&&!au.paused")
     c.ev("S.player.invertSwipe=true")
     gesture(100)
-    c.page.wait_for_function("curT().id==='t3'&&!au.paused")
-    assert c.ev("Number(!au1.paused)+Number(!au2.paused)===1")
+    c.page.wait_for_function("curT().id==='t3'&&!au.paused&&Number(!au1.paused)+Number(!au2.paused)===1")
     assert not c.logs
 
 
