@@ -1096,7 +1096,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=15"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=16"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1167,7 +1167,7 @@ const WINTER_THEMES = {
   "midnight-snow": {name:"Midnight Snow", accent:"#e2ebf8", cursor:"winter-moon", symbol:"☾",
     detail:_t("Ciel noir, étoiles fines et accents argentés")},
 };
-const SHOP = {checkout:null, loading:false, detail:""};
+const SHOP = {checkout:null, loading:false, detail:"", account:null};
 const shopOwned = k => !!ME?.theme_owned?.includes(k);
 const shopActive = () => ME?.theme_active && shopOwned(ME.theme_active) ? ME.theme_active : "";
 function loadShopStyle(){
@@ -1194,10 +1194,13 @@ function drawShop(){
     ${ME?`<button class="btn alt sm" onclick="restoreShop(this)">${_t("Actualiser mes achats")}</button>`:""}</div>
     <div class="shop-grid">${Object.entries(WINTER_THEMES).map(([k,t])=>`<button type="button" class="shop-card glass" onclick="openShopTheme('${k}')">
     ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong><span>${shopOwned(k)?(shopActive()===k?_t("Équipé"):_t("Possédé")):price}</span></span></button>`).join("")}</div>`;
-  if(SHOP.checkout===null&&!SHOP.loading){
+  const account=ME?.id||"";
+  if(SHOP.account!==account) Object.assign(SHOP,{account,checkout:null,loading:false});
+  if(account&&SHOP.checkout===null&&!SHOP.loading){
     SHOP.loading=true;
-    api("/api/themes").then(d=>{ SHOP.checkout=!!d.checkout_enabled; })
-      .catch(()=>{ SHOP.checkout=false; }).finally(()=>{
+    api("/api/themes").then(d=>{ if(SHOP.account===account) SHOP.checkout=!!d.checkout_enabled; })
+      .catch(()=>{ if(SHOP.account===account) SHOP.checkout=false; }).finally(()=>{
+        if(SHOP.account!==account) return;
         SHOP.loading=false;
         if(location.hash==="#boutique"&&!$("#gen").hidden&&$("#genb .shop-detail")) openShopTheme(SHOP.detail);
       });

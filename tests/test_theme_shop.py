@@ -10,6 +10,8 @@ def shop(app, monkeypatch):
     monkeypatch.setenv("STRIPE_THEME_TEST_KEY", "sk_test_checkout")
     monkeypatch.setenv("STRIPE_THEME_TEST_WEBHOOK_SECRET", "whsec_themes")
     monkeypatch.setenv("PUBLIC_URL", "https://test.tikwave.fr")
+    monkeypatch.setattr(app, "ADMIN_EMAILS", {"theme@example.com", "alice@example.com", "refund@example.com",
+                                               "expiry@example.com", "winter@example.com"})
     orders = []
 
     def create_session(order, base, key):
@@ -46,9 +48,11 @@ def equip(client, theme="christmas-wave"):
 
 def test_test_mode_only_and_requires_login(shop, make_client, monkeypatch, signup):
     client = make_client()
-    assert client.get("/api/themes").json == {"checkout_enabled": True, "price_cents": 99, "currency": "EUR"}
+    assert client.get("/api/themes").json == {"checkout_enabled": False, "price_cents": 99, "currency": "EUR"}
     assert start(client).status_code == 401
     signup(client, "theme@example.com", "themelover")
+    catalog = client.get("/api/themes")
+    assert catalog.json["checkout_enabled"] is True and "no-store" in catalog.headers["Cache-Control"]
     assert start(client, "invented").status_code == 404
     assert equip(client).status_code == 403
     monkeypatch.setenv("STRIPE_THEME_TEST_KEY", "sk_live_checkout")
@@ -56,6 +60,18 @@ def test_test_mode_only_and_requires_login(shop, make_client, monkeypatch, signu
     assert start(client).status_code == 503
     assert not shop
 
+
+
+def test_shop_test_checkout_and_equip_are_denied_for_regular_accounts(shop, app, make_client, signup):
+    client = make_client()
+    account = signup(client, "listener@example.com", "listener")
+    assert not client.get("/api/themes").json["checkout_enabled"]
+    assert start(client).status_code == 403
+    assert not shop
+    app.x("""INSERT INTO theme_orders (id,user_id,theme,state,created)
+             VALUES ('past-test',:u,'christmas-wave','paid',0)""", u=account["id"])
+    assert equip(client).status_code == 403
+    assert client.get("/api/auth/me").json["theme_owned"] == []
 
 def test_payment_is_idempotent_and_account_scoped(shop, make_client, signup):
     alice, other, alice_phone = (make_client() for _ in range(3))

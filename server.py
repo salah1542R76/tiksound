@@ -575,7 +575,7 @@ def user_json(row, private=True):
         try: d["ui"] = json.loads(getattr(row, "ui", "") or "{}")
         except Exception: d["ui"] = {}
         d["ui_v"] = getattr(row, "ui_v", "") or ""
-        d.update(theme_access(q, row.id, getattr(row, "shop_theme", "") or ""))
+        d.update(theme_access(q, row.id, getattr(row, "shop_theme", "") or "", admin=is_admin(row)))
     ps = premium_state(row)
     d["premium"] = ps["premium"]
     try: cos = json.loads(getattr(row, "cosm", "") or "{}") if ps["premium"] else {}
@@ -1679,10 +1679,6 @@ def stripe_webhook():
     return jsonify(ok=True)
 
 
-register_theme_shop(app, engine=engine, q=q, q1=q1, x=x, body=body, auth=require_auth,
-                    err=err, verify=verify_stripe_signature, log=log)
-
-
 # ── Clés d'accès (Premium offert) ────────────────────────────────────────────
 KEY_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"      # sans 0 O 1 I L : pas de confusion à la dictée
 
@@ -1706,6 +1702,10 @@ def require_admin():
     if not is_admin(row):
         return None, err("Réservé à l'administrateur", 403)
     return row, None
+
+register_theme_shop(app, engine=engine, q=q, q1=q1, x=x, body=body, admin_auth=require_admin,
+                    err=err, verify=verify_stripe_signature, log=log)
+
 
 def key_json(r, users=()):
     return {"id": r.id, "label": r.label or "", "hint": r.hint or "", "max_uses": int(r.max_uses or 0),
