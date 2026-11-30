@@ -1055,7 +1055,7 @@ def test_stalled_network_falls_back_to_the_cached_app(live, browser):
     ctx.close()
 
 
-def test_soundcloud_link_uses_existing_player_layout_and_stops_old_audio(live, mk, monkeypatch):
+def test_soundcloud_link_without_audio_reports_unavailability(live, mk, monkeypatch):
     monkeypatch.setattr(live.app, "provider_json", lambda *args: {"title": "Cloud track", "author_name": "Artist"})
     c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     c.seed(tracks(2)); c.open()
@@ -1063,71 +1063,47 @@ def test_soundcloud_link_uses_existing_player_layout_and_stops_old_audio(live, m
     c.page.wait_for_function("!au.paused")
     c.ev("document.querySelector('#u2').value='https://soundcloud.com/artist/cloud-song'")
     c.ev("void convert('u2')")
-    c.page.wait_for_function("S.tracks.some(t=>t.title==='Cloud track'&&!t.local&&!t.pending)")
-    c.ev("void play([S.tracks.find(t=>t.title==='Cloud track').id],0)")
-    source = c.page.locator("#plsource")
-    source.wait_for()
-    assert source.get_attribute("href") == "https://soundcloud.com/artist/cloud-song"
-    assert c.page.locator("#official-player, iframe[src*='soundcloud.com/player']").count() == 0
-    assert c.ev("au1.paused&&au2.paused")
-    c.page.click("#pc")
-    c.page.get_by_role("link", name="Ouvrir dans SoundCloud").last.wait_for()
-    assert not c.page.get_by_role("button", name="Ajouter un fichier audio").is_visible()
-    assert not c.page.locator("#npsk").is_visible()
-    c.ev("void play(['t1'],0)")
-    c.page.wait_for_function("!au.paused")
-    assert c.page.locator("#npsk").is_visible()
-    assert not source.is_visible()
+    c.page.locator("#prog").get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for(state="attached")
+    assert c.ev("S.tracks.length===2 && !au.paused")
+    assert c.page.locator("#prog a").count() == 0
     assert not c.logs
 
 
-def test_linked_track_plays_an_attached_audio_file_with_bass_boost(live, mk):
+def test_mixed_eq_plays_existing_attached_audio_and_persists(live, mk):
     source = "https://open.spotify.com/track/" + "A" * 22
     c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    c.seed([dict(id="linked", title="Song", url=source, fav=True, added=1)],
+    c.seed([dict(id="linked", title="Song", url=source, fav=True, added=1, local=True, attachedAudio=True)],
            pls=[dict(id="playlist", name="Mix", ids=["linked"])])
     c.open()
+    c.ev("fetch('/__m/long.wav').then(r=>r.blob()).then(b=>dbop('put',new File([b],'long.wav',{type:'audio/wav'}),'linked'))")
     c.ev("void play(['linked'],0)")
-    c.page.click("#pc")
-
-    with c.page.expect_file_chooser() as chooser:
-        c.page.get_by_role("button", name="Ajouter un fichier audio").click()
-    chooser.value.set_files(os.path.join(MEDIA, "long.wav"))
     c.page.wait_for_function("curT().local && au.src.startsWith('blob:') && !au.paused")
     assert c.ev("curT().url") == source
     assert c.ev("curT().fav && S.pls[0].ids[0]==='linked'")
-    assert not c.page.locator("#npsource").is_visible()
-
+    c.page.click("#pc")
     c.page.locator("#nprate").click()
     c.page.get_by_role("button", name="Bass boost", exact=True).click()
-    c.page.wait_for_function("au===au2 && !au.paused && FX.ctx.state==='running' && FX.lo.gain.value===7")
+    c.page.get_by_role("button", name="Voix", exact=True).click()
+    c.page.wait_for_function("au===au2 && !au.paused && FX.lo.gain.value===4 && FX.mid.gain.value===4")
+    assert c.page.locator('#genb [data-eq="bass"]').get_attribute("aria-pressed") == "true"
+    assert c.page.locator('#genb [data-eq="voice"]').get_attribute("aria-pressed") == "true"
     c.page.get_by_role("button", name="Appliquer à tous mes sons").click()
-    assert c.ev("S.fxGlobal.eq") == "bass"
-
+    assert c.ev("S.fxGlobal.eqs") == ["bass", "voice"]
     c.page.reload()
     c.page.wait_for_function("typeof play==='function'")
     c.ev("void play(['linked'],0)")
-    c.page.wait_for_function("au===au2 && !au.paused && FX.lo.gain.value===7")
-    assert c.ev("(async()=>!!(await dbop('get','linked'))?.size)()")
-
-    c.ev("dbop('delete','linked')")
-    c.ev("void play(['linked'],0)")
-    c.page.locator("#plsource").wait_for()
-    assert c.ev("!curT().local && !curT().pending && curT().fav")
+    c.page.wait_for_function("au===au2 && !au.paused && FX.lo.gain.value===4")
     assert not c.logs
 
 
 def test_invalid_attachment_keeps_existing_audio(live, mk):
     c = mk()
-    c.seed([dict(id="linked", title="Song", url="https://open.spotify.com/track/" + "B" * 22, added=1)])
+    c.seed([dict(id="linked", title="Song", url="https://open.spotify.com/track/" + "B" * 22,
+                 local=True, attachedAudio=True, added=1)])
     c.open()
+    c.ev("fetch('/__m/long.wav').then(r=>r.blob()).then(b=>dbop('put',new File([b],'long.wav',{type:'audio/wav'}),'linked'))")
     c.ev("void play(['linked'],0)")
-    c.page.click("#pc")
-    with c.page.expect_file_chooser() as chooser:
-        c.page.get_by_role("button", name="Ajouter un fichier audio").click()
-    chooser.value.set_files(os.path.join(MEDIA, "long.wav"))
     c.page.wait_for_function("curT().local && !au.paused")
-
     c.ev("trackMenu('linked')")
     with c.page.expect_file_chooser() as chooser:
         c.page.get_by_role("button", name="Remplacer le fichier audio").click()
@@ -1159,7 +1135,7 @@ def test_soundcloud_stays_in_a_mixed_playlist_and_available_audio_plays(live, mk
     assert c.ev("q.includes('cloud')")
     c.ev("au.currentTime=au.duration-0.15")
     c.page.wait_for_function("curT().id==='stored' && !au.paused && au===au2 && FX.lo.gain.value===7")
-    assert not c.page.locator("#plsource").is_visible()
+    assert c.page.locator("#pl[data-external]").count() == 0
     assert not c.logs
 
 
