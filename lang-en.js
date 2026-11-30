@@ -1139,6 +1139,7 @@ window.TK_EN={
 "Équipé": "Equipped",
 "Possédé": "Owned",
 "Équiper": "Equip",
+"Inclus avec Premium": "Included with Premium",
 "Acheter en test · {0}": "Buy in test mode · {0}",
 "Paiement de test indisponible": "Test checkout unavailable",
 "Palette et arrière-plan exclusifs": "Exclusive palette and background",

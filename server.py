@@ -575,7 +575,7 @@ def user_json(row, private=True):
         try: d["ui"] = json.loads(getattr(row, "ui", "") or "{}")
         except Exception: d["ui"] = {}
         d["ui_v"] = getattr(row, "ui_v", "") or ""
-        d.update(theme_access(q, row.id, getattr(row, "shop_theme", "") or "", admin=is_admin(row)))
+        d.update(theme_access(getattr(row, "shop_theme", "") or "", premium=not paywall_on() or premium_state(row)["premium"]))
     ps = premium_state(row)
     d["premium"] = ps["premium"]
     try: cos = json.loads(getattr(row, "cosm", "") or "{}") if ps["premium"] else {}
@@ -1723,8 +1723,15 @@ def require_admin():
         return None, err("Réservé à l'administrateur", 403)
     return row, None
 
-register_theme_shop(app, engine=engine, q=q, q1=q1, x=x, body=body, admin_auth=require_admin,
-                    err=err, verify=verify_stripe_signature, log=log)
+def require_theme_access():
+    u, e = require_auth()
+    if e: return None, e
+    row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
+    if paywall_on() and not premium_state(row)["premium"]:
+        return None, err("Les thèmes de la boutique sont réservés à Premium", 403)
+    return row, None
+
+register_theme_shop(app, x=x, body=body, premium_auth=require_theme_access, err=err)
 
 
 def key_json(r, users=()):

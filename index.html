@@ -1136,7 +1136,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=22"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=23"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1207,7 +1207,7 @@ const WINTER_THEMES = {
   "midnight-snow": {name:"Midnight Snow", accent:"#e2ebf8", cursor:"winter-moon", symbol:"☾",
     detail:_t("Ciel noir, étoiles fines et accents argentés")},
 };
-const SHOP = {checkout:null, loading:false, detail:"", account:null};
+const SHOP = {detail:""};
 const shopOwned = k => !!ME?.theme_owned?.includes(k);
 const shopActive = () => ME?.theme_active && shopOwned(ME.theme_active) ? ME.theme_active : "";
 function loadShopStyle(){
@@ -1228,34 +1228,20 @@ function drawShop(){
   const section=$("#theme-shop");
   if(!section || location.hash!=="#boutique") return;
   loadShopStyle();
-  const price=new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR"}).format(.99);
   section.innerHTML=`<div class="shop-head"><button class="icon-btn ring" onclick="openCustom('theme')" aria-label="${_t("Retour")}">${I("back",18)}</button>
     <div><p class="a">${_t("Nouvelle collection")}</p><h1>Winter Collection</h1></div>
-    ${ME?`<button class="btn alt sm" onclick="restoreShop(this)">${_t("Actualiser mes achats")}</button>`:""}</div>
+    </div>
     <div class="shop-grid">${Object.entries(WINTER_THEMES).map(([k,t])=>`<button type="button" class="shop-card glass" onclick="openShopTheme('${k}')">
-    ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong><span>${shopOwned(k)?(shopActive()===k?_t("Équipé"):_t("Possédé")):price}</span></span></button>`).join("")}</div>`;
-  const account=ME?.id||"";
-  if(SHOP.account!==account) Object.assign(SHOP,{account,checkout:null,loading:false});
-  if(account&&SHOP.checkout===null&&!SHOP.loading){
-    SHOP.loading=true;
-    api("/api/themes").then(d=>{ if(SHOP.account===account) SHOP.checkout=!!d.checkout_enabled; })
-      .catch(()=>{ if(SHOP.account===account) SHOP.checkout=false; }).finally(()=>{
-        if(SHOP.account!==account) return;
-        SHOP.loading=false;
-        if(location.hash==="#boutique"&&!$("#gen").hidden&&$("#genb .shop-detail")) openShopTheme(SHOP.detail);
-      });
-  }
+    ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong><span>${shopActive()===k?_t("Équipé"):shopOwned(k)?_t("Équiper"):"Premium"}</span></span></button>`).join("")}</div>`;
 }
 function openShopTheme(k){
   const t=WINTER_THEMES[k]; if(!t) return;
   SHOP.detail=k;
-  const price=new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR"}).format(.99);
   let action;
   if(shopActive()===k) action=`<span class="chip">${_t("Équipé")}</span>`;
   else if(shopOwned(k)) action=`<button class="btn" onclick="equipShop('${k}', this)">${_t("Équiper")}</button>`;
   else if(!ME) action=`<button class="btn" onclick="closeSh('gen');openAuth()">${_t("Se connecter")}</button>`;
-  else if(SHOP.checkout===true) action=`<button class="btn" onclick="buyShop('${k}', this)">${_t("Acheter en test · {0}",price)}</button>`;
-  else action=`<p class="a">${SHOP.loading?_t("Chargement…"):_t("Paiement de test indisponible")}</p>`;
+  else action=`<p class="a">${_t("Inclus avec Premium")}</p><button class="btn" onclick="closeSh('gen');openPremium()">${_t("Passer Premium")}</button>`;
   openGen(t.name,`<div class="shop-detail">${shopPreview(k)}
     <p>${t.detail}</p><ul><li>${_t("Palette et arrière-plan exclusifs")}</li>
     <li>${_t("Curseur exclusif sur ordinateur")}</li><li>${_t("Lecteur et visualiseur personnalisés")}</li></ul>
@@ -1279,28 +1265,12 @@ async function selectBaseTheme(k){
   if(shopActive()&&!await equipShop("")) return;
   setUI("theme",k);
 }
-async function buyShop(theme, button){
-  button.disabled=true;
-  try{
-    const d=await api("/api/themes/checkout",{method:"POST",body:{theme}});
-    goExternal(d.url);
-  }catch(e){ toast(e.message,{type:"err"}); button.disabled=false; }
-}
 function applyShopAccount(data){
   if(ME?.id!==data.id) return;
   const changed=data.theme_active!==ME.theme_active||String(data.theme_owned)!==String(ME.theme_owned);
   ME.theme_active=data.theme_active;
   ME.theme_owned=data.theme_owned;
   if(changed){ applyUI(); renderCustom(); drawShop(); }
-}
-async function refreshShopAccount(){
-  if(ME) applyShopAccount(await api("/api/auth/me"));
-}
-async function restoreShop(button, quiet=false){
-  if(button) button.disabled=true;
-  try{ await refreshShopAccount(); if(!quiet) toast(_t("Achats actualisés"),{type:"ok"}); }
-  catch(e){ if(!quiet) toast(e.message,{type:"err"}); }
-  finally{ if(button) button.disabled=false; }
 }
 function shopThemesPanel(){
   const key=shopActive(), active=WINTER_THEMES[key]?.name||THEMES.find(t=>t[0]===uiv("theme"))?.[1]||_t("Fond personnalisé");
@@ -4841,7 +4811,6 @@ showMoved(location.hostname);
   spotifyReturn();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
-  if(SHOP_==="success") { restoreShop(null,true); setTimeout(()=>restoreShop(null,true),2500); }
   { let w=null,n=""; try{ w=localStorage.getItem("tkwel"); n=localStorage.getItem("tknew")||""; }catch(e){}
     const deep=P_||PL_||U_||shared||PREM_||SHOP_;   // lien direct (import, playlist, profil, partage, retour paiement) : on ne cache pas ce que la personne vient voir
     if(!w&&!S.tracks.length&&!deep) setTimeout(()=>{ if($$(".ov2").every(o=>o.hidden)) welcome(0); },600);

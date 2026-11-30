@@ -72,6 +72,7 @@ EN = {
     "Couleur invalide": "Invalid color",
     "Avatar invalide": "Invalid avatar",
     "Les cosmétiques sont réservés à Premium": "Cosmetics are for Premium members only",
+    "Les thèmes de la boutique sont réservés à Premium": "Theme shop themes are for Premium members only",
     "Image invalide ou trop lourde": "Invalid image, or too large",
     "Les GIF animés sont réservés à Premium": "Animated GIFs are for Premium members only",
     "Mot de passe incorrect": "Wrong password",

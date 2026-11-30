@@ -106,6 +106,51 @@ def read_import(kind, ident, token):
     }
 
 
+def _entity(node):
+    if isinstance(node, dict):
+        if isinstance(node.get("entity"), dict):
+            return node["entity"]
+        node = list(node.values())
+    if isinstance(node, list):
+        for value in node:
+            found = _entity(value)
+            if found:
+                return found
+    return None
+
+
+def read_embed(kind, ident, user_agent="Mozilla/5.0"):
+    """Titres d'un contenu public lus sur la page d'intégration Spotify, sans clé développeur.
+    shortcut: la page ne liste qu'une partie des grandes playlists (~100 titres), les clés officielles lèvent cette limite."""
+    req = Request(f"https://open.spotify.com/embed/{kind}/{ident}", headers={"User-Agent": user_agent, "Accept-Language": "fr,en;q=0.8"})
+    with build_opener(NoRedirect()).open(req, timeout=10) as response:
+        html = response.read(3_000_000).decode("utf8", "ignore")
+    raw = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
+    entity = _entity(json.loads(raw.group(1))) if raw else None
+    if not entity:
+        raise ValueError("page Spotify sans titres")
+    items = entity.get("trackList") or ([entity] if kind == "track" else [])
+    tracks = []
+    for item in items[:TRACK_LIMIT]:
+        tid = str(item.get("uri") or "").split(":")[-1]
+        title = str(item.get("title") or item.get("name") or "")
+        if not title or not re.fullmatch(ID, tid):
+            continue
+        author = item.get("subtitle") or ", ".join(a.get("name", "") for a in item.get("artists") or [] if isinstance(a, dict))
+        try:
+            duration = max(0, min(36000, int(float(item.get("duration") or 0)) // 1000))
+        except (TypeError, ValueError):
+            duration = 0
+        tracks.append({"url": "https://open.spotify.com/track/" + tid, "title": title[:120],
+                       "author": str(author or "").replace("\xa0", " ")[:60], "cover": "", "duration": duration, "isrc": ""})
+    if not tracks:
+        raise ValueError("page Spotify sans titres")
+    sources = (entity.get("coverArt") or {}).get("sources") or []
+    return {"name": str(entity.get("name") or entity.get("title") or "Spotify")[:40], "sid": f"{kind}:{ident}",
+            "source_url": f"https://open.spotify.com/{kind}/{ident}", "cover": image_url(sources),
+            "tracks": tracks, "unavailable": len(items) - len(tracks), "truncated": len(items) > TRACK_LIMIT}
+
+
 def match_input(value, allowed):
     if not isinstance(value, dict):
         return None
@@ -232,16 +277,21 @@ def register_spotify_import(app, *, x, q1, auth, user, body, err, limited, ip, l
             return err("Lien Spotify invalide (playlist, album ou titre)")
         kind, ident = target
         client, secret, base = config()
-        if not client or not secret or (kind == "playlist" and not base.startswith("https://")):
-            return err("L’import Spotify doit être configuré sur le serveur", 503)
+        keys = bool(client and secret and (kind != "playlist" or base.startswith("https://")))
         account = user()
         try:
-            token = account_token(account["sub"]) if account else None
-            if not token:
-                if kind == "playlist":
-                    return err("Connecte ton compte Spotify pour importer cette playlist", 401, spotify_connect=True)
-                token = exchange({"grant_type": "client_credentials"})["access_token"]
-            result = read_import(kind, ident, token)
+            token = account_token(account["sub"]) if account and keys else None
+            if token:
+                result = read_import(kind, ident, token)
+            else:
+                try:
+                    result = read_embed(kind, ident)      # contenu public : marche sans clé ni connexion
+                except (URLError, OSError, ValueError, KeyError, TypeError, AttributeError):
+                    if keys and kind == "playlist":
+                        return err("Connecte ton compte Spotify pour importer cette playlist", 401, spotify_connect=True)
+                    if not keys:
+                        return err("Impossible de lire ce lien Spotify. Vérifie que la playlist est publique.", 502)
+                    result = read_import(kind, ident, exchange({"grant_type": "client_credentials"})["access_token"])
             candidates = candidate_list(data.get("library"), allowed, 500)
             library_matches(result["tracks"], candidates)
             return jsonify(result)
