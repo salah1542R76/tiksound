@@ -11,6 +11,7 @@ import yt_dlp
 from i18n_server import T, lang
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
+from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("tiksound")
@@ -79,6 +80,7 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
 STATIQUE = {
     "lang-en.js":           "text/javascript",
     "sw.js":                "text/javascript",
+    "theme-shop.css":       "text/css",
     "icon-192.png":         "image/png",
     "icon-512.png":         "image/png",
     "icon-maskable-512.png": "image/png",
@@ -276,6 +278,7 @@ def init_db():
             max_uses INTEGER DEFAULT 1, uses INTEGER DEFAULT 0, days INTEGER DEFAULT 0, created TEXT,
             revoked INTEGER DEFAULT 0)""",
     ]
+    stmts.append(THEME_ORDERS_DDL)
     for s in stmts:
         if not IS_SQLITE:  # PostgreSQL : REAL = 4 octets, trop peu précis pour un horodatage
             s = re.sub(r"\bREAL\b", "DOUBLE PRECISION", s)
@@ -290,7 +293,7 @@ def init_db():
                          ("premium_until", "BIGINT DEFAULT 0"), ("plan_status", "TEXT DEFAULT ''"),
                          ("cancel_at_end", "INTEGER DEFAULT 0"), ("stripe_customer_id", "TEXT DEFAULT ''"),
                          ("stripe_sub_id", "TEXT DEFAULT ''"), ("gift_until", "BIGINT DEFAULT 0"),
-                         ("gift_key_id", "TEXT DEFAULT ''")]:
+                         ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''")]:
             if col not in cols:
                 try: x(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
                 except Exception: pass
@@ -310,7 +313,7 @@ def init_db():
               "CREATE UNIQUE INDEX IF NOT EXISTS ux_posts_user_url ON posts (user_id, url)",
               "CREATE INDEX IF NOT EXISTS ix_posts_created ON posts (created)",
               "CREATE INDEX IF NOT EXISTS ix_plikes_post ON post_likes (post_id)",
-              "CREATE INDEX IF NOT EXISTS ix_users_stripe_cust ON users (stripe_customer_id)"]:
+              "CREATE INDEX IF NOT EXISTS ix_users_stripe_cust ON users (stripe_customer_id)", LIVE_ORDER_INDEX]:
         try: x(s)
         except Exception as e: log.warning("index: %s (doublons de pseudo existants ?)", e)
 
@@ -570,6 +573,7 @@ def user_json(row, private=True):
         try: d["ui"] = json.loads(getattr(row, "ui", "") or "{}")
         except Exception: d["ui"] = {}
         d["ui_v"] = getattr(row, "ui_v", "") or ""
+        d.update(theme_access(q, row.id, getattr(row, "shop_theme", "") or ""))
     ps = premium_state(row)
     d["premium"] = ps["premium"]
     try: cos = json.loads(getattr(row, "cosm", "") or "{}") if ps["premium"] else {}
@@ -943,6 +947,7 @@ def delete_me():
         c.execute(text("DELETE FROM playlist_likes WHERE playlist_id IN (SELECT id FROM public_playlists WHERE user_id=:u)"), p)
         c.execute(text("DELETE FROM public_playlists WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM libraries WHERE user_id=:u"), p)
+        c.execute(text("DELETE FROM theme_orders WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM users WHERE id=:u"), p)
     resp = make_response(jsonify(ok=True))
     resp.delete_cookie("tk_sess")
@@ -1662,6 +1667,10 @@ def stripe_webhook():
         log.exception("Webhook Stripe %s (%s) : échec, Stripe réessaiera", etype, eid)
         return err("Traitement impossible", 500)
     return jsonify(ok=True)
+
+
+register_theme_shop(app, engine=engine, q=q, q1=q1, x=x, body=body, auth=require_auth,
+                    err=err, verify=verify_stripe_signature, log=log)
 
 
 # ── Clés d'accès (Premium offert) ────────────────────────────────────────────

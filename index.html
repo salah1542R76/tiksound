@@ -990,6 +990,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <!-- Personnalisation -->
 <section data-v="perso" hidden><div id="perso"></div></section>
+<section data-v="boutique" hidden><div id="theme-shop"></div></section>
 
 <!-- Mon profil -->
 <section data-v="profil" hidden>
@@ -1146,6 +1147,120 @@ const THEMES  = [["dark",_t("Sombre"),"#0b0b0c","#26262c"],["oled","OLED","#000"
   ["foret",_t("Forêt"),"#0a120d","#1e3326"],["ocean",_t("Océan"),"#06141c","#15384b"],["sepia",_t("Sépia"),"#f3ebdd","#fffaf0"],["contraste",_t("Contraste"),"#000","#fff"],
   ["bordeaux","Bordeaux","#16070b","#4a1422"],["pastel","Pastel","#f4eefc","#ffffff"],["synth","Synthwave","#12051f","#4b1660"]];
 const LIGHT=new Set(["clair","sepia","pastel"]);
+const WINTER_THEMES = {
+  "christmas-wave": {name:"Christmas Wave", accent:"#ffd484", cursor:"winter-tree", symbol:"✦",
+    detail:_t("Guirlandes dorées, neige et sapin")},
+  "frozen-night": {name:"Frozen Night", accent:"#8edfff", cursor:"winter-crystal", symbol:"❄",
+    detail:_t("Cristaux de glace et reflets bleu glacier")},
+  "aurora-winter": {name:"Aurora Winter", accent:"#7cefc2", cursor:"winter-aurora", symbol:"◈",
+    detail:_t("Aurores vertes et violettes et voile lumineux")},
+  "winter-cabin": {name:"Winter Cabin", accent:"#ffbc7c", cursor:"winter-cabin-shape", symbol:"⌂",
+    detail:_t("Bois chaud, lumière ambrée et flocons")},
+  "cyber-frost": {name:"Cyber Frost", accent:"#ac9cff", cursor:"winter-cyber", symbol:"⌁",
+    detail:_t("Grille futuriste et néons bleus et violets")},
+  "midnight-snow": {name:"Midnight Snow", accent:"#e2ebf8", cursor:"winter-moon", symbol:"☾",
+    detail:_t("Ciel noir, étoiles fines et accents argentés")},
+};
+const SHOP = {checkout:null, loading:false, detail:""};
+const shopOwned = k => !!ME?.theme_owned?.includes(k);
+const shopActive = () => ME?.theme_active && shopOwned(ME.theme_active) ? ME.theme_active : "";
+function loadShopStyle(){
+  if($("#shop-css")) return;
+  const link=document.createElement("link");
+  link.id="shop-css";
+  link.rel="stylesheet";
+  link.href="/theme-shop.css?v=1";
+  document.head.appendChild(link);
+}
+function shopPreview(k){
+  const theme=WINTER_THEMES[k];
+  return `<div class="shop-preview" data-shop-skin="${k}" aria-hidden="true">
+    <span class="shop-symbol">${theme.symbol}</span><span class="shop-player"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></span>
+  </div>`;
+}
+function drawShop(){
+  const section=$("#theme-shop");
+  if(!section || location.hash!=="#boutique") return;
+  loadShopStyle();
+  const price=new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR"}).format(.99);
+  section.innerHTML=`<div class="shop-head"><button class="icon-btn ring" onclick="openCustom('theme')" aria-label="${_t("Retour")}">${I("back",18)}</button>
+    <div><p class="a">${_t("Nouvelle collection")}</p><h1>Winter Collection</h1></div>
+    ${ME?`<button class="btn alt sm" onclick="restoreShop(this)">${_t("Actualiser mes achats")}</button>`:""}</div>
+    <div class="shop-grid">${Object.entries(WINTER_THEMES).map(([k,t])=>`<button type="button" class="shop-card glass" onclick="openShopTheme('${k}')">
+    ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong><span>${shopOwned(k)?(shopActive()===k?_t("Équipé"):_t("Possédé")):price}</span></span></button>`).join("")}</div>`;
+  if(SHOP.checkout===null&&!SHOP.loading){
+    SHOP.loading=true;
+    api("/api/themes").then(d=>{ SHOP.checkout=!!d.checkout_enabled; })
+      .catch(()=>{ SHOP.checkout=false; }).finally(()=>{
+        SHOP.loading=false;
+        if(location.hash==="#boutique"&&!$("#gen").hidden&&$("#genb .shop-detail")) openShopTheme(SHOP.detail);
+      });
+  }
+}
+function openShopTheme(k){
+  const t=WINTER_THEMES[k]; if(!t) return;
+  SHOP.detail=k;
+  const price=new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR"}).format(.99);
+  let action;
+  if(shopActive()===k) action=`<span class="chip">${_t("Équipé")}</span>`;
+  else if(shopOwned(k)) action=`<button class="btn" onclick="equipShop('${k}', this)">${_t("Équiper")}</button>`;
+  else if(!ME) action=`<button class="btn" onclick="closeSh('gen');openAuth()">${_t("Se connecter")}</button>`;
+  else if(SHOP.checkout===true) action=`<button class="btn" onclick="buyShop('${k}', this)">${_t("Acheter en test · {0}",price)}</button>`;
+  else action=`<p class="a">${SHOP.loading?_t("Chargement…"):_t("Paiement de test indisponible")}</p>`;
+  openGen(t.name,`<div class="shop-detail">${shopPreview(k)}
+    <p>${t.detail}</p><ul><li>${_t("Palette et arrière-plan exclusifs")}</li>
+    <li>${_t("Curseur exclusif sur ordinateur")}</li><li>${_t("Lecteur et visualiseur personnalisés")}</li></ul>
+    ${action}</div>`);
+}
+async function equipShop(theme, button){
+  if(!ME) return false;
+  const uid=ME.id;
+  if(button) button.disabled=true;
+  try{
+    const data=await api("/api/themes/active",{method:"PATCH",body:{theme}});
+    if(ME?.id!==uid) return false;
+    Object.assign(ME,data);
+    applyUI(); renderCustom(); drawShop();
+    if(location.hash==="#boutique"&&!$("#gen").hidden&&$("#genb .shop-detail")) openShopTheme(SHOP.detail);
+    return true;
+  }catch(e){ toast(e.message,{type:"err"}); return false; }
+  finally{ if(button) button.disabled=false; }
+}
+async function selectBaseTheme(k){
+  if(shopActive()&&!await equipShop("")) return;
+  setUI("theme",k);
+}
+async function buyShop(theme, button){
+  button.disabled=true;
+  try{
+    const d=await api("/api/themes/checkout",{method:"POST",body:{theme}});
+    goExternal(d.url);
+  }catch(e){ toast(e.message,{type:"err"}); button.disabled=false; }
+}
+function applyShopAccount(data){
+  if(ME?.id!==data.id) return;
+  const changed=data.theme_active!==ME.theme_active||String(data.theme_owned)!==String(ME.theme_owned);
+  ME.theme_active=data.theme_active;
+  ME.theme_owned=data.theme_owned;
+  if(changed){ applyUI(); renderCustom(); drawShop(); }
+}
+async function refreshShopAccount(){
+  if(ME) applyShopAccount(await api("/api/auth/me"));
+}
+async function restoreShop(button, quiet=false){
+  if(button) button.disabled=true;
+  try{ await refreshShopAccount(); if(!quiet) toast(_t("Achats actualisés"),{type:"ok"}); }
+  catch(e){ if(!quiet) toast(e.message,{type:"err"}); }
+  finally{ if(button) button.disabled=false; }
+}
+function shopThemesPanel(){
+  const key=shopActive(), active=WINTER_THEMES[key]?.name||THEMES.find(t=>t[0]===uiv("theme"))?.[1]||_t("Fond personnalisé");
+  return `<p class="a">${_t("Thème équipé : {0}",esc(active))}</p><div class="themes">
+    ${THEMES.filter(([k])=>!premUI("theme",k)||isPrem()).map(([k,n,c1,c2])=>`<button class="th ${!key&&uiv("theme")===k?"on":""}" onclick="selectBaseTheme('${k}')"><span class="thp" style="background:${c1}"><i style="background:${c2}"></i><i style="background:${c2}"></i><i style="background:var(--ac)"></i></span>${n}</button>`).join("")}
+    ${Object.entries(WINTER_THEMES).filter(([k])=>shopOwned(k)).map(([k,t])=>`<button class="th ${key===k?"on":""}" onclick="equipShop('${k}',this)"><span class="thp" style="background:${t.accent};color:#121219;display:grid;place-items:center">${t.symbol}</span>${t.name}</button>`).join("")}
+    </div><a class="btn alt sm" style="margin-top:12px" href="#boutique">${_t("Voir la boutique")}</a>`;
+}
+
 const FONTS   = {
   dm:{n:"DM Sans",b:'"DM Sans"',d:'"Bricolage Grotesque"',u:null},
   outfit:{n:"Outfit",b:'"Outfit"',d:'"Outfit"',u:"Outfit:wght@400;500;800"},
@@ -1448,6 +1563,12 @@ document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&AMB.k&&A
 RM.addEventListener("change",()=>applyUI());
 // Curseurs (Premium sauf celui par défaut) : petites images SVG à la couleur de l'accent
 const CURS={
+  "winter-tree":['<path d="M14 2 5 12h4L3 20h9v5h4v-5h9l-6-8h4z"/>',14,3],
+  "winter-crystal":['<path d="m14 2 7 6-1 12-6 6-6-6L7 8zm0 3v17l3-4 1-9z" fill-rule="evenodd"/>',14,3],
+  "winter-aurora":['<path d="M2 19C6 9 13 14 20 5c-1 7-4 9-10 13-2 1-5 1-8 1zm7 4c6-4 13-7 17-13-1 8-10 13-17 13z"/>',4,19],
+  "winter-cabin-shape":['<path d="m2 13 12-10 12 10-3 2-2-2v11H7V13l-2 2zm10 9h4v-7h-4z" fill-rule="evenodd"/>',14,3],
+  "winter-cyber":['<path d="M4 3h16l5 6-6 5 5 8-5 3-6-8-7 6z"/>',4,3],
+  "winter-moon":['<path d="M15 3A11 11 0 1 0 25 20 11 11 0 0 1 15 3zm7 1 1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>',12,4],
   star:['<path d="M14 2.5l3.4 7.2 7.9.9-5.8 5.4 1.6 7.8L14 19.8l-7.1 4 1.6-7.8-5.8-5.4 7.9-.9z"/>',14,14],
   heart:['<path d="M14 24.5C6 18.5 3 13.8 3 9.8A5.6 5.6 0 0 1 14 7.6a5.6 5.6 0 0 1 11 2.2c0 4-3 8.7-11 14.7z"/>',14,14],
   ring:['<circle cx="14" cy="14" r="9" fill="none" stroke="#0b0b0c" stroke-width="5.4"/><circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="14" cy="14" r="2" stroke="none"/>',14,14],
@@ -1469,22 +1590,25 @@ function cursorCSS(k,col){
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${c[1]} ${c[2]}, auto`;
 }
 function applyFx(){
-  const h=document.documentElement, k=uiv("cur"), col=uiv("curc")||(uiv("autoAcc")&&ACC_NOW)||S.ui.accent||"#dcdce0";
+  const h=document.documentElement, skin=WINTER_THEMES[shopActive()];
+  const shopCursor=skin&&matchMedia("(pointer:fine)").matches&&uiv("cur")==="def";
+  const k=shopCursor?skin.cursor:uiv("cur"), col=shopCursor?skin.accent:uiv("curc")||(uiv("autoAcc")&&ACC_NOW)||S.ui.accent||"#dcdce0";
   if(CURS[k]){ h.style.setProperty("--cur",cursorCSS(k,col)); h.classList.add("cur"); } else { h.style.removeProperty("--cur"); h.classList.remove("cur"); }
   h.dataset.glow=uiv("glow")?"on":"off";
   ambSet(motionOn()?uiv("amb"):"off");
 }
 function applyUI(){
-  const u=S.ui, h=document.documentElement, th=uiv("theme"), bg=uiv("bg");
-  h.dataset.theme=th; h.dataset.light=LIGHT.has(th)?"1":""; h.dataset.bg=(bg==="image"&&!u.hasBg)?"aurora":bg; h.style.setProperty("--bgo",(u.bgo==null?50:u.bgo)/100); h.style.setProperty("--bgb",(u.bgb||0)+"px"); h.dataset.motion=motionOn()?"on":"off"; h.dataset.grain=u.grain?"on":"off"; h.dataset.cover=u.cover;
+  const u=S.ui, h=document.documentElement, th=uiv("theme"), bg=uiv("bg"), skin=WINTER_THEMES[shopActive()];
+  if(skin){ h.dataset.shopTheme=shopActive(); loadShopStyle(); } else delete h.dataset.shopTheme;
+  h.dataset.theme=th; h.dataset.light=!skin&&LIGHT.has(th)?"1":""; h.dataset.bg=skin?"shop":(bg==="image"&&!u.hasBg)?"aurora":bg; h.style.setProperty("--bgo",(u.bgo==null?50:u.bgo)/100); h.style.setProperty("--bgb",(u.bgb||0)+"px"); h.dataset.motion=motionOn()?"on":"off"; h.dataset.grain=u.grain?"on":"off"; h.dataset.cover=u.cover;
   h.dataset.card=u.card||"glass"; h.dataset.navl=u.navl===false?"off":"on"; h.dataset.viz=u.viz===false?"off":"on"; h.dataset.npbg=u.npbg||"cover";
-  if(th==="perso"&&u.tbg){ const L=lum(u.tbg)>.4, mx=(p,c)=>`color-mix(in oklab,${u.tbg} ${p}%,${c})`;
+  if(th==="perso"&&u.tbg&&!skin){ const L=lum(u.tbg)>.4, mx=(p,c)=>`color-mix(in oklab,${u.tbg} ${p}%,${c})`;
     Object.entries({"--bg":u.tbg,"--cardS":mx(88,L?"#000":"#fff"),"--card":`color-mix(in oklab,${mx(80,L?"#000":"#fff")} 55%,transparent)`,"--glass":`color-mix(in oklab,${u.tbg} 72%,transparent)`,
       "--tx":L?"#15151a":"#ececee","--mut":L?"#5f5f6b":"#9a9aa5","--br":L?"rgba(0,0,0,.1)":"rgba(255,255,255,.09)","--br2":L?"rgba(0,0,0,.2)":"rgba(255,255,255,.18)"}).forEach(([k,v])=>h.style.setProperty(k,v));
     h.dataset.light=L?"1":""; h.style.colorScheme=L?"light":"dark"; }
   else { ["--bg","--cardS","--card","--glass","--tx","--mut","--br","--br2"].forEach(k=>h.style.removeProperty(k)); h.style.colorScheme=""; }
   document.body.style.zoom=(u.zoom||100)/100;
-  setAccent(uiv("autoAcc")&&ACC_NOW?ACC_NOW:u.accent);
+  setAccent(skin?skin.accent:uiv("autoAcc")&&ACC_NOW?ACC_NOW:u.accent);
   const a2=uiv("accent2"); h.style.setProperty("--acg",a2?`linear-gradient(135deg,var(--ac),${a2})`:"none");
   h.style.setProperty("--blur",u.blur+"px");
   h.style.setProperty("--r",u.radius+"px");
@@ -1575,7 +1699,7 @@ function pzPanel(tab){
   if(tab==="profil") return pzProfil(K);
   if(tab==="theme"){
     const accOn=ACCENTS.some(a=>a[1]===u.accent.toLowerCase());
-    return box(_t("Thème"),_t("Les couleurs de fond et des cartes."),`<div class="themes">${THEMES.map(([k,n,c1,c2])=>`<button class="th ${uiv("theme")===k?"on":""}" onclick="setUI('theme','${k}')"><span class="thp" style="background:${c1}"><i style="background:${c2}"></i><i style="background:${c2}"></i><i style="background:var(--ac)"></i></span>${n}${star("theme",k)}</button>`).join("")}</div>`)+
+    return box(_t("Thème"),_t("Les couleurs de fond et des cartes."),shopThemesPanel())+
     box(_t("Couleurs"),_t("La couleur des boutons, des barres et de la sélection."),`<div class="accs">${ACCENTS.map(([n,c])=>`<button class="acc ${u.accent.toLowerCase()===c?"on":""}" style="--c:${c}" onclick="setUI('accent','${c}')" aria-label="${n}" title="${n}"></button>`).join("")}<label class="acc custom ${accOn?"":"on"}" style="--c:${esc(u.accent)}" title="${_t("Couleur personnalisée")}">${I("plus",16)}<input type="color" value="${esc(u.accent)}" oninput="setUI('accent',this.value,1)" onchange="renderCustom()" aria-label="${_t("Couleur personnalisée")}"></label></div>
       <h4>${_t("Fond personnalisé")}</h4><div class="accs"><label class="acc custom ${u.theme==="perso"?"on":""}" style="--c:${esc(u.tbg||"#1a1a2e")}" title="${_t("Fond personnalisé")}">${I("plus",16)}<input type="color" data-k="tbg" value="${esc(u.tbg||"#1a1a2e")}" oninput="this.parentNode.style.setProperty('--c',this.value);setUI('tbg',this.value,1)" onchange="setUI('tbg',this.value)" aria-label="${_t("Fond personnalisé")}"></label></div>
       <div class="cz-row" style="margin-top:12px"><span>${_t("Dégradé de couleurs{0}",star("accent2","x"))}<br><small class="a">${_t("Une 2e couleur pour les boutons</small>")}</span><span style="display:flex;gap:8px;align-items:center"><label class="acc custom ${u.accent2?"on":""}" style="--c:${esc(u.accent2||"#888888")}">${I("plus",16)}<input type="color" value="${esc(u.accent2||"#ff5fa2")}" onchange="setUI('accent2',this.value)" aria-label="${_t("2e couleur")}"></label>${u.accent2?`<button class="chip" onclick="setUI('accent2','')">${_t("Retirer")}</button>`:""}</span></div>
@@ -3383,6 +3507,7 @@ function skel(n=6, h=220){ return `<div class="grid">${Array.from({length:n},()=
 function render(){
   const v=location.hash.slice(1)||"accueil";
   if(v==="accueil") renderHome(); else if(v==="bibliotheque") renderLib(); else if(v==="playlists") renderPlaylists(); else if(v==="profil") renderProf(); else if(v==="perso"){ const a=document.activeElement; if(!(a&&$("#perso")&&$("#perso").contains(a)&&a.matches("input,textarea,select"))) renderPerso(); }
+  if(v==="boutique") drawShop();
   updatePlaying();
 }
 document.addEventListener("visibilitychange",()=>document.documentElement.classList.toggle("bghid",document.hidden));
@@ -4019,7 +4144,7 @@ setInterval(()=>{
   if(localChange||Date.now()-libraryPoll>=30000){ libraryPoll=Date.now(); syncLibrary(false); }
 },6000);
 addEventListener("online",()=>{ if(ME) syncLibrary(false); });
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden && ME){ syncLibrary(false); api("/api/auth/me").then(d=>{ if(ME){ Object.assign(ME,{ui:d.ui,ui_v:d.ui_v}); applyServerUI(d); } }).catch(()=>{}); } });
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && ME){ syncLibrary(false); api("/api/auth/me").then(d=>{ if(ME?.id===d.id){ Object.assign(ME,{ui:d.ui,ui_v:d.ui_v}); applyServerUI(d); applyShopAccount(d); } }).catch(()=>{}); } });
 
 async function restorePublic(){
   if(!ME) return;
@@ -4314,8 +4439,8 @@ showMoved(location.hostname);
   pillSync();
 
   const sp=new URLSearchParams(location.search);
-  const P_=sp.get("p"), PL_=sp.get("pl"), U_=sp.get("u"), shared=[sp.get("text"),sp.get("url"),sp.get("title")].filter(Boolean).join(" "), PREM_=sp.get("premium");
-  if(P_||PL_||U_||shared||PREM_) history.replaceState(null,"",location.pathname+location.hash);
+  const P_=sp.get("p"), PL_=sp.get("pl"), U_=sp.get("u"), shared=[sp.get("text"),sp.get("url"),sp.get("title")].filter(Boolean).join(" "), PREM_=sp.get("premium"), SHOP_=sp.get("theme");
+  if(P_||PL_||U_||shared||PREM_||SHOP_) history.replaceState(null,"",location.pathname+location.hash);
 
   purgeTrash();
   route();
@@ -4327,8 +4452,9 @@ showMoved(location.hostname);
   BOOTED=true; updatePremUI();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
+  if(SHOP_==="success") { restoreShop(null,true); setTimeout(()=>restoreShop(null,true),2500); }
   { let w=null,n=""; try{ w=localStorage.getItem("tkwel"); n=localStorage.getItem("tknew")||""; }catch(e){}
-    const deep=P_||PL_||U_||shared||PREM_;   // lien direct (import, playlist, profil, partage, retour paiement) : on ne cache pas ce que la personne vient voir
+    const deep=P_||PL_||U_||shared||PREM_||SHOP_;   // lien direct (import, playlist, profil, partage, retour paiement) : on ne cache pas ce que la personne vient voir
     if(!w&&!S.tracks.length&&!deep) setTimeout(()=>{ if($$(".ov2").every(o=>o.hidden)) welcome(0); },600);
     else if(!deep&&n<NEWV) setTimeout(()=>{ if($$(".ov2").every(o=>o.hidden)) whatsNew(); },900); }
   if(ONLINE) loadFeed().then(()=>{ renderHome(); });
