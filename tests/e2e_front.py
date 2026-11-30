@@ -1080,6 +1080,66 @@ def test_soundcloud_link_uses_existing_player_layout_and_stops_old_audio(live, m
     assert not c.logs
 
 
+@pytest.mark.parametrize("source", [
+    "https://soundcloud.com/artist/cloud-song",
+    "https://open.spotify.com/track/" + "A" * 22,
+])
+def test_linked_track_plays_an_attached_audio_file_with_bass_boost(live, mk, source):
+    c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    c.seed([dict(id="linked", title="Song", url=source, fav=True, added=1)],
+           pls=[dict(id="playlist", name="Mix", ids=["linked"])])
+    c.open()
+    c.ev("void play(['linked'],0)")
+    c.page.click("#pc")
+
+    with c.page.expect_file_chooser() as chooser:
+        c.page.get_by_role("button", name="Ajouter un fichier audio").click()
+    chooser.value.set_files(os.path.join(MEDIA, "long.wav"))
+    c.page.wait_for_function("curT().local && au.src.startsWith('blob:') && !au.paused")
+    assert c.ev("curT().url") == source
+    assert c.ev("curT().fav && S.pls[0].ids[0]==='linked'")
+    assert not c.page.locator("#npsource").is_visible()
+
+    c.page.locator("#nprate").click()
+    c.page.get_by_role("button", name="Bass boost", exact=True).click()
+    c.page.wait_for_function("au===au2 && !au.paused && FX.ctx.state==='running' && FX.lo.gain.value===7")
+    c.page.get_by_role("button", name="Appliquer à tous mes sons").click()
+    assert c.ev("S.fxGlobal.eq") == "bass"
+
+    c.page.reload()
+    c.page.wait_for_function("typeof play==='function'")
+    c.ev("void play(['linked'],0)")
+    c.page.wait_for_function("au===au2 && !au.paused && FX.lo.gain.value===7")
+    assert c.ev("(async()=>!!(await dbop('get','linked'))?.size)()")
+
+    c.ev("dbop('delete','linked')")
+    c.ev("void play(['linked'],0)")
+    c.page.locator("#plsource").wait_for()
+    assert c.ev("!curT().local && !curT().pending && curT().fav")
+    assert not c.logs
+
+
+def test_invalid_attachment_keeps_existing_audio(live, mk):
+    c = mk()
+    c.seed([dict(id="linked", title="Song", url="https://soundcloud.com/artist/cloud-song", added=1)])
+    c.open()
+    c.ev("void play(['linked'],0)")
+    c.page.click("#pc")
+    with c.page.expect_file_chooser() as chooser:
+        c.page.get_by_role("button", name="Ajouter un fichier audio").click()
+    chooser.value.set_files(os.path.join(MEDIA, "long.wav"))
+    c.page.wait_for_function("curT().local && !au.paused")
+
+    c.ev("trackMenu('linked')")
+    with c.page.expect_file_chooser() as chooser:
+        c.page.get_by_role("button", name="Remplacer le fichier audio").click()
+    chooser.value.set_files({"name": "broken.mp3", "mimeType": "audio/mpeg", "buffer": b"broken"})
+    c.page.get_by_text("Ce fichier audio ne peut pas être lu sur cet appareil.").wait_for()
+    assert c.ev("curT().local && !au.paused")
+    assert c.ev("(async()=>(await dbop('get','linked')).name)()") == "long.wav"
+    assert not c.logs
+
+
 def test_remote_pause_resume_and_directional_swipe(live, mk):
     c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     c.seed(tracks(3)); c.open()

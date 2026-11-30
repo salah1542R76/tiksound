@@ -6,6 +6,7 @@ La version conserve l’application Flask, la base PostgreSQL et le stockage R2.
 
 - Les nouveaux liens YouTube et SoundCloud se conservent dans la bibliothèque comme liens de lecture. Le serveur ne les convertit plus en MP3 et n’effectue plus une substitution automatique en cas de restriction.
 - Les liens vers SoundCloud, YouTube et Spotify ouvrent la page du titre depuis la recherche ou le lecteur TIKWAVE.
+- Un fichier audio autorisé peut être associé à un titre lié depuis le lecteur ou les options du morceau. Il reste sur l’appareil et utilise l’égaliseur et les effets TIKWAVE.
 - Les commandes système, la reprise en cas d’interruption et les effets audio s’appliquent à la lecture audio de TIKWAVE. Les lecteurs tiers gardent leurs propres commandes. Vérifier le verrouillage prolongé sur Android et iOS avant de valider la lecture en arrière-plan.
 - Le bouton d’annulation interrompt le transfert du navigateur. Une préparation déjà engagée sur le serveur peut finir en arrière-plan. Le serveur limite la concurrence des conversions et nettoie les fichiers temporaires.
 
