@@ -26,6 +26,15 @@ def T(fr, **kw):
 
 
 EN = {
+    "Confirme que tu as le droit de modifier et publier ce son": "Confirm that you have permission to edit and publish this track",
+    "Pour publier un son modifié, ajoute d’abord une source audio autorisée au stockage en ligne": "To publish an edited track, first add an authorized audio source to online storage",
+
+    "Trop de demandes, réessaie dans un instant": "Too many requests. Try again shortly.",
+    "Lien musical invalide": "Invalid music link",
+    "Ce morceau est indisponible ou privé": "This track is unavailable or private",
+    "La source ne répond pas pour le moment": "This source is temporarily unavailable",
+    "Utilise le lecteur officiel pour ce morceau": "Use the official player for this track",
+
     # comptes
     "Non authentifié": "Not signed in",
     "Aucun code en attente. Demande un nouveau code.": "No pending code. Ask for a new one.",

@@ -89,133 +89,66 @@ def test_found_links_are_accepted_everywhere(app):
         assert not app.ok_url(u), u
 
 
-class DlYDL:
-    dur = 210
-
-    def __init__(self, opts):
-        self.opts = opts
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-    def extract_info(self, url, download=True):
-        assert download is False                                              # on vérifie la durée AVANT de télécharger
-        return {"title": "Marshmello - Alone (Official Video)", "uploader": "Marshmello - Topic", "duration": DlYDL.dur,
-                "thumbnail": "", "webpage_url": url}
-
-    def process_ie_result(self, info, download=True):
-        with open(self.opts["outtmpl"].replace("%(ext)s", "mp3"), "wb") as f:
-            f.write(b"ID3fake")
-        return info
+@pytest.mark.parametrize("url,canonical", [
+    ("https://youtu.be/dQw4w9WgXcQ?t=12", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+    ("https://soundcloud.com/dj/track", "https://soundcloud.com/dj/track"),
+    ("https://open.spotify.com/track/" + "a" * 22, "https://open.spotify.com/track/" + "a" * 22),
+])
+def test_provider_links_cannot_start_a_download(app, make_client, monkeypatch, url, canonical):
+    def forbidden(*args, **kwargs):
+        pytest.fail("An official streaming link must not invoke the audio extractor")
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", forbidden)
+    r = make_client().post("/api/extract", json={"url": url, "store": "local"})
+    assert r.status_code == 422
+    assert r.json["open_url"] == canonical
+    assert not os.listdir("audio")
 
 
-def test_download_a_youtube_result(app, make_client, monkeypatch):
-    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", DlYDL)
-    r = make_client().post("/api/extract", json={"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "store": "local"})
-    d = r.get_json()
-    assert r.status_code == 200, d
-    assert d["title"] == "Marshmello - Alone (Official Video)" and d["author"] == "Marshmello"
-    assert os.path.exists(d["audio_url"].lstrip("/"))
-
-
-def test_too_long_results_are_refused_before_downloading(app, make_client, monkeypatch):
-    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", DlYDL)
-    DlYDL.dur = 4 * 3600
-    try:
-        r = make_client().post("/api/extract", json={"url": "https://youtu.be/dQw4w9WgXcQ", "store": "local"})
-    finally:
-        DlYDL.dur = 210
-    assert r.status_code == 400 and "20 min" in r.get_json()["error"]
-    assert [f for f in os.listdir("audio") if f.endswith(".mp3")] == []
-
-
-BOT = "ERROR: [youtube] dQw4w9WgXcQ: Sign in to confirm you're not a bot. Use --cookies-from-browser or --cookies"
-
-
-class BlockedYDL:
-    """YouTube bloque le serveur ; SoundCloud marche."""
+@pytest.mark.parametrize("url,source", [
+    ("https://www.youtube.com/shorts/dQw4w9WgXcQ", "youtube"),
+    ("https://m.soundcloud.com/artist/song?utm_source=copy", "soundcloud"),
+])
+def test_source_metadata_is_returned_without_converting(app, make_client, monkeypatch, url, source):
     calls = []
-
-    def __init__(self, opts=None):
-        self.opts = opts or {}
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-    def _file(self):
-        with open(self.opts["outtmpl"].replace("%(ext)s", "mp3"), "wb") as f:
-            f.write(b"ID3fake")
-
-    def extract_info(self, q, download=True):
-        BlockedYDL.calls.append(q)
-        if "youtube.com" in q or "youtu.be" in q or q.startswith("ytsearch"):
-            raise RuntimeError(BOT)
-        if q.startswith("scsearch"):
-            return {"entries": [{"title": "Purpose is Glorious - Best Part Looped", "uploader": "ilijatify", "duration": 179,
-                                 "webpage_url": "https://soundcloud.com/ilijatify/purpose-is-glorious"},
-                                {"title": "Totally unrelated song", "uploader": "x", "duration": 30,
-                                 "webpage_url": "https://soundcloud.com/x/other"}]}
-        if q.startswith("https://soundcloud.com/"):
-            if download:
-                self._file()
-            return {"title": "Purpose is Glorious - Best Part Looped", "uploader": "ilijatify", "duration": 179,
-                    "thumbnail": "https://i1.sndcdn.com/x.jpg", "webpage_url": q}
-        raise RuntimeError(q)
-
-    def process_ie_result(self, info, download=True):
-        self._file()
-        return info
+    def metadata(endpoint, params):
+        calls.append((endpoint, params))
+        return {"title": "Track", "author_name": "Artist", "thumbnail_url": "https://example.com/cover.jpg",
+                "html": "<script>not needed</script>"}
+    monkeypatch.delenv("YOUTUBE_DATA_API_KEY", raising=False)
+    monkeypatch.setattr(app, "provider_json", metadata)
+    r = make_client().post("/api/stream-source", json={"url": url})
+    assert r.status_code == 200 and r.json["source"] == source
+    assert r.json["title"] == "Track" and r.json["author"] == "Artist"
+    assert r.json["embed"] == (source == "soundcloud")
+    assert "html" not in r.json and "utm_source" not in r.json["url"]
+    assert calls[0][0] == app.PROVIDER_OEMBED[source]
+    assert not os.listdir("audio")
 
 
-@pytest.fixture
-def blocked(app, monkeypatch):
-    BlockedYDL.calls = []
-    app._yt_block["until"] = 0
-    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", BlockedYDL)
-    yield BlockedYDL
-    app._yt_block["until"] = 0
+def test_youtube_embedding_requires_video_status(app, make_client, monkeypatch):
+    monkeypatch.setenv("YOUTUBE_DATA_API_KEY", "fake")
+    monkeypatch.setattr(app, "provider_json", lambda *args: {"items": [
+        {"status": {"embeddable": True, "madeForKids": False}, "snippet": {"title": "Song"}}
+    ]})
+    r = make_client().post("/api/stream-source", json={"url": "https://youtu.be/dQw4w9WgXcQ"})
+    assert r.status_code == 200 and r.json["embed"] is True
 
 
-YT_RESULT = {"url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "title": "Purpose is Glorious (best part looped)",
-             "author": "ilostit", "duration": 125, "store": "local"}
+@pytest.mark.parametrize("url", ["https://localhost/music", "https://youtu.be.evil.test/dQw4w9WgXcQ",
+                                     "https://user@soundcloud.com/artist/song",
+                                     "https://www.youtube.com:444/watch?v=dQw4w9WgXcQ"])
+def test_invalid_stream_url_is_rejected_before_network_access(app, make_client, monkeypatch, url):
+    monkeypatch.setattr(app, "provider_json", lambda *args: pytest.fail("Unexpected provider request"))
+    assert make_client().post("/api/stream-source", json={"url": url}).status_code == 400
 
 
-def test_a_blocked_youtube_result_is_fetched_from_soundcloud_instead(app, make_client, blocked):
-    r = make_client().post("/api/extract", json=YT_RESULT)
-    d = r.get_json()
-    assert r.status_code == 200, d
-    assert os.path.exists(d["audio_url"].lstrip("/"))
-    assert "https://soundcloud.com/ilijatify/purpose-is-glorious" in blocked.calls
-    assert "https://soundcloud.com/x/other" not in blocked.calls              # pas un son au hasard
-    assert d["url"] == YT_RESULT["url"] and d["title"] == YT_RESULT["title"]   # le son reste celui choisi dans la liste
-
-
-def test_a_youtube_block_is_remembered_for_a_while(app, make_client, blocked):
-    c = make_client()
-    c.post("/api/extract", json=YT_RESULT)
-    blocked.calls = []
-    r = c.post("/api/extract", json=dict(YT_RESULT, url="https://youtu.be/aaaaaaaaaaa"))
-    assert r.status_code == 200, r.get_json()
-    assert not any("youtu" in q for q in blocked.calls)                       # on ne perd plus de temps avec YouTube
-
-
-def test_spotify_skips_youtube_while_it_is_blocked(app, make_client, blocked):
-    app._yt_block["until"] = app.time.time() + 600
-    r = make_client().post("/api/extract", json={"url": "https://open.spotify.com/track/" + "a" * 22, "title": "Purpose is Glorious",
-                                                 "author": "ilijatify", "duration": 179, "store": "local"})
-    assert r.status_code == 200, r.get_json()
-    assert not any(q.startswith("ytsearch") or "youtu" in q for q in blocked.calls)
-
-
-def test_when_nothing_matches_the_error_says_youtube_is_blocking(app, make_client, blocked):
-    r = make_client().post("/api/extract", json=dict(YT_RESULT, title="zzqx unknown", author="nobody"))
-    assert r.status_code == 502 and "YouTube" in r.get_json()["error"]
+def test_provider_restriction_has_clear_error_and_original_link(app, make_client, monkeypatch):
+    url = "https://soundcloud.com/artist/private"
+    def unavailable(*args):
+        raise app.urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+    monkeypatch.setattr(app, "provider_json", unavailable)
+    r = make_client().post("/api/stream-source", json={"url": url})
+    assert r.status_code == 404 and r.json["open_url"] == url
 
 
 def test_youtube_gets_a_javascript_runtime(app, monkeypatch):

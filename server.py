@@ -1,3 +1,4 @@
+import glob
 import os, re, time, uuid, hashlib, hmac, json, base64, secrets, smtplib, ssl, threading, logging, shutil
 import concurrent.futures, collections
 import html as _html
@@ -103,6 +104,37 @@ FIND_URL_RE = re.compile(r"^https://(?:(?:www\.|m\.|music\.)?youtube\.com/watch\
                          r"|(?:www\.|m\.)?soundcloud\.com/(?!sets/|discover|search|stream)[\w-]+/(?!sets/)[\w-]+/?)$")
 def ok_url(u):
     return bool(TT_RE.match(u) or SPT_RE.match(u) or FIND_URL_RE.match(u))
+
+def provider_link(raw):
+    """Normalize single public provider tracks without following user-controlled redirects."""
+    try:
+        p = urllib.parse.urlsplit(raw)
+        if p.scheme != "https" or p.username or p.password or p.port:
+            return None
+        host = p.hostname
+    except ValueError:
+        return None
+    path = p.path.rstrip("/")
+    if host in {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}:
+        if host == "youtu.be":
+            video = path.removeprefix("/")
+        elif path == "/watch":
+            video = urllib.parse.parse_qs(p.query).get("v", [""])[0]
+        else:
+            m = re.fullmatch(r"/(?:shorts|live|embed)/([A-Za-z0-9_-]{11})", path)
+            video = m.group(1) if m else ""
+        if re.fullmatch(r"[A-Za-z0-9_-]{11}", video):
+            return "youtube", "https://www.youtube.com/watch?v=" + video, video
+    if host in {"on.soundcloud.com", "snd.sc"} and re.fullmatch(r"/[A-Za-z0-9]+", path):
+        return "soundcloud", "https://" + host + path, ""
+    if host in {"soundcloud.com", "www.soundcloud.com", "m.soundcloud.com"}:
+        url = "https://soundcloud.com" + path
+        if FIND_URL_RE.fullmatch(url):
+            return "soundcloud", url, ""
+    if host == "open.spotify.com" and SPT_RE.fullmatch("https://open.spotify.com" + path):
+        return "spotify", "https://open.spotify.com" + path, ""
+    return None
+
 
 # ── Email ────────────────────────────────────────────────────────────────────
 RESEND_KEY = os.environ.get("RESEND_API_KEY", "")
@@ -227,7 +259,7 @@ def init_db():
             user_id TEXT NOT NULL, url TEXT NOT NULL, created TEXT, PRIMARY KEY (user_id, url))""",
         """CREATE TABLE IF NOT EXISTS posts (
             id TEXT PRIMARY KEY, user_id TEXT NOT NULL, url TEXT NOT NULL, title TEXT, author TEXT,
-            cover TEXT, duration INTEGER DEFAULT 0, created TEXT)""",
+            cover TEXT, duration INTEGER DEFAULT 0, created TEXT, edit TEXT DEFAULT '')""",
         """CREATE TABLE IF NOT EXISTS post_likes (
             user_id TEXT NOT NULL, post_id TEXT NOT NULL, created TEXT, PRIMARY KEY (user_id, post_id))""",
         """CREATE TABLE IF NOT EXISTS playlist_likes (
@@ -264,6 +296,13 @@ def init_db():
                 except Exception: pass
     except Exception as e:
         log.warning("migration: %s", e)
+    try:
+        if not IS_SQLITE:
+            x("ALTER TABLE posts ADD COLUMN IF NOT EXISTS edit TEXT DEFAULT ''")
+        elif "edit" not in {c["name"] for c in inspect(engine).get_columns("posts")}:
+            x("ALTER TABLE posts ADD COLUMN edit TEXT DEFAULT ''")
+    except Exception as e:
+        log.warning("Migration des publications : %s", e)
     for s in ["CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_lc ON users (lower(username))",
               "CREATE INDEX IF NOT EXISTS ix_pl_user ON public_playlists (user_id)",
               "CREATE INDEX IF NOT EXISTS ix_likes_pl ON playlist_likes (playlist_id)",
@@ -1103,7 +1142,7 @@ def like_track():
 
 
 # ── Sons publiés (indépendants, hors playlists) ──────────────────────────────
-POST_SELECT = ("SELECT p.id,p.user_id,p.url,p.title,p.author,p.cover,p.duration,p.created,u.username,u.color,u.avatar,u.email,u.premium_until,u.gift_until,u.cosm,(CASE WHEN COALESCE(u.avatar_img,'')<>'' THEN COALESCE(NULLIF(u.imgv,''),'1') ELSE '' END) AS pic,"
+POST_SELECT = ("SELECT p.id,p.user_id,p.url,p.title,p.author,p.cover,p.duration,p.created,p.edit,u.username,u.color,u.avatar,u.email,u.premium_until,u.gift_until,u.cosm,(CASE WHEN COALESCE(u.avatar_img,'')<>'' THEN COALESCE(NULLIF(u.imgv,''),'1') ELSE '' END) AS pic,"
                "(SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id) AS likes "
                "FROM posts p JOIN users u ON u.id=p.user_id ")
 
@@ -1116,9 +1155,15 @@ def post_likes_of(cu, rows):
                                        .bindparams(bindparam("ids", expanding=True)), {"u": cu["sub"], "ids": [r.id for r in rows]})}
 
 def post_json(r, cu, mine):
-    return {"id": r.id, "url": r.url, "title": r.title or T("Son TikTok"), "author": r.author or "", "cover": live_cover(r.cover),
-            "duration": r.duration or 0, "created": r.created, "username": r.username, "color": r.color or 0, "pic": r.pic or "",
-            "likes": int(r.likes or 0), "liked": r.id in mine, "mine": bool(cu and cu["sub"] == r.user_id), **list_badge(r)}
+    result = {"id": r.id, "url": r.url, "title": r.title or T("Son TikTok"), "author": r.author or "", "cover": live_cover(r.cover),
+              "duration": r.duration or 0, "created": r.created, "username": r.username, "color": r.color or 0, "pic": r.pic or "",
+              "likes": int(r.likes or 0), "liked": r.id in mine, "mine": bool(cu and cu["sub"] == r.user_id), **list_badge(r)}
+    if r.edit:
+        edit = json.loads(r.edit)
+        result.update(publishedFx=edit["fx"], remote="/api/media/" + edit["key"])
+    return result
+
+
 
 @app.get("/api/posts")
 def list_posts():
@@ -1189,11 +1234,29 @@ def recs():
                    posts=[post_json(r, cu, mine) for r in rows], playlists=[pl_summary(r, lk) for r in pls])
 
 
+def editable_audio_key(track_url, remote):
+    """Require a stored original for the given source, never a third-party URL."""
+    if not R2_OK or not TT_RE.match(track_url):
+        return None
+    key = "audio/" + hashlib.sha1(track_url.encode()).hexdigest() + ".mp3"
+    base_url = os.environ.get("R2_PUBLIC_URL", "").rstrip("/")
+    if not base_url or remote != base_url + "/" + key:
+        return None
+    try:
+        meta = s3().head_object(Bucket=os.environ["R2_BUCKET"], Key=key)
+        if meta.get("ContentLength", 0) > 0:
+            return key
+    except Exception:
+        log.warning("Source audio indisponible pour une publication modifiée")
+    return None
+
+
 @app.post("/api/posts")
 def create_post():
     u, e = require_auth()
     if e: return e
-    tr = clean_tracks([body()])
+    request_data = body()
+    tr = clean_tracks([request_data])
     if not tr:
         return err("Son invalide (lien TikTok requis)")
     t = tr[0]
@@ -1204,9 +1267,18 @@ def create_post():
         return err("Trop de publications, réessaie plus tard", 429)
     if q1("SELECT COUNT(*) AS n FROM posts WHERE user_id=:u", u=u["sub"]).n >= 1000:
         return err("Maximum 1000 sons publiés", 400)
+    edit = ""
+    fx = clean_audio_fx(request_data.get("fx"))
+    if fx:
+        if request_data.get("edit_authorized") is not True:
+            return err("Confirme que tu as le droit de modifier et publier ce son")
+        key = editable_audio_key(t["url"], request_data.get("remote"))
+        if not key:
+            return err("Pour publier un son modifié, ajoute d’abord une source audio autorisée au stockage en ligne")
+        edit = json.dumps({"fx": fx, "key": key})
     pid = uuid.uuid4().hex
-    x("INSERT INTO posts (id,user_id,url,title,author,cover,duration,created) VALUES (:i,:u,:l,:t,:a,:c,:d,:n)",
-      i=pid, u=u["sub"], l=t["url"], t=t["title"], a=t["author"], c=t["cover"], d=t["duration"], n=now_iso())
+    x("INSERT INTO posts (id,user_id,url,title,author,cover,duration,created,edit) VALUES (:i,:u,:l,:t,:a,:c,:d,:n,:ed)",
+      i=pid, u=u["sub"], l=t["url"], t=t["title"], a=t["author"], c=t["cover"], d=t["duration"], n=now_iso(), ed=edit)
     return jsonify(id=pid)
 
 
@@ -1242,6 +1314,26 @@ def like_post(pid):
 
 
 # ── Bibliothèque synchronisée entre appareils ────────────────────────────────
+FX_RATES = {"1", "0.75", "1.25", "1.5", "2", "slowed", "spedup", "uslow", "uspeed", "slowrev"}
+FX_EQS = {"flat", "bass", "voice", "bassmax", "treble", "warm", "lofi", "night", "custom"}
+
+
+def clean_audio_fx(raw):
+    if not isinstance(raw, dict):
+        return {}
+    fx = {}
+    for field, choices in (("rate", FX_RATES), ("eq", FX_EQS)):
+        value = raw.get(field)
+        if isinstance(value, str) and value in choices:
+            fx[field] = value
+    if isinstance(raw.get("eqc"), dict):
+        fx["eqc"] = {k: to_int(raw["eqc"].get(k), 0, -12, 12) for k in ("b", "m", "t")}
+    for field in ("rev", "dist"):
+        if field in raw:
+            fx[field] = to_int(raw[field], 0, 0, 100)
+    return fx
+
+
 def clean_library(d):
     d = d if isinstance(d, dict) else {}
     r2 = os.environ.get("R2_PUBLIC_URL", "").rstrip("/")
@@ -1261,9 +1353,19 @@ def clean_library(d):
         except Exception: dur = 0
         try: added = max(0, int(float(t.get("added") or 0)))
         except Exception: added = 0
-        tracks.append({"url": url, "title": str(t.get("title") or "Son TikTok")[:120],
-                       "author": str(t.get("author") or "")[:60], "duration": dur,
-                       "fav": bool(t.get("fav")), "added": added, "remote": remote})
+        item = {"url": url, "title": str(t.get("title") or "Son TikTok")[:120],
+                "author": str(t.get("author") or "")[:60], "duration": dur,
+                "fav": bool(t.get("fav")), "added": added, "remote": remote}
+        cover = t.get("cover")
+        if isinstance(cover, str) and cover.startswith("https://"):
+            item["cover"] = cover[:500]
+        if isinstance(t.get("fx"), dict):
+            item["fx"] = clean_audio_fx(t["fx"])
+        if t.get("last"):
+            item["last"] = to_int(t["last"], 0, 0, int(time.time() * 1000) + 300_000)
+            item["plays"] = to_int(t.get("plays"), 1, 0, 1_000_000)
+            item["pos"] = to_int(t.get("pos"), 0, 0, dur or 36000)
+        tracks.append(item)
     pls = []
     raw_p = d.get("pls") if isinstance(d.get("pls"), list) else []
     for p in raw_p[:200]:
@@ -1277,7 +1379,12 @@ def clean_library(d):
         pub_id = str(p.get("pubId") or "")
         pls.append({"id": pid, "name": str(p.get("name") or "Playlist")[:40], "urls": urls,
                     "pub": bool(p.get("pub")), "pubId": pub_id if re.fullmatch(r"[0-9a-f]{32}", pub_id) else ""})
-    return {"tracks": tracks, "pls": pls}
+    result = {"tracks": tracks, "pls": pls}
+    settings = d.get("settings")
+    if isinstance(settings, dict):
+        result["settings"] = {"fx": clean_audio_fx(settings.get("fx")),
+                              "invertSwipe": settings.get("invertSwipe") is True}
+    return result
 
 
 @app.get("/api/me/library")
@@ -1300,7 +1407,7 @@ def put_library():
     cur = q1("SELECT updated FROM libraries WHERE user_id=:u", u=u["sub"])
     if (cur.updated if cur else None) != (b.get("base") or None):
         return err("Bibliothèque modifiée sur un autre appareil", 409)
-    ver = f"{time.time():.3f}"
+    ver = uuid.uuid4().hex
     try:
         if cur:
             res = x("UPDATE libraries SET data=:d, updated=:v WHERE user_id=:u AND updated=:o",
@@ -2369,6 +2476,89 @@ def find():
     return jsonify(**res)
 
 
+PROVIDER_OEMBED = {
+    "youtube": "https://www.youtube.com/oembed",
+    "soundcloud": "https://soundcloud.com/oembed",
+    "spotify": "https://open.spotify.com/oembed",
+}
+
+
+def provider_json(endpoint, params):
+    req = urllib.request.Request(endpoint + "?" + urllib.parse.urlencode(params), headers={"User-Agent": UA})
+    # The origin is fixed by the caller. Never follow redirects from metadata services.
+    with urllib.request.build_opener(_Stop()).open(req, timeout=6) as response:
+        return json.loads(response.read(256 * 1024))
+
+
+def resolve_soundcloud_link(url):
+    for _ in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with _OP.open(req, timeout=3):
+                return None
+        except urllib.error.HTTPError as error:
+            target = error.headers.get("Location")
+            if error.code not in (301, 302, 303, 307, 308) or not target:
+                return None
+            link = provider_link(urllib.parse.urljoin(url, target))
+            if not link or link[0] != "soundcloud":
+                return None
+            _, url, _ = link
+            if url.startswith("https://soundcloud.com/"):
+                return url
+        except OSError:
+            return None
+    return None
+
+
+@app.post("/api/stream-source")
+def stream_source():
+    if limited("stream-source:" + ip(), 50, 600):
+        return err("Trop de demandes, réessaie dans un instant", 429)
+    raw = body().get("url")
+    link = provider_link(raw) if isinstance(raw, str) and len(raw) <= 500 else None
+    if not link:
+        return err("Lien musical invalide")
+    kind, url, video = link
+    if kind == "soundcloud" and not url.startswith("https://soundcloud.com/"):
+        canonical = resolve_soundcloud_link(url)
+        if not canonical:
+            return err("Ce morceau est indisponible ou privé", 404, open_url=url)
+        url = canonical
+    key = os.environ.get("YOUTUBE_DATA_API_KEY", "")
+    embed = kind == "soundcloud"
+    data = {}
+    if kind == "youtube" and key:
+        try:
+            details = provider_json("https://www.googleapis.com/youtube/v3/videos",
+                                    {"part": "status,snippet", "id": video, "key": key})
+            result = next(iter(details.get("items", [])), {}) if isinstance(details, dict) else {}
+            status = result.get("status", {})
+            embed = status.get("embeddable") is True and status.get("madeForKids") is False
+            snippet = result.get("snippet", {})
+            data = {"title": snippet.get("title"), "author_name": snippet.get("channelTitle"),
+                    "thumbnail_url": snippet.get("thumbnails", {}).get("high", {}).get("url")}
+        except (OSError, ValueError, TypeError):
+            log.warning("La vérification YouTube a échoué")
+    if not isinstance(data, dict) or not data.get("title"):
+        try:
+            data = provider_json(PROVIDER_OEMBED[kind], {"url": url, "format": "json"})
+        except urllib.error.HTTPError as error:
+            log.info("Métadonnées %s indisponibles (HTTP %s)", kind, error.code)
+            if error.code in {401, 403, 404, 410}:
+                return err("Ce morceau est indisponible ou privé", 404, open_url=url)
+            return err("La source ne répond pas pour le moment", 502, open_url=url)
+        except (OSError, ValueError, TypeError):
+            log.warning("Métadonnées %s indisponibles", kind)
+            return err("La source ne répond pas pour le moment", 502, open_url=url)
+    if not isinstance(data, dict) or not data.get("title"):
+        return err("Ce morceau est indisponible ou privé", 404, open_url=url)
+    cover = str(data.get("thumbnail_url") or "")[:500]
+    return jsonify(url=url, source=kind, title=str(data["title"])[:120],
+                   author=str(data.get("author_name") or "")[:60],
+                   cover=cover if cover.startswith("https://") else "", embed=embed)
+
+
 @app.post("/api/extract")
 def extract():
     if limited("extract:" + ip(), 40, 600):
@@ -2385,6 +2575,7 @@ def extract():
 # L'appli envoie toute sa file : un fil du serveur convertit chaque son et le range sur R2 (clé partagée meta/…),
 #  même si la page disparaît. À son retour, /api/extract trouve le son déjà prêt et répond tout de suite.
 PREFETCH_MAX, PREFETCH_QUEUE_MAX = 50, 300
+_CONVERSIONS = threading.BoundedSemaphore(2)
 _pf_q, _pf_lock, _pf_thread = collections.deque(), threading.Lock(), [None]
 
 
@@ -2416,7 +2607,7 @@ def prefetch():
         if not isinstance(it, dict) or not isinstance(it.get("url"), str):
             continue
         url = it["url"].strip()[:500]
-        if not (SPT_RE.match(url) or FIND_URL_RE.match(url) or TT_RE.match(url)):
+        if not TT_RE.match(url):
             continue
         k = (url, str(it.get("title") or "")[:120])
         if k in seen:
@@ -2437,93 +2628,84 @@ def prefetch():
     return jsonify(ok=True, queued=len(items))
 
 
+def cleanup_conversion(uid, keep_mp3=False):
+    for path in glob.glob(f"audio/{uid}.*"):
+        if keep_mp3 and path.endswith(".mp3"):
+            continue
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def extraire(b, online, forced):
-    raw = str(b.get("url", "")).strip()
-    spotify = bool(SPT_RE.match(raw))
-    found = bool(FIND_URL_RE.match(raw))
-    title_in = str(b.get("title") or "")[:120]; author_in = str(b.get("author") or "")[:60]
-    if spotify:
-        url = raw
-    elif found:
-        url = raw
-    else:
-        url = trouver_lien(raw)
-    if not url or not (spotify or found or TT_RE.match(url)):
+    raw = str(b.get("url", "")).strip()[:500]
+    provider = provider_link(raw)
+    if provider:
+        return err("Utilise le lecteur officiel pour ce morceau", 422, open_url=provider[1])
+    url = trouver_lien(raw)
+    if not url or not TT_RE.match(url):
         return err("Lien TikTok invalide")
-    # Spotify : le son vient du titre envoyé par l'appli, donc la clé en dépend (sinon le premier venu choisit le son de tous)
-    key = hashlib.sha1((f"{url}|{title_in}|{author_in}|{b.get('duration') or ''}" if spotify else url).encode()).hexdigest()
-    if online:  # déjà converti par quelqu'un : on réutilise, sans retélécharger
+    key = hashlib.sha1(url.encode()).hexdigest()
+    if online:
         try:
             m = json.loads(s3().get_object(Bucket=os.environ["R2_BUCKET"], Key=f"meta/{key}.json")["Body"].read())
-            if found:
-                m.update(title=title_in or m.get("title", ""), author=author_in or m.get("author", ""))
             return jsonify(**m)
         except Exception:
             pass
+    if not _CONVERSIONS.acquire(timeout=3):
+        return err("Trop de demandes, réessaie dans un instant", 503, retry=True)
+    try:
+        return convert_tiktok(url, key, online, forced)
+    finally:
+        _CONVERSIONS.release()
+
+
+def convert_tiktok(url, key, online, forced):
     uid = uuid.uuid4().hex
+    try:
+        return convert_tiktok_file(url, key, online, forced, uid)
+    except Exception:
+        cleanup_conversion(uid)
+        raise
+
+
+def convert_tiktok_file(url, key, online, forced, uid):
     opts = {
         "format": "bestaudio/best",
         "outtmpl": f"audio/{uid}.%(ext)s",
         "quiet": True,
         "noplaylist": True,
-        "socket_timeout": 20,
+        "socket_timeout": 12,
+        "retries": 1,
+        "extractor_retries": 1,
+        "fragment_retries": 1,
         "match_filter": no_long_or_live,
-        # TikTok : souvent pas de piste audio seule, la vidéo entière (20 min ≈ 150-375 Mo) ; ailleurs, 20 min d'audio tiennent dans 100 Mo
-        "max_filesize": 100_000_000 if (spotify or found) else 400_000_000,
+        "max_filesize": 400_000_000,
         "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "128"}],
     }
-    opts.update(_net_opts())
-    info, twin = None, False
-    if spotify:
-        try: want = int(float(b.get("duration") or 0))
-        except Exception: want = 0
-        info = audio_from_search(opts, title_in, author_in, want)
-        if not info:
-            return err(T("Aucune version audio trouvée pour « {titre} ».", titre=title_in[:50]), 502, retry=True)
-    elif found:
-        yt = _is_yt(url)
-        if not (yt and yt_blocked()):
-            try:
-                with yt_dlp.YoutubeDL(opts) as y:
-                    pre = y.extract_info(url, download=False)
-                    if pre.get("is_live") or (pre.get("duration") or 0) > FIND_MAX_DUR:
-                        return err("Ce son est trop long (plus de 20 min) ou en direct.")
-                    info = y.process_ie_result(pre, download=True)
-            except Exception as ex:
-                log.warning("Téléchargement %s échoué : %s", url, str(ex)[:300])
-                if yt:
-                    _note_yt_error(ex)
-        if not info and yt and title_in:
-            try: want = int(float(b.get("duration") or 0))
-            except Exception: want = 0
-            info = soundcloud_twin(opts, title_in, author_in, want)
-            if info:   # un autre son choisi d'après le titre envoyé : jamais rangé sous la clé partagée du lien
-                key = hashlib.sha1(f"twin|{url}|{title_in}|{author_in}".encode()).hexdigest()
-                twin = True
-        if not info:
-            if yt and yt_blocked():
-                return err("YouTube bloque le serveur en ce moment et ce son est introuvable sur SoundCloud. Essaie un résultat SoundCloud.", 502, retry=True)
-            return err("Impossible de récupérer ce son pour le moment. Essaie un autre résultat.", 502, retry=True)
-    else:
-        essais = [url.replace("/photo/", "/video/"), url] if "/photo/" in url else [url]
-        for u in essais:
-            try:
-                with yt_dlp.YoutubeDL(opts) as y:
-                    info = y.extract_info(u, download=True)
-                url = u
+    info = None
+    attempts = [url.replace("/photo/", "/video/"), url] if "/photo/" in url else [url]
+    for attempt in attempts:
+        try:
+            with yt_dlp.YoutubeDL(opts) as y:
+                info = y.extract_info(attempt, download=True)
+            if info:
+                url = attempt
                 break
-            except Exception as ex:
-                log.warning("Extraction TikTok échouée (%s) : %s", u, str(ex)[:300])
-                continue
-        if not info:
-            return err("Impossible de récupérer le son. Vérifie que le lien est public.", 500)
-    if not os.path.exists(f"audio/{uid}.mp3"):            # yt-dlp a sauté le téléchargement (filtre ci-dessus)
+        except Exception as ex:
+            log.warning("Extraction TikTok échouée (%s) : %s", attempt, str(ex)[:300])
+    if not info:
+        cleanup_conversion(uid)
+        return err("Impossible de récupérer le son. Vérifie que le lien est public.", 502, retry=True)
+    if not os.path.isfile(f"audio/{uid}.mp3") or os.path.getsize(f"audio/{uid}.mp3") <= 0:
+        cleanup_conversion(uid)
         return err("Ce son est trop long (plus de 20 min) ou en direct.")
     cover = info.get("thumbnail", "") or ""
     try: duration = int(float(info.get("duration") or 0))
     except Exception: duration = 0
-    res = dict(id=uid, url=url, title=(title_in or titre(info)) if spotify else (title_in or str(info.get("title") or "")[:120] or titre(info)) if found else titre(info),
-               author=author_in if spotify or (found and author_in) else re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or ""),
+    res = dict(id=uid, url=url, title=titre(info),
+               author=re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or ""),
                cover=cover, cover_data=fetch_thumb(cover), duration=duration, audio_url=f"/audio/{uid}.mp3")
     if online:
         try:
@@ -2531,21 +2713,17 @@ def extraire(b, online, forced):
             s3().upload_file(f"audio/{uid}.mp3", bucket, f"audio/{key}.mp3",
                              ExtraArgs={"ContentType": "audio/mpeg", "CacheControl": "public, max-age=31536000"})
             res.update(remote=True, audio_url=os.environ["R2_PUBLIC_URL"].rstrip("/") + f"/audio/{key}.mp3")
-            meta = res
-            if found and not twin:   # le cache partagé garde le vrai titre, pas celui envoyé par l'appli
-                meta = dict(res, title=str(info.get("title") or "")[:120] or titre(info),
-                            author=re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or ""))
-            s3().put_object(Bucket=bucket, Key=f"meta/{key}.json", Body=json.dumps(meta).encode(),
+            s3().put_object(Bucket=bucket, Key=f"meta/{key}.json", Body=json.dumps(res).encode(),
                             ContentType="application/json")
-            try: os.remove(f"audio/{uid}.mp3")
-            except Exception: pass
+            cleanup_conversion(uid)
         except Exception as e:
             if forced:
                 log.warning("Envoi R2 échoué (stockage en ligne imposé) : %s", e)
-                try: os.remove(f"audio/{uid}.mp3")
-                except Exception: pass
+                cleanup_conversion(uid)
                 return err("Le stockage en ligne ne répond pas, réessaie dans un instant.", 502, retry=True)
             log.warning("Envoi R2 échoué, repli en local : %s", e)
+            res.update(remote=False, audio_url=f"/audio/{uid}.mp3")
+    cleanup_conversion(uid, keep_mp3=not res.get("remote"))
     return jsonify(**res)
 
 @app.get("/ads/<path:f>")
