@@ -25,7 +25,9 @@ LIVE_ORDER_INDEX = """CREATE UNIQUE INDEX IF NOT EXISTS ux_theme_orders_live
     ON theme_orders (user_id, theme) WHERE state IN ('pending','paid')"""
 
 
-def theme_access(q, user_id, active):
+def theme_access(q, user_id, active, *, admin):
+    if not admin:
+        return {"theme_owned": [], "theme_active": ""}
     owned = sorted(r.theme for r in q(
         "SELECT theme FROM theme_orders WHERE user_id=:u AND state='paid'", u=user_id
     ) if r.theme in THEMES)
@@ -55,7 +57,7 @@ def stripe_session(order, public_url, key):
     )
 
 
-def register_theme_shop(app, *, engine, q, q1, x, body, auth, err, verify, log):
+def register_theme_shop(app, *, engine, q, q1, x, body, admin_auth, err, verify, log):
     def stripe_config():
         key = os.environ.get("STRIPE_THEME_TEST_KEY", "").strip()
         hook = os.environ.get("STRIPE_THEME_TEST_WEBHOOK_SECRET", "").strip()
@@ -64,7 +66,7 @@ def register_theme_shop(app, *, engine, q, q1, x, body, auth, err, verify, log):
 
     def enabled():
         key, hook, base = stripe_config()
-        return key.startswith(("sk_test_", "rk_test_")) and bool(hook) and base.startswith("https://")
+        return key.startswith(("sk_test_", "rk_test_")) and hook.startswith("whsec_") and base.startswith("https://")
 
     def open_order(user_id, theme):
         x("""INSERT INTO theme_orders (id,user_id,theme,state,created)
@@ -75,11 +77,14 @@ def register_theme_shop(app, *, engine, q, q1, x, body, auth, err, verify, log):
 
     @app.get("/api/themes")
     def theme_catalog():
-        return jsonify(checkout_enabled=enabled(), price_cents=PRICE_CENTS, currency="EUR")
+        administrator, _ = admin_auth() if enabled() else (None, None)
+        response = jsonify(checkout_enabled=administrator is not None, price_cents=PRICE_CENTS, currency="EUR")
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     @app.post("/api/themes/checkout")
     def theme_checkout():
-        user, failure = auth()
+        user, failure = admin_auth()
         if failure:
             return failure
         theme = body().get("theme")
@@ -87,7 +92,7 @@ def register_theme_shop(app, *, engine, q, q1, x, body, auth, err, verify, log):
             return err("Thème introuvable", 404)
         if not enabled():
             return err("Paiement de test indisponible", 503)
-        order = open_order(user["sub"], theme)
+        order = open_order(user.id, theme)
         if not order or order.state == "paid":
             return err("Tu possèdes déjà ce thème", 409)
         # Stripe may evict an idempotency key after 24 hours. Do not open a possible duplicate.
@@ -109,10 +114,10 @@ def register_theme_shop(app, *, engine, q, q1, x, body, auth, err, verify, log):
 
     @app.patch("/api/themes/active")
     def theme_equip():
-        user, failure = auth()
+        user, failure = admin_auth()
         if failure:
             return failure
-        uid = user["sub"]
+        uid = user.id
         theme = body().get("theme")
         if not isinstance(theme, str) or (theme and theme not in THEMES):
             return err("Thème introuvable", 404)
@@ -127,12 +132,12 @@ def register_theme_shop(app, *, engine, q, q1, x, body, auth, err, verify, log):
         else:
             x("UPDATE users SET shop_theme='' WHERE id=:u", u=uid)
         row = q1("SELECT shop_theme FROM users WHERE id=:u", u=uid)
-        return jsonify(theme_access(q, uid, row.shop_theme if row else ""))
+        return jsonify(theme_access(q, uid, row.shop_theme if row else "", admin=True))
 
     @app.post("/api/themes/webhook")
     def theme_webhook():
         key, hook, _ = stripe_config()
-        if not key.startswith(("sk_test_", "rk_test_")) or not hook:
+        if not key.startswith(("sk_test_", "rk_test_")) or not hook.startswith("whsec_"):
             return err("Webhook non configuré", 503)
         raw = request.get_data()
         if not verify(raw, request.headers.get("Stripe-Signature"), hook):

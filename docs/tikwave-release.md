@@ -15,12 +15,12 @@ La version conserve l’application Flask, la base PostgreSQL et le stockage R2.
 - Renseigner `PUBLIC_URL` avec l’adresse HTTPS publique de l’instance.
 - `YOUTUBE_DATA_API_KEY` est facultative. Elle permet de vérifier si une vidéo peut être intégrée. Sans clé, le lien officiel reste accessible.
 - Configurer `SPOTIFY_CLIENT_ID` et `SPOTIFY_CLIENT_SECRET` pour l’import. Dans Spotify, déclarer exactement l’URL de retour `${PUBLIC_URL}/api/spotify/callback`. L’accès au contenu de la playlist dépend des autorisations du compte Spotify connecté.
-- Pour la boutique, suivre la [configuration Stripe de test](theme-shop.md). Les variables Stripe de test doivent cibler une instance de préproduction avec une base dédiée.
+- Pour la boutique, suivre la [configuration Stripe de test](theme-shop.md). Le serveur réserve les achats de test aux comptes administrateurs.
 - Les variables privées restent côté serveur. Éviter d’ajouter des identifiants dans les fichiers suivis par Git.
 
 ## Vérification et retour arrière
 
 1. Après la publication sur Render, vérifier `/api/health`, l’inscription, la lecture d’un fichier stocké sur R2, puis le parcours d’ajout et la synchronisation dans deux sessions.
 2. Tester l’import avec une playlist dont le compte Spotify est propriétaire ou collaborateur. Les scores de correspondance aident à la revue, sans représenter une mesure de précision en production.
-3. Tester le cycle Stripe en préproduction avec un achat, une reconnexion et un remboursement. Contrôler la réception des événements dans Stripe et la désactivation après remboursement.
+3. Tester le cycle Stripe en mode test avec un compte administrateur, une reconnexion et un remboursement. Contrôler la réception des événements dans Stripe et la désactivation après remboursement.
 4. En cas de régression, sélectionner le déploiement précédent dans Render ou rétablir le commit précédent par un revert Git. Garder les colonnes et tables ajoutées pour permettre un redéploiement ultérieur.
