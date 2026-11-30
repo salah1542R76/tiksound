@@ -1,6 +1,16 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Effacer la recherche":"Clear search",
+  "Audio indisponible dans TikWave":"Audio unavailable in TikWave",
+  "Aucun audio compatible trouvé pour ce titre.":"No compatible audio found for this track.",
+  "Colle un lien musical valide":"Paste a valid music link",
+  "Importer une playlist":"Import a playlist",
+  "Lien de la playlist":"Playlist link",
+  "Comment trouver un titre ?":"How do I find a track?",
+  "Utilise la recherche près du profil. Le bouton « + » prépare le son quand une source audio compatible est disponible.":"Use search next to your profile. The plus button prepares the track when compatible audio is available.",
+  "Comment importer une playlist ?":"How do I import a playlist?",
+  "Dans « Ajouter », ouvre « Importer une playlist », colle son lien et vérifie les correspondances avant d’enregistrer.":"In Add, open Import a playlist, paste its link and review matches before saving.",
   "Recherche…": "Searching…",
 "Ta bibliothèque": "Your library",
 "Original": "Original",

@@ -12,12 +12,16 @@ def test_audio_preferences_and_stream_library_sync_across_sessions(app, make_cli
     assert login.status_code == 200, login.json
     track = {"url": "https://soundcloud.com/artist/song", "cover": "https://i1.sndcdn.com/art.jpg", "title": "Song",
              "fx": {"eq": "voice", "dist": -5}, "last": 123, "pos": 4, "local": True}
-    snap = {"tracks": [track], "settings": {"fx": {"eq": "bass", "eqc": {"b": 99}}, "invertSwipe": True}}
+    snap = {"tracks": [track], "settings": {"fx": {
+        "eq": "bass", "eqs": ["bass", "voice", "warm", "bass", "flat", {}, "unknown"], "eqc": {"b": 99},
+    }, "invertSwipe": True}}
     save = device1.put("/api/me/library", json={"data": snap})
     assert save.status_code == 200
     other = device2.get("/api/me/library").json
     assert other["updated"] == save.json["updated"]
-    assert other["data"]["settings"] == {"fx": {"eq": "bass", "eqc": {"b": 12, "m": 0, "t": 0}}, "invertSwipe": True}
+    assert other["data"]["settings"] == {"fx": {
+        "eq": "warm", "eqs": ["bass", "voice", "warm"], "eqc": {"b": 12, "m": 0, "t": 0},
+    }, "invertSwipe": True}
     stored = other["data"]["tracks"][0]
     assert stored["fx"] == {"eq": "voice", "dist": 0} and stored["cover"] == track["cover"]
     assert stored["pos"] == 4 and "local" not in stored

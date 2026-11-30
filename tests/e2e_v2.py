@@ -545,18 +545,20 @@ def test_home_sections_can_be_hidden(live, mk):
     assert c.page.locator("#home-dyn .feat").count() == 0
 
 
-def test_home_offers_spotify_import_and_search(live, mk):
-    c = opened(mk, tracks(1))
-    blk = c.page.locator("section[data-v=accueil] .hsrc")
-    assert blk.is_visible()
-    txt = blk.inner_text()
-    assert "Spotify" in txt and "SoundCloud" in txt
-    c.page.click(".hsrc button:has-text('Spotify')")
-    c.page.wait_for_function("location.hash==='#ajouter' && document.activeElement && document.activeElement.id==='spurl'")
-    c.ev("location.hash='accueil'")
-    c.page.wait_for_function("!document.querySelector('section[data-v=accueil]').hidden")
-    c.page.click(".hsrc button:has-text('SoundCloud')")
-    c.page.wait_for_function("location.hash==='#ajouter' && document.activeElement && document.activeElement.id==='fq'")
+def test_header_search_near_profile_and_playlist_import(live, mk):
+    c = opened(mk, [dict(tracks(1)[0], title="Marshmello")])
+    search = c.page.locator("header #fq")
+    assert search.is_visible()
+    assert c.page.locator("header #header-profile").is_visible()
+    c.page.keyboard.press("Control+k")
+    assert c.ev("document.activeElement.id") == "fq"
+    search.fill("marshmlelo")
+    c.page.locator("#fres .fr").get_by_text("Marshmello").wait_for()
+    c.page.get_by_role("button", name="Effacer la recherche").click()
+    assert search.input_value() == ""
+    c.ev("location.hash='ajouter'")
+    c.page.get_by_text("Importer une playlist", exact=True).click()
+    assert c.page.locator("#spurl").is_visible()
 
 
 def test_home_effects_showcase_lists_eight_tools_with_premium_tag(live, mk):
@@ -936,11 +938,11 @@ def test_faq_on_home_can_be_hidden(live, mk):
     assert c.page.locator("section[data-v=accueil] .faq").is_hidden()
 
 
-def test_faq_answers_spotify_youtube_and_comparison(live, mk):
+def test_faq_explains_search_and_playlist_import(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(1), paywall=False)
     sums = c.page.locator("section[data-v=accueil] .faq summary").all_inner_texts()
-    for q in ("Comment importer ma playlist Spotify ?", "Ça marche avec YouTube et SoundCloud ?", "Quelle différence avec Spotify ?"):
+    for q in ("Comment importer une playlist ?", "Comment trouver un titre ?"):
         assert q in sums
 
 
@@ -951,7 +953,7 @@ def test_faq_is_fully_translated_in_english(live, mk):
     c.open()
     c.ev("document.querySelectorAll('.faq details').forEach(d=>d.open=true)")
     txt = c.page.inner_text("section[data-v=accueil] .faq")
-    assert "How is it different from Spotify?" in txt and "Import from Spotify" in txt and "Does it work with YouTube" in txt
+    assert "How do I find a track?" in txt and "How do I import a playlist?" in txt
     assert not leaks(c, "faq")
 
 
@@ -1836,40 +1838,48 @@ def fake_find(c, payload=None, fail_extract=False):
     c.ctx.route(re.compile(r".*/api/extract$"), ex)
 
 
-def test_search_bar_shows_five_results_per_platform_with_filters(live, mk):
+def test_header_search_shows_one_list_for_all_sources(live, mk):
     no_paywall(live)
     c = mk(); fake_find(c); c.seed([]); c.open()
-    c.ev("location.hash='ajouter'")
     c.page.fill("#fq", "alone")
     c.page.press("#fq", "Enter")
     c.page.wait_for_selector("#fres .fr")
-    assert c.page.locator("#fres .fr").count() == 10
-    assert "YouTube" in c.page.inner_text("#fres") and "SoundCloud" in c.page.inner_text("#fres")
-    assert c.page.locator("#fres select").count() == 0
-    assert c.page.get_by_role("link", name="Ouvrir dans SoundCloud").count() == 0
-    c.page.click("#fres .fchips button:has-text('SoundCloud')")
-    assert c.page.locator("#fres .fr:visible").count() == 5
-    assert "Alone SC 0" in c.page.inner_text("#fres")
-    first = c.page.locator("#fres .fr").first
-    first.get_by_role("button", name="Ajouter à la bibliothèque").click()
-    first.get_by_role("button", name="Écouter").click()
-    assert c.page.locator("#plsource").get_attribute("href") == "https://soundcloud.com/dj/alone-0"
+    results = c.page.locator("#fres")
+    assert results.locator(".fr").count() == 10
+    assert "YouTube" not in results.inner_text() and "SoundCloud" not in results.inner_text()
+    assert results.locator("a").count() == 0
+    results.locator(".fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
+    c.page.get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for()
+    assert c.ev("S.tracks.length") == 0
 
 
-def test_adding_a_search_result_keeps_the_official_stream_reference(live, mk):
+def test_plus_prepares_exact_tikwave_audio_from_search(live, mk):
     no_paywall(live)
-    c = mk(); fake_find(c); c.seed([]); c.open()
-    c.ev("location.hash='ajouter'")
+    c = mk(); c.seed([]); c.open()
+    artist = "Marshmello"
+    spotify = dict(src="spotify", url="https://open.spotify.com/track/"+"A"*22, title="Alone 0", author=artist, duration=200)
+    audio = dict(src="tikwave", url="https://www.tiktok.com/@artist/video/1234", title="Alone 0", author=artist, duration=200)
+    fake_find(c, dict(sources=["spotify", "tikwave"], results={}, ordered=[spotify, audio]))
     c.page.fill("#fq", "alone"); c.page.press("#fq", "Enter")
-    c.page.wait_for_selector("#fres .fr")
-    c.page.click("#fres .fr >> nth=0 >> button.fdl")
-    c.page.wait_for_function("S.tracks.length===1 && S.tracks[0].local===false && !S.tracks[0].pending")
-    t = c.ev("S.tracks[0]")
-    assert t["url"] == "https://www.youtube.com/watch?v=vid00000000" and t["title"] == "Alone 0"
-    first = c.page.locator("#fres .fr").first
-    assert first.get_by_role("img", name="Déjà dans ta bibliothèque").is_visible()
-    assert first.get_by_role("link", name="Ouvrir dans YouTube").get_attribute("href") == t["url"]
-    assert c.page.locator("#official-player").count() == 0
+    c.page.locator("#fres .fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
+    c.page.wait_for_function("S.tracks.length===1 && S.tracks[0].local && !au.paused")
+    assert c.ev("curT().url") == audio["url"]
+    assert c.ev("au.src.startsWith('blob:')")
+
+
+def test_pasted_catalog_link_uses_existing_compatible_audio(live, mk):
+    no_paywall(live)
+    original = "https://open.spotify.com/track/" + "A" * 22
+    c = opened(mk, [dict(tracks(1)[0], title="Alone", author="Marshmello", duration=200)], paywall=False)
+    c.ctx.route(re.compile(r"/api/spotify$"), json_route(200, {
+        "tracks": [{"url": original, "title": "Alone", "author": "Marshmello", "duration": 200}],
+    }))
+    c.ev("location.hash='ajouter'")
+    c.page.fill("#u2", original)
+    c.page.locator("#go").click()
+    c.page.locator("#toasts").get_by_role("button", name="Écouter").click()
+    playing_src(c, 1)
+    assert c.ev("S.tracks.length") == 1
 
 
 def test_search_result_already_in_library_is_marked(live, mk):
@@ -2658,6 +2668,23 @@ def test_sound_added_from_search_shows_first_under_recent(live, mk):
     assert c.ev("LISTS.rec[0]") == new and c.ev("LISTS.addrec[0]") == new
 
 
+def test_warm_voice_and_bass_can_be_combined_and_toggled(live, mk):
+    c = opened(mk, tracks(1), premium=True)
+    c.ev("void play(['t1'],0)")
+    playing_src(c, 1)
+    c.ev("openFx()")
+    for mode in ("bass", "voice", "warm"):
+        c.page.locator(f'#genb [data-eq="{mode}"]').click()
+    c.page.wait_for_function("au===au2 && FX.lo.gain.value===8 && FX.mid.gain.value===5 && FX.hi.gain.value===-2")
+    assert c.ev("curT().fx.eqs") == ["bass", "voice", "warm"]
+    assert c.ev("FX.shaper.oversample") == "none"
+    c.page.locator('#genb [data-eq="voice"]').click()
+    assert c.ev("curT().fx.eqs") == ["bass", "warm"]
+    assert c.ev("eqNow().b") == 11
+    c.page.locator('#genb [data-eq="flat"]').click()
+    assert c.ev("eqModes()") == []
+
+
 def test_batch_convert_keeps_only_the_failed_links_in_the_box(live, mk):
     c = opened(mk, [])
     c.ev("""ONLINE=true; grab=async(url,id)=>{ if(url.endsWith('/2')) throw new Error('Vidéo privée');
@@ -3231,27 +3258,31 @@ def test_playlist_download_asks_the_server_to_prepare_every_sound(live, mk):
 
 def test_spotify_review_can_swap_an_automatic_match_and_preserve_order(live, mk):
     no_paywall(live)
-    c = opened(mk, [], paywall=False)
+    soundcloud = "https://soundcloud.com/artist/title"
+    alternative = "https://soundcloud.com/artist/other"
+    c = opened(mk, [dict(tracks(1)[0], id="soundcloud", url=soundcloud),
+                    dict(tracks(1)[0], id="alternative", url=alternative)], paywall=False)
     original = "https://open.spotify.com/track/" + "a" * 22
     second = "https://open.spotify.com/track/" + "b" * 22
     source = "https://open.spotify.com/playlist/" + "c" * 22
-    soundcloud = "https://soundcloud.com/artist/title"
     c.ctx.route(re.compile(r"/api/spotify$"), json_route(200,{
         "name":"Playlist importée","sid":"playlist:"+"c"*22,"source_url":source,
         "tracks":[{"title":"Premier","author":"Artiste","url":original,"matches":[
-            {"title":"Premier","author":"Artiste","url":soundcloud,"status":"high"}
+            {"title":"Premier","author":"Artiste","url":soundcloud,"status":"high"},
+            {"title":"Autre version","author":"Artiste","url":alternative,"status":"similar"}
         ]},{"title":"Deuxième","author":"Artiste","url":second,"matches":[]}],
         "unavailable":1,"truncated":False,"cover":"",
     }))
     c.ev("location.hash='ajouter'")
+    c.page.get_by_text("Importer une playlist", exact=True).click()
     c.page.fill("#spurl", source)
     c.page.click("#spgo")
     c.page.wait_for_selector("#sp-review")
     assert "1 indisponibles" in c.page.inner_text("#genb")
     selection = c.page.locator("#sp-review select").first
     assert selection.input_value() == soundcloud
-    selection.select_option("spotify")
+    selection.select_option(alternative)
     c.page.get_by_role("button", name="Enregistrer la playlist").click()
-    assert c.ev("S.pls[0].ids.map(id=>S.tracks.find(t=>t.id===id).url)") == [original,second]
+    assert c.ev("S.pls[0].ids.map(id=>S.tracks.find(t=>t.id===id).url)") == [alternative]
     assert c.ev("S.pls[0].spSource") == source
     assert not c.logs

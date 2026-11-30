@@ -1334,6 +1334,13 @@ def clean_audio_fx(raw):
         value = raw.get(field)
         if isinstance(value, str) and value in choices:
             fx[field] = value
+    modes = raw.get("eqs")
+    if isinstance(modes, list):
+        valid = list(dict.fromkeys(mode for mode in modes[:32] if isinstance(mode, str) and mode != "flat" and mode in FX_EQS))
+        if valid:
+            fx["eq"] = valid[-1]
+            if len(valid) > 1:
+                fx["eqs"] = valid
     if isinstance(raw.get("eqc"), dict):
         fx["eqc"] = {k: to_int(raw["eqc"].get(k), 0, -12, 12) for k in ("b", "m", "t")}
     for field in ("rev", "dist"):
