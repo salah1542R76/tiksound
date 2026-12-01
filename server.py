@@ -499,8 +499,8 @@ UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean",
            "cover": ("square", "round", "vinyl"),
            "font": ("dm", "outfit", "space", "nunito", "syne", "mono", "atkinson", "poppins", "lexend", "playfair", "caveat", "pixel"),
            "card": ("glass", "flat", "line"), "npbg": ("cover", "accent", "plain"),
-           "trail": ("off", "spark"),      # les autres traînées et curseurs : boutique à crédits (clean_ui, owned)
-           "cur": ("def",),
+           "trail": ("off", "spark", "star", "flower", "flame", "bolt", "heart", "note", "bubble"),   # + ceux achetés (clean_ui, owned)
+           "cur": ("def", "star", "heart", "ring", "arrow", "moon", "note", "diamond", "bolt", "plus"),
            "amb": ("off", "stars", "petals", "snow", "fireflies")}
 UI_BOOL = ("grain", "motion", "autoAcc", "viz", "navl", "glow")
 # Cosmétiques de profil (Premium) : bandeau, cadre de l'avatar, badge à côté du pseudo

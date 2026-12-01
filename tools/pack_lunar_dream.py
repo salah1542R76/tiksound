@@ -71,7 +71,7 @@ BANNER = ('<defs><linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offse
 
 SLICE = "preserveAspectRatio='xMidYMid slice'"
 CSS = [
-    f'.fr-lu-croissant::before{{inset:-20%;border-radius:0;border:0;background:{svg(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;'
+    f'.av.fr-lu-croissant::before{{inset:-20%;border-radius:0;border:0;background:{svg(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;'
     '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 6px #fff1b499) drop-shadow(0 2px 4px #0007)}.fr-lu-croissant::after{content:none}',
     f'.pfr.pf-lu-nuit{{box-shadow:inset 0 0 0 2px #b9a4ffaa;background:{starfall(170, 420, ((30, .9, 10, 0), (100, .6, 12, 4), (150, 1, 11, 8)))} top left/170px 420px repeat-x}}'
     f'.pfr.pf-lu-nuit::before{{background:{svg(CORNER, "0 0 110 80")} top left/138px 100px no-repeat}}'

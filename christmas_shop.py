@@ -30,6 +30,20 @@ ITEMS = {
     # Miami (création originale : palmiers, néons, voiture de sport)
     "frame:mn-palmier": 300, "pframe:mn-ocean": 300, "effect:mn-coucher": 250, "banner:mn-skyline": 200, "name:mn-neon": 100,
     "cur:mn-voiture": 150, "trail:mn-neon": 150,
+    # Packs hebdomadaires (créations originales, dessins dans packs/<id>.js, générés par tools/pack_<id>.py)
+    "frame:il-drapeau": 300, "pframe:il-fanions": 300, "effect:il-feux": 250, "banner:il-defile": 200, "name:il-eclat": 100, "cur:il-drapeau": 150, "trail:il-fete": 150,
+    "frame:dz-drapeau": 300, "pframe:dz-fanions": 300, "effect:dz-feux": 250, "banner:dz-defile": 200, "name:dz-eclat": 100, "cur:dz-drapeau": 150, "trail:dz-fete": 150,
+    "frame:uq-casque": 300, "pframe:uq-setup": 300, "effect:uq-allume": 250, "banner:uq-bureau": 200, "name:uq-rgb": 100, "cur:uq-micro": 150, "trail:uq-touches": 150,
+    "frame:po-damier": 300, "pframe:po-grille": 300, "effect:po-depart": 250, "banner:po-circuit": 200, "name:po-pole": 100, "cur:po-monoplace": 150, "trail:po-vitesse": 150,
+    "frame:fo-ramure": 300, "pframe:fo-sousbois": 300, "effect:fo-brume": 250, "banner:fo-clairiere": 200, "name:fo-feu": 100, "cur:fo-follet": 150, "trail:fo-lueurs": 150,
+    "frame:sa-kabuto": 300, "pframe:sa-oni": 300, "effect:sa-eclair": 250, "banner:sa-encre": 200, "name:sa-lame": 100, "cur:sa-katana": 150, "trail:sa-petales": 150,
+    "frame:ma-ailes": 300, "pframe:ma-ruban": 300, "effect:ma-etoile": 250, "banner:ma-nuit": 200, "name:ma-poussiere": 100, "cur:ma-baguette": 150, "trail:ma-eclats": 150,
+    "frame:nl-lanterne": 300, "pframe:nl-fete": 300, "effect:nl-veillee": 250, "banner:nl-etang": 200, "name:nl-or": 100, "cur:nl-lanterne": 150, "trail:nl-etincelles": 150,
+    "frame:si-couronne": 300, "pframe:si-lagon": 300, "effect:si-dauphins": 250, "banner:si-recif": 200, "name:si-perle": 100, "cur:si-dauphin": 150, "trail:si-bulles": 150,
+    "frame:pt-portail": 300, "pframe:pt-champilune": 300, "effect:pt-ouverture": 250, "banner:pt-foret": 200, "name:pt-feerie": 100, "cur:pt-chapeau": 150, "trail:pt-farfadets": 150,
+    "frame:rq-machoire": 300, "pframe:rq-dents": 300, "effect:rq-aileron": 250, "banner:rq-abysses": 200, "name:rq-abyssal": 100, "cur:rq-aileron": 150, "trail:rq-bulles": 150,
+    "frame:rm-manta": 300, "pframe:rm-maree": 300, "effect:rm-etoile": 250, "banner:rm-nocturne": 200, "name:rm-dore": 100, "cur:rm-manta": 150, "trail:rm-etoiles": 150,
+    "frame:au-renard": 300, "pframe:au-sous-bois": 300, "effect:au-rayon": 250, "banner:au-couchant": 200, "name:au-braise": 100, "cur:au-erable": 150, "trail:au-feuilles": 150,
 }
 PACKS = {
     "christmas-magic": ("frame:xm-bonnet", "pframe:xm-guirlande", "effect:xm-flocons", "banner:xm-magic", "name:xm-sucre",
@@ -43,17 +57,44 @@ PACKS = {
     "lunar-dream": ("frame:lu-croissant", "pframe:lu-nuit", "effect:lu-etoiles", "banner:lu-ciel", "name:lu-astral"),
     "miami-nights": ("frame:mn-palmier", "pframe:mn-ocean", "effect:mn-coucher", "banner:mn-skyline", "name:mn-neon",
                      "cur:mn-voiture", "trail:mn-neon"),
+    "israel": ("frame:il-drapeau", "pframe:il-fanions", "effect:il-feux", "banner:il-defile", "name:il-eclat", "cur:il-drapeau", "trail:il-fete"),
+    "algerie": ("frame:dz-drapeau", "pframe:dz-fanions", "effect:dz-feux", "banner:dz-defile", "name:dz-eclat", "cur:dz-drapeau", "trail:dz-fete"),
+    "uhq": ("frame:uq-casque", "pframe:uq-setup", "effect:uq-allume", "banner:uq-bureau", "name:uq-rgb", "cur:uq-micro", "trail:uq-touches"),
+    "pole-position": ("frame:po-damier", "pframe:po-grille", "effect:po-depart", "banner:po-circuit", "name:po-pole", "cur:po-monoplace", "trail:po-vitesse"),
+    "dark-folklore": ("frame:fo-ramure", "pframe:fo-sousbois", "effect:fo-brume", "banner:fo-clairiere", "name:fo-feu", "cur:fo-follet", "trail:fo-lueurs"),
+    "ink-steel": ("frame:sa-kabuto", "pframe:sa-oni", "effect:sa-eclair", "banner:sa-encre", "name:sa-lame", "cur:sa-katana", "trail:sa-petales"),
+    "starlight-magic": ("frame:ma-ailes", "pframe:ma-ruban", "effect:ma-etoile", "banner:ma-nuit", "name:ma-poussiere", "cur:ma-baguette", "trail:ma-eclats"),
+    "lunar-new-year": ("frame:nl-lanterne", "pframe:nl-fete", "effect:nl-veillee", "banner:nl-etang", "name:nl-or", "cur:nl-lanterne", "trail:nl-etincelles"),
+    "mermaid-melodies": ("frame:si-couronne", "pframe:si-lagon", "effect:si-dauphins", "banner:si-recif", "name:si-perle", "cur:si-dauphin", "trail:si-bulles"),
+    "magic-portals": ("frame:pt-portail", "pframe:pt-champilune", "effect:pt-ouverture", "banner:pt-foret", "name:pt-feerie", "cur:pt-chapeau", "trail:pt-farfadets"),
+    "shark-attack": ("frame:rq-machoire", "pframe:rq-dents", "effect:rq-aileron", "banner:rq-abysses", "name:rq-abyssal", "cur:rq-aileron", "trail:rq-bulles"),
+    "midnight-mantas": ("frame:rm-manta", "pframe:rm-maree", "effect:rm-etoile", "banner:rm-nocturne", "name:rm-dore", "cur:rm-manta", "trail:rm-etoiles"),
+    "autumn-leaves": ("frame:au-renard", "pframe:au-sous-bois", "effect:au-rayon", "banner:au-couchant", "name:au-braise", "cur:au-erable", "trail:au-feuilles"),
 }
-PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500}
+PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500,
+               "israel": 500, "algerie": 500, "uhq": 500, "pole-position": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500}
 # (id, nom, limitée dans le temps, préfixe des objets) : l'ordre est celui de la boutique
 COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura", False, "sk-"),
                ("chaton", "Chaton kawaii", False, "ch-"), ("celeste", "Céleste", False, "lu-"),
-               ("miami", "Miami Nights", False, "mn-"))
+               ("miami", "Miami Nights", False, "mn-"),
+               ("israel", "Israël", False, "il-"),
+               ("algerie", "Algérie", False, "dz-"),
+               ("uhq", "UHQ Setup", False, "uq-"),
+               ("f1", "Pole Position", False, "po-"),
+               ("folklore", "Folklore sombre", False, "fo-"),
+               ("samourai", "Encre et acier", False, "sa-"),
+               ("magie", "Magie étoilée", False, "ma-"),
+               ("lunaire", "Nouvel An lunaire", False, "nl-"),
+               ("sirenes", "Mélodie des sirènes", False, "si-"),
+               ("portails", "Portails et champilunes", False, "pt-"),
+               ("requin", "Requin", False, "rq-"),
+               ("mantas", "Raies mantas de minuit", False, "rm-"),
+               ("automne", "Feuillage d'automne", False, "au-"))
 # Calendrier des sorties : un pack sort un lundi à 00:00 heure de Paris. Date par défaut ici, l'admin peut la changer
 # (table pack_releases). Un pack sans date, désactivé ou futur n'apparaît nulle part et ne s'achète pas.
 RELEASES = {"christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
             "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-12-07",
-            "miami-nights": "2026-12-14"}
+            "miami-nights": "2026-12-14", "israel": "2026-12-21", "algerie": "2026-12-28", "uhq": "2027-01-04", "pole-position": "2027-01-11", "dark-folklore": "2027-01-18", "ink-steel": "2027-01-25", "starlight-magic": "2027-02-01", "lunar-new-year": "2027-02-08", "mermaid-melodies": "2027-02-15", "magic-portals": "2027-02-22", "shark-attack": "2027-03-01", "midnight-mantas": "2027-03-08", "autumn-leaves": "2027-03-15"}
 # Dessins et libellés des nouveaux packs : packs/<id>.js, servi seulement une fois le pack sorti (jamais avant).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packs")
 NOW = time.time            # remplacé par une horloge simulée dans les tests

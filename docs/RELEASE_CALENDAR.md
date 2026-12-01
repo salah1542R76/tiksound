@@ -14,13 +14,30 @@ n'est ni visible, ni achetable, ni téléchargeable (son fichier `packs/<id>.js`
 
 | Lunar Dream | Céleste (sortie lun. 7 déc. 2026) | croissant de lune endormi, nuit étoilée (cadre), pluie d'étoiles, bandeau ciel de lune, pseudo astral | 500 |
 | Miami Nights | Miami (sortie lun. 14 déc. 2026) | palmiers au néon + voiture (avatar), Ocean Drive (cadre néon + ville), coucher de soleil animé en 3 temps (effet), panorama Miami au crépuscule, pseudo néon rose, curseur voiture de sport, traînée néon | 500 |
+| Israël | sortie lun. 2026-12-21 | Drapeau flottant, Fanions bleu et blanc, Feux d'artifice, Drapeau au vent, Bleu lumineux, Drapeau sur mât, Fête bleu et blanc | 500 |
+| Algérie | sortie lun. 2026-12-28 | Drapeau flottant, Fanions rouge et blanc, Feux d'artifice, Drapeau au vent, Vert éclatant, Drapeau sur mât, Fête verte et rouge | 500 |
+| UHQ Setup | sortie lun. 2027-01-04 | Casque RGB, Setup de nuit, Setup allumé, Bureau RGB, Pseudo RGB, Micro de studio, Touches RGB | 500 |
+| Pole Position | sortie lun. 2027-01-11 | Damier et monoplace, Grille de départ, Départ lancé, Grand Prix de nuit, Pole position, Monoplace, Traînée de vitesse | 500 |
+| Folklore sombre | sortie lun. 2027-01-18 | Ramures et phalène, Sous-bois hanté, Brume des feux follets, Clairière sous la lune, Feu follet, Feu follet, Lueurs de la forêt | 500 |
+| Encre et acier | sortie lun. 2027-01-25 | Kabuto, Masque oni, Éclair de lame, Soleil d'encre, Lame rouge, Katana, Pétales de cerisier | 500 |
+| Magie étoilée | sortie lun. 2027-02-01 | Ailes de fée et cœur bijou, Ruban enchanté, Étoile de la baguette, Nuit de magie étoilée, Poussière d'étoiles, Baguette étoilée, Éclats magiques | 500 |
+| Nouvel An lunaire | sortie lun. 2027-02-08 | Lanternes et koï, Guirlande de fête, Veillée des lanternes, Étang aux lotus, Or du Nouvel An, Lanterne rouge, Étincelles de fête | 500 |
+| Mélodie des sirènes | sortie lun. 2027-02-15 | Couronne de perles, Lagon scintillant, Dauphins sauteurs, Récif nacré, Perle irisée, Dauphin nacré, Bulles irisées | 500 |
+| Portails et champilunes | sortie lun. 2027-02-22 | Portail enchanté, Jardin de champilunes, Ouverture du portail, Forêt des portails, Rose féerique, Chapeau de magicien, Poussière de farfadets | 500 |
+| Requin | sortie lun. 2027-03-01 | Mâchoire de requin, Les dents du récif, Aileron en approche, Le grand bleu, Bleu abyssal, Aileron, Bulles | 500 |
+| Raies mantas de minuit | sortie lun. 2027-03-08 | Manta dorée, Marée étoilée, Étoile tombée à la mer, Océan de minuit, Or de minuit, Raie manta, Poussière d'étoiles | 500 |
+| Feuillage d'automne | sortie lun. 2027-03-15 | Chapeau renard, Sous-bois doré, Rayon d'automne, Forêt au couchant, Braise d'automne, Feuille d'érable, Feuilles qui tombent | 500 |
+
+Tous ces packs (7 objets : décoration, cadre, effet en 3 temps, bandeau, pseudo, curseur, traînée) ont été regardés en image
+(`tools/preview_pack.py`). Les dates se changent dans Profil → Sorties des packs.
 
 Objets seuls en plus : bois de renne, couronne de houx, curseur sucre d'orge, couronne de fleurs, patounes, pseudos rose et bonbon.
 
 ## Demandés le 1er décembre (d'après les captures de la boutique Discord du propriétaire)
 Créations originales seulement : pas de Toy Story, Hello Kitty, Palworld, logo Discord ni nom « GTA VI » (Miami Nights
 reprend l'ambiance sous un nom original). Pack « YOU » : F1, vitesse et fumée, sans cannabis ni cocaïne (appli ouverte aux mineurs).
-En attente des références du propriétaire : REAL DROP, ISRAEL, UHQ, CLONE (aucune capture fournie pour ces quatre-là).
+Israël et Algérie : drapeaux seulement (aucune personne réelle). UHQ : setup clavier / micro / casque RGB. F1 : Pole Position.
+En attente : REAL DROP (captures du serveur Discord du propriétaire), CLONE (idée à préciser).
 Thèmes repérés dans les captures, à produire un par semaine : folklore sombre (papillon de nuit, feux follets, fleurs de lune,
 cornes), sirènes (perles, dauphins, bulles), magie étoilée (baguette, cœur, ailes de fée), automne (feuilles, chapeau renard),
 encre et samouraï (kabuto, masque oni, katana), Nouvel An lunaire (lanternes, pétards, carpes koï), portails et champilunes,

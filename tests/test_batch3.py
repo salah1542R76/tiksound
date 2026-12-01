@@ -11,9 +11,9 @@ def set_prem(app, email, until):
 
 def test_new_trails_cursors_and_border_thickness_are_saved(app, make_client, signup):
     c = make_client(); signup(c, "a@example.com", "alice")
-    for k, v in (("trail", "spark"), ("cur", "def")):                 # le reste s'achète avec des crédits
+    for k, v in (("trail", "spark"), ("cur", "def"), ("trail", "flame"), ("cur", "star"), ("cur", "arrow")):   # anciens curseurs remis, gratuits
         assert c.patch("/api/auth/me", json={"ui": {k: v}}).get_json()["ui"][k] == v
-    assert "trail" not in c.patch("/api/auth/me", json={"ui": {"trail": "heart"}}).get_json()["ui"]
+    assert "trail" not in c.patch("/api/auth/me", json={"ui": {"trail": "mn-neon"}}).get_json()["ui"]   # pas acheté : ignoré
     assert c.patch("/api/auth/me", json={"ui": {"curw": 5}}).get_json()["ui"]["curw"] == 5
     assert c.patch("/api/auth/me", json={"ui": {"curw": 99}}).get_json()["ui"]["curw"] == 30
     ui = c.patch("/api/auth/me", json={"ui": {"theme": "perso", "tbg": "#123456"}}).get_json()["ui"]

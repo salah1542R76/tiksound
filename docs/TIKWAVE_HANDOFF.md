@@ -68,7 +68,10 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1
 ## Reste à faire (ordre conseillé)
 1. Un pack par semaine (`docs/RELEASE_CALENDAR.md`) : copier `tools/pack_lunar_dream.py`, dessiner, déclarer dans
    `christmas_shop.py` (ITEMS, PACKS, PACK_PRICES, RELEASES, COLLECTIONS), regarder chaque objet à l'écran, puis marquer terminé.
-   Prochain lundi libre : 21 décembre. Références à demander : REAL DROP, ISRAEL, UHQ, CLONE.
+   15 packs programmés jusqu'au 15 mars 2027 (voir `docs/RELEASE_CALENDAR.md`). En attente : REAL DROP (captures), CLONE.
+   Aperçu d'un pack en image : `.venv/Scripts/python.exe tools/preview_pack.py <id> sortie.png --at 6`.
+   Décoration d'avatar : sélecteur `.av.fr-<v>::before` (sinon `.av[class*="fr-"]::before{inset:-8%}` d'index.html l'emporte).
+   Anciens curseurs (étoile, cœur, anneau, flèche, lune, note, diamant, éclair, croix) et traînées remis, gratuits.
 2. Effets de profil spectaculaires (apparition progressive puis état calme).
 3. Suggestions d'amis, amis en commun, recherche d'amis dédiée, confidentialité des listes d'abonnés.
 4. Curseurs et traînées pour les packs hebdomadaires (aujourd'hui `CURS` / `trailIcon` sont dans `index.html`, pas dans

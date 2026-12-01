@@ -136,11 +136,11 @@ BANNER = ('<defs>' + SUNGRAD + '<linearGradient id="sky" x1="0" y1="0" x2="0" y2
 
 SLICE = "preserveAspectRatio='xMidYMid slice'"
 CSS = [
-    f'.fr-mn-palmier::before{{inset:-20%;border-radius:0;border:0;background:{svg(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;'
+    f'.av.fr-mn-palmier::before{{inset:-20%;border-radius:0;border:0;background:{svg(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;'
     '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 5px #ff4fb877) drop-shadow(0 2px 3px #0008)}.fr-mn-palmier::after{content:none}',
     f'.pfr.pf-mn-ocean{{box-shadow:inset 0 0 0 2px {PINK}aa,inset 0 0 18px #ff4fb833;background:none}}'
     f'.pfr.pf-mn-ocean::before{{background:{svg(NEON_SIGN, "-6 8 86 62")} top 6px left 6px/112px 81px no-repeat}}'
-    f'.pfr.pf-mn-ocean::after{{background:{svg(CITY, "0 0 160 60")} bottom left/160px 44px repeat-x;opacity:.7}}',
+    f'.pfr.pf-mn-ocean::after{{background:{svg(CITY, "0 0 160 60")} bottom right/120px 46px no-repeat;opacity:.7}}',
     f'.pfx-mn-coucher::before{{background:{svg(SCENE, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-mn-coucher::after{{display:none}}',
     f'.banner.bn-mn-skyline{{background:{svg(BANNER, "0 0 800 240", SLICE)} center/cover no-repeat}}',
     f'.nf-mn-neon{{color:#ffe3f5;text-shadow:0 0 4px {PINK},0 0 12px {PINK},0 0 22px #ff4fb888;animation:mn-flicker 6s linear infinite}}'

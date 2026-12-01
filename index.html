@@ -1220,7 +1220,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=35"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=36"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2046,9 +2046,9 @@ function pzPanel(tab){
     box(_t("Ambiance"),_t("Quelques particules discrètes derrière l'interface. Elles se mettent en pause quand l'onglet est caché."),`<div class="pzg">${tile("amb","off",`<span class="none">${I("x",18)}</span>`,_t("Aucune"))}${[["stars",_t("Étoiles"),"etoiles"],["petals",_t("Pétales"),"petales"],["snow",_t("Neige"),"neige"],["fireflies",_t("Lucioles"),"lucioles"]].map(([v,l,fx])=>tile("amb",v,`<span class="pzfx"><span class="pfx pfx-${fx}"></span></span>`,l)).join("")}</div>`);
   if(tab==="effets"){
     const trc=u.trc||"";
-    return box(_t("Traînée de souris"),_t("Elle suit ta souris ou ton stylet (pas le doigt)."),`<div class="pzg">${[["off",_t("Aucune")],["spark",_t("Étincelles")]].map(([v,l])=>tile("trail",v,`<span class="pzic">${trailIcon(v)}</span>`,l)).join("")}${XM.trail.map(([v,l])=>tile("trail",v,`<span class="pzic">${trailIcon(v)}</span>`,l+(xmOwn("trail",v)?"":" ❄"))).join("")}</div>
+    return box(_t("Traînée de souris"),_t("Elle suit ta souris ou ton stylet (pas le doigt)."),`<div class="pzg">${[["off",_t("Aucune")],["spark",_t("Étincelles")],["star",_t("Étoiles")],["flower",_t("Fleurs")],["flame",_t("Flammes")],["bolt",_t("Éclairs")],["heart",_t("Cœurs")],["note",_t("Notes de musique")],["bubble",_t("Bulles")]].map(([v,l])=>tile("trail",v,`<span class="pzic">${trailIcon(v)}</span>`,l)).join("")}${XM.trail.map(([v,l])=>tile("trail",v,`<span class="pzic">${trailIcon(v)}</span>`,l+(xmOwn("trail",v)?"":" ❄"))).join("")}</div>
       <h4>${_t("Couleur de la traînée")}</h4><div class="pzc"><button class="chip ${!trc?"on":""}" onclick="setUI('trc','')">${_t("D'origine")}</button><button class="chip ${trc==="rainbow"?"on":""}" onclick="setUI('trc','rainbow')">${_t("🌈 Arc-en-ciel{0}",star("trc","rainbow"))}</button>${K.uiColor("trc",_t("Couleur de la traînée"))}<span class="a">${_t("ou la couleur de ton choix")}</span></div>`)+
-    box(_t("Curseur"),_t("Remplace la flèche de la souris sur ordinateur."),`<div class="pzg sm">${tile("cur","def",`<span class="pzic">${curSVG("arrow","#ffffff",26)}</span>`,_t("Par défaut"))}${[].map(([v,l])=>tile("cur",v,`<span class="pzic">${curSVG(v,uiv("curc")||u.accent,26)}</span>`,l)).join("")}${XM.cur.map(([v,l])=>tile("cur",v,`<span class="pzic">${curSVG(v,"#ffffff",26)}</span>`,l+(xmOwn("cur",v)?"":" ❄"))).join("")}</div>
+    box(_t("Curseur"),_t("Remplace la flèche de la souris sur ordinateur."),`<div class="pzg sm">${tile("cur","def",`<span class="pzic">${curSVG("arrow","#ffffff",26)}</span>`,_t("Par défaut"))}${[["star",_t("Étoile")],["heart",_t("Cœur")],["ring",_t("Anneau")],["arrow",_t("Flèche")],["moon",_t("Lune")],["note",_t("Notes de musique")],["diamond",_t("Diamant")],["bolt",_t("Éclair")],["plus",_t("Croix")]].map(([v,l])=>tile("cur",v,`<span class="pzic">${curSVG(v,uiv("curc")||u.accent,26)}</span>`,l)).join("")}${XM.cur.map(([v,l])=>tile("cur",v,`<span class="pzic">${curSVG(v,"#ffffff",26)}</span>`,l+(xmOwn("cur",v)?"":" ❄"))).join("")}</div>
       <h4>${_t("Couleur du curseur")}</h4><div class="pzc"><button class="chip ${!u.curc?"on":""}" onclick="setUI('curc','')">${_t("Couleur du thème")}</button>${K.uiColor("curc",_t("Couleur du curseur"))}<span class="a">${_t("indépendante du thème")}</span></div>${K.rng("curw",_t("Épaisseur des bords"),0,30,"")}`);
   }
   if(tab==="ui") return box("Interface","",`${rng("zoom",_t("Taille de l'interface"),85,130," %")}${rng("blur",_t("Effet verre"),0,40," px")}${rng("radius",_t("Arrondis"),4,28," px")}
