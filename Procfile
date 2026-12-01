@@ -1,1 +1,1 @@
-web: gunicorn server:app --bind 0.0.0.0:$PORT -k gthread --workers 2 --threads 8 --timeout 150
+web: gunicorn server:app --bind 0.0.0.0:$PORT -k gthread --workers 1 --threads 16 --timeout 150

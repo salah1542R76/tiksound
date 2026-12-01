@@ -2752,7 +2752,8 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
     """TikTok, YouTube, SoundCloud (le lien lui-même) ou Spotify (même titre cherché sur YouTube puis SoundCloud) → MP3."""
     found = kind in ("youtube", "soundcloud")
     opts = {
-        "format": "bestaudio/best",
+        # YouTube & co : un fichier audio d'un seul tenant (m4a), pas une vidéo en morceaux qui remplit la mémoire
+        "format": "bestaudio/best" if kind == "tiktok" else "bestaudio[ext=m4a]/bestaudio[protocol=https]/bestaudio/best",
         "outtmpl": f"audio/{uid}.%(ext)s",
         "quiet": True,
         "noplaylist": True,
