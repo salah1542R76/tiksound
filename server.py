@@ -2391,8 +2391,19 @@ def clean_title(title, author=""):
         author = ""                                  # « RAP2TESS OFFICIEL » : une chaîne qui republie, pas l'artiste
     return title, author
 
+# Copies à refuser : instrumentales, beats, karaokés, reprises… (sauf si c'est justement ce qui est demandé)
+OTHER_VERSION = re.compile(r"beat|instru|karaok|remake|cover|reprise|prod|8d|nightcore|bass ?boost", re.I)
+
+def other_version(wanted, candidate):
+    """Vrai si la copie est une autre version que le titre demandé (instrumentale, remix, slowed…)."""
+    plain_wanted, plain = normalize(wanted), normalize(candidate)
+    if versions(candidate) - versions(wanted):
+        return True
+    return any(m.group(0).lower() not in plain_wanted for m in OTHER_VERSION.finditer(plain))
+
 def soundcloud_twin(opts, title, author, want):
     """Le même son sur SoundCloud, quand YouTube refuse de le donner. None si rien ne ressemble assez."""
+    asked = title
     title, author = clean_title(title, author)
     tk = _loose(title)
     if not tk:
@@ -2406,6 +2417,8 @@ def soundcloud_twin(opts, title, author, want):
             ct = set(_loose(c["title"] + " " + c["chan"]))
             log.info("  SoundCloud « %s » : %s | %s | %ss", q, c["title"][:60], c["chan"][:30], c["duration"])
             match = sum(1 for w in tk if w in ct) / len(tk)
+            if other_version(asked, c["title"] + " " + c["chan"]):
+                continue                                 # « Ninho Privilege | TECHNOBEAT » : l'instrumentale, pas le morceau
             if match >= 0.6 and not (want and c["duration"] and abs(c["duration"] - want) > max(20, want * 0.15)):
                 cands.append((-match, abs((c["duration"] or 0) - want) if want else 0, c["url"]))
         if cands:
