@@ -65,6 +65,10 @@ def _coverage(query, candidate):
     return sum(max(_similar(word, other) for other in candidate) for word in query) / len(query)
 
 
+def _near(wanted, words):
+    return len(wanted) == len(words) and all(_similar(a, b) >= 0.8 for a, b in zip(wanted, words))
+
+
 def rank_search(query, items, *, minimum=0):
     wanted, desired = _words(query), versions(query)
     requested_lyrics = bool({"lyrics", "paroles"} & set(normalize(query).split()))
@@ -79,8 +83,12 @@ def rank_search(query, items, *, minimum=0):
         main_title = _title(name, artist)
         score = (relevance * 4 + _coverage(wanted, title) * 1.2 + (wanted == title)
                  + len(actual & desired) * 0.8 - len(actual - desired) * 1.1 - len(desired - actual) * 1.6)
-        if wanted and wanted in (main_title, artist_words + main_title, main_title + artist_words):
+        bare = _title(re.sub(r"\s*[\(\[][^)\]]*[\)\]]", "", name), artist)      # sans « (Official Music Video) »
+        if wanted and any(_near(wanted, words) for words in (main_title, artist_words + main_title, main_title + artist_words,
+                                                             bare, artist_words + bare)):
             score += 1.3
+        if artist_words and title[:len(artist_words)] == artist_words:
+            score += 1.6                                 # « Artiste - Titre » publié par l'artiste : la vraie version, pas une copie
         words = set(normalize(name).split())
         if words & {"lyrics", "paroles"}:
             score += 0.5 if requested_lyrics else -0.75

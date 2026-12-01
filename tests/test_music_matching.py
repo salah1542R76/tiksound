@@ -24,6 +24,14 @@ def test_search_prefers_audio_and_keeps_distinct_versions():
     assert rank_search("beyonce deja vu lyrics", [official, lyrics])[0] == lyrics
 
 
+def test_artist_upload_beats_reuploads_that_copy_a_typo():
+    typo = track("Marshmelo - Alone", "typo", author="Ade Candra")
+    typo2 = track("MARSHMELO ALONE", "typo2", author="MASTER TMG")
+    official = track("Marshmello - Alone (Official Music Video)", "official", author="Marshmello")
+    assert rank_search("marshmelo alone", [typo, typo2, official])[0] == official
+    assert rank_search("marshmello alone", [typo, typo2, official])[0] == official
+
+
 def test_only_same_version_and_consistent_metadata_auto_match():
     original = track("Halo", "target")
     exact = track("Beyoncé - Halo (Official Video)", "exact")
