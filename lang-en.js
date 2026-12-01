@@ -1,6 +1,13 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Une guirlande qui scintille au-dessus des sapins enneigés":"Twinkling lights above snowy pines",
+  "Un cristal de givre qui tourne lentement dans la nuit bleue":"A frost crystal slowly turning in the blue night",
+  "Une aurore qui ondule au-dessus des montagnes":"Northern lights rippling over the mountains",
+  "Hiver 2026":"Winter 2026",
+  "La boutique d'hiver":"The winter shop",
+  "Des décorations à gagner avec tes quêtes, et trois thèmes complets pour habiller tout TIKWAVE.":"Decorations to earn with your quests, and three complete themes to dress all of TIKWAVE.",
+  "Fond, couleurs, lecteur et curseur changent ensemble.":"Background, colors, player and cursor change together.",
   "Chat noir":"Black Cat",
   "Chat rose":"Pink Cat",
   "Lune et nuages":"Moon & Clouds",

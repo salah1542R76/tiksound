@@ -1174,7 +1174,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=28"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=29"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1232,54 +1232,73 @@ const THEMES  = [["dark",_t("Sombre"),"#0b0b0c","#26262c"],["oled","OLED","#000"
   ["bordeaux","Bordeaux","#16070b","#4a1422"],["pastel","Pastel","#f4eefc","#ffffff"],["synth","Synthwave","#12051f","#4b1660"]];
 const LIGHT=new Set(["clair","sepia","pastel"]);
 const WINTER_THEMES = {
-  "christmas-wave": {name:"Christmas Wave", accent:"#ffd484", cursor:"winter-tree", symbol:"✦",
-    detail:_t("Guirlandes dorées, neige et sapin")},
-  "frozen-night": {name:"Frozen Night", accent:"#8edfff", cursor:"winter-crystal", symbol:"❄",
-    detail:_t("Cristaux de glace et reflets bleu glacier")},
-  "aurora-winter": {name:"Aurora Winter", accent:"#7cefc2", cursor:"winter-aurora", symbol:"◈",
-    detail:_t("Aurores vertes et violettes et voile lumineux")},
-  "winter-cabin": {name:"Winter Cabin", accent:"#ffbc7c", cursor:"winter-cabin-shape", symbol:"⌂",
-    detail:_t("Bois chaud, lumière ambrée et flocons")},
-  "cyber-frost": {name:"Cyber Frost", accent:"#ac9cff", cursor:"winter-cyber", symbol:"⌁",
-    detail:_t("Grille futuriste et néons bleus et violets")},
-  "midnight-snow": {name:"Midnight Snow", accent:"#e2ebf8", cursor:"winter-moon", symbol:"☾",
-    detail:_t("Ciel noir, étoiles fines et accents argentés")},
+  "christmas-wave": {name:"Christmas Wave", accent:"#ffcf6e", cursor:"winter-tree", symbol:"✦",
+    detail:_t("Une guirlande qui scintille au-dessus des sapins enneigés")},
+  "frozen-night": {name:"Frozen Night", accent:"#9fdcff", cursor:"winter-crystal", symbol:"❄",
+    detail:_t("Un cristal de givre qui tourne lentement dans la nuit bleue")},
+  "aurora-winter": {name:"Aurora Winter", accent:"#6ef0b8", cursor:"winter-aurora", symbol:"◈",
+    detail:_t("Une aurore qui ondule au-dessus des montagnes")},
 };
 const SHOP = {detail:""};
 const shopOwned = k => !!ME?.theme_owned?.includes(k);
 const shopActive = () => ME?.theme_active && shopOwned(ME.theme_active) ? ME.theme_active : "";
+// Scènes dessinées à la main en SVG : pas d'image à charger, animations légères (voir theme-shop.css)
+const SHOP_SCENES = (()=>{
+  const pine=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-84 18-52H8L27-24H13L34 0H-34L-13-24H-27L-8-52H-18Z" fill="${c}"/><path d="M0-84 7-71-1-68-6-72ZM-15-40-7-46 2-43-4-38ZM-24-12-12-18-2-14-11-9ZM10-30 18-34 22-27 14-26Z" fill="#eef4ee" opacity=".85"/><rect x="-4" y="0" width="8" height="9" fill="#2a1d14"/></g>`;
+  const bulbs=[[34,47],[78,56],[119,55],[160,46],[201,35],[243,31],[286,32]].map(([x,y],i)=>{
+    const c=["#ffcf6e","#ff6b5e","#fff1c9","#8fd694"][i%4];
+    return `<g transform="translate(${x} ${y})"><circle class="sc-glow" style="--d:${i}" cy="9" r="13" fill="${c}" opacity=".3"/><rect x="-2.5" y="-1" width="5" height="4" rx="1" fill="#3b372d"/><ellipse cy="9" rx="4.2" ry="6" fill="${c}"/></g>`;
+  }).join("");
+  const arm=`<path d="M0-12V-70M0-30-15-43M0-30 15-43M0-50-11-60M0-50 11-60M0-70-4-76 0-82 4-76Z"/>`;
+  const crystal=(cls,s,o)=>`<g class="sc-crystal ${cls}" transform="translate(160 106) scale(${s})" opacity="${o}"><g fill="none" stroke="#cdeeff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${[0,60,120,180,240,300].map(a=>`<g transform="rotate(${a})">${arm}</g>`).join("")}<path d="M0-12 10.4-6 10.4 6 0 12-10.4 6-10.4-6Z"/></g></g>`;
+  const sparks=(pts,c)=>pts.map(([x,y,r],i)=>`<circle class="sc-spark" style="--d:${i}" cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join("");
+  return {
+    "christmas-wave":`<svg viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice"><rect width="320" height="220" fill="#0e1b15"/>
+      ${sparks([[40,96,1.2],[120,88,1],[270,92,1.3],[210,110,.9],[300,130,1]],"#f4efe0")}
+      <path d="M-10 30Q80 74 160 46T330 40" fill="none" stroke="#2f2b22" stroke-width="2"/>${bulbs}
+      ${pine(64,176,.95,"#1d4632")}${pine(262,178,.78,"#173b2a")}${pine(166,184,1.25,"#235a3d")}
+      <path d="M0 176Q90 166 170 178T320 172V220H0Z" fill="#e8eee8"/><path d="M0 196Q110 188 200 198T320 194V220H0Z" fill="#d4ddd6"/></svg>`,
+    "frozen-night":`<svg viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice"><rect width="320" height="220" fill="#0a1527"/>
+      ${crystal("back",2.3,.08)}${crystal("",1,.95)}
+      ${sparks([[52,40,1.4],[270,56,1.2],[240,170,1],[70,160,1.1],[290,120,.9]],"#e4f6ff")}
+      <path d="M0 220V200L14 206 22 194 34 204 48 192 60 205 76 196 90 207 104 193 120 204 136 195 150 206 168 192 182 204 198 196 214 207 230 194 246 205 262 196 278 206 292 193 306 204 320 197V220Z" fill="#cdeeff" opacity=".22"/></svg>`,
+    "aurora-winter":`<svg viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice"><defs>
+      <linearGradient id="sc-au1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6ef0b8" stop-opacity="0"/><stop offset=".45" stop-color="#6ef0b8" stop-opacity=".55"/><stop offset="1" stop-color="#6ef0b8" stop-opacity="0"/></linearGradient>
+      <linearGradient id="sc-au2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#9d86ff" stop-opacity="0"/><stop offset=".5" stop-color="#9d86ff" stop-opacity=".4"/><stop offset="1" stop-color="#9d86ff" stop-opacity="0"/></linearGradient></defs>
+      <rect width="320" height="220" fill="#070d1c"/>
+      ${sparks([[30,24,1],[96,14,1.2],[150,30,.8],[214,12,1.1],[288,26,1],[256,60,.8],[60,58,.9]],"#ffffff")}
+      <path class="sc-veil b" d="M-30 130C40 90 90 120 150 92S260 70 350 104L350 60C270 36 210 70 150 48S30 40-30 80Z" fill="url(#sc-au2)"/>
+      <path class="sc-veil" d="M-30 118C50 70 110 128 180 78S290 64 350 92L350 30C280 10 220 48 170 26S40 30-30 66Z" fill="url(#sc-au1)"/>
+      <path d="M0 172 58 122 92 150 150 94 212 160 252 128 320 176V220H0Z" fill="#0f1b30"/>
+      <path d="M150 94 165 112 156 110 148 118 141 108 134 110ZM58 122 70 134 62 133 55 139 50 131ZM252 128 264 139 256 138 249 143Z" fill="#e7f1ff" opacity=".9"/>
+      <path d="M0 196Q80 178 160 192T320 186V220H0Z" fill="#09121f"/></svg>`,
+  };
+})();
 function loadShopStyle(){
   if($("#shop-css")) return;
   const link=document.createElement("link");
   link.id="shop-css";
   link.rel="stylesheet";
-  link.href="/theme-shop.css?v=5";
+  link.href="/theme-shop.css?v=6";
   document.head.appendChild(link);
 }
-function shopPreview(k){
-  const theme=WINTER_THEMES[k];
-  return `<div class="shop-preview" data-shop-skin="${k}" aria-hidden="true">
-    <span class="shop-symbol">${theme.symbol}</span><span class="shop-player"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></span>
-  </div>`;
-}
+function shopPreview(k){ return `<span class="shop-scene" aria-hidden="true">${SHOP_SCENES[k]||""}</span>`; }
 function drawShop(){
   const section=$("#theme-shop");
   if(!section || location.hash!=="#boutique") return;
   loadShopStyle(); xmLoad(); questLoad();
   const open=Object.keys(WINTER_THEMES).some(shopOwned);
   section.innerHTML=`<div class="shop-head"><button class="icon-btn ring" onclick="openCustom('theme')" aria-label="${_t("Retour")}">${I("back",18)}</button><b>${_t("Boutique")}</b></div>
-    <div class="shop-hero" data-shop-skin="aurora-winter"><div class="shop-hero-tx">
-      <span class="shop-pill">${I("star",14)} ${_t("Inclus avec Premium")}</span>
-      <h1>Winter Collection</h1><p>${_t("Six thèmes d'hiver pour tout TIKWAVE : fond, couleurs, lecteur et curseur.")}</p>
-      ${open?"":`<button class="btn" onclick="${ME?"openPremium()":"openAuth()"}">${ME?_t("Passer Premium"):_t("Se connecter")}</button>`}
-    </div><span class="shop-hero-art" aria-hidden="true">❄</span></div>
+    <div class="shop-intro"><p class="shop-eyebrow">${_t("Hiver 2026")}</p><h1>${_t("La boutique d'hiver")}</h1>
+      <p class="a">${_t("Des décorations à gagner avec tes quêtes, et trois thèmes complets pour habiller tout TIKWAVE.")}</p></div>
     <div id="xm-shop">${xmShopHTML()}</div>
-    <h2 class="shop-h2">${_t("Thèmes d'hiver")}</h2>
+    <div class="shop-themes-head"><div><h2>${_t("Thèmes d'hiver")}</h2><p class="a">${_t("Fond, couleurs, lecteur et curseur changent ensemble.")}</p></div>
+      ${open?`<span class="shop-pill">${I("star",13)} ${_t("Inclus avec Premium")}</span>`:`<button class="btn sm" onclick="${ME?"openPremium()":"openAuth()"}">${ME?_t("Passer Premium"):_t("Se connecter")}</button>`}</div>
     <div class="shop-grid">${Object.entries(WINTER_THEMES).map(([k,t])=>{
-      const state=shopActive()===k?_t("Équipé"):shopOwned(k)?_t("Équiper"):"Premium";
-      return `<button type="button" class="shop-card${shopActive()===k?" on":""}" onclick="openShopTheme('${k}')">
-      ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong>
-      <span class="shop-tag${shopOwned(k)?"":" lock"}">${shopOwned(k)?"":I("star",13)}${state}</span></span></button>`; }).join("")}</div>`;
+      const on=shopActive()===k, state=on?_t("Équipé"):shopOwned(k)?_t("Équiper"):"Premium";
+      return `<button type="button" class="shop-card${on?" on":""}" style="--acc:${t.accent}" onclick="openShopTheme('${k}')">
+      ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong><span class="a">${t.detail}</span>
+      <span class="shop-tag${shopOwned(k)?"":" lock"}">${on?"✓ ":shopOwned(k)?"":I("star",13)}${state}</span></span></button>`; }).join("")}</div>`;
 }
 // ── Collection de Noël : achetée avec des crédits, gardée pour toujours
 const XM_KIND={banner:_t("Bandeau"),frame:_t("Décoration d'avatar"),pframe:_t("Cadre du profil"),effect:_t("Effet de profil"),name:_t("Style du pseudo")};

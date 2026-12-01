@@ -20,27 +20,6 @@
                  radial-gradient(circle,#c9aaffaa 1px,transparent 2px) 29px 5px/47px 35px;
   --shop-radius:22px;
 }
-[data-shop-skin="winter-cabin"], html[data-shop-theme="winter-cabin"] {
-  --shop-bg:#241a16; --shop-card:#3b2720; --shop-accent:#ffbc7c; --shop-muted:#e0cabb;
-  --shop-art:radial-gradient(ellipse at 78% 24%,#ac6844,transparent 52%),linear-gradient(154deg,#764831,#261b19 80%);
-  --shop-pattern:repeating-linear-gradient(91deg,transparent 0 12px,#2b100c37 13px 14px,transparent 16px 25px),
-                 radial-gradient(circle,#ffe1c088 1px,transparent 2px) 12px 17px/47px 43px;
-  --shop-radius:12px;
-}
-[data-shop-skin="cyber-frost"], html[data-shop-theme="cyber-frost"] {
-  --shop-bg:#160d24; --shop-card:#291a42; --shop-accent:#ac9cff; --shop-muted:#d3c6ec;
-  --shop-art:radial-gradient(ellipse at 16% 12%,#125b79,transparent 59%),linear-gradient(155deg,#28183e,#471366 55%,#1e153d);
-  --shop-pattern:linear-gradient(#b4a9ff36 1px,transparent 1px) 0 0/19px 19px,
-                 linear-gradient(90deg,#b4a9ff36 1px,transparent 1px) 0 0/19px 19px;
-  --shop-radius:4px;
-}
-[data-shop-skin="midnight-snow"], html[data-shop-theme="midnight-snow"] {
-  --shop-bg:#0c1018; --shop-card:#1a202c; --shop-accent:#e2ebf8; --shop-muted:#c4cbd8;
-  --shop-art:radial-gradient(ellipse at 70% 48%,#354254,transparent 39%),linear-gradient(145deg,#090b12,#1b2330);
-  --shop-pattern:radial-gradient(circle,#fff9 1px,transparent 1.8px) 0 0/71px 43px,
-                 radial-gradient(circle,#c4d6eb88 1px,transparent 2px) 17px 9px/41px 59px;
-  --shop-radius:30px;
-}
 html[data-shop-theme] {
   color-scheme:dark;
   --bg:var(--shop-bg); --tx:#f5f6fa; --mut:var(--shop-muted); --cardS:var(--shop-card);
@@ -56,9 +35,7 @@ html[data-shop-theme] #aurora::after {
   opacity:.65;pointer-events:none;
 }
 html[data-shop-theme]:not([data-bg="shop"]) #aurora {background:none}
-html[data-shop-theme="christmas-wave"][data-motion="on"] #aurora::after,
-html[data-shop-theme="winter-cabin"][data-motion="on"] #aurora::after,
-html[data-shop-theme="midnight-snow"][data-motion="on"] #aurora::after {
+html[data-shop-theme="christmas-wave"][data-motion="on"] #aurora::after {
   animation:shop-snow 24s linear infinite;
 }
 html[data-shop-theme="aurora-winter"][data-motion="on"] #aurora::after {
@@ -70,75 +47,63 @@ html[data-shop-theme] #np .pi-btn.xl {border-radius:var(--shop-radius);box-shado
 html[data-shop-theme] .np-viz i {background:linear-gradient(var(--shop-accent),var(--shop-card));border-radius:var(--shop-radius)}
 html[data-shop-theme="christmas-wave"] .np-viz i:nth-child(3n) {background:#f5948f}
 html[data-shop-theme="frozen-night"] .np-viz i {clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%)}
-html[data-shop-theme="winter-cabin"] .np-viz i:nth-child(even) {background:#e28155}
-html[data-shop-theme="cyber-frost"] .np-viz i {background:#7bdcff;box-shadow:0 0 7px #a080ff}
-html[data-shop-theme="midnight-snow"] .np-viz i {width:2px;margin-inline:1px}
-/* Boutique : grande bannière illustrée, rangée de cartes qui mord sur la bannière, puis la liste de la collection. */
-#theme-shop {--sh-card:#1d1d22;--sh-line:color-mix(in srgb,#fff 8%,transparent)}
-.shop-head {display:flex;align-items:center;gap:12px;margin:4px 0 16px;font-size:1.05rem}
-.shop-hero {
-  position:relative;display:flex;align-items:flex-start;min-height:300px;padding:34px 36px 120px;overflow:hidden;
-  border-radius:18px;color:#fff;background:var(--shop-pattern),var(--shop-art);
-}
-.shop-hero::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 35%,var(--bg) 100%),linear-gradient(90deg,#000a,#0000 60%);pointer-events:none}
-.shop-hero-tx {position:relative;z-index:1;max-width:470px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-.shop-hero h1 {margin:0;font-size:clamp(2rem,5.4vw,3.3rem);line-height:1;letter-spacing:-.02em;font-family:var(--fd);text-shadow:0 4px 24px #0008}
-.shop-hero p {margin:0;color:#e9ecf5;font-size:15px;line-height:1.45}
-.shop-hero .btn {margin-top:6px;background:#fff;color:#111}
-.shop-hero-art {position:absolute;right:7%;top:18%;font-size:clamp(5rem,15vw,10rem);line-height:1;color:var(--shop-accent);text-shadow:0 0 60px currentColor;opacity:.85}
-.shop-pill {display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;
-  color:#fff;background:linear-gradient(90deg,#b473f5,#e292aa);text-transform:uppercase;letter-spacing:.04em}
-.shop-grid {position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px;
-  margin:-104px 22px 34px}
+/* Boutique : en-tête sobre, collection de Noël, puis trois thèmes présentés comme de petites scènes dessinées. */
+#theme-shop {--sh-card:#141519;--sh-line:color-mix(in srgb,#fff 9%,transparent)}
+.shop-head {display:flex;align-items:center;gap:12px;margin:4px 0 18px;font-size:1.05rem}
+.shop-intro {margin:0 4px 26px;max-width:620px}
+.shop-eyebrow {margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.shop-intro h1 {margin:0;font-family:var(--fd);font-size:clamp(1.9rem,4.2vw,2.6rem);line-height:1.05;letter-spacing:-.015em}
+.shop-intro p.a {margin:10px 0 0;font-size:15px;line-height:1.5}
+.shop-themes-head {display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:40px 4px 14px}
+.shop-themes-head h2 {margin:0;font-family:var(--fd);font-size:1.35rem}
+.shop-themes-head p {margin:4px 0 0;font-size:13px}
+.shop-pill {display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;
+  color:#f3d58a;background:#f3d58a14;border:1px solid #f3d58a3d}
+.shop-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 34px}
 .shop-card {
-  position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:0;overflow:hidden;aspect-ratio:1/1.08;
-  border-radius:10px;text-align:left;cursor:pointer;background:var(--sh-card);border:1px solid var(--sh-line);color:#fff;
-  box-shadow:0 10px 26px #0006;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+  --acc:#fff;position:relative;display:flex;flex-direction:column;padding:0;overflow:hidden;border-radius:14px;text-align:left;
+  cursor:pointer;background:var(--sh-card);border:1px solid var(--sh-line);color:#fff;
+  transition:transform .25s cubic-bezier(.2,.7,.2,1),border-color .25s ease,box-shadow .25s ease;
 }
-.shop-card .shop-preview {position:absolute;inset:0;aspect-ratio:auto;padding:16px 16px 70px}
-.shop-card::after {content:"";position:absolute;inset:40% 0 0;background:linear-gradient(180deg,#0000,#121216 78%);pointer-events:none}
-.shop-card:hover {transform:translateY(-4px);box-shadow:0 18px 36px #0008;border-color:color-mix(in srgb,#fff 22%,transparent)}
-.shop-card.on {border-color:var(--ac);box-shadow:0 0 0 1px var(--ac),0 10px 26px #0006}
-.shop-card:focus-visible {outline:2px solid var(--ac);outline-offset:3px}
-.shop-card-foot {position:relative;z-index:1;display:flex;flex-direction:column;gap:6px;padding:14px}
+.shop-card:hover {transform:translateY(-3px);border-color:color-mix(in srgb,var(--acc) 45%,transparent);box-shadow:0 14px 30px #0007}
+.shop-card.on {border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.shop-card:focus-visible {outline:2px solid var(--acc);outline-offset:3px}
+.shop-scene {display:block;aspect-ratio:16/11;overflow:hidden;background:#0b0f16}
+.shop-scene svg {display:block;width:100%;height:100%}
+.shop-card-foot {display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:14px 16px 16px}
 .shop-card-foot strong {font-size:16px;line-height:1.2}
-.shop-tag {align-self:flex-start;display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:#fff}
-.shop-tag.lock svg {color:#e8a8ff}
-.shop-card.on .shop-tag {color:var(--ac)}
-.shop-preview {
-  display:grid;grid-template-columns:1fr 1fr;place-items:center;aspect-ratio:16/10;
-  padding:18px;color:var(--shop-accent);background:var(--shop-pattern),var(--shop-art);
-}
-.shop-symbol {font-size:3.4rem;line-height:1;text-shadow:0 0 25px currentColor}
-.shop-player {
-  display:flex;align-items:flex-end;gap:4px;position:relative;width:100%;max-width:118px;height:62px;
-  padding:12px 10px 22px;background:var(--shop-card);border:1px solid currentColor;border-radius:var(--shop-radius);
-}
-.shop-player i {height:25%;width:9%;background:currentColor;border-radius:2px}
-.shop-player i:nth-child(2n) {height:57%}
-.shop-player i:nth-child(3n) {height:80%}
-.shop-player i:nth-child(4n) {height:100%}
-.shop-player b {position:absolute;inset:auto 10px 10px;height:3px;background:linear-gradient(90deg,currentColor 62%,#fff3 62%);border-radius:3px}
-.shop-detail .shop-preview {border-radius:12px;margin-bottom:14px}
+.shop-card-foot .a {grid-column:1;font-size:13px;line-height:1.35}
+.shop-tag {grid-column:2;grid-row:1/3;display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;
+  font-size:13px;font-weight:700;color:#fff;background:#ffffff10;border:1px solid #ffffff1c;white-space:nowrap}
+.shop-tag.lock svg {color:#f3d58a}
+.shop-card.on .shop-tag {color:#0b0f16;background:var(--acc);border-color:var(--acc)}
+.shop-detail .shop-scene {border-radius:12px;margin-bottom:14px}
 .shop-detail p {margin-top:12px}
 .shop-detail ul {padding-inline-start:22px;margin-bottom:18px}
 .shop-detail li+li {margin-top:5px}
 .shop-detail .btn {width:100%}
-@media(max-width:560px){
-  .shop-hero {min-height:0;padding:22px 18px 96px}
-  .shop-hero-art {right:-4%;opacity:.35}
-  .shop-grid {gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin:-78px 8px 26px}
-  .shop-card-foot {padding:10px}
-  .shop-card-foot strong {font-size:14px}
-  .shop-card .shop-preview {padding:10px 10px 56px}
-  .shop-symbol {font-size:2.1rem}
-  .shop-player {height:46px;padding:8px 7px 16px}
+/* Mouvements des scènes : transform et opacity seulement, coupés si l'appareil demande moins d'animations. */
+@media (prefers-reduced-motion:no-preference){
+  .sc-glow {animation:sc-twinkle 2.6s ease-in-out infinite;animation-delay:calc(var(--d) * -.37s)}
+  .sc-crystal {transform-box:fill-box;transform-origin:center;animation:sc-turn 80s linear infinite}
+  .sc-crystal.back {animation-duration:140s;animation-direction:reverse}
+  .sc-spark {animation:sc-twinkle 3.4s ease-in-out infinite;animation-delay:calc(var(--d) * -.6s)}
+  .sc-veil {animation:sc-drift 16s ease-in-out infinite alternate}
+  .sc-veil.b {animation-duration:22s;animation-delay:-6s}
+  .shop-card:hover .sc-glow {animation-duration:1.3s}
 }
-@media(prefers-reduced-motion:reduce){.shop-card{transition:none}.shop-card:hover{transform:none}}
-@media(prefers-reduced-motion:reduce){html[data-shop-theme] #aurora::after{animation:none!important}}
+@keyframes sc-twinkle {0%,100% {opacity:.18} 50% {opacity:.85}}
+@keyframes sc-turn {to {transform:rotate(1turn)}}
+@keyframes sc-drift {from {transform:translateX(-14px) scaleY(.94)} to {transform:translateX(14px) scaleY(1.06)}}
+@media(max-width:900px){.shop-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+  .shop-grid {grid-template-columns:1fr;gap:12px}
+  .shop-intro {margin-bottom:20px}
+  .shop-scene {aspect-ratio:16/9}
+}
+@media(prefers-reduced-motion:reduce){.shop-card{transition:none}.shop-card:hover{transform:none}html[data-shop-theme] #aurora::after{animation:none!important}}
 /* Collection de Noël (crédits) */
-#xm-shop {position:relative;z-index:1;margin:-104px 22px 30px}
-#xm-shop ~ .shop-grid {margin-top:0}
+#xm-shop {position:relative}
 .shop-h2 {margin:0 22px 12px;font-family:var(--fd);font-size:1.35rem}
 #xm-shop .shop-h2 {margin:0}
 .xm-head {display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -163,7 +128,6 @@ html[data-shop-theme="midnight-snow"] .np-viz i {width:2px;margin-inline:1px}
 .xm-item-prev .pznm {font-weight:800;font-size:17px}
 .xm-emoji {font-size:2.2rem;line-height:1}
 @media(max-width:560px){
-  #xm-shop {margin:-78px 8px 24px}
   .xm-pack {grid-template-columns:1fr}
   .xm-items {grid-template-columns:repeat(2,minmax(0,1fr))}
   .shop-h2 {margin-inline:8px}

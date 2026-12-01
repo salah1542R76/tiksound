@@ -9,7 +9,7 @@ def test_free_account_is_sent_to_premium(mk, live, monkeypatch):
     c = mk()
     c.signup("free@example.com", "freeuser")
     page = c.open("#boutique")
-    expect(page.locator(".shop-card")).to_have_count(6)
+    expect(page.locator(".shop-card")).to_have_count(3)
     page.get_by_role("button", name="Frozen Night").click()
     expect(page.locator(".shop-detail")).to_contain_text("Inclus avec Premium")
     expect(page.locator(".shop-detail").get_by_role("button", name="Passer Premium")).to_be_visible()

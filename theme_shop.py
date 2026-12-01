@@ -5,9 +5,6 @@ THEMES = {
     "christmas-wave": "Christmas Wave",
     "frozen-night": "Frozen Night",
     "aurora-winter": "Aurora Winter",
-    "winter-cabin": "Winter Cabin",
-    "cyber-frost": "Cyber Frost",
-    "midnight-snow": "Midnight Snow",
 }
 # Table des anciennes commandes de test : gardée pour ne rien effacer en base.
 DDL = """CREATE TABLE IF NOT EXISTS theme_orders (

@@ -26,7 +26,7 @@ def test_premium_gets_every_theme_and_it_follows_the_account(paywall, app, make_
     app.x("UPDATE users SET gift_until=:g WHERE email='prem@example.com'", g=app.FOREVER)
     assert equip(desktop, "invented").status_code == 404
     data = equip(desktop, "frozen-night").json
-    assert data["theme_active"] == "frozen-night" and len(data["theme_owned"]) == 6
+    assert data["theme_active"] == "frozen-night" and len(data["theme_owned"]) == 3
     me = phone.post("/api/auth/login", json={"email": "prem@example.com", "password": "motdepasse1"}).json
     assert me["theme_active"] == "frozen-night"
     assert equip(phone, "").json["theme_active"] == ""
