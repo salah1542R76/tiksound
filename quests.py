@@ -23,7 +23,12 @@ QUESTS = {
     "likes3": (3, "Aime 3 sons publiés dans Explorer"),
     "publish1": (1, "Publie un son"),
     "playlist1": (1, "Partage ou mets à jour une playlist publique"),
+    "listen60": (60, "Écoute 1 heure de musique"),
+    "tracks25": (25, "Écoute 25 sons différents"),
+    "days5": (5, "Écoute de la musique 5 jours différents"),
 }
+BIG = {"listen60": 150, "tracks25": 150, "days5": 150}     # quêtes plus longues : plus de crédits
+SHARED = {"listen60": "listen30", "tracks25": "tracks10", "days5": "days3"}   # même compteur, objectif plus haut
 DDL = (
     """CREATE TABLE IF NOT EXISTS quest_progress (
         user_id TEXT NOT NULL, week TEXT NOT NULL, quest TEXT NOT NULL, value INTEGER DEFAULT 0,
@@ -118,13 +123,14 @@ def progress(engine, uid, now=None):
         def count(sql):
             return int(conn.execute(text(sql), {"u": uid, "s": start}).scalar() or 0)
         values = {q: _value(conn, uid, week, q) for q in ("listen30", "tracks10", "days3", "fx10")}
+        values.update({q: values[base] for q, base in SHARED.items()})
         values["likes3"] = count("SELECT COUNT(*) FROM post_likes WHERE user_id=:u AND created>=:s")
         values["publish1"] = count("SELECT COUNT(*) FROM posts WHERE user_id=:u AND created>=:s")
         values["playlist1"] = count("SELECT COUNT(*) FROM public_playlists WHERE user_id=:u AND updated>=:s")
         claimed = {r.quest for r in conn.execute(
             text("SELECT quest FROM quest_claims WHERE user_id=:u AND week=:w"), {"u": uid, "w": week})}
     return week, reset, [{"id": q, "goal": goal, "label": label, "value": min(values[q], goal),
-                          "claimed": q in claimed, "reward": REWARD} for q, (goal, label) in QUESTS.items()]
+                          "claimed": q in claimed, "reward": BIG.get(q, REWARD)} for q, (goal, label) in QUESTS.items()]
 
 
 def claim(engine, uid, quest, now=None):
@@ -141,7 +147,7 @@ def claim(engine, uid, quest, now=None):
         with engine.begin() as conn:
             conn.execute(text("INSERT INTO quest_claims (user_id, week, quest, created) VALUES (:u,:w,:q,:c)"),
                          {"u": uid, "w": week, "q": quest, "c": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())})
-            grant(conn, uid, REWARD, "quête " + quest)
+            grant(conn, uid, BIG.get(quest, REWARD), "quête " + quest)
     except IntegrityError:
         return "claimed"
     return "ok"

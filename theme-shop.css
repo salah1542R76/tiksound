@@ -167,3 +167,82 @@ html[data-shop-theme="aurora-winter"] .shop-snow.far {opacity:.18}
 @keyframes sb-fall {to {transform:translateY(300px)}}
 .th .thp.thp-scene {display:block;padding:0;overflow:hidden}
 .th .thp.thp-scene svg {display:block;width:100%;height:100%}
+
+/* Thèmes achetés avec des crédits */
+[data-shop-skin="sakura"], html[data-shop-theme="sakura"] {
+  --shop-bg:#2a1a22; --shop-card:#3d2531; --shop-accent:#ff9cc4; --shop-muted:#e8c9d6; --shop-radius:18px;
+  --shop-art:radial-gradient(ellipse at 80% 0,#5a2c42,transparent 60%),linear-gradient(160deg,#3a1f2d,#22141b 75%);
+  --shop-pattern:radial-gradient(circle,#ffc2d955 1.5px,transparent 2.5px) 0 0/46px 52px;
+}
+[data-shop-skin="chaton"], html[data-shop-theme="chaton"] {
+  --shop-bg:#1e1a2e; --shop-card:#2f2747; --shop-accent:#c9a6ff; --shop-muted:#d9cdf0; --shop-radius:22px;
+  --shop-art:radial-gradient(ellipse at 20% 0,#4a3a78,transparent 60%),linear-gradient(160deg,#2a2342,#17131f 75%);
+  --shop-pattern:radial-gradient(circle,#ff9cc455 1.5px,transparent 2.5px) 0 0/52px 46px;
+}
+html[data-shop-theme="sakura"] .np-viz i {background:linear-gradient(#ffc2d9,#ff7aa8)}
+html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff9cc4)}
+/* Boutique façon Discord : une bannière par collection, des cartes qui montrent l'objet porté, légèrement de travers */
+.dc-col {margin:0 0 34px}
+.dc-hero {position:relative;height:150px;border-radius:18px;overflow:hidden;display:flex;align-items:flex-end;margin-bottom:14px}
+.dc-hero::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000a,#0000 70%)}
+.dc-hero > div {position:relative;z-index:1;padding:18px 22px}
+.dc-hero h2 {margin:0;font-family:var(--fd);font-size:clamp(1.5rem,3.6vw,2.2rem);color:#fff;text-shadow:0 3px 18px #0009}
+.dc-hero span {color:#ffffffd0;font-size:13px;font-weight:600}
+.dc-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+.dc-card {position:relative;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#17171c;border:1px solid #ffffff12;
+  transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,border-color .25s}
+.dc-card:hover {transform:translateY(-4px);box-shadow:0 18px 34px #0008;border-color:#ffffff2a}
+.dc-pack {grid-column:span 2}
+.dc-stage {position:relative;height:170px;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0,#ffffff10,#0000 60%),#101015}
+.dc-foot {display:flex;flex-direction:column;gap:3px;padding:12px 14px 14px;align-items:flex-start}
+.dc-foot b {font-size:15px;line-height:1.25}
+.dc-foot .a {font-size:12px}
+.dc-price {font-weight:800;font-size:14px}
+.dc-price em {font-style:normal;color:#4ade80}
+.dc-foot .btn,.dc-foot .shop-tag {margin-top:6px}
+.dc-av .av {margin:auto}
+.dc-ic svg {width:72px;height:auto;filter:drop-shadow(0 4px 10px #0008)}
+.dc-mini {width:250px;transform:scale(.62);transform-origin:center;pointer-events:none}
+.dc-item .dc-stage .mock {width:78%}
+/* pack : la carte de profil et le thème posés de travers, l'avatar décoré par-dessus */
+.dc-pack .dc-stage {height:210px}
+.dc-tilt {position:absolute;pointer-events:none;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.dc-tilt.a {width:250px;right:-30px;top:14px;transform:scale(.62) rotate(7deg);transform-origin:top right}
+.dc-tilt.b {width:150px;left:16px;bottom:14px;transform:rotate(-8deg)}
+.dc-pack .dc-av {position:relative;z-index:2;transform:translateX(-30%)}
+.dc-pack:hover .dc-tilt.a {transform:scale(.64) rotate(4deg) translateY(-6px)}
+.dc-pack:hover .dc-tilt.b {transform:rotate(-4deg) translateY(-6px)}
+/* maquette d'un thème : ce que l'appli donne vraiment */
+.mock {position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:14px 1fr 1fr 22px;gap:5px;padding:7px;
+  width:100%;aspect-ratio:16/10;border-radius:12px;background:var(--mbg);border:1px solid #ffffff1c;box-shadow:0 12px 26px #0009;overflow:hidden}
+.mock i {display:block;border-radius:6px;background:var(--mcard);position:relative;z-index:1}
+.mock .m-top {grid-column:1/-1;display:flex;gap:4px;align-items:center;background:none}
+.mock .m-top b {width:16%;height:6px;border-radius:3px;background:var(--mcard)}
+.mock .m-top b:first-child {width:12%;background:var(--mac)}
+.mock .m-a {grid-row:2/4}
+.mock .m-d {grid-column:2/4}
+.mock .m-player {grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:0 6px}
+.mock .m-cv {width:12px;height:12px;border-radius:3px;background:var(--mac)}
+.mock .m-pl {margin-left:auto;width:12px;height:12px;border-radius:50%;background:var(--mac)}
+.mock .m-eq {display:flex;gap:2px;align-items:flex-end;height:12px}
+.mock .m-eq u {width:3px;height:40%;background:var(--mac);border-radius:2px;text-decoration:none}
+.mock .m-eq u:nth-child(2) {height:80%}.mock .m-eq u:nth-child(3) {height:60%}.mock .m-eq u:nth-child(4) {height:100%}
+@media (prefers-reduced-motion:no-preference){
+  html[data-motion="on"] .mock .m-eq u {animation:m-eq .9s ease-in-out infinite alternate}
+  html[data-motion="on"] .mock .m-eq u:nth-child(2n) {animation-delay:-.4s}
+  html[data-motion="on"] .mock .m-eq u:nth-child(3n) {animation-delay:-.7s}
+}
+@keyframes m-eq {from {transform:scaleY(.35)} to {transform:scaleY(1)}}
+.mock .m-eq u {transform-origin:bottom}
+@media(max-width:560px){
+  .dc-pack {grid-column:auto}
+  .dc-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dc-pack {grid-column:1/-1}
+  .dc-stage {height:140px}
+  .dc-mini {transform:scale(.5)}
+  .dc-hero {height:120px}
+}
+
+html[data-shop-theme="sakura"] .shop-snow {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='%23ffc2d9'%3E%3Cellipse cx='40' cy='40' rx='6' ry='3.6' transform='rotate(30 40 40)'/%3E%3Cellipse cx='190' cy='95' rx='5' ry='3' transform='rotate(-20 190 95)'/%3E%3Cellipse cx='120' cy='210' rx='7' ry='4' transform='rotate(60 120 210)'/%3E%3Cellipse cx='250' cy='255' rx='4.5' ry='2.8'/%3E%3C/g%3E%3C/svg%3E");opacity:.85}
+html[data-shop-theme="chaton"] .shop-snow {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='%23ff9cc4'%3E%3Cpath d='M40 44c-5-6-13-2-9 4l9 8 9-8c4-6-4-10-9-4z'/%3E%3Cpath d='M200 104c-4-5-11-2-8 3l8 7 8-7c3-5-4-8-8-3z' opacity='.7'/%3E%3Cpath d='M120 214c-5-6-13-2-9 4l9 8 9-8c4-6-4-10-9-4z' opacity='.85'/%3E%3C/g%3E%3C/svg%3E");opacity:.6}

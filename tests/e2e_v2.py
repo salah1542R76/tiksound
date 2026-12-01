@@ -1288,8 +1288,7 @@ def test_defaults_free_trail_and_default_cursor(live, mk):
 
 def test_all_four_other_trails_cursors_ambiances_and_glow_are_premium(live, mk):
     c = opened(mk, tracks(2))
-    for k, bad in (("trail", ["star", "flower", "flame", "bolt"]), ("cur", ["star", "heart", "ring", "arrow", "moon"]),
-                   ("amb", ["stars", "petals", "snow", "fireflies"]), ("glow", [True])):
+    for k, bad in (("amb", ["stars", "petals", "snow", "fireflies"]), ("glow", [True])):    # traînées et curseurs : boutique
         for v in bad:
             c.ev(f"setUI({k!r},{'true' if v is True else repr(v)})")
             assert c.ev(f"S.ui.{k}") == {"trail": "spark", "cur": "def", "amb": "off", "glow": False}[k], (k, v)
@@ -1321,11 +1320,6 @@ def test_trail_particles_fade_out_and_the_loop_stops(live, mk):
     c = opened(mk, tracks(2), premium=True)
     c.ev("setUI('trail','flame')"); wiggle(c)
     c.page.wait_for_function("TR.p.length===0 && TR.raf===0", timeout=6000)
-
-
-def test_premium_trail_falls_back_to_free_one_when_premium_ends(live, mk):
-    c = opened(mk, tracks(2), ui={"trail": "star"}, premium=False)
-    assert c.ev("S.ui.trail") == "star" and c.ev("uiv('trail')") == "spark"
 
 
 @pytest.mark.parametrize("kind", ["star", "heart", "ring", "arrow", "moon"])
@@ -1365,9 +1359,9 @@ def test_customize_page_lists_trails_cursors_ambiance_with_premium_stars(live, m
     c = opened(mk, tracks(2))
     c.ev("openCustom('effets')")
     tx = c.page.inner_text("#pzp").lower()
-    for w in ("Étincelles", "Étoiles", "Fleurs", "Flammes", "Éclairs", "Curseur", "Arc-en-ciel"):
+    for w in ("Étincelles", "Guirlande", "Pétales", "Curseur", "Fleur de cerisier", "Arc-en-ciel"):
         assert w.lower() in tx, w
-    assert c.page.locator("#pzp .pzt > .lk").count() == 16                # 7 traînées + 9 curseurs
+    assert c.page.locator("#pzp .pzt > .lk").count() == 0                 # plus de traînées / curseurs Premium : boutique à crédits
     assert c.page.locator("#pzp .pzt svg").count() >= 11                  # chaque choix a son aperçu
     c.page.click(".pz-tabs [data-tab=fond]")
     assert "Ambiance" in c.page.inner_text("#pzp") and c.page.locator("#pzp .pzt .pfx").count() == 4
@@ -1382,26 +1376,26 @@ def test_profile_cosmetics_locked_for_free_and_saved_for_premium(live, mk):
     free.seed(tracks(2)); free.open()
     free.page.wait_for_function("ME && PAYWALL===true")
     free.ev("renderProf()")
-    free.ev("setCos('banner','fleurs')")
+    free.ev("setCos('banner','galaxie')")
     free.page.wait_for_selector("#gen:not([hidden])")
     assert free.ev("(ME.cos||{}).banner||''") == ""
     p = opened(mk, tracks(2), premium=True)
     p.ev("renderProf()")
-    p.ev("setCos('banner','fleurs')"); p.ev("setCos('frame','lune')"); p.ev("setCos('pframe','roses')")
+    p.ev("setCos('banner','galaxie')"); p.ev("setCos('frame','lune')"); p.ev("setCos('pframe','roses')")
     p.page.wait_for_function("ME.cos && ME.cos.pframe==='roses' && COSP===null")
-    assert p.ev("ME.cos") == {"banner": "fleurs", "frame": "lune", "pframe": "roses"}
+    assert p.ev("ME.cos") == {"banner": "galaxie", "frame": "lune", "pframe": "roses"}
     html = p.ev("document.querySelector('.pbox').outerHTML")
-    assert "bn-fleurs" in html and "fr-lune" in html and "pf-roses" in html and "ub-beta" in html
+    assert "bn-galaxie" in html and "fr-lune" in html and "pf-roses" in html and "ub-beta" in html
 
 
 def test_visitors_see_the_cosmetics_of_a_premium_profile(live, mk):
     p = opened(mk, tracks(2), premium=True)
-    p.ev("setCos('banner','neon')"); p.ev("setCos('frame','couronne')")
-    p.page.wait_for_function("ME.cos && ME.cos.frame==='couronne' && COSP===null")
+    p.ev("setCos('banner','holo')"); p.ev("setCos('frame','lune')")
+    p.page.wait_for_function("ME.cos && ME.cos.frame==='lune' && COSP===null")
     v = opened(mk, tracks(2))
     v.ev("viewUser('payeur')")
-    v.page.wait_for_selector(".pbox .banner.bn-neon")
-    assert v.page.locator(".pbox .av.fr-couronne").count() == 1
+    v.page.wait_for_selector(".pbox .banner.bn-holo")
+    assert v.page.locator(".pbox .av.fr-lune").count() == 1
 
 
 def test_profile_page_is_light_and_customize_opens_on_the_profile_tab(live, mk):
@@ -1431,11 +1425,11 @@ def free_logged(mk, n=2):
 def test_free_user_can_try_cosmetics_in_the_preview_without_saving(live, mk):
     c = free_logged(mk)
     c.ev("openCustom('profil')")
-    c.page.click("#pzp .pzt:has(.bn-neon)")
+    c.page.click("#pzp .pzt:has(.bn-holo)")
     c.page.click("#pzp .pzt:has(.fr-aureole)")
     c.page.click("#pzp .pzt:has(.pfx-neige)")
-    assert c.ev("PV") == {"banner": "neon", "frame": "aureole", "effect": "neige"}
-    assert c.page.locator("#pzv .pbox .banner.bn-neon").count() == 1
+    assert c.ev("PV") == {"banner": "holo", "frame": "aureole", "effect": "neige"}
+    assert c.page.locator("#pzv .pbox .banner.bn-holo").count() == 1
     assert c.page.locator("#pzv .pbox .av.fr-aureole").count() == 1 and c.page.locator("#pzv .pbox .pfx-neige").count() == 1
     assert c.page.locator("#pzv .pzv-try").is_visible()
     assert c.page.locator("#gen:not([hidden])").count() == 0                # pas de blocage : on essaie librement
@@ -1443,7 +1437,7 @@ def test_free_user_can_try_cosmetics_in_the_preview_without_saving(live, mk):
     assert c.ctx.request.get(live.base + "/api/auth/me").json()["cos"] == {}
     c.ev("location.hash='profil'")
     c.page.wait_for_selector("#profil-content .pbox")
-    assert c.page.locator("#profil-content .bn-neon").count() == 0          # le vrai profil ne change pas
+    assert c.page.locator("#profil-content .bn-holo").count() == 0          # le vrai profil ne change pas
     c.ev("openCustom('profil')")
     c.page.click("#pzv .pzv-try .chip:has-text('Retirer')")
     assert c.ev("PV") == {} and c.page.locator("#pzv .pzv-try").count() == 0
@@ -2246,7 +2240,7 @@ def _vip(live, mk):
     vip = mk()
     vip.signup("vip@example.com", "vip_au_long_pseudo")
     make_premium(live, "vip@example.com")
-    vip.ctx.request.patch(live.base + "/api/auth/me", data={"cos": {"frame": "couronne"}})
+    vip.ctx.request.patch(live.base + "/api/auth/me", data={"cos": {"frame": "lune"}})
     free = mk()
     free.signup("free@example.com", "simple")
     for c, n in ((vip, 1), (free, 2)):
@@ -2265,7 +2259,7 @@ def test_explore_shows_who_is_premium(live, mk):
     assert c.ev("(()=>{ const b=document.querySelector('.user-card .pbadge'), r=b.getBoundingClientRect(), t=b.closest('.m').getBoundingClientRect();"
                 " return r.width>20 && r.right<=t.right+1; })()"), "le badge est coupé par un pseudo trop long"
     assert vip.locator(".av.prem").count() == 1                         # avatar entouré d'une lueur
-    assert vip.locator(".av.fr-couronne").count() == 1                  # et sa décoration d'avatar
+    assert vip.locator(".av.fr-lune").count() == 1                  # et sa décoration d'avatar
     simple = c.page.locator(".user-card:has-text('@simple')")
     assert simple.locator(".pbadge").count() == 0 and simple.locator(".av.prem").count() == 0
     c.page.wait_for_selector("#posts-wrap .post")
@@ -2287,13 +2281,13 @@ def test_no_premium_mark_when_subscriptions_are_off(live, mk):
 def test_new_premium_decorations_can_be_picked_and_shown(live, mk):
     c = opened(mk, tracks(1), premium=True)
     c.ev("openCustom('profil')")
-    for kind, value in (("banner", "galaxie"), ("frame", "chat-noir"), ("effect", "notes"), ("name", "glitch"), ("pframe", "chat")):
+    for kind, value in (("banner", "galaxie"), ("frame", "chat-noir"), ("effect", "paillettes"), ("name", "neon"), ("pframe", "roses")):
         c.page.click(f"#perso [onclick=\"pickCos('{kind}','{value}')\"]")
-    c.page.wait_for_function("ME.cos && ME.cos.pframe==='chat'")
+    c.page.wait_for_function("ME.cos && ME.cos.pframe==='roses'")
     prev = c.page.locator("#pzv")
-    for sel in (".banner.bn-galaxie", ".av.fr-chat-noir", ".pfx.pfx-notes", ".nf-glitch", ".pfr.pf-chat"):
+    for sel in (".banner.bn-galaxie", ".av.fr-chat-noir", ".pfx.pfx-paillettes", ".nf-neon", ".pfr.pf-roses"):
         assert prev.locator(sel).count() >= 1, sel
-    for sel in (".banner.bn-galaxie", ".av.fr-chat-noir::before", ".pfx-notes::before", ".pfr.pf-chat::before"):
+    for sel in (".banner.bn-galaxie", ".av.fr-chat-noir::before", ".pfx-paillettes::before", ".pfr.pf-roses::before"):
         el = sel.split("::")[0]
         bg = c.ev(f"getComputedStyle(document.querySelector('#pzv {el}'){',' + repr('::' + sel.split('::')[1]) if '::' in sel else ''}).backgroundImage")
         assert bg and bg != "none", sel
@@ -2431,9 +2425,9 @@ def test_new_cursors_trails_and_thinner_adjustable_borders(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(1), paywall=False)
     c.ev("openCustom('effets')")
-    for v in ("note", "diamond", "bolt", "plus"):
+    for v in ("xm-sapin", "sk-fleur", "ch-patte"):                       # curseurs de la boutique, montrés à acheter
         assert c.page.locator(f"#perso .pzt[data-v='{v}']").count() >= 1, v
-    for v in ("heart", "note", "bubble"):
+    for v in ("spark",):
         assert c.page.locator(f"#perso .pzt[data-v='{v}']").count() >= 1, v
         c.ev(f"trailAdd('{v}',50,50,1,1); trailLoop(performance.now())")
     assert "stroke-width%3D%220.8%22" in c.ev("cursorCSS('heart','#ff0000')")      # bords fins par défaut
@@ -2452,7 +2446,7 @@ def test_username_font_and_colour_show_on_the_profile(live, mk):
     st = c.ev("getComputedStyle(document.querySelector('#pzv .disp'))")
     assert c.ev("getComputedStyle(document.querySelector('#pzv .disp')).fontFamily").find("Press Start") >= 0
     assert c.ev("getComputedStyle(document.querySelector('#pzv .disp')).color") == "rgb(255, 0, 170)"
-    for v in ("ombre", "contour", "pastel"):
+    for v in ("degrade", "brille", "or"):
         assert c.page.locator(f"#perso [onclick=\"pickCos('name','{v}')\"]").count() == 1
 
 

@@ -16,20 +16,25 @@ LIVE_ORDER_INDEX = """CREATE UNIQUE INDEX IF NOT EXISTS ux_theme_orders_live
     ON theme_orders (user_id, theme) WHERE state IN ('pending','paid')"""
 
 
-def theme_access(active, *, premium):
-    if not premium:
-        return {"theme_owned": [], "theme_active": ""}
-    return {"theme_owned": sorted(THEMES), "theme_active": active if active in THEMES else ""}
+BOUGHT = {"sakura": "Sakura", "chaton": "Chaton kawaii"}   # achetés avec des crédits, gardés même sans Premium
 
 
-def register_theme_shop(app, *, x, body, premium_auth, err):
+def theme_access(active, *, premium, owned=()):
+    mine = (sorted(THEMES) if premium else []) + [t for t in BOUGHT if t in owned]
+    return {"theme_owned": mine, "theme_active": active if active in mine else ""}
+
+
+def register_theme_shop(app, *, x, body, premium_auth, err, access):
+    """access(user, thème) → theme_access de cette personne (Premium et thèmes achetés)."""
     @app.patch("/api/themes/active")
     def theme_equip():
         user, failure = premium_auth()
         if failure:
             return failure
         theme = body().get("theme")
-        if not isinstance(theme, str) or (theme and theme not in THEMES):
+        if not isinstance(theme, str) or (theme and theme not in THEMES and theme not in BOUGHT):
             return err("Thème introuvable", 404)
+        if theme and theme not in access(user, theme)["theme_owned"]:
+            return err("Les thèmes de la boutique sont réservés à Premium", 403)
         x("UPDATE users SET shop_theme=:t WHERE id=:u", t=theme, u=user.id)
-        return jsonify(theme_access(theme, premium=True))
+        return jsonify(access(user, theme))

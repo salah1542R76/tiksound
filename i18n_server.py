@@ -26,6 +26,9 @@ def T(fr, **kw):
 
 
 EN = {
+    "Écoute 1 heure de musique": "Listen to 1 hour of music",
+    "Écoute 25 sons différents": "Listen to 25 different sounds",
+    "Écoute de la musique 5 jours différents": "Listen to music on 5 different days",
     "Écoute 30 minutes de musique": "Listen to 30 minutes of music",
     "Écoute 10 sons différents": "Listen to 10 different sounds",
     "Écoute de la musique 3 jours différents": "Listen to music on 3 different days",

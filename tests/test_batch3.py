@@ -11,9 +11,9 @@ def set_prem(app, email, until):
 
 def test_new_trails_cursors_and_border_thickness_are_saved(app, make_client, signup):
     c = make_client(); signup(c, "a@example.com", "alice")
-    for k, vals in (("trail", ("heart", "note", "bubble")), ("cur", ("note", "diamond", "bolt", "plus"))):
-        for v in vals:
-            assert c.patch("/api/auth/me", json={"ui": {k: v}}).get_json()["ui"][k] == v
+    for k, v in (("trail", "spark"), ("cur", "def")):                 # le reste s'achète avec des crédits
+        assert c.patch("/api/auth/me", json={"ui": {k: v}}).get_json()["ui"][k] == v
+    assert "trail" not in c.patch("/api/auth/me", json={"ui": {"trail": "heart"}}).get_json()["ui"]
     assert c.patch("/api/auth/me", json={"ui": {"curw": 5}}).get_json()["ui"]["curw"] == 5
     assert c.patch("/api/auth/me", json={"ui": {"curw": 99}}).get_json()["ui"]["curw"] == 30
     ui = c.patch("/api/auth/me", json={"ui": {"theme": "perso", "tbg": "#123456"}}).get_json()["ui"]
@@ -23,10 +23,10 @@ def test_new_trails_cursors_and_border_thickness_are_saved(app, make_client, sig
 
 def test_username_font_colour_and_new_effects_are_premium_cosmetics(app, make_client, signup):
     c = make_client(); signup(c, "a@example.com", "alice")
-    cos = {"nfont": "pixel", "nc": "#ff00aa", "name": "ombre"}
+    cos = {"nfont": "pixel", "nc": "#ff00aa", "name": "brille"}
     assert c.patch("/api/auth/me", json={"cos": cos}).status_code == 403
     set_prem(app, "a@example.com", app.FOREVER)
-    for name in ("ombre", "contour", "pastel"):
+    for name in ("degrade", "brille", "neon", "or"):
         assert c.patch("/api/auth/me", json={"cos": {"name": name}}).get_json()["cos"] == {"name": name}
     assert c.patch("/api/auth/me", json={"cos": cos}).get_json()["cos"] == cos
     assert c.patch("/api/auth/me", json={"cos": {"nfont": "comic", "nc": "rose"}}).get_json()["cos"] == {}

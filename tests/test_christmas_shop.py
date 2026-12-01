@@ -54,7 +54,7 @@ def test_free_account_wears_only_what_it_bought(app, make_client, signup, monkey
     c.post("/api/shop/christmas/buy", json={"item": "frame:xm-houx"})
     assert c.patch("/api/auth/me", json={"cos": {"frame": "xm-houx"}}).status_code == 200
     assert make_client().get("/api/users/alice").get_json()["cos"] == {"frame": "xm-houx"}
-    assert c.patch("/api/auth/me", json={"cos": {"frame": "xm-houx", "banner": "fleurs"}}).status_code == 403
+    assert c.patch("/api/auth/me", json={"cos": {"frame": "xm-houx", "banner": "galaxie"}}).status_code == 403
 
 
 def test_premium_does_not_get_christmas_items_for_free(app, make_client, signup):
@@ -88,7 +88,7 @@ def test_weekly_quests_pay_once_and_reset_on_monday_paris(app, make_client, sign
     assert not quests.beat(app.engine, uid, "", False, now=t0 + 39 * 60 + 10)      # trop rapproché : refusé
     monkeypatch.setattr(quests.time, "time", lambda: t0 + 3600)
     state = {q["id"]: q for q in c.get("/api/quests").get_json()["quests"]}
-    assert len(state) == 7 and state["listen30"]["value"] == 30 and state["tracks10"]["value"] == 10
+    assert len(state) == 10 and state["listen60"]["value"] == 40 and state["listen30"]["value"] == 30 and state["tracks10"]["value"] == 10
     assert state["fx10"]["value"] == 10 and state["days3"]["value"] == 1
     assert c.post("/api/quests/claim", json={"quest": "listen30"}).get_json()["credits"] == 100
     assert c.post("/api/quests/claim", json={"quest": "listen30"}).status_code == 409

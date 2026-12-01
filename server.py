@@ -496,18 +496,17 @@ UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean",
            "cover": ("square", "round", "vinyl"),
            "font": ("dm", "outfit", "space", "nunito", "syne", "mono", "atkinson", "poppins", "lexend", "playfair", "caveat", "pixel"),
            "card": ("glass", "flat", "line"), "npbg": ("cover", "accent", "plain"),
-           "trail": ("off", "spark", "star", "flower", "flame", "bolt", "heart", "note", "bubble"),
-           "cur": ("def", "star", "heart", "ring", "arrow", "moon", "note", "diamond", "bolt", "plus"),
+           "trail": ("off", "spark"),      # les autres traînées et curseurs : boutique à crédits (clean_ui, owned)
+           "cur": ("def",),
            "amb": ("off", "stars", "petals", "snow", "fireflies")}
 UI_BOOL = ("grain", "motion", "autoAcc", "viz", "navl", "glow")
 # Cosmétiques de profil (Premium) : bandeau, cadre de l'avatar, badge à côté du pseudo
-COS_BANNER = ("aurore", "sunset", "ocean", "fleurs", "neon", "etoiles", "uni", "degrade", "vagues", "points", "grille", "coeurs",
-              "galaxie", "lave", "holo", "damier")
+COS_BANNER = ("aurore", "galaxie", "holo", "degrade")
 # Décorations d'avatar dessinées (SVG autour de la photo, comme sur Discord) et cadres de la carte de profil
-COS_FRAME = ("chat-noir", "chat-rose", "lune", "ailes", "couronne", "aureole")
-COS_PFRAME = ("roses", "chat")
-COS_EFFECT = ("etoiles", "petales", "neige", "bulles", "brillance", "aurore", "confettis", "coeurs", "lucioles", "notes", "pluie", "paillettes")
-COS_NAME = ("degrade", "brille", "neon", "arcenciel", "or", "glitch", "ombre", "contour", "pastel")
+COS_FRAME = ("chat-noir", "lune", "aureole")
+COS_PFRAME = ("roses",)
+COS_EFFECT = ("etoiles", "neige", "aurore", "paillettes")
+COS_NAME = ("degrade", "brille", "neon", "or")
 COS_BADGE = ("⭐", "🔥", "🌸", "⚡", "👑", "💎", "🎧", "🌙", "🦋", "🍒", "👾", "🪩", "🎵", "🌈", "🚀", "🍀", "🐉", "❄️")
 COS_COLORS = ("bc1", "bc2", "fc", "t1", "t2", "nc")     # couleurs libres : bandeau (2), décoration, thème du profil (2)
 
@@ -607,7 +606,7 @@ def user_json(row, private=True):
         try: d["ui"] = json.loads(getattr(row, "ui", "") or "{}")
         except Exception: d["ui"] = {}
         d["ui_v"] = getattr(row, "ui_v", "") or ""
-        d.update(theme_access(getattr(row, "shop_theme", "") or "", premium=not paywall_on() or premium_state(row)["premium"]))
+        d.update(user_themes(row, getattr(row, "shop_theme", "") or ""))
     ps = premium_state(row)
     d["premium"] = ps["premium"]
     d["cos"] = visible_cos(row, ps["premium"])     # Premium : visibles tant que l'abonnement est actif
@@ -1757,15 +1756,17 @@ def require_admin():
         return None, err("Réservé à l'administrateur", 403)
     return row, None
 
+def user_themes(row, active):
+    """Thèmes d'hiver avec Premium, plus les thèmes achetés avec des crédits (Sakura, Chaton)."""
+    owned = {v for k, v in owned_values(q, row.id) if k == "theme"}
+    return theme_access(active, premium=not paywall_on() or premium_state(row)["premium"], owned=owned)
+
 def require_theme_access():
     u, e = require_auth()
     if e: return None, e
-    row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
-    if paywall_on() and not premium_state(row)["premium"]:
-        return None, err("Les thèmes de la boutique sont réservés à Premium", 403)
-    return row, None
+    return q1("SELECT * FROM users WHERE id=:id", id=u["sub"]), None
 
-register_theme_shop(app, x=x, body=body, premium_auth=require_theme_access, err=err)
+register_theme_shop(app, x=x, body=body, premium_auth=require_theme_access, err=err, access=user_themes)
 register_christmas_shop(app, engine=engine, q=q, q1=q1, body=body, err=err,
                         require_auth=require_auth, require_admin=require_admin)
 register_quests(app, engine=engine, q1=q1, body=body, err=err, require_auth=require_auth, T=T, limited=limited)
