@@ -47,6 +47,8 @@ EN = {
     "Cette quête n'est pas encore finie": "This quest is not finished yet",
     "La collection de Noël n'est plus en vente": "The Christmas Collection is no longer on sale",
     "Objet introuvable": "Item not found",
+    "Pack introuvable": "Pack not found",
+    "Choisis un lundi": "Pick a Monday",
     "Tu as déjà cet objet": "You already own this item",
     "Pas assez de crédits": "Not enough credits",
     "Utilisateur ou montant invalide": "Invalid user or amount",

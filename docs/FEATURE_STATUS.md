@@ -8,18 +8,18 @@
 - Décorations d'avatar SVG animées : 3 Premium + 8 à crédits. Cadres de profil : 1 Premium + 4 à crédits.
   Effets de profil : 4 Premium + 4 à crédits. Bandeaux : 4 Premium + 4 à crédits. Curseurs : 7. Traînées : 5.
 - Thèmes : 3 d'hiver (Premium) + 2 achetables (Sakura, Chaton), avec fond plein écran animé.
-- Badges : 5 (Bêta-testeur, Soutien, Noël 2026, Aventurier, Créateur), masquables.
+- Badges : Bêta-testeur, Soutien, Noël 2026 + 4 badges à paliers bronze / argent / or (Mélomane, Créateur, Aventurier,
+  Collectionneur), masquables et réordonnables. Animation de récompense (quête, pack, nouveau badge).
+- Calendrier automatique des sorties (lundi 00:00 Paris) + page admin « Sorties des packs ». Pack Lunar Dream prêt (7 déc.).
+- Import Spotify : tous les titres sont trouvés (bibliothèque, sinon conversion automatique YouTube puis SoundCloud).
+- Réglages sociaux dans l'interface (demandes d'ami, notifications).
 - Social : suivre / ne plus suivre, demandes d'amis (envoyer, accepter, refuser, annuler, retirer), blocage, notifications
   (cloche, non lues, marquer comme lu), filtre Explorer « Abonnements ». Tests : `tests/test_social.py`.
 
-## Testé seulement côté serveur
-- Réglages sociaux `friend_policy` (personne ne peut me demander en ami) et `notif_off` : pas encore d'écran pour les changer.
 
 ## Planifié (rien de fait)
-- Calendrier automatique des sorties hebdomadaires + page admin des packs.
-- 26 packs supplémentaires (voir `docs/RELEASE_CALENDAR.md`) : concepts seulement.
-- Badges de paliers (écoute, publications, quêtes, collection), ordre des badges.
-- Effets de profil « spectaculaires » avec apparition progressive, animations de récompense (quête, pack, badge).
+- 25 packs supplémentaires (voir `docs/RELEASE_CALENDAR.md`) : concepts seulement.
+- Effets de profil « spectaculaires » avec apparition progressive.
 - Suggestions d'amis, amis en commun, recherche d'amis dédiée, confidentialité des listes d'abonnés.
 
 ## À améliorer

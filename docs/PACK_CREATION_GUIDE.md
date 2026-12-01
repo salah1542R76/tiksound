@@ -16,7 +16,16 @@ Identifiant d'objet = `emplacement:valeur`. La valeur commence par le préfixe d
 | `trail` | traînée de souris | partout | 150 |
 | `theme` | thème complet de l'appli | partout | 400 |
 
-## 2. Dessiner (fichier `tools/decorations.py`)
+## Nouveau pack hebdomadaire (méthode actuelle)
+- Copier `tools/pack_lunar_dream.py` en `tools/pack_<id>.py` : il importe les outils de `tools/decorations.py` (`svg`, `A`, `star`…),
+  dessine les objets et écrit `packs/<id>.js` (CSS + libellés + nom du pack + bannière de collection + traductions anglaises).
+  Rien n'est ajouté à `index.html` : le fichier n'est envoyé qu'à partir du lundi de sortie.
+- Déclarer dans `christmas_shop.py` : `ITEMS`, `PACKS`, `PACK_PRICES`, `RELEASES` (un lundi), et la collection dans `COLLECTIONS`.
+- Regarder à l'écran : serveur local, mettre la date au lundi passé (Profil → Sorties des packs, ou une ligne dans la table
+  `pack_releases` de `tiksound.db`), puis ouvrir `#boutique`. Le service worker garde l'ancien fichier : le désinscrire pour
+  voir une modification (onglet Application des outils du navigateur), et augmenter `tk-vN` si le pack est déjà sorti.
+
+## 2. Dessiner (fichier `tools/decorations.py`, packs déjà dans `index.html`)
 - Le script produit tout le CSS des décorations, cadres, effets et bandeaux : chaque visuel est un **SVG animé**
   (animations CSS dans le SVG, coupées par `prefers-reduced-motion`), encodé en `data:` URL.
 - Ajouter l'objet dans le bon dictionnaire : `DECOS` (frame), `PF` (pframe : bordure, couche propre, `::before`, `::after`),

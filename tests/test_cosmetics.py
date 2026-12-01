@@ -161,3 +161,21 @@ def test_anyone_can_hide_their_badges(app, make_client, signup):
     assert me["badges"] == ["beta", "createur"] and me["cos"] == {"hb": "beta"}    # soi-même : tout, pour pouvoir le remettre
     c.patch("/api/auth/me", json={"cos": {"hb": "<script>"}})
     assert c.get("/api/auth/me").get_json()["cos"] == {}
+
+
+def test_tier_badges_grow_and_follow_the_chosen_order(app, make_client, signup):
+    c = make_client(); signup(c, "a@example.com", "alice")
+    uid = app.q1("SELECT id FROM users").id
+    for i, minutes in enumerate((300, 400)):                               # 700 min d'écoute = 10 h passées : palier 1
+        app.x("INSERT INTO quest_progress (user_id, week, quest, value) VALUES (:u,:w,'daymin',:v)", u=uid, w=f"2026-12-0{i + 1}", v=minutes)
+    for i in range(10):
+        c.post("/api/posts", json={"url": f"https://www.tiktok.com/@a/video/{i}", "title": "Son"})
+    me = c.get("/api/auth/me").get_json()
+    assert me["badges"] == ["beta", "createur", "ecoute"] and me["tiers"] == {"createur": 2, "ecoute": 1}
+    for week in range(30):
+        app.x("INSERT INTO quest_claims (user_id, week, quest) VALUES (:u,:w,'listen30')", u=uid, w=f"w{week}")
+    assert c.get("/api/auth/me").get_json()["tiers"]["quetes"] == 2
+    assert c.patch("/api/auth/me", json={"cos": {"bo": "ecoute,quetes", "hb": "beta"}}).status_code == 200
+    pub = make_client().get("/api/users/alice").get_json()
+    assert pub["badges"] == ["ecoute", "quetes", "createur"] and "beta" not in pub["tiers"]
+    assert c.get("/api/auth/me").get_json()["badges"] == ["ecoute", "quetes", "beta", "createur"]

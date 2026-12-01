@@ -1,0 +1,105 @@
+"""Calendrier des sorties : un pack apparaît le lundi 00:00 heure de Paris, jamais avant (horloge simulée)."""
+import calendar
+
+import pytest
+
+import christmas_shop
+
+MON_DEC7 = calendar.timegm((2026, 12, 6, 23, 0, 0))        # lundi 7 déc. 2026 00:00 Paris (hiver, UTC+1)
+MON_JUN7 = calendar.timegm((2027, 6, 6, 22, 0, 0))         # lundi 7 juin 2027 00:00 Paris (été, UTC+2)
+
+
+@pytest.fixture
+def future_pack(monkeypatch, tmp_path):
+    """Un pack « Lunar Dream » prévu le lundi 7 décembre, avec son fichier de dessins."""
+    items = dict(christmas_shop.ITEMS, **{"frame:lu-lune": 300, "banner:lu-ciel": 200, "name:lu-etoile": 100})
+    packs = dict(christmas_shop.PACKS, **{"lunar-dream": ("frame:lu-lune", "banner:lu-ciel")})
+    monkeypatch.setattr(christmas_shop, "ITEMS", items)
+    monkeypatch.setattr(christmas_shop, "PACKS", packs)
+    monkeypatch.setattr(christmas_shop, "PACK_PRICES", dict(christmas_shop.PACK_PRICES, **{"lunar-dream": 350}))
+    monkeypatch.setattr(christmas_shop, "RELEASES", dict(christmas_shop.RELEASES, **{"lunar-dream": "2026-12-07"}))
+    monkeypatch.setattr(christmas_shop, "COLLECTIONS", christmas_shop.COLLECTIONS + (("celeste", "Céleste", False, "lu-"),))
+    (tmp_path / "lunar-dream.js").write_text("xmAdd({})", encoding="utf-8")
+    monkeypatch.setattr(christmas_shop, "ASSETS", str(tmp_path))
+    clock = {"now": MON_DEC7 - 1}
+    monkeypatch.setattr(christmas_shop, "NOW", lambda: clock["now"])
+    return clock
+
+
+def admin(app, make_client, signup, monkeypatch):
+    c = make_client(); signup(c, "a@example.com", "alice")
+    monkeypatch.setattr(app, "ADMIN_EMAILS", {"a@example.com"})
+    app.x("UPDATE users SET credits=5000 WHERE email='a@example.com'")
+    return c
+
+
+def test_monday_midnight_paris_in_winter_and_summer():
+    assert christmas_shop.monday_ts("2026-12-07") == MON_DEC7
+    assert christmas_shop.monday_ts("2027-06-07") == MON_JUN7
+    assert christmas_shop.valid_monday("2026-12-07")
+    assert not christmas_shop.valid_monday("2026-12-08") and not christmas_shop.valid_monday("2026-13-07")
+    assert not christmas_shop.valid_monday("") and not christmas_shop.valid_monday(None)
+
+
+def test_future_pack_is_invisible_unbuyable_and_never_downloaded(app, make_client, signup, monkeypatch, future_pack):
+    c = admin(app, make_client, signup, monkeypatch)
+    shop = c.get("/api/shop/christmas").get_json()
+    assert "lunar-dream" not in shop["packs"] and "frame:lu-lune" not in shop["items"]
+    assert "name:lu-etoile" not in shop["items"]                      # objet seul d'une collection pas encore sortie
+    assert "celeste" not in [col["id"] for col in shop["collections"]] and shop["assets"] == []
+    assert "sakura-garden" in shop["packs"]                           # les packs déjà sortis restent là
+    assert c.get("/packs/lunar-dream.js").status_code == 404
+    assert c.post("/api/shop/christmas/buy", json={"item": "lunar-dream"}).status_code == 404
+    assert c.post("/api/shop/christmas/buy", json={"item": "frame:lu-lune"}).status_code == 404
+    assert app.q1("SELECT credits FROM users").credits == 5000
+
+
+def test_pack_appears_exactly_on_monday_midnight(app, make_client, signup, monkeypatch, future_pack):
+    c = admin(app, make_client, signup, monkeypatch)
+    future_pack["now"] = MON_DEC7
+    shop = make_client().get("/api/shop/christmas").get_json()          # visible aussi sans compte
+    assert "lunar-dream" in shop["packs"] and shop["assets"] == ["lunar-dream"]
+    assert "celeste" in [col["id"] for col in shop["collections"]] and "name:lu-etoile" in shop["items"]
+    r = c.get("/packs/lunar-dream.js")
+    assert r.status_code == 200 and b"xmAdd" in r.data
+    assert c.post("/api/shop/christmas/buy", json={"item": "lunar-dream"}).get_json()["credits"] == 4650
+
+
+def test_admin_moves_disables_and_schedules_packs(app, make_client, signup, monkeypatch, future_pack):
+    c = admin(app, make_client, signup, monkeypatch)
+    future_pack["now"] = MON_DEC7
+    assert c.post("/api/admin/packs", json={"pack": "lunar-dream", "day": "2026-12-15"}).status_code == 400  # un mardi
+    rows = {p["id"]: p for p in c.post("/api/admin/packs", json={"pack": "lunar-dream", "day": "2026-12-14"}).get_json()["packs"]}
+    assert rows["lunar-dream"] == dict(rows["lunar-dream"], day="2026-12-14", live=False, disabled=False)
+    assert "lunar-dream" not in c.get("/api/shop/christmas").get_json()["packs"]
+    c.post("/api/admin/packs", json={"pack": "lunar-dream", "day": "2026-12-07"})
+    assert "lunar-dream" in c.get("/api/shop/christmas").get_json()["packs"]
+    c.post("/api/shop/christmas/buy", json={"item": "frame:lu-lune"})
+    c.post("/api/admin/packs", json={"pack": "lunar-dream", "disabled": True})
+    shop = c.get("/api/shop/christmas").get_json()
+    assert "lunar-dream" not in shop["packs"] and "banner:lu-ciel" not in shop["items"]
+    assert "frame:lu-lune" in shop["items"] and "frame:lu-lune" in shop["owned"]     # déjà acheté : gardé
+    assert c.get("/packs/lunar-dream.js").status_code == 404
+    c.post("/api/admin/packs", json={"pack": "lunar-dream", "disabled": False})
+    assert c.get("/api/admin/packs").get_json()["packs"][-1] == dict(
+        id="lunar-dream", day="2026-12-07", disabled=False, live=True, items=2, price=350)
+    assert c.post("/api/admin/packs", json={"pack": "nope", "day": "2026-12-07"}).status_code == 404
+
+
+def test_pack_admin_is_reserved_to_the_admin(app, make_client, signup, future_pack):
+    c = make_client(); signup(c, "b@example.com", "bob")
+    assert c.get("/api/admin/packs").status_code == 403
+    assert c.post("/api/admin/packs", json={"pack": "lunar-dream", "day": "2026-11-30"}).status_code == 403
+    assert make_client().get("/api/admin/packs").status_code == 401
+
+
+def test_real_lunar_dream_pack_waits_for_its_monday(app, make_client, monkeypatch):
+    c = make_client()
+    monkeypatch.setattr(christmas_shop, "NOW", lambda: MON_DEC7 - 1)
+    assert c.get("/packs/lunar-dream.js").status_code == 404
+    assert "lunar-dream" not in c.get("/api/shop/christmas").get_json()["packs"]
+    monkeypatch.setattr(christmas_shop, "NOW", lambda: MON_DEC7)
+    r = c.get("/packs/lunar-dream.js")
+    assert r.status_code == 200 and b"fr-lu-croissant" in r.data and b"xmAdd(" in r.data
+    shop = c.get("/api/shop/christmas").get_json()
+    assert shop["packs"]["lunar-dream"]["items"] == list(christmas_shop.PACKS["lunar-dream"]) and shop["assets"] == ["lunar-dream"]

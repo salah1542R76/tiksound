@@ -160,7 +160,17 @@ html[data-glow=on] .btn:not(.alt),html[data-glow=on] .chip.on,html[data-glow=on]
 @keyframes nf-shine{to{background-position:200% 0}}@media (prefers-reduced-motion:reduce){.nf-sk-rose,.nf-ch-bonbon{animation:none}}
 .pfr{position:absolute;inset:0;pointer-events:none;z-index:6;border-radius:inherit}.pfr::before,.pfr::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .ubadges{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}.ub{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:color-mix(in oklab,currentColor 20%,#0000);border:1px solid color-mix(in oklab,currentColor 40%,#0000)}.ub svg{width:14px;height:14px}
-.ub-beta{color:#a78bfa}.ub-supporter{color:#f5c542}.ub-noel2026{color:#7dd3fc}.ub-quetes{color:#34d399}.ub-createur{color:#ff7eb6}
+.ub-beta{color:#a78bfa}.ub-supporter{color:#f5c542}.ub-noel2026{color:#7dd3fc}.ub-quetes{color:#34d399}.ub-createur{color:#ff7eb6}.ub-ecoute{color:#60a5fa}.ub-collec{color:#f472b6}
+.ub.t1{color:#d99a62}.ub.t2{color:#d5dde8}.ub.t3{color:#f7c948;box-shadow:0 0 10px #f7c94866}.ub.t3 svg{animation:ubShine 3.2s ease-in-out infinite}
+.rwd{position:fixed;inset:0;z-index:9998;display:grid;place-items:center;background:#0007;animation:rwdIn .25s ease-out}
+.rwd-c{display:grid;justify-items:center;gap:6px;padding:26px 34px;border-radius:24px;background:var(--card,#1b1530);border:1px solid #ffffff22;box-shadow:0 20px 60px #0009;text-align:center;animation:rwdPop .55s cubic-bezier(.2,1.6,.4,1)}
+.rwd-c b{font-size:22px}.rwd-c span{opacity:.8}.rwd-i{font-size:46px;line-height:1;display:grid;place-items:center;min-height:72px}.ub.big{width:64px;height:64px;border-radius:18px}.ub.big svg{width:40px;height:40px}
+.rwd.out{opacity:0;transition:opacity .45s}
+@keyframes rwdIn{from{opacity:0}}@keyframes rwdPop{from{transform:scale(.4) rotate(-6deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rwd,.rwd-c{animation:none}}
+@keyframes ubShine{0%,70%,100%{transform:none}80%{transform:scale(1.18) rotate(-8deg)}90%{transform:scale(1) rotate(4deg)}}
+.bord{gap:8px}.bchip{display:inline-flex;align-items:center;gap:2px}.bmv{width:26px;height:30px;border-radius:8px;border:1px solid var(--line,#ffffff22);background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}.bmv:disabled{opacity:.3;cursor:default}
+@media (prefers-reduced-motion:reduce){.ub.t3 svg{animation:none}}
 .pfx{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden;border-radius:inherit}
 .pfx::before,.pfx::after{content:"";position:absolute;left:0;right:0;top:-240px;bottom:-240px;background-repeat:repeat;will-change:transform}
 @keyframes pfd1{to{transform:translateY(160px)}}@keyframes pfd2{to{transform:translateY(240px)}}@keyframes pfu1{to{transform:translateY(-160px)}}@keyframes pfu2{to{transform:translateY(-240px)}}@keyframes pftw{from{opacity:.25}to{opacity:1}}@keyframes pfsh{0%,50%{transform:translateX(0) skewX(-14deg)}100%{transform:translateX(520%) skewX(-14deg)}}@keyframes pfau{from{transform:rotate(0) scale(1)}to{transform:rotate(30deg) scale(1.15)}}
@@ -1210,7 +1220,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=33"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=34"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1408,9 +1418,23 @@ function xmPiece(id,big){
   if(k==="frame") return `<span class="dc-av">${avatarHTML(Object.assign(me,{cos:{frame:v}}),big?110:92)}</span>`;
   return `<span class="dc-mini">${profCard(Object.assign(me,{cos:{[k]:v}}),{mini:true})}</span>`;
 }
+// Dessins et libellés des packs sortis après coup (packs/<id>.js) : le serveur ne les envoie qu'à partir de leur lundi de sortie
+const XM_ASSETS=new Set();
+function xmAdd(d){
+  if(EN&&d.en) Object.assign(EN,d.en);
+  if(d.css){ const st=document.createElement("style"); st.textContent=d.css; document.head.appendChild(st); }
+  Object.entries(d.labels||{}).forEach(([k,l])=>{ XM[k]=(XM[k]||[]).concat(l.map(([v,fr])=>[v,_t(fr)])); });
+  Object.entries(d.packs||{}).forEach(([id,[name,fr]])=>{ XM_PACKS[id]=[name,_t(fr)]; });
+  Object.entries(d.hero||{}).forEach(([id,[cls,fr]])=>{ XM_HERO[id]=[cls,_t(fr)]; });
+  const box=$("#xm-shop"); if(box) box.innerHTML=xmShopHTML();
+}
+function xmAssets(list){
+  (list||[]).forEach(id=>{ if(XM_ASSETS.has(id)) return; XM_ASSETS.add(id);
+    const sc=document.createElement("script"); sc.src="/packs/"+encodeURIComponent(id)+".js"; sc.async=true; document.head.appendChild(sc); });
+}
 async function xmLoad(){
   XMAS.loaded=true;
-  try{ const d=await api("/api/shop/christmas"); XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]}; }
+  try{ const d=await api("/api/shop/christmas"); XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]}; xmAssets(d.assets); }
   catch(e){ return; }
   if(ME) ME.credits=XMAS.credits;
   const box=$("#xm-shop"); if(box) box.innerHTML=xmShopHTML();
@@ -1432,7 +1456,7 @@ function xmPackCard(id,p){
   return `<article class="dc-card dc-pack">
     <div class="dc-stage"><span class="dc-tilt a">${profCard(me,{mini:true})}</span>${theme?`<span class="dc-tilt b">${themeMock(theme.slice(6))}</span>`:""}
       <span class="dc-av">${avatarHTML(Object.assign({},me,{cos:{frame:cos.frame}}),96)}</span></div>
-    <div class="dc-foot"><b>${_t("{0} articles · Pack {1}",p.items.length,XM_PACKS[id][0])}</b>
+    <div class="dc-foot"><b>${_t("{0} articles · Pack {1}",p.items.length,(XM_PACKS[id]||[id])[0])}</b>
       <span class="dc-price">❄ ${p.price}${off>0?` <em>(-${off} %)</em>`:""}</span>${xmAction(id,p.price,owned)}</div></article>`;
 }
 function xmItemCard(id){
@@ -1467,7 +1491,8 @@ async function questLoad(){
 }
 async function questClaim(id,btn){
   btn.disabled=true;
-  try{ QUESTS=await api("/api/quests/claim",{method:"POST",body:{quest:id}}); XMAS.credits=QUESTS.credits; if(ME) ME.credits=QUESTS.credits; sfx("success"); toast(_t("+{0} crédits",100),{type:"ok"}); }
+  const done=(QUESTS?.quests||[]).find(q=>q.id===id);
+  try{ QUESTS=await api("/api/quests/claim",{method:"POST",body:{quest:id}}); XMAS.credits=QUESTS.credits; if(ME) ME.credits=QUESTS.credits; reward("❄",_t("Quête réussie !"),_t("+{0} crédits",done?.reward||100)); }
   catch(e){ toast(e.message,{type:"err"}); }
   const box=$("#xm-shop"); if(box) box.innerHTML=xmShopHTML();
 }
@@ -1483,7 +1508,9 @@ async function xmBuy(id,btn){
   try{
     const d=await api("/api/shop/christmas/buy",{method:"POST",body:{item:id}});
     XMAS.owned=new Set(d.owned||[]); XMAS.credits=d.credits; ME.credits=d.credits;
-    sfx("success"); toast(_t("Ajouté à ta collection"),{type:"ok",action:_t("Équiper"),fn:()=>xmEquip(id)});
+    if(XMAS.packs[id]) reward(avatarHTML(Object.assign({},ME,{cos:{frame:(XMAS.packs[id].items.find(i=>i.startsWith("frame:"))||"").slice(6)}}),72),_t("Pack débloqué !"),(XM_PACKS[id]||[id])[0]);
+    else sfx("success");
+    toast(_t("Ajouté à ta collection"),{type:"ok",action:_t("Équiper"),fn:()=>xmEquip(id)});
   }catch(e){ toast(e.message,{type:"err"}); }
   const box=$("#xm-shop"); if(box) box.innerHTML=xmShopHTML();
 }
@@ -2056,8 +2083,17 @@ const BADGES={beta:[_t("Bêta-testeur"),'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2
   supporter:[_t("Soutien de la première heure"),'<path d="M6 3h12l4 6-10 12L2 9z" fill="currentColor"/>'],
   noel2026:[_t("Noël 2026"),'<path d="M12 2v20M3 7l18 10M3 17L21 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'],
   quetes:[_t("Aventurier : 7 quêtes réussies"),'<path d="M5 22V3h12l-2.5 4.5L17 12H7" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'],
-  createur:[_t("Créateur : a publié un son"),'<rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>']};
-const badgeOf=u=>{ const off=(cosOf(u).hb||"").split(","), b=((u&&u.badges)||[]).filter(k=>BADGES[k]&&!off.includes(k)); return b.length?`<span class="ubadges">${b.map(k=>`<span class="ub ub-${k}" title="${BADGES[k][0]}" aria-label="${BADGES[k][0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${BADGES[k][1]}</svg></span>`).join("")}</span>`:""; };
+  createur:[_t("Créateur : a publié un son"),'<rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'],
+  ecoute:[_t("Mélomane"),'<path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/>'],
+  collec:[_t("Collectionneur"),'<path d="M12 2l3 6 6 .9-4.5 4.3 1.1 6.3L12 16.6 6.4 19.5l1.1-6.3L3 8.9 9 8z" fill="currentColor"/>']};
+// Badges à paliers : bronze, argent, or (seuils dans server.py, TIERS)
+const BTIER={ecoute:[_t("Mélomane : 10 h d'écoute"),_t("Mélomane : 50 h d'écoute"),_t("Mélomane : 200 h d'écoute")],
+  createur:[_t("Créateur : a publié un son"),_t("Créateur : 10 sons publiés"),_t("Créateur : 50 sons publiés")],
+  quetes:[_t("Aventurier : 7 quêtes réussies"),_t("Aventurier : 30 quêtes réussies"),_t("Aventurier : 100 quêtes réussies")],
+  collec:[_t("Collectionneur : 5 objets"),_t("Collectionneur : 15 objets"),_t("Collectionneur : 30 objets")]};
+const badgeTitle=(u,k)=>{ const t=((u&&u.tiers)||{})[k]; return t&&BTIER[k]?BTIER[k][t-1]:BADGES[k][0]; };
+const badgeIcon=(u,k)=>{ const t=((u&&u.tiers)||{})[k]; return `<span class="ub ub-${k}${t?" t"+t:""}"><svg viewBox="0 0 24 24" aria-hidden="true">${BADGES[k][1]}</svg></span>`; };
+const badgeOf=u=>{ const off=(cosOf(u).hb||"").split(","), b=((u&&u.badges)||[]).filter(k=>BADGES[k]&&!off.includes(k)); return b.length?`<span class="ubadges">${b.map(k=>badgeIcon(u,k).replace('class="ub ',`title="${esc(badgeTitle(u,k))}" aria-label="${esc(badgeTitle(u,k))}" class="ub `)).join("")}</span>`:""; };
 const cosNow=()=>Object.assign({},cosOf(ME),PV);
 let COSP=null;                               // sauvegarde des cosmétiques en attente (regroupe les clics rapprochés)
 function cosSave(){
@@ -2065,6 +2101,12 @@ function cosSave(){
   COSP=setTimeout(async()=>{ try{ const d=await api("/api/auth/me",{method:"PATCH",body:{cos:ME.cos||{}}}); if(ME) ME.cos=d.cos||{}; }catch(e){ toast(e.message,{type:"err"}); try{ const d=await api("/api/auth/me"); if(ME){ ME.cos=d.cos||{}; cosChanged(); } }catch(_){} } COSP=null; },400);   // refusé : on remet ce que le serveur a gardé
 }
 function cosChanged(){ if(pzOn()) pzRefresh(); if($("#profil-content")&&$("#profil-content").innerHTML) renderProf(); }
+function moveBadge(k,d){                     // ordre des badges choisi par la personne (gratuit)
+  const b=(ME.badges||[]).slice(), i=b.indexOf(k), j=i+d;
+  if(i<0||j<0||j>=b.length) return;
+  [b[i],b[j]]=[b[j],b[i]]; ME.badges=b;
+  setCos("bo",b.join(","));
+}
 function toggleBadge(k){
   const off=new Set((cosOf(ME).hb||"").split(",").filter(Boolean));
   off.has(k)?off.delete(k):off.add(k);
@@ -2118,7 +2160,7 @@ function pzProfil(K){
     <h4>${_t("Bandeau")}</h4><div class="pzg" style="${vars}">${t("banner","",`<span class="none">${I("x",18)}</span>`,_t("Aucun"))}${[...COSB,...XM.banner].map(([v,l])=>t("banner",v,`<span class="banner bn-${v}"></span>`,l)).join("")}</div>
     <div class="pzc"><span class="a">${_t("Couleurs du bandeau")}</span>${col("bc1",_t("Couleur 1 du bandeau"),"#7c5cff")}${col("bc2",_t("Couleur 2 du bandeau"),"#ff5fa2")}${c.bc1||c.bc2?`<button class="chip" onclick="cosClear('bc1','bc2')">${_t("D'origine")}</button>`:""}</div>
     <h4>${_t("Décoration d'avatar")}</h4><div class="pzg sm">${t("frame","",`<span class="pzav">${avatarHTML(Object.assign({},me,{cos:{}}),46)}</span>`,_t("Aucune"))}${[...COSF,...XM.frame].map(([v,l])=>t("frame",v,`<span class="pzav">${avatarHTML(Object.assign({},me,{cos:{frame:v,fc:c.fc}}),46)}</span>`,l)).join("")}</div>
-    ${(ME.badges||[]).length?`<h4>${_t("Badges")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Touche un badge pour l'afficher ou le cacher sur ton profil.")}</p><div class="pzc" style="margin-top:0">${ME.badges.filter(k=>BADGES[k]).map(k=>{const shown=!(c.hb||"").split(",").includes(k);return `<button class="chip ${shown?"on":""}" aria-pressed="${shown}" onclick="toggleBadge('${k}')"><span class="ub ub-${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${BADGES[k][1]}</svg></span>${BADGES[k][0]}</button>`;}).join("")}</div>`:""}
+    ${(ME.badges||[]).length?`<h4>${_t("Badges")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Touche un badge pour l'afficher ou le cacher sur ton profil. Les flèches changent leur ordre.")}</p><div class="pzc bord" style="margin-top:0">${ME.badges.filter(k=>BADGES[k]).map((k,i,all)=>{const shown=!(c.hb||"").split(",").includes(k);return `<span class="bchip"><button class="chip ${shown?"on":""}" aria-pressed="${shown}" onclick="toggleBadge('${k}')">${badgeIcon(ME,k)}${esc(badgeTitle(ME,k))}</button><button class="bmv" ${i?"":"disabled"} onclick="moveBadge('${k}',-1)" aria-label="${_t("Avancer le badge")}">‹</button><button class="bmv" ${i<all.length-1?"":"disabled"} onclick="moveBadge('${k}',1)" aria-label="${_t("Reculer le badge")}">›</button></span>`;}).join("")}</div>`:""}
     <h4>${_t("Cadre du profil")}</h4><div class="pzg sm">${t("pframe","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${[...COSPF,...XM.pframe].map(([v,l])=>t("pframe",v,`<span class="pzfx"><span class="pfr pf-${v}"></span></span>`,l)).join("")}</div>
     <h4>${_t("Effet de profil")}</h4><div class="pzg sm">${t("effect","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${[...COSE,...XM.effect].map(([v,l])=>t("effect",v,`<span class="pzfx" style="${vars}"><span class="pfx pfx-${v}"></span></span>`,l)).join("")}</div>
     <h4>${_t("Thème du profil")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Deux couleurs pour le fond et le contour de ta carte.")}</p>
@@ -2235,6 +2277,36 @@ document.addEventListener("pointermove", e => {
 document.addEventListener("pointerleave", ()=>{ if(tiltEl){tiltEl.style.transform="";tiltEl=null;} });
 document.addEventListener("input", e => { if(e.target.type==="range") paintRange(e.target); });
 document.addEventListener("error", e => { const im=e.target; if(im.tagName==="IMG" && !im.dataset.err){ im.dataset.err=1; im.style.display="none"; } }, true);
+// ── Réglages sociaux : qui peut m'ajouter en ami, quelles notifications je reçois (vérifié par le serveur)
+const NOTIF_KINDS=[["follow",_t("Nouvel abonné")],["friend_request",_t("Demande d'ami")],["friend_accept",_t("Ami accepté")],["post",_t("Publication d'un abonnement")]];
+function socialPrefsHTML(){
+  const off=ME.notif_off||[];
+  return `<div class="kv"><span>${_t("Qui peut m'envoyer une demande d'ami")}</span><select id="fpol" aria-label="${_t("Qui peut m'envoyer une demande d'ami")}" onchange="socialPref({friend_policy:this.value})" style="padding:9px 12px;border-radius:12px;border:1px solid var(--br2);background:transparent;color:inherit;font-size:16px"><option value="everyone" ${ME.friend_policy!=="nobody"?"selected":""}>${_t("Tout le monde")}</option><option value="nobody" ${ME.friend_policy==="nobody"?"selected":""}>${_t("Personne")}</option></select></div>
+    <div class="kv" style="flex-wrap:wrap"><span>${_t("Notifications")}</span><span class="pzc" style="margin:0">${NOTIF_KINDS.map(([k,l])=>`<button class="chip ${off.includes(k)?"":"on"}" aria-pressed="${!off.includes(k)}" onclick="notifToggle('${k}')">${l}</button>`).join("")}</span></div>`;
+}
+async function socialPref(patch){
+  try{ const d=await api("/api/auth/me",{method:"PATCH",body:patch}); ME.friend_policy=d.friend_policy; ME.notif_off=d.notif_off||[]; toast(_t("Réglage enregistré"),{type:"ok"}); }
+  catch(e){ toast(e.message,{type:"err"}); }
+  renderProf();
+}
+function notifToggle(k){ const off=new Set(ME.notif_off||[]); off.has(k)?off.delete(k):off.add(k); socialPref({notif_off:[...off]}); }
+// ── Animations de récompense : quête finie, pack débloqué, nouveau badge
+function reward(icon,title,sub){
+  sfx("success");
+  const el=document.createElement("div"); el.className="rwd"; el.setAttribute("role","status");
+  el.innerHTML=`<div class="rwd-c"><div class="rwd-i">${icon}</div><b>${esc(title)}</b><span>${esc(sub||"")}</span></div>`;
+  el.onclick=()=>el.remove(); document.body.appendChild(el); confetti();
+  setTimeout(()=>el.classList.add("out"),2400); setTimeout(()=>el.remove(),2900);
+}
+function badgeCheck(){                       // badge nouveau ou palier gagné depuis la dernière visite
+  if(!ME) return;
+  const now=(ME.badges||[]).filter(k=>BADGES[k]).map(k=>k+":"+((ME.tiers||{})[k]||0)), key="tkbadges:"+ME.id;
+  let seen=null; try{ seen=JSON.parse(localStorage.getItem(key)||"null"); }catch(e){}
+  try{ localStorage.setItem(key,JSON.stringify(now)); }catch(e){}
+  if(!Array.isArray(seen)) return;           // première visite : on retient sans fêter
+  const fresh=now.filter(b=>!seen.includes(b)).map(b=>b.split(":")[0]);
+  if(fresh.length) setTimeout(()=>reward(badgeIcon(ME,fresh[0]).replace('class="ub ','class="ub big '),_t("Nouveau badge !"),badgeTitle(ME,fresh[0])),900);
+}
 function confetti(){
   if(!motionOn()) return;
   const cols=[S.ui.accent,"#ff8fc7","#7cc8ff","#ffc861","#6fe3b4","#b9a4ff"];
@@ -2308,7 +2380,7 @@ function closeTop(){
 let AU={mode:"login", email:"", user:"", pw:"", purpose:"register", cdUntil:0, busy:false};
 let cdTimer=null, userTimer=null;
 
-async function checkMe(){ try { ME=await api("/api/auth/me"); setPrem(ME); applyServerUI(ME); notifLoad(); } catch(e) { ME=null; if(e.status===401) clearPrem(); } }
+async function checkMe(){ try { ME=await api("/api/auth/me"); setPrem(ME); applyServerUI(ME); notifLoad(); badgeCheck(); } catch(e) { ME=null; if(e.status===401) clearPrem(); } }
 function openAuth(mode="login"){ AU.mode=mode; renderAuth(); $("#auth-modal").hidden=false; focIn($("#auth-modal")); }
 function closeAuth(){ focOut($("#auth-modal")); $("#auth-modal").hidden=true; clearInterval(cdTimer); }
 function setMode(m){ AU.mode=m; renderAuth(); }
@@ -2619,7 +2691,22 @@ function adminBox(){
     <div class="keyform"><input id="kl" maxlength="60" placeholder="${_t("Pour qui ? (ex : Marie)")}" aria-label="${_t("Pour qui")}"><select id="ku" aria-label="${_t("Nombre de personnes")}"><option value="1">${_t("1 personne")}</option><option value="5">${_t("5 personnes")}</option><option value="0">${_t("Illimité")}</option></select><select id="kd" aria-label="${_t("Durée")}"><option value="0">${_t("À vie")}</option><option value="30">${_t("30 jours")}</option><option value="90">${_t("90 jours")}</option><option value="365">${_t("1 an")}</option></select><button class="btn" onclick="createKey()">${_t("Créer")}</button></div>
     <div id="keys-list"></div></div>
   <div class="box gcard"><h3>❄ ${_t("Crédits")}</h3><p class="a">${_t("Donne des crédits à un compte (pseudo ou e-mail). Un nombre négatif en retire.")}</p>
-    <div class="keyform"><input id="crU" maxlength="120" placeholder="${_t("Pseudo ou e-mail")}" aria-label="${_t("Pseudo ou e-mail")}"><input id="crA" type="number" value="500" aria-label="${_t("Crédits")}"><button class="btn" onclick="giveCredits()">${_t("Donner")}</button></div></div>`;
+    <div class="keyform"><input id="crU" maxlength="120" placeholder="${_t("Pseudo ou e-mail")}" aria-label="${_t("Pseudo ou e-mail")}"><input id="crA" type="number" value="500" aria-label="${_t("Crédits")}"><button class="btn" onclick="giveCredits()">${_t("Donner")}</button></div></div>
+  <div class="box gcard"><h3>${I("clock",20)}${_t("Sorties des packs")}</h3><p class="a">${_t("Un pack sort le lundi choisi à 00:00 (heure de Paris). Avant, personne ne le voit ni ne peut le télécharger.")}</p><div id="adm-packs" class="list"></div></div>`;
+}
+let ADM_PACKS=null;
+function admPacksDraw(){
+  const el=$("#adm-packs"); if(!el||!ADM_PACKS) return;
+  el.innerHTML=ADM_PACKS.map(p=>{ const st=p.disabled?_t("désactivé"):p.live?_t("en ligne"):p.day?_t("prévu"):_t("pas de date");
+    return `<div class="kv key-row adm-pack" data-pack="${esc(p.id)}"><span><b>${esc((XM_PACKS[p.id]||[p.id])[0])}</b> · ${_t("{0} articles",p.items)} · ❄ ${p.price}<br><span class="a">${st}</span></span>
+      <span class="nw" style="gap:6px;flex-wrap:wrap"><input type="date" value="${esc(p.day||"")}" aria-label="${_t("Lundi de sortie")}" onchange="admPackSet(${js(p.id)},{day:this.value})">
+      <button class="btn alt sm" onclick="admPackSet(${js(p.id)},{disabled:${!p.disabled}})">${p.disabled?_t("Activer"):_t("Désactiver")}</button></span></div>`; }).join("");
+}
+async function loadAdmPacks(){ try{ ADM_PACKS=(await api("/api/admin/packs")).packs; admPacksDraw(); }catch(e){} }
+async function admPackSet(id,patch){
+  try{ ADM_PACKS=(await api("/api/admin/packs",{method:"POST",body:Object.assign({pack:id},patch)})).packs; toast(_t("Calendrier enregistré"),{type:"ok"}); XMAS.loaded=false; }
+  catch(e){ toast(e.message,{type:"err"}); }
+  admPacksDraw();
 }
 async function giveCredits(){
   try{ const d=await api("/api/admin/credits",{method:"POST",body:{user:$("#crU").value.trim(),amount:+$("#crA").value}});
@@ -2831,25 +2918,25 @@ function spotifySource(url){
 }
 const spotifyChoices=matches=>(matches||[]).map(candidate=>({candidate,exact:candidate.status==="high"}));
 function spotifyStatus(row){
-  if(row.match.some(m=>m.exact)) return _t("Forte confiance");
-  if(row.match.length) return _t("Version similaire");
-  return _t("À valider");
+  if(row.choice==="skip") return _t("Ignoré");
+  if(row.choice===row.track.url) return _t("Recherche automatique sur YouTube puis SoundCloud");
+  return findAudio(row.match.find(m=>m.candidate.url===row.choice)?.candidate||{})?_t("Déjà dans ta bibliothèque"):_t("Version choisie");
 }
 function renderSpotifyReview(){
   const review=SP_IMPORT; if(!review) return;
   const rows=review.rows.map((row,i)=>`<div class="sp-review-row">
     <strong>${esc(row.track.title)}</strong><span class="a">${esc(row.track.author)} · ${esc(spotifyStatus(row))}</span>
-    <select aria-label="${esc(_t("Version pour {0}",row.track.title))}" onchange="SP_IMPORT.rows[${i}].choice=this.value">
+    <select aria-label="${esc(_t("Version pour {0}",row.track.title))}" onchange="SP_IMPORT.rows[${i}].choice=this.value;renderSpotifyReview()">
+      <option value="${esc(row.track.url)}" ${row.choice===row.track.url?"selected":""}>${_t("Trouver automatiquement")}</option>
       <option value="skip" ${row.choice==="skip"?"selected":""}>${_t("Ignorer ce morceau")}</option>
       ${row.match.map(({candidate})=>`<option value="${esc(candidate.url)}" ${row.choice===candidate.url?"selected":""}>${esc(candidate.title)} · ${esc(candidate.author)}</option>`).join("")}
     </select>
     <button class="chip" type="button" onclick="spotifyLookup(${i},this)" ${row.loading?"disabled":""}>${row.loading?_t("Recherche…"):_t("Chercher des alternatives")}</button>
   </div>`).join("");
-  const counts=[review.rows.filter(row=>row.match.some(m=>m.exact)).length,review.rows.filter(row=>row.match.length&&!row.match.some(m=>m.exact)).length];
-  const unmatched=review.rows.length-counts[0]-counts[1];
-  const label=_t("{0} de forte confiance · {1} similaires · {2} à valider · {3} indisponibles",...counts,unmatched,review.data.unavailable||0);
+  const auto=review.rows.filter(row=>row.choice===row.track.url).length, skip=review.rows.filter(row=>row.choice==="skip").length;
+  const label=_t("{0} déjà dans ta bibliothèque · {1} cherchés automatiquement · {2} ignorés · {3} indisponibles",review.rows.length-auto-skip,auto,skip,review.data.unavailable||0);
   const detail=`<p class="sub">${esc(label)}</p>${review.data.truncated?`<p class="a">${_t("Les 300 premiers morceaux sont affichés.")}</p>`:""}
-    <div id="sp-review">${rows}</div><button class="btn" type="button" onclick="saveSpotifyImport()" ${rows?"":"disabled"}>${_t("Enregistrer la playlist")}</button>`;
+    <div id="sp-review">${rows}</div><p class="a">${_t("Les titres cherchés automatiquement sont convertis un par un en fond, même appli fermée.")}</p><button class="btn" type="button" onclick="saveSpotifyImport()" ${rows?"":"disabled"}>${_t("Enregistrer la playlist")}</button>`;
   if(!$("#sp-review")) openGen(review.data.name,detail);
   else {
     const current=$("#sp-review").scrollTop;
@@ -2864,13 +2951,14 @@ async function spotifyLookup(i,button){
     const query=[row.track.title,row.track.author.split(",")[0]].join(" ");
     const d=await api("/api/find?q="+encodeURIComponent(query),{signal:AbortSignal.timeout(15000)});
     if(SP_IMPORT!==review) return;
-    const list=Object.values(d.results||{}).flat().filter(t=>t.url!==row.track.url&&(findAudio(t)||t.src==="tikwave"&&!providerLink(t.url)));
+    const list=Object.values(d.results||{}).flat().filter(t=>t.url!==row.track.url&&(findAudio(t)||t.src==="tikwave"&&!providerLink(t.url)||["youtube","soundcloud"].includes(providerLink(t.url)?.kind)));
     const matched=await api("/api/spotify/match",{method:"POST",body:{track:row.track,candidates:[...row.match.map(m=>m.candidate),...list]},signal:AbortSignal.timeout(5000)});
     if(SP_IMPORT!==review) return;
     const choices=spotifyChoices(matched.matches);
     const previous=row.match.find(m=>m.candidate.url===row.choice);
     if(previous&&!choices.some(m=>m.candidate.url===row.choice)) choices.push(previous);
     row.match=choices;
+    if(choices.length&&row.choice===row.track.url) row.choice=choices[0].candidate.url;
     if(!choices.length) toast(_t("Aucune alternative fiable n’a été trouvée"));
   }catch(e){ toast(e.name==="TimeoutError"?_t("Recherche impossible pour le moment"):e.message,{type:"err"}); }
   finally{ row.loading=false; if(SP_IMPORT===review&&$("#sp-review")) renderSpotifyReview(); }
@@ -2878,9 +2966,9 @@ async function spotifyLookup(i,button){
 function saveSpotifyImport(){
   const review=SP_IMPORT; if(!review) return;
   const {data,rows}=review, ids=rows.filter(row=>row.choice!=="skip").map(row=>{
-    const selected=row.match.find(m=>m.candidate.url===row.choice)?.candidate;
+    const selected=row.choice===row.track.url?row.track:row.match.find(m=>m.candidate.url===row.choice)?.candidate;
     if(!selected) return null;
-    return findAudio(selected)?.id||(!providerLink(selected.url)?ensureTrack(selected):null);
+    return findAudio(selected)?.id||ensureTrack(selected);   // lien YouTube / SoundCloud / Spotify : converti par le serveur
   }).filter(Boolean);
   if(!ids.length) return toast(_t("Aucun audio compatible trouvé pour ce titre."));
   const old=S.pls.find(p=>p.sp===data.sid);
@@ -2891,6 +2979,7 @@ function saveSpotifyImport(){
   SP_IMPORT=null; save(); closeSh("gen"); $("#spurl").value=""; openPl=item.id;
   if(location.hash==="#playlists") render(); else location.hash="playlists";
   toast(_t("{0} sons importés dans « {1} »",ids.length,item.name),{type:"ok"});
+  if(!offlineLocked()) dlAll([...new Set(ids)]);       // conversion en fond des titres pas encore prêts
 }
 function connectSpotify(){
   if(!ME){ openAuth("login"); return; }
@@ -2908,7 +2997,7 @@ async function importSpotify(){
     SP_IMPORT={data,rows:data.tracks.map(track=>{
       const match=spotifyChoices(track.matches).filter(m=>findAudio(m.candidate));
       const exact=match.filter(m=>m.exact);
-      return {track,match,choice:exact.length===1?exact[0].candidate.url:"skip",loading:false};
+      return {track,match,choice:exact.length===1?exact[0].candidate.url:track.url,loading:false};
     })};
     renderSpotifyReview();
   }catch(e){
@@ -3835,8 +3924,11 @@ function cutHere(w){
 }
 function sotd(){ const l=S.tracks.filter(playable); if(!l.length) return null; let h=0; for(const ch of dayKey(new Date())) h=(h*31+ch.charCodeAt(0))>>>0; return l[h%l.length]; }
 // Quoi de neuf : une fois par nouvelle version, pour ceux qui connaissent déjà l'appli (les nouveaux ont la bienvenue)
-const NEWV="2026-11-27";   // à changer (AAAA-MM-JJ, comparé comme texte) en même temps que NEWS, à chaque livraison qui mérite d'être annoncée
+const NEWV="2026-12-01";   // à changer (AAAA-MM-JJ, comparé comme texte) en même temps que NEWS, à chaque livraison qui mérite d'être annoncée
 const NEWS=[  // [icône, titre, texte] : seulement ce qui est vraiment en ligne, texte simple (pas de HTML)
+  ["music",_t("Import Spotify qui trouve tout"),_t("Colle le lien d'une playlist ou d'un album Spotify (même un lien court de partage) : chaque titre est cherché sur YouTube puis SoundCloud et converti en fond, même appli fermée.")],
+  ["star",_t("Badges à paliers"),_t("Mélomane, Créateur, Aventurier et Collectionneur passent du bronze à l'argent puis à l'or. Choisis l'ordre de tes badges dans Personnaliser.")],
+  ["users",_t("Réglages sociaux"),_t("Dans Profil > Réglages et données : choisis qui peut t'envoyer une demande d'ami et quelles notifications tu reçois.")],
   ["music",_t("Spotify et YouTube dès l'accueil"),_t("Importe une playlist Spotify ou cherche un son YouTube en un geste, directement depuis l'accueil.")],
   ["sliders",_t("Les effets en vitrine"),_t("L'accueil montre tous les effets (slowed, bass boost, réverbe, boucle…) : touche une carte pour l'essayer.")],
   ["spark",_t("« Pour toi » et la Radio"),_t("Explorer te suggère des sons proches de ta bibliothèque. Active la Radio dans le menu du lecteur : quand ta file se termine, des sons similaires prennent le relais.")],
@@ -4427,6 +4519,7 @@ function renderProf(){
     <div class="kv"><span>${_t("Personnalisation : profil, thème, souris, fond…")}</span><button class="btn alt sm" onclick="openCustom()">${I("palette",16)}${_t("Personnaliser")}</button></div>
     <div class="kv"><span>${_t("Statistiques, objectif et trophées")}</span><button class="btn alt sm" onclick="openStats()">${I("chart",16)}${_t("Voir")}</button></div>
     <div class="kv"><span>${_t("Synchronisation entre tes appareils{0}",ME?"":` ${_t("(connecte-toi)")}`)}</span><button class="btn alt sm" onclick="syncLibrary(true)">${_t("Synchroniser")}</button></div>
+    ${ME?socialPrefsHTML():""}
     <div class="kv"><span>${_t("Corbeille (30 jours)")}</span><button class="btn alt sm" onclick="openTrash()">${I("trash",16)}${_t("Ouvrir{0}",S.trash.length?" ("+S.trash.length+")":"")}</button></div>
     <div class="kv"><span>${_t("Stockage utilisé sur l'appareil")}</span><span class="a" id="stor">…</span></div>
     <div class="kv"><span>${_t("Sauvegarde (playlists, titres, réglages)")}</span><span style="display:flex;gap:8px"><button class="btn alt sm" onclick="exportData()">${I("dl",16)}${_t("Exporter")}</button><label class="btn alt sm" style="cursor:pointer">${I("up2",16)}${_t("Importer")}<input type="file" accept="application/json,.json" hidden onchange="importData(this.files[0]);this.value=''"></label></span></div>
@@ -4438,7 +4531,7 @@ function renderProf(){
   h+=`<div class="note">${_t("Tes sons et tes playlists sont enregistrés sur cet appareil. Usage personnel uniquement : les sons restent soumis aux droits d'auteur et aux conditions d'utilisation de TikTok.")}</div>`;
   const wasEmpty=!el.innerHTML;
   safeSet(el,h);
-  if(ME&&ME.is_admin){ keysDraw(); if(KEYS===null) renderAdminKeys(); loadReports(); loadAdmStats(); }
+  if(ME&&ME.is_admin){ keysDraw(); if(KEYS===null) renderAdminKeys(); loadReports(); loadAdmStats(); loadAdmPacks(); }
   storage();
   if(wasEmpty||profAnim){ profAnim=false; countUp(el); }
 }
@@ -5192,6 +5285,7 @@ addEventListener("hashchange", route);
   loadCovers();
   loadBgImage();
   await Promise.all([checkMe(), ping()]);
+  xmLoad();                         // catalogue + dessins des packs sortis (visibles sur les profils des autres aussi)
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();

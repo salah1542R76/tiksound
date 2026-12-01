@@ -3322,11 +3322,15 @@ def test_spotify_review_can_swap_an_automatic_match_and_preserve_order(live, mk)
     c.page.fill("#spurl", source)
     c.page.click("#spgo")
     c.page.wait_for_selector("#sp-review")
-    assert "1 indisponibles" in c.page.inner_text("#genb")
+    assert "1 déjà dans ta bibliothèque · 1 cherchés automatiquement · 0 ignorés · 1 indisponibles" in c.page.inner_text("#genb")
     selection = c.page.locator("#sp-review select").first
     assert selection.input_value() == soundcloud
+    assert c.page.locator("#sp-review select").nth(1).input_value() == second   # pas dans la bibliothèque : trouvé par le serveur
     selection.select_option(alternative)
+    c.ev("window.DLS=[]; dl=async id=>{ if(id) DLS.push(id); return false; }")
     c.page.get_by_role("button", name="Enregistrer la playlist").click()
-    assert c.ev("S.pls[0].ids.map(id=>S.tracks.find(t=>t.id===id).url)") == [alternative]
+    assert c.ev("S.pls[0].ids.map(id=>S.tracks.find(t=>t.id===id).url)") == [alternative, second]
+    c.page.wait_for_function("DLS.length===1")
+    assert c.ev("S.tracks.find(t=>t.id===DLS[0]).url") == second             # conversion lancée tout de suite
     assert c.ev("S.pls[0].spSource") == source
     assert not c.logs

@@ -13,7 +13,7 @@ from music_match import distinct_catalog_tracks, normalize, rank_search, version
 from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
-from christmas_shop import DDL as CHRISTMAS_DDL, XMAS_VALUES, owned_values, register_christmas_shop
+from christmas_shop import DDL as CHRISTMAS_DDL, XMAS_VALUES, owned_items, owned_values, register_christmas_shop
 from quests import DDL as QUESTS_DDL, register_quests
 from social import DDL as SOCIAL_DDL, register_social
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
@@ -526,9 +526,10 @@ def clean_cos(d, owned=()):
         v = d.get(k)
         if isinstance(v, str) and HEX_RE.match(v):
             out[k] = v.lower()
-    hb = d.get("hb")                                # badges que la personne a choisi de cacher (gratuit)
-    if isinstance(hb, str) and re.fullmatch(r"[a-z0-9]{1,16}(?:,[a-z0-9]{1,16}){0,15}", hb):
-        out["hb"] = hb
+    for key in ("hb", "bo"):                        # badges cachés / ordre des badges (gratuit)
+        v = d.get(key)
+        if isinstance(v, str) and re.fullmatch(r"[a-z0-9]{1,16}(?:,[a-z0-9]{1,16}){0,15}", v):
+            out[key] = v
     return out
 UI_NUM = {"blur": (0, 40), "radius": (4, 28), "bgo": (5, 100), "bgb": (0, 40), "zoom": (85, 130), "curw": (0, 30)}
 UI_HOME = ("hello", "hero", "steps", "pins", "day", "resume", "recent", "top", "stats", "goal", "comm", "trend", "tip", "faq")
@@ -568,11 +569,25 @@ def visible_cos(row, premium):
     """Cosmétiques affichés : tout si Premium, sinon seulement les objets de Noël (achetés, vérifiés à l'enregistrement)."""
     try: c = clean_cos(json.loads(getattr(row, "cosm", "") or "{}"), XMAS_VALUES)
     except Exception: c = {}
-    return c if premium else {k: v for k, v in c.items() if (k, v) in XMAS_VALUES or k == "hb"}
+    return c if premium else {k: v for k, v in c.items() if (k, v) in XMAS_VALUES or k in ("hb", "bo")}
 
 BETA_UNTIL = os.environ.get("BETA_UNTIL", "2027-03-01")   # comptes créés avant : badge Bêta-testeur, gardé pour toujours
 
-def user_badges(row, ps):
+# Badges à paliers (bronze, argent, or) : seuils des paliers 1 à 3
+TIERS = {"ecoute": (600, 3000, 12000),     # minutes d'écoute comptées par les quêtes (10 h, 50 h, 200 h)
+         "createur": (1, 10, 50),          # sons publiés
+         "quetes": (7, 30, 100),           # quêtes réussies
+         "collec": (5, 15, 30)}            # objets de la boutique possédés
+
+def badge_tiers(row):
+    n = lambda sql: int(q1(sql, u=row.id).n or 0)
+    have = {"ecoute": n("SELECT SUM(value) AS n FROM quest_progress WHERE user_id=:u AND quest='daymin'"),
+            "createur": n("SELECT COUNT(*) AS n FROM posts WHERE user_id=:u"),
+            "quetes": n("SELECT COUNT(*) AS n FROM quest_claims WHERE user_id=:u"),
+            "collec": len(owned_items(q, row.id))}
+    return {k: sum(have[k] >= s for s in steps) for k, steps in TIERS.items() if have[k] >= steps[0]}
+
+def user_badges(row, ps, tiers=None):
     """Badges du profil, calculés côté serveur (impossibles à s'attribuer soi-même)."""
     out = []
     if (getattr(row, "created", None) or "") < BETA_UNTIL:
@@ -581,11 +596,13 @@ def user_badges(row, ps):
         out.append("supporter")
     if q1("SELECT 1 FROM user_items WHERE user_id=:u", u=row.id):
         out.append("noel2026")
-    if (q1("SELECT COUNT(*) AS n FROM quest_claims WHERE user_id=:u", u=row.id).n or 0) >= 7:
-        out.append("quetes")
-    if q1("SELECT 1 FROM posts WHERE user_id=:u", u=row.id):
-        out.append("createur")
-    return out
+    tiers = badge_tiers(row) if tiers is None else tiers
+    return out + [k for k in ("quetes", "createur", "ecoute", "collec") if k in tiers]
+
+def order_badges(badges, cos):
+    """Ordre choisi par la personne (cos.bo), les autres à la suite dans l'ordre habituel."""
+    pos = {b: i for i, b in enumerate(cos.get("bo", "").split(","))}
+    return sorted(badges, key=lambda b: pos.get(b, len(pos) + badges.index(b)))
 
 def list_badge(r):
     """Dans les listes (Explorer, recherche) : membre Premium ou non, et sa décoration d'avatar."""
@@ -614,12 +631,16 @@ def user_json(row, private=True):
     d["premium"] = ps["premium"]
     d["cos"] = visible_cos(row, ps["premium"])     # Premium : visibles tant que l'abonnement est actif
     hidden = set(d["cos"].get("hb", "").split(","))
-    d["badges"] = [b for b in user_badges(row, ps) if private or b not in hidden]   # la personne voit tout pour choisir
+    tiers = badge_tiers(row)
+    d["badges"] = order_badges([b for b in user_badges(row, ps, tiers) if private or b not in hidden], d["cos"])
+    d["tiers"] = {k: v for k, v in tiers.items() if k in d["badges"]}             # la personne voit tout pour choisir
     if private:
         d.update(premium_until=ps["premium_until"], premium_exp=ps["premium_exp"], premium_src=ps["src"],
                  plan_status=getattr(row, "plan_status", "") or "",
                  cancel_at_end=bool(getattr(row, "cancel_at_end", 0)), is_admin=is_admin(row),
-                 credits=int(getattr(row, "credits", 0) or 0))
+                 credits=int(getattr(row, "credits", 0) or 0),
+                 friend_policy=getattr(row, "friend_policy", "") or "everyone",
+                 notif_off=[k for k in (getattr(row, "notif_off", "") or "").split(",") if k])
     return d
 
 def login_response(row, status=200):
@@ -897,7 +918,7 @@ def update_me():
     if "cos" in d:
         mine = owned_values(q, u["sub"])
         cos = clean_cos(d["cos"], mine)
-        if any((k, v) not in mine for k, v in cos.items() if k != "hb"):
+        if any((k, v) not in mine for k, v in cos.items() if k not in ("hb", "bo")):
             me_row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
             if not (me_row and premium_state(me_row)["premium"]):
                 return err("Les cosmétiques sont réservés à Premium", 403)

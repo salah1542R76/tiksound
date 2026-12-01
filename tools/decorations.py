@@ -293,4 +293,5 @@ for k, v in EFFECTS.items():
 css.append('.nf-sk-rose{background:linear-gradient(90deg,#ff7aa8,#ffc2d9,#ff7aa8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nf-shine 4s linear infinite}')
 css.append('.nf-ch-bonbon{background:linear-gradient(90deg,#c08bff,#ff9cc4,#8fd3ff,#c08bff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nf-shine 5s linear infinite}')
 css.append('@keyframes nf-shine{to{background-position:200% 0}}@media (prefers-reduced-motion:reduce){.nf-sk-rose,.nf-ch-bonbon{animation:none}}')
-sys.stdout.write("\n".join(css) + "\n")
+if __name__ == "__main__":                      # importable par les scripts des nouveaux packs (tools/pack_*.py)
+    sys.stdout.write("\n".join(css) + "\n")

@@ -1,8 +1,8 @@
 # Calendrier des sorties
 
-Il n'y a **pas encore** de sortie automatique chaque lundi : le catalogue (`christmas_shop.py`) affiche toutes les collections
-déclarées, la collection Noël étant limitée par `XMAS_START` / `XMAS_END`. Le calendrier automatique (date de sortie par pack,
-lundi 00:00 Paris, page admin) est le prochain chantier (voir `docs/TIKWAVE_HANDOFF.md`).
+Chaque pack sort automatiquement un lundi à 00:00 heure de Paris (`RELEASES` dans `christmas_shop.py`). L'admin peut
+programmer, décaler (toujours un lundi) ou désactiver un pack dans Profil → « Sorties des packs ». Un pack pas encore sorti
+n'est ni visible, ni achetable, ni téléchargeable (son fichier `packs/<id>.js` répond 404 avant la date).
 
 ## En ligne (terminé, vérifié à l'écran)
 | Pack | Collection | Contenu | Prix |
@@ -12,6 +12,8 @@ lundi 00:00 Paris, page admin) est le prochain chantier (voir `docs/TIKWAVE_HAND
 | Jardin sakura | Sakura (toute l'année) | branche de cerisier, cerisier en fleurs, pluie de pétales, bandeau jardin, curseur fleur, traînée pétales, thème Sakura | 1100 |
 | Chaton kawaii | Chaton (toute l'année) | oreilles de chaton, chat câlin, cœurs flottants, bandeau nuages, curseur patte, traînée cœurs, thème Chaton | 1100 |
 
+| Lunar Dream | Céleste (sortie lun. 7 déc. 2026) | croissant de lune endormi, nuit étoilée (cadre), pluie d'étoiles, bandeau ciel de lune, pseudo astral | 750 |
+
 Objets seuls en plus : bois de renne, couronne de houx, curseur sucre d'orge, couronne de fleurs, patounes, pseudos rose et bonbon.
 
 ## À produire (concepts, aucune ressource encore)
@@ -20,7 +22,6 @@ ne les marquer « terminés » qu'une fois dessinés, regardés à l'écran et t
 
 | Semaine | Pack | Collection | Idée |
 |---|---|---|---|
-| 1 | Lunar Dream | Céleste | croissant de lune, nuages lumineux, étoiles |
 | 2 | Black Rose | Fantastique | roses violettes et noires, pétales sombres |
 | 3 | Gingerbread | Hiver | biscuits, glaçage, sucre d'orge |
 | 4 | Ocean Spirit | Nature | vagues, bulles, reflets |

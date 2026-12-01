@@ -55,3 +55,12 @@ def test_following_feed_and_post_notification(app, make_client, signup):
     feed = a.get("/api/posts?following=1").get_json()["posts"]
     assert [p["title"] for p in feed] == ["Son de Bob"]
     assert "post" in [i["kind"] for i in a.get("/api/notifications").get_json()["items"]]
+
+
+def test_social_settings_are_sent_back_to_the_settings_screen(app, make_client, signup):
+    c = make_client(); signup(c, "a@example.com", "alice")
+    me = c.get("/api/auth/me").get_json()
+    assert me["friend_policy"] == "everyone" and me["notif_off"] == []
+    me = c.patch("/api/auth/me", json={"friend_policy": "nobody", "notif_off": ["post", "follow", "pirate"]}).get_json()
+    assert me["friend_policy"] == "nobody" and sorted(me["notif_off"]) == ["follow", "post"]
+    assert "friend_policy" not in make_client().get("/api/users/alice").get_json()          # jamais montré aux autres

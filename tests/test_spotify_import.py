@@ -92,3 +92,17 @@ def test_public_playlist_link_imports_without_keys(make_client, monkeypatch):
                                 "http://open.spotify.com/playlist/" + PLAYLIST])
 def test_import_rejects_untrusted_urls(make_client, configured, url):
     assert make_client().post("/api/spotify",json={"url":url}).status_code == 400
+
+
+def test_share_links_and_uris_are_understood(monkeypatch):
+    assert spotify.parse_spotify_url("spotify:playlist:" + PLAYLIST) == ("playlist", PLAYLIST)
+    assert spotify.parse_spotify_url("https://open.spotify.com/intl-fr/album/" + PLAYLIST + "?si=x") == ("album", PLAYLIST)
+    assert spotify.parse_spotify_url("spotify:user:" + PLAYLIST) is None
+
+    class Opener:
+        def open(self, req, timeout):
+            assert req.full_url == "https://spotify.link/abc"
+            raise spotify.HTTPError(req.full_url, 307, "", {"Location": "https://open.spotify.com/playlist/" + PLAYLIST}, None)
+    monkeypatch.setattr(spotify, "build_opener", lambda *a: Opener())
+    assert spotify.resolve_short("https://spotify.link/abc") == "https://open.spotify.com/playlist/" + PLAYLIST
+    assert spotify.resolve_short("https://evil.example/abc") == "https://evil.example/abc"

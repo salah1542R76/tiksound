@@ -38,9 +38,29 @@ def api_request(path, token):
     return spotify_request("https://api.spotify.com/v1/" + path, {"Authorization": "Bearer " + token})
 
 
+SHORT = ("spotify.link", "spotify.app.link")
+
+
+def resolve_short(raw):
+    """Lien court de partage (spotify.link/…) : on lit seulement où il mène, sans suivre la redirection."""
+    try:
+        url = urlsplit(raw.strip())
+        if url.scheme != "https" or url.netloc not in SHORT:
+            return raw
+        build_opener(NoRedirect()).open(Request(url.geturl(), headers={"User-Agent": "Mozilla/5.0"}), timeout=8)
+    except HTTPError as error:
+        return error.headers.get("Location") or raw
+    except (URLError, OSError, ValueError):
+        pass
+    return raw
+
+
 def parse_spotify_url(raw):
     if not isinstance(raw, str) or len(raw) > 600:
         return None
+    uri = re.fullmatch(rf"spotify:(playlist|album|track):({ID})", raw.strip())
+    if uri:
+        return uri.groups()
     try:
         url = urlsplit(raw.strip())
         if url.scheme == "https" and url.netloc == "open.spotify.com":
@@ -272,7 +292,8 @@ def register_spotify_import(app, *, x, q1, auth, user, body, err, limited, ip, l
         if limited("spotify:" + ip(), 15, 600):
             return err("Trop d'imports d'un coup, patiente un peu", 429)
         data = body()
-        target = parse_spotify_url(data.get("url"))
+        raw = data.get("url")
+        target = parse_spotify_url(resolve_short(raw) if isinstance(raw, str) and len(raw) <= 600 else raw)
         if not target:
             return err("Lien Spotify invalide (playlist, album ou titre)")
         kind, ident = target

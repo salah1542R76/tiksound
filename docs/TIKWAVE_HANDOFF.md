@@ -1,7 +1,7 @@
 # TIKWAVE — transmission pour la prochaine conversation
 
 Lis d'abord `CLAUDE.md` à la racine : il décrit chaque fichier, le déploiement, les tests et ce qu'il ne faut jamais renommer.
-Ce document résume l'état au 1er décembre 2026 et ce qui reste à faire. Statut détaillé : `docs/FEATURE_STATUS.md`.
+Ce document résume l'état au 1er décembre 2026 (soir) et ce qui reste à faire. Statut détaillé : `docs/FEATURE_STATUS.md`.
 
 ## Le propriétaire
 - Français, tutoie, n'est pas développeur : explications simples, sans jargon.
@@ -55,11 +55,18 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1
 - À chaque livraison d'`index.html` / `lang-en.js` : augmenter `tk-vN` (sw.js, `?v=N` dans index.html, tests/test_icons.py, CLAUDE.md).
 - `test_crossfade_starts_a_skipped_sound_silent` échoue parfois dans la série complète : il passe seul (instable, connu).
 
+## Fait le 1er décembre (soir)
+- Import Spotify réparé : avant, seuls les titres déjà dans la bibliothèque étaient proposés (tout tombait sur « Ignorer »).
+  Maintenant chaque titre est cherché et converti automatiquement (voir CLAUDE.md, « Import Spotify »).
+- Calendrier automatique des packs + page admin « Sorties des packs » (tests : `tests/test_pack_calendar.py`, horloge simulée).
+- Badges à paliers (bronze / argent / or) et ordre des badges ; réglages sociaux dans l'interface ; animations de récompense.
+- Premier pack hebdomadaire dessiné : **Lunar Dream** (collection Céleste), sortie le lundi 7 décembre 2026.
+
 ## Reste à faire (ordre conseillé)
-1. Calendrier des sorties hebdomadaires côté serveur (date de sortie par pack, lundi 00:00 Paris) + page admin. Voir
-   `docs/RELEASE_CALENDAR.md` : seuls les packs déjà en ligne sont « terminés », le reste est à produire.
-2. Badges graphiques supplémentaires (paliers d'écoute, publications, quêtes, collection) : aujourd'hui 5 badges SVG simples
-   (`user_badges` + `BADGES`), masquables mais pas réordonnables.
-3. Effets de profil spectaculaires (apparition progressive puis état calme), animations de récompense (quête, pack, badge).
-4. Réglages sociaux dans l'interface, suggestions d'amis.
-5. Nouveaux packs (un par semaine) en suivant `docs/PACK_CREATION_GUIDE.md` et `docs/DESIGN_GUIDELINES.md`.
+1. Un pack par semaine (`docs/RELEASE_CALENDAR.md`) : copier `tools/pack_lunar_dream.py`, dessiner, déclarer dans
+   `christmas_shop.py` (ITEMS, PACKS, PACK_PRICES, RELEASES, COLLECTIONS), regarder chaque objet à l'écran, puis marquer terminé.
+   Prochain : Black Rose (14 décembre).
+2. Effets de profil spectaculaires (apparition progressive puis état calme).
+3. Suggestions d'amis, amis en commun, recherche d'amis dédiée, confidentialité des listes d'abonnés.
+4. Curseurs et traînées pour les packs hebdomadaires (aujourd'hui `CURS` / `trailIcon` sont dans `index.html`, pas dans
+   `packs/<id>.js`).
