@@ -2822,17 +2822,23 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
         opts.update(_net_opts())
         yt = kind == "youtube"
         if not (yt and yt_blocked()):
-            try:
-                with yt_dlp.YoutubeDL(opts) as y:
-                    pre = y.extract_info(url, download=False)
-                    if pre.get("is_live") or (pre.get("duration") or 0) > FIND_MAX_DUR:
-                        cleanup_conversion(uid)
-                        return err("Ce son est trop long (plus de 20 min) ou en direct.")
-                    info = y.process_ie_result(pre, download=True)
-            except Exception as ex:
-                log.warning("Téléchargement %s échoué : %s", url, str(ex)[:300])
-                if yt:
-                    _note_yt_error(ex)
+            # 2e essai sans cookies : des cookies périmés font refuser YouTube, alors que les jetons PO (bgutil) peuvent passer
+            tries = [opts] + ([{k: v for k, v in opts.items() if k != "cookiefile"}] if yt and opts.get("cookiefile") else [])
+            for n, o in enumerate(tries):
+                try:
+                    with yt_dlp.YoutubeDL(o) as y:
+                        pre = y.extract_info(url, download=False)
+                        if pre.get("is_live") or (pre.get("duration") or 0) > FIND_MAX_DUR:
+                            cleanup_conversion(uid)
+                            return err("Ce son est trop long (plus de 20 min) ou en direct.")
+                        info = y.process_ie_result(pre, download=True)
+                    if n:
+                        log.info("YouTube : %s récupéré sans cookies", url)
+                    break
+                except Exception as ex:
+                    log.warning("Téléchargement %s échoué%s : %s", url, " (sans cookies)" if n else "", str(ex)[:300])
+                    if yt and n == len(tries) - 1:
+                        _note_yt_error(ex)
         if not info and yt and not title_in:   # rien d'envoyé par l'appli : le titre public suffit pour chercher ailleurs
             try:
                 meta = provider_json(PROVIDER_OEMBED["youtube"], {"url": url, "format": "json"}) or {}
