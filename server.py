@@ -9,7 +9,7 @@ from flask import Flask, request, jsonify, send_from_directory, make_response
 from werkzeug.middleware.proxy_fix import ProxyFix
 import yt_dlp
 from i18n_server import T, lang
-from music_match import distinct_catalog_tracks, rank_search, versions
+from music_match import distinct_catalog_tracks, normalize, rank_search, versions
 from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
@@ -2220,7 +2220,7 @@ def search_candidates(prefix, query, n=6):
 # YouTube bloque souvent les serveurs d'hébergement (« confirm you're not a bot », 429, 403).
 # Dès qu'il le fait, on passe directement par SoundCloud pendant un moment au lieu de perdre du temps.
 _yt_block = {"until": 0}
-YT_BLOCK_S = int(os.environ.get("YT_BLOCK_S", "900"))
+YT_BLOCK_S = int(os.environ.get("YT_BLOCK_S", "3600"))   # YouTube bloqué : on ne le retente qu'une fois par heure (chaque essai fait attendre)
 YT_BLOCK_RE = re.compile(r"not a bot|sign in to confirm|HTTP Error 429|HTTP Error 403|PO Token|Only images are available", re.I)
 
 def yt_blocked():
@@ -2374,17 +2374,21 @@ def audio_from_search(opts, title, author, want):
 
 
 def _loose(t):
-    return [w for w in re.sub(r"[^\w\s]", " ", str(t or "").lower(), flags=re.U).split() if w not in STOP and len(w) > 1]
+    # sans accents (« Privilège » = « Privilege »), minuscules, ponctuation retirée
+    return [w for w in normalize(t).split() if w not in STOP and len(w) > 1]
 
-TWIN_NOISE = re.compile(r"[\(\[][^)\]]*[\)\]]|\b(?:official|officiel|music|video|vid[ée]o|clip|audio|lyrics?|paroles|hd|4k|visualizer)\b", re.I)
+TWIN_NOISE = re.compile(r"[\(\[][^)\]]*[\)\]]|\b(?:official|officiel(?:le)?|music|video|vid[ée]o|clip|audio|lyrics?|paroles?|"
+                        r"hd|4k|visualizer|mv|fr|en|sous[- ]titres?)\b", re.I)
 
 def clean_title(title, author=""):
     """« Artiste - Titre (Official Video) » → (titre, artiste) sans le bruit des chaînes YouTube."""
     title = re.sub(r"\s+", " ", TWIN_NOISE.sub(" ", str(title or ""))).strip(" -|")
     author = re.sub(r"\s*(?:-\s*Topic|VEVO|Official)$", "", str(author or ""), flags=re.I).strip()
-    m = re.match(r"^(.+?)\s+[-–—|]\s+(.+)$", title)
+    m = re.match(r"^(.+?)\s+[-–—|:]\s+(.+)$", title)
     if m:
         author, title = m.group(1).strip(), m.group(2).strip()
+    elif TWIN_NOISE.search(author):
+        author = ""                                  # « RAP2TESS OFFICIEL » : une chaîne qui republie, pas l'artiste
     return title, author
 
 def soundcloud_twin(opts, title, author, want):
@@ -2394,7 +2398,7 @@ def soundcloud_twin(opts, title, author, want):
     if not tk:
         return None
     cands, seen = [], set()
-    for q in (f"{author} {title}".strip(), title):
+    for q in dict.fromkeys((f"{author} {title}".strip(), title)):
         for c in search_candidates("scsearch", q, 8):
             if c["url"] in seen:
                 continue
@@ -2408,6 +2412,8 @@ def soundcloud_twin(opts, title, author, want):
     for _, _, u in sorted(cands)[:3]:
         try:
             o = dict(opts); o.update(_net_opts())
+            if o.get("postprocessors"):                 # SoundCloud donne du mp3 : copié tel quel, sans réencodage
+                o["postprocessors"] = [dict(o["postprocessors"][0], preferredcodec="mp3")]
             with yt_dlp.YoutubeDL(o) as y:
                 info = y.extract_info(u, download=True)
             if not os.path.exists(str(o.get("outtmpl", "")).replace("%(ext)s", audio_ext(o))):
@@ -2776,7 +2782,7 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
         "max_filesize": 400_000_000 if kind == "tiktok" else 100_000_000,
         # YouTube donne déjà un m4a lisible partout : on le garde tel quel (copie, aucun réencodage, bien plus rapide
         #  sur la petite machine de Render). TikTok et SoundCloud restent en mp3.
-        "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "m4a" if kind in ("youtube", "spotify") else "mp3",
+        "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "m4a" if kind == "youtube" else "mp3",
                             "preferredquality": "128"}],
     }
     ext = audio_ext(opts)
@@ -2832,6 +2838,7 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
         if not info:
             cleanup_conversion(uid)
             return err("Impossible de récupérer le son. Vérifie que le lien est public.", 502, retry=True)
+    ext = next((e for e in (ext, "mp3", "m4a") if os.path.isfile(f"audio/{uid}.{e}")), ext)   # copie SoundCloud : mp3
     if not os.path.isfile(f"audio/{uid}.{ext}") or os.path.getsize(f"audio/{uid}.{ext}") <= 0:
         cleanup_conversion(uid)
         return err("Ce son est trop long (plus de 20 min) ou en direct.")

@@ -420,3 +420,22 @@ def test_youtube_cookies_from_a_read_only_secret_file_are_copied(app, tmp_path, 
     assert used != str(secret) and open(used).read().startswith("# Netscape")
     monkeypatch.setattr(app, "COOKIE_SECRET", str(tmp_path / "absent.txt")); app._cookie_copy.clear()
     assert "cookiefile" not in app._net_opts()
+
+
+def test_soundcloud_copy_ignores_accents_channel_names_and_covers(app, monkeypatch):
+    found = [{"url": "https://soundcloud.com/x/cover", "title": "Olympe - Privilèges (Ninho)", "chan": "this guy", "duration": 194},
+             {"url": "https://soundcloud.com/x/preview", "title": "Privilège", "chan": "Ninho", "duration": 30},
+             {"url": "https://soundcloud.com/x/real", "title": "Ninho Privilege", "chan": "TECHNOBEAT", "duration": 190}]
+    asked = []
+    monkeypatch.setattr(app, "search_candidates", lambda prefix, q, n=6: asked.append(q) or found)
+    got = []
+
+    class F(RecYDL):
+        def extract_info(self, url, download=True):
+            got.append(url); write_mp3(self.opts)
+            return {"title": "Ninho Privilege", "duration": 190}
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", F)
+    opts = {"outtmpl": "audio/tw.%(ext)s", "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "m4a"}]}
+    assert app.soundcloud_twin(opts, "Ninho privilège parole fr", "RAP2TESS OFFICIEL", 214)
+    assert asked[0] == "Ninho privilège" and got == ["https://soundcloud.com/x/real"]   # ni la reprise, ni l'extrait de 30 s
+    assert os.path.exists("audio/tw.mp3")                                              # SoundCloud copié en mp3, sans réencodage
