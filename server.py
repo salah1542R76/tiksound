@@ -1,6 +1,6 @@
 import glob
 import os, re, time, uuid, hashlib, hmac, json, base64, secrets, smtplib, ssl, threading, logging, shutil
-import concurrent.futures, collections
+import concurrent.futures, collections, tempfile
 import html as _html
 import urllib.request, urllib.error, urllib.parse
 from email.message import EmailMessage
@@ -2234,14 +2234,34 @@ def _note_yt_error(msg):
 def _is_yt(url):
     return bool(re.match(r"^https://(?:[\w-]+\.)?(?:youtube\.com|youtu\.be)/", str(url or "")))
 
+COOKIE_SECRET = "/etc/secrets/cookies.txt"     # « Secret Files » de Render : il suffit d'y déposer cookies.txt
+_cookie_copy = {}
+
+def _cookie_file():
+    """Cookies YouTube : YTDLP_COOKIES, sinon le fichier secret de Render. Copié dans un dossier modifiable,
+    car yt-dlp réécrit le fichier et les fichiers secrets de Render sont en lecture seule."""
+    src = os.environ.get("YTDLP_COOKIES") or COOKIE_SECRET
+    if not os.path.isfile(src):
+        return ""
+    if os.access(src, os.W_OK):
+        return src
+    if src not in _cookie_copy:
+        dst = os.path.join(tempfile.gettempdir(), "ytdlp_cookies.txt")
+        try:
+            shutil.copyfile(src, dst)
+            _cookie_copy[src] = dst
+        except OSError:
+            return ""
+    return _cookie_copy[src]
+
 def _net_opts():
     """Options réseau : moteur JavaScript pour YouTube (obligatoire depuis fin 2025), cookies / proxy optionnels."""
     o = {}
     rts = {rt: {} for rt in ("deno", "node", "bun") if shutil.which(rt)}
     if rts:
         o["js_runtimes"] = rts
-    ck = os.environ.get("YTDLP_COOKIES")
-    if ck and os.path.exists(ck):
+    ck = _cookie_file()
+    if ck:
         o["cookiefile"] = ck
     if os.environ.get("YTDLP_PROXY"):
         o["proxy"] = os.environ["YTDLP_PROXY"]

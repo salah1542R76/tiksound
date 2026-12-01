@@ -406,3 +406,16 @@ def test_blocked_youtube_falls_back_to_the_same_song_elsewhere(app, make_client,
     r = make_client().post("/api/extract", json={"url": "https://youtu.be/dQw4w9WgXcQ", "store": "local"})
     assert r.status_code == 200 and rec.calls == [] and len(mp3s()) == 1     # YouTube n'est même pas sollicité
     assert asked == [("Alone", "Marshmello")] and r.json["title"] == "Marshmello - Alone (Official Music Video)"
+
+
+def test_youtube_cookies_from_a_read_only_secret_file_are_copied(app, tmp_path, monkeypatch):
+    secret = tmp_path / "cookies.txt"
+    secret.write_text("# Netscape HTTP Cookie File\n")
+    monkeypatch.setattr(app, "COOKIE_SECRET", str(secret))
+    monkeypatch.delenv("YTDLP_COOKIES", raising=False)
+    monkeypatch.setattr(app.os, "access", lambda path, mode: False)      # comme sur Render : lecture seule
+    app._cookie_copy.clear()
+    used = app._net_opts()["cookiefile"]
+    assert used != str(secret) and open(used).read().startswith("# Netscape")
+    monkeypatch.setattr(app, "COOKIE_SECRET", str(tmp_path / "absent.txt")); app._cookie_copy.clear()
+    assert "cookiefile" not in app._net_opts()
