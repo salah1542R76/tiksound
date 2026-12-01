@@ -2307,7 +2307,7 @@ def audio_from_search(opts, title, author, want):
             queries.append(qq)
     t0, tried, seen, last = time.time(), 0, set(), None
     tol = max(6, want * 0.05) if want else 0
-    base = str(opts.get("outtmpl", "")).split(".%(")[0]
+    base = out_tmpl(opts).split(".%(")[0]
     ext = audio_ext(opts)
     best = None                                  # (écart, info) : la plus proche, gardée de côté si aucune n'a la bonne durée
 
@@ -2416,10 +2416,10 @@ def soundcloud_twin(opts, title, author, want):
             o = dict(opts); o.update(_net_opts())
             if o.get("postprocessors"):                 # SoundCloud donne du mp3 : copié tel quel, sans réencodage
                 o["postprocessors"] = [dict(o["postprocessors"][0], preferredcodec="mp3")]
+            tmpl, want_ext = out_tmpl(o), audio_ext(o)   # lus avant : yt-dlp réécrit « outtmpl » dans o
             with yt_dlp.YoutubeDL(o) as y:
                 info = y.extract_info(u, download=True)
-            tmpl = str(o.get("outtmpl", ""))
-            if not any(os.path.exists(tmpl.replace("%(ext)s", e)) for e in (audio_ext(o), "mp3", "m4a")):
+            if not any(os.path.exists(tmpl.replace("%(ext)s", e)) for e in (want_ext, "mp3", "m4a")):
                 log.warning("Copie SoundCloud %s : aucun fichier audio produit (%s)", u, glob.glob(tmpl.replace("%(ext)s", "*")))
                 continue                                 # refusé par le filtre : pas de fichier
             log.info("YouTube indisponible : « %s » récupéré sur SoundCloud (%s)", title, u)
@@ -2716,6 +2716,12 @@ def prefetch():
             _pf_thread[0] = threading.Thread(target=_pf_worker, name="prefetch", daemon=True)
             _pf_thread[0].start()
     return jsonify(ok=True, queued=len(items))
+
+
+def out_tmpl(opts):
+    """Modèle du nom de fichier ; yt-dlp le transforme en dict {"default": …} dès qu'il a servi."""
+    v = opts.get("outtmpl", "")
+    return str(v.get("default", "")) if isinstance(v, dict) else str(v)
 
 
 def audio_ext(opts):

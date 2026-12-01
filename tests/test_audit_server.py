@@ -431,8 +431,13 @@ def test_soundcloud_copy_ignores_accents_channel_names_and_covers(app, monkeypat
     got = []
 
     class F(RecYDL):
+        def __init__(self, opts=None):
+            super().__init__(opts)
+            self.path = opts["outtmpl"]
+            opts["outtmpl"] = {"default": self.path}          # comme le vrai yt-dlp : il réécrit le modèle dans les options
+
         def extract_info(self, url, download=True):
-            got.append(url); write_mp3(self.opts)
+            got.append(url); write_mp3({"outtmpl": self.path, "postprocessors": self.opts["postprocessors"]})
             return {"title": "Ninho Privilege", "duration": 190}
     monkeypatch.setattr(app.yt_dlp, "YoutubeDL", F)
     opts = {"outtmpl": "audio/tw.%(ext)s", "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "m4a"}]}
