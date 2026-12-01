@@ -26,6 +26,12 @@ def T(fr, **kw):
 
 
 EN = {
+    "Tu ne peux pas te suivre toi-même": "You can't follow yourself",
+    "Action impossible avec ce compte": "This action isn't possible with this account",
+    "Trop d'actions d'un coup, patiente un peu": "Too many actions at once, please wait a moment",
+    "Tu ne peux pas t'ajouter toi-même": "You can't add yourself",
+    "Cette personne n'accepte pas de demandes d'amis": "This person doesn't accept friend requests",
+    "Trop de demandes d'un coup, patiente un peu": "Too many requests at once, please wait a moment",
     "Écoute 1 heure de musique": "Listen to 1 hour of music",
     "Écoute 25 sons différents": "Listen to 25 different sounds",
     "Écoute de la musique 5 jours différents": "Listen to music on 5 different days",

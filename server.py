@@ -15,6 +15,7 @@ from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
 from christmas_shop import DDL as CHRISTMAS_DDL, XMAS_VALUES, owned_values, register_christmas_shop
 from quests import DDL as QUESTS_DDL, register_quests
+from social import DDL as SOCIAL_DDL, register_social
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -285,6 +286,7 @@ def init_db():
     stmts.append(THEME_ORDERS_DDL)
     stmts.extend(CHRISTMAS_DDL)
     stmts.extend(QUESTS_DDL)
+    stmts.extend(SOCIAL_DDL)
     for s in stmts:
         if not IS_SQLITE:  # PostgreSQL : REAL = 4 octets, trop peu précis pour un horodatage
             s = re.sub(r"\bREAL\b", "DOUBLE PRECISION", s)
@@ -299,7 +301,8 @@ def init_db():
                          ("premium_until", "BIGINT DEFAULT 0"), ("plan_status", "TEXT DEFAULT ''"),
                          ("cancel_at_end", "INTEGER DEFAULT 0"), ("stripe_customer_id", "TEXT DEFAULT ''"),
                          ("stripe_sub_id", "TEXT DEFAULT ''"), ("gift_until", "BIGINT DEFAULT 0"),
-                         ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''"), ("credits", "INTEGER DEFAULT 0")]:
+                         ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''"), ("credits", "INTEGER DEFAULT 0"),
+                         ("friend_policy", "TEXT DEFAULT ''"), ("notif_off", "TEXT DEFAULT ''")]:
             if col not in cols:
                 try: x(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
                 except Exception: pass
@@ -899,6 +902,11 @@ def update_me():
             if not (me_row and premium_state(me_row)["premium"]):
                 return err("Les cosmétiques sont réservés à Premium", 403)
         fields.append("cosm=:cosm"); params["cosm"] = json.dumps(cos, ensure_ascii=False)
+    if d.get("friend_policy") in ("everyone", "nobody"):
+        fields.append("friend_policy=:fp"); params["fp"] = d["friend_policy"]
+    if isinstance(d.get("notif_off"), list):
+        fields.append("notif_off=:no")
+        params["no"] = ",".join(k for k in d["notif_off"] if k in ("follow", "friend_request", "friend_accept", "post"))
     if "status" in d:
         fields.append("status=:status"); params["status"] = re.sub(r"\s+", " ", str(d["status"] or "")).strip()[:40]
     for key, col, limit, glimit in (("pic", "avatar_img", 220_000, 1_400_000), ("ban", "banner_img", 650_000, 1_900_000)):
@@ -1056,7 +1064,8 @@ def get_user(username):
         s["tracks"] = [dict(t, cover=live_cover(t.get("cover"))) for t in tr]
         playlists.append(s)
     pub = user_json(row, private=False)
-    pub.update(playlists=playlists, likes=sum(p["likes"] for p in playlists))
+    pub.update(playlists=playlists, likes=sum(p["likes"] for p in playlists), **SOCIAL["counts"](row.id),
+               relation=SOCIAL["relation"](cu["sub"] if cu else None, row.id))
     return jsonify(pub)
 
 
@@ -1224,10 +1233,14 @@ def list_posts():
     try: off = max(0, int(request.args.get("offset", 0)))
     except Exception: off = 0
     n = 20
-    rows = q(POST_SELECT + "ORDER BY p.created DESC, p.id DESC LIMIT :n OFFSET :o", n=n + 1, o=off)
+    cu = current_user()
+    if request.args.get("following") and cu:
+        rows = q(POST_SELECT + "WHERE p.user_id IN (SELECT followee FROM follows WHERE follower=:me) "
+                 "ORDER BY p.created DESC, p.id DESC LIMIT :n OFFSET :o", me=cu["sub"], n=n + 1, o=off)
+    else:
+        rows = q(POST_SELECT + "ORDER BY p.created DESC, p.id DESC LIMIT :n OFFSET :o", n=n + 1, o=off)
     more = len(rows) > n
     rows = rows[:n]
-    cu = current_user()
     mine = post_likes_of(cu, rows)
     return jsonify(more=more, posts=[post_json(r, cu, mine) for r in rows])
 
@@ -1333,6 +1346,7 @@ def create_post():
     pid = uuid.uuid4().hex
     x("INSERT INTO posts (id,user_id,url,title,author,cover,duration,created,edit) VALUES (:i,:u,:l,:t,:a,:c,:d,:n,:ed)",
       i=pid, u=u["sub"], l=t["url"], t=t["title"], a=t["author"], c=t["cover"], d=t["duration"], n=now_iso(), ed=edit)
+    SOCIAL["notify_post"](u["sub"], pid)
     return jsonify(id=pid)
 
 
@@ -1770,6 +1784,13 @@ register_theme_shop(app, x=x, body=body, premium_auth=require_theme_access, err=
 register_christmas_shop(app, engine=engine, q=q, q1=q1, body=body, err=err,
                         require_auth=require_auth, require_admin=require_admin)
 register_quests(app, engine=engine, q1=q1, body=body, err=err, require_auth=require_auth, T=T, limited=limited)
+
+def user_card(r):
+    """Une personne dans une liste (amis, abonnés, notifications) : jamais l'e-mail."""
+    return {"id": r.id, "username": r.username, "color": r.color or 0, "avatar": getattr(r, "avatar", "") or "",
+            "pic": pic_url_ver(r), **list_badge(r)}
+
+SOCIAL = register_social(app, q=q, q1=q1, x=x, err=err, require_auth=require_auth, limited=limited, user_card=user_card)
 
 
 def key_json(r, users=()):

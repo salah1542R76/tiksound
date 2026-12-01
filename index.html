@@ -778,6 +778,9 @@ html.playing .np-viz i{animation-play-state:running}
 .thp{width:100%;aspect-ratio:1.3;border-radius:10px;display:flex;align-items:flex-end;gap:4px;padding:6px;border:1px solid #8883}
 .thp i{flex:1;height:40%;border-radius:4px}.thp i:last-child{height:70%}
 @media(max-width:900px){#header-shop{display:none}}   /* petit écran : la boutique reste dans Profil et Personnaliser */
+#header-bell{position:relative}#header-bell[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#f23f43;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;line-height:1}
+.row.notif{display:flex;align-items:center;gap:10px;width:100%;text-align:left}.row.notif.new{background:color-mix(in oklab,var(--ac) 10%,transparent)}
+@media(max-width:900px){#header-bell{width:36px;height:36px}}
 .thp-xm{position:relative;overflow:hidden}.thp-xm i{position:relative;z-index:1}
 .thp-xm::before,.thp-xm::after{content:"";position:absolute;inset:0;pointer-events:none}
 .thp-christmas-wave::before{background:radial-gradient(circle,#ffcf6e 0 2px,#0000 3px) 4px 6px/18px 14px repeat-x,radial-gradient(circle,#ff6b5e 0 2px,#0000 3px) 13px 9px/18px 14px repeat-x}
@@ -1007,6 +1010,7 @@ button,a{-webkit-tap-highlight-color:transparent}
     <button class="icon-btn ring" id="inst" hidden onclick="installApp()" aria-label="Installer l'application" title="Installer l'app" data-i="dl"></button>
     <button id="header-custom" class="icon-btn ring" onclick="openCustom()" aria-label="Personnaliser" title="Personnaliser" data-i="palette"></button>
     <button id="mobile-search" type="button" class="icon-btn ring" onclick="focusSearch()" aria-label="Chercher un son" aria-controls="add-search" data-i="search"></button>
+    <button id="header-bell" class="icon-btn ring" hidden onclick="openNotifs()" aria-label="Notifications" title="Notifications" data-i="bell"></button>
     <a href="#boutique" id="header-shop" class="icon-btn ring" aria-label="Boutique" title="Boutique" data-i="bag"></a>
     <a href="#profil" id="header-profile" class="icon-btn ring" aria-label="Profil" title="Profil" data-i="user"></a>
     <a class="don" id="don" href="#" target="_blank" rel="noopener" onclick="return donate(event)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z"/></svg><span>Faire un don</span></a>
@@ -1206,7 +1210,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=32"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=33"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1575,6 +1579,7 @@ const P = {
   pause:'<rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/>',
   prev:'<rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.1v11.8a1 1 0 01-1.6.8L9.8 12.8a1 1 0 010-1.6l7.6-5.9a1 1 0 011.6.8z"/>',
   next:'<rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 6.1v11.8a1 1 0 001.6.8l7.6-5.9a1 1 0 000-1.6L6.6 5.3A1 1 0 005 6.1z"/>',
+  bell:'<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/>',
   dots:'<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>',
   heart:'<path d="M12 20.5s-8-5-8-10.7A4.4 4.4 0 0112 7.1a4.4 4.4 0 018 2.7c0 5.7-8 10.7-8 10.7z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
@@ -2303,7 +2308,7 @@ function closeTop(){
 let AU={mode:"login", email:"", user:"", pw:"", purpose:"register", cdUntil:0, busy:false};
 let cdTimer=null, userTimer=null;
 
-async function checkMe(){ try { ME=await api("/api/auth/me"); setPrem(ME); applyServerUI(ME); } catch(e) { ME=null; if(e.status===401) clearPrem(); } }
+async function checkMe(){ try { ME=await api("/api/auth/me"); setPrem(ME); applyServerUI(ME); notifLoad(); } catch(e) { ME=null; if(e.status===401) clearPrem(); } }
 function openAuth(mode="login"){ AU.mode=mode; renderAuth(); $("#auth-modal").hidden=false; focIn($("#auth-modal")); }
 function closeAuth(){ focOut($("#auth-modal")); $("#auth-modal").hidden=true; clearInterval(cdTimer); }
 function setMode(m){ AU.mode=m; renderAuth(); }
@@ -2401,8 +2406,8 @@ async function resendCode(){
   try{ const d=await api("/api/auth/resend",{method:"POST",body:{email:AU.email.trim().toLowerCase(),purpose:AU.purpose}}); startCd(d.cooldown); toast(_t("Nouveau code envoyé"),{type:"ok"}); authErr(""); }
   catch(e){ if(e.data&&e.data.wait) startCd(e.data.wait); authErr(e.message); }
 }
-function setMe(d){ ME=Object.assign({},d,{color:d.color||0,bio:d.bio||"",avatar:d.avatar||""}); delete ME.ok; setPrem(ME); applyServerUI(ME); AU.pw=""; closeAuth(); FEED=null; render(); syncAllPublic(); syncLibrary().finally(restorePublic); }
-async function logout(){ try{ await api("/api/auth/logout",{method:"POST"}); }catch(e){} ME=null; KEYS=null; clearPrem(); render(); toast(_t("Déconnecté")); }
+function setMe(d){ ME=Object.assign({},d,{color:d.color||0,bio:d.bio||"",avatar:d.avatar||""}); delete ME.ok; setPrem(ME); applyServerUI(ME); notifLoad(); AU.pw=""; closeAuth(); FEED=null; render(); syncAllPublic(); syncLibrary().finally(restorePublic); }
+async function logout(){ try{ await api("/api/auth/logout",{method:"POST"}); }catch(e){} ME=null; KEYS=null; clearPrem(); const hb=$("#header-bell"); if(hb) hb.hidden=true; render(); toast(_t("Déconnecté")); }
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Premium : abonnement, clés d'accès
@@ -4889,11 +4894,12 @@ function acceptImp(){
 // ═══════════════════════════════════════════════════════════════════════════
 //  Explorer
 // ═══════════════════════════════════════════════════════════════════════════
-let FEED=null, FEED_WAIT=true, FEED_AT=0, searchTimer=null, POSTS=[], POSTS_MORE=true, postsLoading=false, postsObs=null, POSTS_GEN=0, POSTS_FOCUS=null;
+let FEED=null, FEED_WAIT=true, FEED_AT=0, searchTimer=null, POSTS=[], POSTS_MORE=true, postsLoading=false, postsObs=null, POSTS_GEN=0, POSTS_FOCUS=null, POSTS_FOLLOW=false;
+function postsFilter(f){ if(POSTS_FOLLOW===f) return; POSTS_FOLLOW=f; resetPosts(); renderPosts(); loadPosts(); }
 function resetPosts(){ POSTS_GEN++; POSTS=[]; POSTS_MORE=true; postsLoading=false; }
 async function loadPosts(){
   if(postsLoading||!POSTS_MORE) return; postsLoading=true; const g=POSTS_GEN;   // g : une réponse arrivée après une remise à zéro est ignorée
-  let d=null; try{ d=await api("/api/posts?offset="+POSTS.length); }catch(e){}
+  let d=null; try{ d=await api("/api/posts?offset="+POSTS.length+(POSTS_FOLLOW?"&following=1":"")); }catch(e){}
   if(g!==POSTS_GEN) return;
   if(d){ POSTS.push(...d.posts.filter(p=>!POSTS.some(x=>x.id===p.id))); POSTS_MORE=d.more; } else POSTS_MORE=false;
   postsLoading=false; renderPosts();
@@ -4918,8 +4924,9 @@ function postRow(p,i){
 function renderPosts(){
   const el=$("#posts-wrap"); if(!el) return;
   if(($("#dq").value||"").trim().length>=2){ el.innerHTML=""; return; }
-  if(!POSTS.length&&!POSTS_MORE){ el.innerHTML=`<div class="sec-h"><h2>${_t("Sons publiés")}</h2></div>${bigEmpty("queue",_t("Aucun son publié"),_t("Dans ta bibliothèque, ouvre le menu d'un son et choisis « Publier ce son »."))}`;  return; }
-  el.innerHTML=`<div class="sec-h"><h2>${_t("Sons publiés")}</h2></div><div class="list">${POSTS.map(postRow).join("")}</div>${POSTS_MORE?`<div id="posts-more" style="height:60px;display:grid;place-items:center"><span class="spin-i"></span></div>`:""}`;
+  const head=`<div class="sec-h"><h2>${_t("Sons publiés")}</h2>${ME?`<div class="pzc" style="margin:0"><button class="chip ${POSTS_FOLLOW?"":"on"}" onclick="postsFilter(false)">${_t("Tous")}</button><button class="chip ${POSTS_FOLLOW?"on":""}" onclick="postsFilter(true)">${_t("Abonnements")}</button></div>`:""}</div>`;
+  if(!POSTS.length&&!POSTS_MORE){ el.innerHTML=head+(POSTS_FOLLOW?bigEmpty("user",_t("Rien de neuf de tes abonnements"),_t("Suis des gens depuis leur profil pour voir leurs sons ici.")):bigEmpty("queue",_t("Aucun son publié"),_t("Dans ta bibliothèque, ouvre le menu d'un son et choisis « Publier ce son »."))); return; }
+  el.innerHTML=head+`<div class="list">${POSTS.map(postRow).join("")}</div>${POSTS_MORE?`<div id="posts-more" style="height:60px;display:grid;place-items:center"><span class="spin-i"></span></div>`:""}`;
   if(postsObs) postsObs.disconnect();
   const m=$("#posts-more");
   if(m&&"IntersectionObserver" in window){ postsObs=new IntersectionObserver(en=>{ if(en[0].isIntersecting) loadPosts(); },{rootMargin:"400px"}); postsObs.observe(m); }
@@ -5019,10 +5026,55 @@ function renderPubProfile(){
   const u=pubData, mine=ME&&ME.id===u.id;
   $("#pub-view").innerHTML=`<a class="ib back" href="#decouvrir">${I("back",16)} ${_t("Explorer")}</a>
     ${profCard(u,{badge:PAYWALL&&u.premium?pBadge():"",
-      meta:`${plural(u.playlists.length,"playlist publique")} · ${I("heart",12)} ${_t("{0} j'aime{1}",u.likes,u.created?` · ${_t("depuis {0}",new Date(u.created.replace(" ","T")+"Z").toLocaleDateString(LOC,{month:"long",year:"numeric"}))}`:"")}`,
-      actions:`${mine?`<button class="btn alt sm" onclick="openCustom('profil')">${I("palette",16)}${_t("Personnaliser")}</button>`:""}<button class="btn alt sm" onclick="shareLink(location.origin+'/?u='+encodeURIComponent(${js(u.username)}),'@'+${js(u.username)})">${I("share",16)}${_t("Partager")}</button>`})}
+      meta:`<button class="ib" onclick="socialList(${js(u.username)},'followers')"><b>${u.followers||0}</b> ${_t("abonnés")}</button> · <button class="ib" onclick="socialList(${js(u.username)},'following')"><b>${u.following||0}</b> ${_t("abonnements")}</button> · <b>${u.friends||0}</b> ${_t("amis")}<br>${plural(u.playlists.length,"playlist publique")} · ${I("heart",12)} ${_t("{0} j'aime{1}",u.likes,u.created?` · ${_t("depuis {0}",new Date(u.created.replace(" ","T")+"Z").toLocaleDateString(LOC,{month:"long",year:"numeric"}))}`:"")}`,
+      actions:`${mine?`<button class="btn alt sm" onclick="openCustom('profil')">${I("palette",16)}${_t("Personnaliser")}</button>`:socialButtons(u)}<button class="btn alt sm" onclick="shareLink(location.origin+'/?u='+encodeURIComponent(${js(u.username)}),'@'+${js(u.username)})">${I("share",16)}${_t("Partager")}</button>`})}
     <div style="height:26px"></div>${u.playlists.length?`<div class="pls">${u.playlists.map(pubCard).join("")}</div>`:bigEmpty("queue",mine?_t("Tu n'as pas encore de playlist publique"):_t("Pas encore de playlist publique"),mine?_t("Ouvre une playlist et active « Publique » pour la partager ici."):_t("Reviens plus tard !"),mine?`<a class="btn" href="#playlists">${_t("Mes playlists")}</a>`:"")}`;
 }
+// ── Abonnements, amis, blocage (tout est vérifié par le serveur)
+function socialButtons(u){
+  if(!ME) return `<button class="btn sm" onclick="openAuth('login')">${_t("Suivre")}</button>`;
+  const r=u.relation||{};
+  if(r.blocked) return `<button class="btn alt sm" onclick="socialDo(${js(u.username)},'block','DELETE')">${_t("Débloquer")}</button>`;
+  const fr={none:[_t("Ajouter en ami"),"POST"],sent:[_t("Demande envoyée"),"DELETE"],received:[_t("Accepter l'ami"),"POST"],friends:[_t("Amis"),""]}[r.friend||"none"];
+  return `<button class="btn sm${r.following?" alt":""}" onclick="socialDo(${js(u.username)},'follow','${r.following?"DELETE":"POST"}')">${r.following?_t("Abonné"):_t("Suivre")}</button>
+    ${fr[1]?`<button class="btn alt sm" onclick="socialDo(${js(u.username)},'friends','${fr[1]}')">${fr[0]}</button>`:`<span class="chip on">${fr[0]}</span>`}
+    <button class="icon-btn ring" aria-label="${_t("Plus d'options")}" onclick="socialMore(${js(u.username)})">${I("dots",16)}</button>`;
+}
+async function socialDo(name,what,method){
+  try{ const d=await api(`/api/social/${what}/${encodeURIComponent(name)}`,{method});
+    if(pubData&&pubData.username===name){ Object.assign(pubData,{followers:d.followers,following:d.following,friends:d.friends,relation:d.relation}); renderPubProfile(); }
+    if(what==="friends"&&d.relation.friend==="friends"){ sfx("success"); toast(_t("Vous êtes maintenant amis"),{type:"ok"}); }
+    notifLoad();
+  }catch(e){ toast(e.message,{type:"err"}); }
+}
+function socialMore(name){
+  const r=(pubData&&pubData.relation)||{}, opts=[];
+  if(r.friend==="friends") opts.push({l:_t("Retirer des amis"),i:"x",fn:()=>socialDo(name,"friends","DELETE")});
+  if(r.friend==="received") opts.push({l:_t("Refuser la demande"),i:"x",fn:()=>socialDo(name,"friends","DELETE")});
+  opts.push(r.blocked?{l:_t("Débloquer"),i:"user",fn:()=>socialDo(name,"block","DELETE")}:{l:_t("Bloquer"),i:"x",fn:()=>socialDo(name,"block","POST")});
+  showOptions("@"+name,opts);
+}
+async function socialList(name,which){
+  try{ const d=await api(`/api/social/${encodeURIComponent(name)}/${which}`);
+    openGen(which==="followers"?_t("Abonnés"):_t("Abonnements"),d.users.length?`<div class="list">${d.users.map(userCard).join("")}</div>`:`<p class="sub">${_t("Personne pour l'instant.")}</p>`);
+  }catch(e){ toast(e.message,{type:"err"}); }
+}
+// ── Notifications : une cloche dans l'en-tête, demandes d'amis à accepter directement
+let NOTIF={unread:0,items:[]};
+async function notifLoad(){
+  if(!ME) return;
+  try{ NOTIF=await api("/api/notifications"); }catch(e){ return; }
+  const b=$("#header-bell"); if(b){ b.hidden=false; b.dataset.n=NOTIF.unread>9?"9+":NOTIF.unread||""; }
+}
+async function openNotifs(){
+  await notifLoad();
+  let fr={received:[]}; try{ fr=await api("/api/social/friends"); }catch(e){}
+  const label={follow:_t("te suit maintenant"),friend_request:_t("t'a envoyé une demande d'ami"),friend_accept:_t("a accepté ta demande d'ami"),post:_t("a publié un son")};
+  openGen(_t("Notifications"),`${fr.received.length?`<h4>${_t("Demandes d'amis")}</h4><div class="list">${fr.received.map(u=>`<div class="row notif">${avatarHTML(u,36)}<b>@${esc(u.username)}</b><span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="socialDo(${js(u.username)},'friends','POST');closeSh('gen')">${_t("Accepter")}</button><button class="btn alt sm" onclick="socialDo(${js(u.username)},'friends','DELETE');closeSh('gen')">${_t("Refuser")}</button></span></div>`).join("")}</div>`:""}
+    ${NOTIF.items.length?`<div class="list">${NOTIF.items.map(n=>`<button class="row notif${n.seen?"":" new"}" onclick="closeSh('gen');${n.kind==="post"?"location.hash='decouvrir'":`viewUser(${js(n.user.username)})`}">${avatarHTML(n.user,36)}<span><b>@${esc(n.user.username)}</b> ${label[n.kind]||""}</span></button>`).join("")}</div>`:`<p class="sub">${_t("Aucune notification pour l'instant.")}</p>`}`);
+  if(NOTIF.unread){ try{ await api("/api/notifications/read",{method:"POST"}); }catch(e){} NOTIF.unread=0; const b=$("#header-bell"); if(b) b.dataset.n=""; }
+}
+setInterval(()=>{ if(!document.hidden) notifLoad(); },120000);
 async function viewPublicPl(id){
   location.hash="user-profile"; const el=$("#pub-view");
   el.innerHTML=`<div class="skel" style="height:240px;margin-bottom:24px"></div><div class="skel" style="height:300px"></div>`;

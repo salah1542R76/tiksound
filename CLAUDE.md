@@ -2,6 +2,8 @@
 
 Site de musique (PWA) avec bibliothèque, playlists, effets audio, personnalisation et abonnement Premium. Les titres YouTube, SoundCloud et Spotify ajoutés par la recherche (+) ou par lien sont convertis en MP3 par le serveur comme un son TikTok (`extraire` → `convert_file`, YouTube et Spotify gardés en m4a d'origine sans réencodage, TikTok et SoundCloud en mp3 : le lien lui-même pour YouTube/SoundCloud, le même titre cherché sur YouTube puis SoundCloud pour Spotify) et rejoignent Mes sons avec tous les effets. Choix du propriétaire, en connaissant le risque juridique (voir Limites). L'ancien lecteur intégré (`openProvider`) n'est plus utilisé (`trackProvider` renvoie null) ; « Ajouter un fichier audio » reste en secours si YouTube bloque le serveur. Si YouTube bloque (« not a bot »), le serveur essaie d'autres clients YouTube, puis le même titre nettoyé sur SoundCloud (`clean_title` retire « paroles », « officiel », le nom de la chaîne ; comparaison sans accents ; mp3 copié sans réencodage ; jamais une reprise, une instrumentale / un beat (`other_version`) ni un autre morceau). Cookies : à exporter depuis une fenêtre privée fermée juste après, sinon YouTube les remplace (« cookies are no longer valid » dans les journaux). La vraie solution durable : déposer `cookies.txt` (compte Google secondaire) dans les « Secret Files » de Render ; le serveur le lit tout seul (`/etc/secrets/cookies.txt`, copié dans un dossier modifiable), sans variable à régler. `YTDLP_COOKIES` / `YTDLP_PROXY` restent possibles.
 
+**Reprise par une nouvelle conversation : lire `docs/TIKWAVE_HANDOFF.md` (état, reste à faire), `docs/FEATURE_STATUS.md`, `docs/PACK_CREATION_GUIDE.md` (les dessins sont générés par `tools/decorations.py`), `docs/DESIGN_GUIDELINES.md`, `docs/RELEASE_CALENDAR.md`.**
+
 Le propriétaire n'est pas développeur : il parle français, tutoie, et veut des explications simples sans jargon. Interface en français (au tutoiement) et en anglais.
 
 **Nom : TikWave. Domaine : https://tikwave.fr** (acheté chez Gandi le 26/11/2026, DNS chez Gandi, branché sur Render, certificat valide). L'ancien nom était Tiksound, ancienne adresse https://tiksound-cqj3.onrender.com (toujours active, même serveur). Un premier brouillon disait « Tikwav / tikwav.fr » : ce domaine n'est enregistré par personne, ne pas l'utiliser.
@@ -14,7 +16,7 @@ Le propriétaire n'est pas développeur : il parle français, tutoie, et veut de
 | `i18n_server.py` | Traductions anglaises du serveur (messages d'erreur, e-mails, aperçus de liens) et choix de la langue d'une requête |
 | `index.html` | Toute l'appli front en un seul fichier (HTML + CSS + JS, ~380 Ko) |
 | `lang-en.js` | Traductions anglaises de l'appli (chargé seulement pour les visiteurs en anglais) |
-| `sw.js` | Service worker (cache `tk-vN` : augmenter N à chaque livraison d'`index.html` ou de `lang-en.js`, avec `?v=N` dans `index.html`, et mettre à jour `tests/test_icons.py`). Actuellement `tk-v32`. Le `SHELL` (page, manifest, `lang-en.js?v=N`, icônes) est gardé dès l'installation : l'appli s'ouvre hors ligne après une seule visite |
+| `sw.js` | Service worker (cache `tk-vN` : augmenter N à chaque livraison d'`index.html` ou de `lang-en.js`, avec `?v=N` dans `index.html`, et mettre à jour `tests/test_icons.py`). Actuellement `tk-v33`. Le `SHELL` (page, manifest, `lang-en.js?v=N`, icônes) est gardé dès l'installation : l'appli s'ouvre hors ligne après une seule visite |
 | `promo.mp4`, `promo-poster.jpg` | Vidéo de présentation de l'accueil (nouveaux visiteurs). Servie par `statique` (morceaux 206, cache long via `?v=N`), jamais gardée par le service worker. La remplacer = changer `?v=` dans `index.html` |
 | `manifest.webmanifest`, icônes, favicons | PWA installable (le serveur traduit le manifest en anglais) |
 | `conditions.html`, `confidentialite.html`, `signalement.html` + `*.en.html` | Pages légales en français et en anglais (à faire relire) |
@@ -98,4 +100,5 @@ Les données du navigateur sont rangées par adresse : sur tikwave.fr, un visite
 - YouTube peut bloquer Render (« confirm you're not a bot ») : il faut alors `YTDLP_COOKIES` ou `YTDLP_PROXY`.
 - Télécharger depuis YouTube, SoundCloud, Spotify ou TikTok va contre leurs conditions et comporte un risque juridique. AdSense et PreMiD peuvent refuser le site pour cette raison. Le nom « TikWave » ressemble à « TikTok » : risque de marque à vérifier (INPI, EUIPO).
 - Les traductions anglaises ont été écrites d'un coup : à faire relire.
-- Fonctions évoquées mais pas faites : abonnements entre utilisateurs, commentaires, notifications, messages privés, playlists collaboratives, récap annuel.
+- Fonctions évoquées mais pas faites : commentaires, messages privés, playlists collaboratives, récap annuel, calendrier automatique des packs.
+- **Social** (`social.py`) : suivre, amis (demande / accepter / refuser / retirer), blocage, notifications (cloche `#header-bell`), filtre Explorer « Abonnements ». Tout vérifié côté serveur.

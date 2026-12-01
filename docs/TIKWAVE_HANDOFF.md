@@ -1,0 +1,65 @@
+# TIKWAVE — transmission pour la prochaine conversation
+
+Lis d'abord `CLAUDE.md` à la racine : il décrit chaque fichier, le déploiement, les tests et ce qu'il ne faut jamais renommer.
+Ce document résume l'état au 1er décembre 2026 et ce qui reste à faire. Statut détaillé : `docs/FEATURE_STATUS.md`.
+
+## Le propriétaire
+- Français, tutoie, n'est pas développeur : explications simples, sans jargon.
+- Veut un rendu « Discord » (décorations, cadres, effets, boutique), mais **des créations originales** : jamais de personnage
+  ou de logo protégé (Hello Kitty, Disney, Pixar, Palworld… refusés pour cette raison).
+- Accord permanent : après les tests au vert, pousser sur `main` (Render redéploie tout seul).
+- Ne jamais mettre de secret (clé, cookie, mot de passe, 2FA) dans le chat, le dépôt ou GitHub. S'il en colle un, le prévenir.
+
+## Architecture (rappel)
+- `server.py` : API Flask. Modules branchés dessus : `christmas_shop.py` (boutique à crédits), `quests.py` (quêtes),
+  `social.py` (abonnements, amis, blocage, notifications), `theme_shop.py` (thèmes), `spotify_import.py`, `music_match.py`.
+- `index.html` : toute l'appli (HTML + CSS + JS). `theme-shop.css` : boutique et habillages des thèmes (chargé à la demande).
+- `lang-en.js` + `i18n_server.py` : anglais. Tout texte visible passe par `_t()` / `err()` / `T()`.
+- Base : Neon PostgreSQL en ligne, SQLite en local. Migrations **additives seulement** (`init_db` : CREATE IF NOT EXISTS,
+  ALTER TABLE ADD COLUMN). Jamais de suppression de table ou de colonne.
+
+## Extraction audio (sensible)
+- TikTok, YouTube, SoundCloud, Spotify → `extraire` → `convert_file` (yt-dlp + ffmpeg), une conversion à la fois (`_CONVERSIONS`).
+- YouTube marche grâce à `cookies.txt` dans les « Secret Files » de Render (compte Google secondaire, exporté en fenêtre privée
+  fermée juste après). S'ils expirent (journaux : « cookies are no longer valid »), le propriétaire refait l'export (5 min).
+- Secours quand YouTube bloque : même titre sur SoundCloud (`soundcloud_twin`), jamais une instrumentale, un beat, une reprise
+  ni un autre artiste (`other_version`, artiste obligatoire). yt-dlp réécrit `outtmpl` dans les options : lire le modèle avant
+  (`out_tmpl`).
+- Offre Render gratuite (512 Mo) : 1 processus gunicorn, moteur JS plafonné. Ne pas remonter à 2 processus.
+
+## Crédits, quêtes, boutique
+- Crédits : `users.credits`, journal `credit_tx`, objets `user_items` (un pack se développe en ses pièces). Achat tout-ou-rien.
+- 10 quêtes / semaine (`quests.QUESTS`), remise à zéro lundi 00:00 Paris. Écoute comptée par `/api/quests/beat`.
+- Boutique : `christmas_shop.ITEMS`, `PACKS`, `PACK_PRICES`, `COLLECTIONS` (noel limitée, sakura, chaton). Valeur d'objet =
+  `emplacement:valeur` (frame, pframe, effect, banner, name, cur, trail, theme). Préfixe par collection (`xm-`, `sk-`, `ch-`).
+- Visuels : générés par un script Python (voir `docs/PACK_CREATION_GUIDE.md`) en SVG animé (CSS dans le SVG), collés dans
+  `index.html` (`.fr-*` décorations, `.pfr.pf-*` cadres, `.pfx-*` effets, `.bn-*` bandeaux, `.nf-*` pseudos).
+- Thèmes achetables : `theme_shop.BOUGHT` + `WINTER_THEMES` (entrée `bought:true`) + habillage dans `theme-shop.css`
+  + scène de fond `SHOP_BG` + tuile animée `.thp-<id>`.
+
+## Social (phase 1 faite)
+- `social.py` : tables `follows`, `friendships` (pending / friends), `blocks`, `notifications`. Colonnes `users.friend_policy`
+  (everyone / nobody) et `users.notif_off` (types coupés). Routes `/api/social/...`, `/api/notifications`.
+- Profil public : compteurs + boutons Suivre / Ajouter en ami / « … » (retirer, refuser, bloquer). Cloche dans l'en-tête.
+  Explorer : filtre « Abonnements » (`/api/posts?following=1`).
+- Pas fait : réglages visibles dans l'interface (friend_policy et notif_off existent côté serveur), suggestions d'amis,
+  amis en commun, recherche d'amis dédiée, confidentialité des listes d'abonnés.
+
+## Commandes
+```
+PYTHONUTF8=1 .venv/Scripts/python.exe -m pytest tests -q --ignore=tests/e2e_front.py --ignore=tests/e2e_v2.py --ignore=tests/e2e_theme_shop.py
+PYTHONUTF8=1 CHROME_BIN="C:\Program Files\Google\Chrome\Application\chrome.exe" .venv/Scripts/python.exe -m pytest tests/e2e_front.py -q
+… tests/e2e_v2.py -q      … tests/e2e_theme_shop.py -q      (chaque fichier Chrome dans son propre processus)
+PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1 --port 5055
+```
+- À chaque livraison d'`index.html` / `lang-en.js` : augmenter `tk-vN` (sw.js, `?v=N` dans index.html, tests/test_icons.py, CLAUDE.md).
+- `test_crossfade_starts_a_skipped_sound_silent` échoue parfois dans la série complète : il passe seul (instable, connu).
+
+## Reste à faire (ordre conseillé)
+1. Calendrier des sorties hebdomadaires côté serveur (date de sortie par pack, lundi 00:00 Paris) + page admin. Voir
+   `docs/RELEASE_CALENDAR.md` : seuls les packs déjà en ligne sont « terminés », le reste est à produire.
+2. Badges graphiques supplémentaires (paliers d'écoute, publications, quêtes, collection) : aujourd'hui 5 badges SVG simples
+   (`user_badges` + `BADGES`), masquables mais pas réordonnables.
+3. Effets de profil spectaculaires (apparition progressive puis état calme), animations de récompense (quête, pack, badge).
+4. Réglages sociaux dans l'interface, suggestions d'amis.
+5. Nouveaux packs (un par semaine) en suivant `docs/PACK_CREATION_GUIDE.md` et `docs/DESIGN_GUIDELINES.md`.
