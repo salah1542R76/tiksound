@@ -1387,21 +1387,21 @@ def test_profile_cosmetics_locked_for_free_and_saved_for_premium(live, mk):
     assert free.ev("(ME.cos||{}).banner||''") == ""
     p = opened(mk, tracks(2), premium=True)
     p.ev("renderProf()")
-    p.ev("setCos('banner','fleurs')"); p.ev("setCos('frame','etoiles')"); p.ev("setCos('badge','🔥')")
-    p.page.wait_for_function("ME.cos && ME.cos.badge==='🔥' && COSP===null")
-    assert p.ev("ME.cos") == {"banner": "fleurs", "frame": "etoiles", "badge": "🔥"}
+    p.ev("setCos('banner','fleurs')"); p.ev("setCos('frame','lune')"); p.ev("setCos('pframe','roses')")
+    p.page.wait_for_function("ME.cos && ME.cos.pframe==='roses' && COSP===null")
+    assert p.ev("ME.cos") == {"banner": "fleurs", "frame": "lune", "pframe": "roses"}
     html = p.ev("document.querySelector('.pbox').outerHTML")
-    assert "bn-fleurs" in html and "fr-etoiles" in html and "🔥" in html
+    assert "bn-fleurs" in html and "fr-lune" in html and "pf-roses" in html and "ub-beta" in html
 
 
 def test_visitors_see_the_cosmetics_of_a_premium_profile(live, mk):
     p = opened(mk, tracks(2), premium=True)
-    p.ev("setCos('banner','neon')"); p.ev("setCos('frame','or')")
-    p.page.wait_for_function("ME.cos && ME.cos.frame==='or' && COSP===null")
+    p.ev("setCos('banner','neon')"); p.ev("setCos('frame','couronne')")
+    p.page.wait_for_function("ME.cos && ME.cos.frame==='couronne' && COSP===null")
     v = opened(mk, tracks(2))
     v.ev("viewUser('payeur')")
     v.page.wait_for_selector(".pbox .banner.bn-neon")
-    assert v.page.locator(".pbox .av.fr-or").count() == 1
+    assert v.page.locator(".pbox .av.fr-couronne").count() == 1
 
 
 def test_profile_page_is_light_and_customize_opens_on_the_profile_tab(live, mk):
@@ -1415,7 +1415,7 @@ def test_profile_page_is_light_and_customize_opens_on_the_profile_tab(live, mk):
     c.page.wait_for_selector("section[data-v=perso]:not([hidden])")
     assert c.ev("PZ.tab") == "profil"
     tx = c.page.inner_text("#pzp").lower()
-    for w in ("Bio", "Couleur du profil", "Bandeau", "Décoration d'avatar", "Effet de profil", "Thème du profil", "Style du pseudo", "Badge"):
+    for w in ("Bio", "Couleur du profil", "Bandeau", "Décoration d'avatar", "Effet de profil", "Thème du profil", "Style du pseudo", "Cadre du profil"):
         assert w.lower() in tx, w
 
 
@@ -1432,11 +1432,11 @@ def test_free_user_can_try_cosmetics_in_the_preview_without_saving(live, mk):
     c = free_logged(mk)
     c.ev("openCustom('profil')")
     c.page.click("#pzp .pzt:has(.bn-neon)")
-    c.page.click("#pzp .pzt:has(.fr-halo)")
+    c.page.click("#pzp .pzt:has(.fr-aureole)")
     c.page.click("#pzp .pzt:has(.pfx-neige)")
-    assert c.ev("PV") == {"banner": "neon", "frame": "halo", "effect": "neige"}
+    assert c.ev("PV") == {"banner": "neon", "frame": "aureole", "effect": "neige"}
     assert c.page.locator("#pzv .pbox .banner.bn-neon").count() == 1
-    assert c.page.locator("#pzv .pbox .av.fr-halo").count() == 1 and c.page.locator("#pzv .pbox .pfx-neige").count() == 1
+    assert c.page.locator("#pzv .pbox .av.fr-aureole").count() == 1 and c.page.locator("#pzv .pbox .pfx-neige").count() == 1
     assert c.page.locator("#pzv .pzv-try").is_visible()
     assert c.page.locator("#gen:not([hidden])").count() == 0                # pas de blocage : on essaie librement
     c.page.wait_for_timeout(600)
@@ -1858,13 +1858,11 @@ def test_header_search_opens_the_original_search_page(live, mk):
     assert results.locator(".fr").count() == 10
     assert "YouTube" in results.inner_text() and "SoundCloud" in results.inner_text()
     assert results.locator("a").count() == 0
-    c.ctx.route("https://www.youtube-nocookie.com/embed/**", lambda r: r.fulfill(status=200, body="Official player"))
     results.locator(".fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
-    c.page.wait_for_function("S.tracks.length===1 && !S.tracks[0].tmp")
+    c.page.wait_for_function("S.tracks.length===1 && !S.tracks[0].tmp && S.tracks[0].local")   # converti comme un son TikTok
     assert c.ev("S.tracks[0].url") == "https://www.youtube.com/watch?v=vid00000000"
-    results.locator(".fr").first.get_by_role("button", name="Écouter").click()      # 2e touche : lecture, pas de doublon
-    c.page.wait_for_selector("#official-player iframe[src*='youtube-nocookie.com/embed/vid00000000']")
-    assert c.ev("S.tracks.length") == 1
+    c.page.wait_for_function("!au.paused && curT().id===S.tracks[0].id")
+    assert c.ev("S.tracks.length") == 1 and not c.page.locator("#official-player").count()
 
 
 def test_plus_finds_exact_copy_when_youtube_title_carries_the_artist(live, mk):
@@ -2248,7 +2246,7 @@ def _vip(live, mk):
     vip = mk()
     vip.signup("vip@example.com", "vip_au_long_pseudo")
     make_premium(live, "vip@example.com")
-    vip.ctx.request.patch(live.base + "/api/auth/me", data={"cos": {"frame": "couronne", "badge": "👑"}})
+    vip.ctx.request.patch(live.base + "/api/auth/me", data={"cos": {"frame": "couronne"}})
     free = mk()
     free.signup("free@example.com", "simple")
     for c, n in ((vip, 1), (free, 2)):
@@ -2289,13 +2287,13 @@ def test_no_premium_mark_when_subscriptions_are_off(live, mk):
 def test_new_premium_decorations_can_be_picked_and_shown(live, mk):
     c = opened(mk, tracks(1), premium=True)
     c.ev("openCustom('profil')")
-    for kind, value in (("banner", "galaxie"), ("frame", "arcenciel"), ("effect", "notes"), ("name", "glitch"), ("badge", "🎵")):
+    for kind, value in (("banner", "galaxie"), ("frame", "chat-noir"), ("effect", "notes"), ("name", "glitch"), ("pframe", "chat")):
         c.page.click(f"#perso [onclick=\"pickCos('{kind}','{value}')\"]")
-    c.page.wait_for_function("ME.cos && ME.cos.badge==='🎵'")
+    c.page.wait_for_function("ME.cos && ME.cos.pframe==='chat'")
     prev = c.page.locator("#pzv")
-    for sel in (".banner.bn-galaxie", ".av.fr-arcenciel", ".pfx.pfx-notes", ".nf-glitch"):
+    for sel in (".banner.bn-galaxie", ".av.fr-chat-noir", ".pfx.pfx-notes", ".nf-glitch", ".pfr.pf-chat"):
         assert prev.locator(sel).count() >= 1, sel
-    for sel in (".banner.bn-galaxie", ".av.fr-arcenciel::before", ".pfx-notes::before"):
+    for sel in (".banner.bn-galaxie", ".av.fr-chat-noir::before", ".pfx-notes::before", ".pfr.pf-chat::before"):
         el = sel.split("::")[0]
         bg = c.ev(f"getComputedStyle(document.querySelector('#pzv {el}'){',' + repr('::' + sel.split('::')[1]) if '::' in sel else ''}).backgroundImage")
         assert bg and bg != "none", sel

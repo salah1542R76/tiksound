@@ -90,19 +90,6 @@ def test_found_links_are_accepted_everywhere(app):
         assert not app.ok_url(u), u
 
 
-@pytest.mark.parametrize("url,canonical", [
-    ("https://youtu.be/dQw4w9WgXcQ?t=12", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
-    ("https://soundcloud.com/dj/track", "https://soundcloud.com/dj/track"),
-    ("https://open.spotify.com/track/" + "a" * 22, "https://open.spotify.com/track/" + "a" * 22),
-])
-def test_provider_links_cannot_start_a_download(app, make_client, monkeypatch, url, canonical):
-    def forbidden(*args, **kwargs):
-        pytest.fail("An official streaming link must not invoke the audio extractor")
-    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", forbidden)
-    r = make_client().post("/api/extract", json={"url": url, "store": "local"})
-    assert r.status_code == 422
-    assert r.json["open_url"] == canonical
-    assert not os.listdir("audio")
 
 
 @pytest.mark.parametrize("url,source", [

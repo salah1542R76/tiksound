@@ -26,6 +26,21 @@ def T(fr, **kw):
 
 
 EN = {
+    "Écoute 30 minutes de musique": "Listen to 30 minutes of music",
+    "Écoute 10 sons différents": "Listen to 10 different sounds",
+    "Écoute de la musique 3 jours différents": "Listen to music on 3 different days",
+    "Écoute 10 minutes avec un effet (Bass boost, Slowed…)": "Listen for 10 minutes with an effect (Bass boost, Slowed…)",
+    "Aime 3 sons publiés dans Explorer": "Like 3 sounds published in Explore",
+    "Publie un son": "Publish a sound",
+    "Partage ou mets à jour une playlist publique": "Share or update a public playlist",
+    "Quête introuvable": "Quest not found",
+    "Récompense déjà récupérée": "Reward already claimed",
+    "Cette quête n'est pas encore finie": "This quest is not finished yet",
+    "La collection de Noël n'est plus en vente": "The Christmas Collection is no longer on sale",
+    "Objet introuvable": "Item not found",
+    "Tu as déjà cet objet": "You already own this item",
+    "Pas assez de crédits": "Not enough credits",
+    "Utilisateur ou montant invalide": "Invalid user or amount",
     "L’import Spotify doit être configuré sur le serveur": "Spotify import needs to be configured on the server",
     "Connecte ton compte Spotify pour importer cette playlist": "Connect your Spotify account to import this playlist",
     "Spotify ne donne pas accès à ce contenu avec ce compte": "Spotify does not provide access to this content for this account",

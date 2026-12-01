@@ -38,3 +38,24 @@ def test_premium_equips_and_theme_follows_to_phone(mk, live, monkeypatch):
     expect(mobile.locator("html")).to_have_attribute("data-shop-theme", "frozen-night")
     assert mobile.locator(".shop-grid").evaluate("(el) => el.scrollWidth <= el.clientWidth")
     assert not desktop.logs and not phone.logs
+
+
+def test_free_account_buys_and_wears_a_christmas_pack(mk, live, monkeypatch):
+    import christmas_shop
+    monkeypatch.setattr(live.app, "paywall_on", lambda: True)
+    monkeypatch.setattr(christmas_shop, "is_open", lambda now=None: True)
+    c = mk(viewport={"width": 390, "height": 760}, is_mobile=True, has_touch=True)
+    c.signup("noel@example.com", "noeluser")
+    live.app.x("UPDATE users SET credits=600 WHERE email='noel@example.com'")
+    page = c.open("#boutique")
+    expect(page.locator(".xm-bal")).to_contain_text("600")
+    expect(page.locator(".xm-item")).to_have_count(12)
+    page.locator(".xm-pack").filter(has_text="Christmas Magic").get_by_role("button", name="500 crédits").click()
+    expect(page.locator(".xm-bal")).to_contain_text("100")
+    page.locator(".xm-pack").filter(has_text="Christmas Magic").get_by_role("button", name="Équiper").click()
+    expect(page.locator(".xm-pack").filter(has_text="Christmas Magic")).to_contain_text("Équipé")
+    page.wait_for_timeout(700)                                   # sauvegarde regroupée (400 ms)
+    assert live.app.q1("SELECT cosm FROM users WHERE email='noel@example.com'").cosm.count("xm-") == 5
+    expect(page.locator("#quests .q-row")).to_have_count(7)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not c.logs

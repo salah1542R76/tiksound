@@ -13,6 +13,8 @@ from music_match import distinct_catalog_tracks, rank_search, versions
 from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
+from christmas_shop import DDL as CHRISTMAS_DDL, XMAS_VALUES, owned_values, register_christmas_shop
+from quests import DDL as QUESTS_DDL, register_quests
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -281,6 +283,8 @@ def init_db():
             revoked INTEGER DEFAULT 0)""",
     ]
     stmts.append(THEME_ORDERS_DDL)
+    stmts.extend(CHRISTMAS_DDL)
+    stmts.extend(QUESTS_DDL)
     for s in stmts:
         if not IS_SQLITE:  # PostgreSQL : REAL = 4 octets, trop peu précis pour un horodatage
             s = re.sub(r"\bREAL\b", "DOUBLE PRECISION", s)
@@ -295,7 +299,7 @@ def init_db():
                          ("premium_until", "BIGINT DEFAULT 0"), ("plan_status", "TEXT DEFAULT ''"),
                          ("cancel_at_end", "INTEGER DEFAULT 0"), ("stripe_customer_id", "TEXT DEFAULT ''"),
                          ("stripe_sub_id", "TEXT DEFAULT ''"), ("gift_until", "BIGINT DEFAULT 0"),
-                         ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''")]:
+                         ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''"), ("credits", "INTEGER DEFAULT 0")]:
             if col not in cols:
                 try: x(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
                 except Exception: pass
@@ -499,20 +503,22 @@ UI_BOOL = ("grain", "motion", "autoAcc", "viz", "navl", "glow")
 # Cosmétiques de profil (Premium) : bandeau, cadre de l'avatar, badge à côté du pseudo
 COS_BANNER = ("aurore", "sunset", "ocean", "fleurs", "neon", "etoiles", "uni", "degrade", "vagues", "points", "grille", "coeurs",
               "galaxie", "lave", "holo", "damier")
-COS_FRAME = ("fin", "double", "halo", "pulse", "orbite", "neon", "or", "glace", "fleurs", "etoiles", "flamme", "coeurs",
-             "arcenciel", "couronne", "notes", "eclair", "pixel")
+# Décorations d'avatar dessinées (SVG autour de la photo, comme sur Discord) et cadres de la carte de profil
+COS_FRAME = ("chat-noir", "chat-rose", "lune", "ailes", "couronne", "aureole")
+COS_PFRAME = ("roses", "chat")
 COS_EFFECT = ("etoiles", "petales", "neige", "bulles", "brillance", "aurore", "confettis", "coeurs", "lucioles", "notes", "pluie", "paillettes")
 COS_NAME = ("degrade", "brille", "neon", "arcenciel", "or", "glitch", "ombre", "contour", "pastel")
 COS_BADGE = ("⭐", "🔥", "🌸", "⚡", "👑", "💎", "🎧", "🌙", "🦋", "🍒", "👾", "🪩", "🎵", "🌈", "🚀", "🍀", "🐉", "❄️")
 COS_COLORS = ("bc1", "bc2", "fc", "t1", "t2", "nc")     # couleurs libres : bandeau (2), décoration, thème du profil (2)
 
-def clean_cos(d):
+def clean_cos(d, owned=()):
+    """owned : objets de Noël (emplacement, valeur) autorisés en plus de la liste Premium."""
     out = {}
     if not isinstance(d, dict):
         return out
-    for k, allowed in (("banner", COS_BANNER), ("frame", COS_FRAME), ("badge", COS_BADGE),
+    for k, allowed in (("banner", COS_BANNER), ("frame", COS_FRAME), ("pframe", COS_PFRAME),
                        ("effect", COS_EFFECT), ("name", COS_NAME), ("nfont", UI_KEYS["font"])):
-        if d.get(k) in allowed:
+        if d.get(k) in allowed or (k, d.get(k)) in owned:
             out[k] = d[k]
     for k in COS_COLORS:
         v = d.get(k)
@@ -552,13 +558,35 @@ def clean_ui(d):
         if home: out["home"] = home
     return out
 
-def list_badge(r):
-    """Dans les listes (Explorer, recherche) : membre Premium ou non, et sa décoration d'avatar s'il l'est."""
-    if not premium_state(r)["premium"]:
-        return {"premium": False}
-    try: c = clean_cos(json.loads(getattr(r, "cosm", "") or "{}"))
+def visible_cos(row, premium):
+    """Cosmétiques affichés : tout si Premium, sinon seulement les objets de Noël (achetés, vérifiés à l'enregistrement)."""
+    try: c = clean_cos(json.loads(getattr(row, "cosm", "") or "{}"), XMAS_VALUES)
     except Exception: c = {}
-    return {"premium": True, "cos": {k: c[k] for k in ("frame", "fc", "badge") if k in c}}
+    return c if premium else {k: v for k, v in c.items() if (k, v) in XMAS_VALUES}
+
+BETA_UNTIL = os.environ.get("BETA_UNTIL", "2027-03-01")   # comptes créés avant : badge Bêta-testeur, gardé pour toujours
+
+def user_badges(row, ps):
+    """Badges du profil, calculés côté serveur (impossibles à s'attribuer soi-même)."""
+    out = []
+    if (getattr(row, "created", None) or "") < BETA_UNTIL:
+        out.append("beta")
+    if getattr(row, "stripe_customer_id", "") or ps["src"] == "stripe":
+        out.append("supporter")
+    if q1("SELECT 1 FROM user_items WHERE user_id=:u", u=row.id):
+        out.append("noel2026")
+    if (q1("SELECT COUNT(*) AS n FROM quest_claims WHERE user_id=:u", u=row.id).n or 0) >= 7:
+        out.append("quetes")
+    if q1("SELECT 1 FROM posts WHERE user_id=:u", u=row.id):
+        out.append("createur")
+    return out
+
+def list_badge(r):
+    """Dans les listes (Explorer, recherche) : membre Premium ou non, et sa décoration d'avatar."""
+    premium = premium_state(r)["premium"]
+    c = visible_cos(r, premium)
+    cos = {k: c[k] for k in ("frame", "fc") if k in c}
+    return {"premium": True, "cos": cos} if premium else ({"premium": False, "cos": cos} if cos else {"premium": False})
 
 def pic_url_ver(row, col="avatar_img"):
     return (getattr(row, "imgv", "") or "1") if getattr(row, col, "") else ""
@@ -578,13 +606,13 @@ def user_json(row, private=True):
         d.update(theme_access(getattr(row, "shop_theme", "") or "", premium=not paywall_on() or premium_state(row)["premium"]))
     ps = premium_state(row)
     d["premium"] = ps["premium"]
-    try: cos = json.loads(getattr(row, "cosm", "") or "{}") if ps["premium"] else {}
-    except Exception: cos = {}
-    d["cos"] = clean_cos(cos)                      # visibles seulement tant que l'abonnement est actif
+    d["cos"] = visible_cos(row, ps["premium"])     # Premium : visibles tant que l'abonnement est actif
+    d["badges"] = user_badges(row, ps)
     if private:
         d.update(premium_until=ps["premium_until"], premium_exp=ps["premium_exp"], premium_src=ps["src"],
                  plan_status=getattr(row, "plan_status", "") or "",
-                 cancel_at_end=bool(getattr(row, "cancel_at_end", 0)), is_admin=is_admin(row))
+                 cancel_at_end=bool(getattr(row, "cancel_at_end", 0)), is_admin=is_admin(row),
+                 credits=int(getattr(row, "credits", 0) or 0))
     return d
 
 def login_response(row, status=200):
@@ -860,8 +888,9 @@ def update_me():
         if bc and not HEX_RE.match(bc): return err("Couleur invalide")
         fields.append("banner_color=:bcolor"); params["bcolor"] = bc.lower()
     if "cos" in d:
-        cos = clean_cos(d["cos"])
-        if cos:
+        mine = owned_values(q, u["sub"])
+        cos = clean_cos(d["cos"], mine)
+        if any((k, v) not in mine for k, v in cos.items()):
             me_row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
             if not (me_row and premium_state(me_row)["premium"]):
                 return err("Les cosmétiques sont réservés à Premium", 403)
@@ -1732,6 +1761,9 @@ def require_theme_access():
     return row, None
 
 register_theme_shop(app, x=x, body=body, premium_auth=require_theme_access, err=err)
+register_christmas_shop(app, engine=engine, q=q, q1=q1, body=body, err=err,
+                        require_auth=require_auth, require_admin=require_admin)
+register_quests(app, engine=engine, q1=q1, body=body, err=err, require_auth=require_auth, T=T, limited=limited)
 
 
 def key_json(r, users=()):
@@ -2385,7 +2417,7 @@ def _find_items(entries, src):
         author = re.sub(r"\s*-\s*Topic$", "", str(e.get("uploader") or e.get("channel") or ""))[:60]
         out.append({"src": src, "url": url, "title": str(e.get("title") or "")[:120], "author": author,
                     "duration": d, "cover": _cover(e, src)})
-        if len(out) >= 18:
+        if len(out) >= 30:
             break
     return out
 
@@ -2397,7 +2429,7 @@ def find_public(query):
     rows = q("SELECT id,url,title,author,cover,duration,edit FROM posts ORDER BY created DESC LIMIT 250")
     tracks = [dict(id=row.id, src="tikwave", url=row.url, title=row.title or "", author=row.author or "",
                    cover=live_cover(row.cover), duration=row.duration or 0, **published_audio(row.edit)) for row in rows]
-    return rank_search(query, tracks, minimum=0.6)[:15]
+    return rank_search(query, tracks, minimum=0.6)[:25]
 
 
 def find_response(query, pools, page, unavailable=()):
@@ -2417,10 +2449,10 @@ def _find_yd(prefix, q, n):
         return (y.extract_info(f"{prefix}{n}:{q}", download=False) or {}).get("entries") or []
 
 def find_yt(q):
-    return _find_items(_find_yd("ytsearch", q, 18), "youtube")
+    return _find_items(_find_yd("ytsearch", q, 30), "youtube")
 
 def find_sc(q):
-    return _find_items(_find_yd("scsearch", q, 15), "soundcloud")
+    return _find_items(_find_yd("scsearch", q, 25), "soundcloud")
 
 def find_spotify(q):
     """Métadonnées des titres Spotify via l’API officielle."""
@@ -2451,7 +2483,7 @@ def find():
     jobs = {"youtube": find_yt, "soundcloud": find_sc}
     if SPOTIFY_ID and SPOTIFY_SECRET:
         jobs["spotify"] = find_spotify
-    page = to_int(request.args.get("page"), 0, 0, 2)
+    page = to_int(request.args.get("page"), 0, 0, 5)
     key = (q.casefold(), tuple(jobs))
     hit = _find_cache.get(key)
     if hit and time.monotonic() - hit[0] < 900:
@@ -2465,7 +2497,7 @@ def find():
         for k, f in futs.items():
             try:
                 ranked = _rank(q, f.result(timeout=max(0, end - time.monotonic())))
-                out[k] = list(distinct_catalog_tracks(ranked))[:15]
+                out[k] = list(distinct_catalog_tracks(ranked))[:30]   # recherche plus profonde : jusqu'à 6 pages par plateforme
             except Exception as e:
                 unavailable.append(k)
                 log.warning("Recherche %s échouée pour « %s » : %s", k, q, str(e)[:200])
@@ -2645,72 +2677,111 @@ def cleanup_conversion(uid, keep_mp3=False):
 
 def extraire(b, online, forced):
     raw = str(b.get("url", "")).strip()[:500]
+    title_in, author_in = str(b.get("title") or "")[:120], str(b.get("author") or "")[:60]
+    try: want = max(0, int(float(b.get("duration") or 0)))
+    except Exception: want = 0
     provider = provider_link(raw)
     if provider:
-        return err("Utilise le lecteur officiel pour ce morceau", 422, open_url=provider[1])
-    url = trouver_lien(raw)
-    if not url or not TT_RE.match(url):
-        return err("Lien TikTok invalide")
-    key = hashlib.sha1(url.encode()).hexdigest()
-    if online:
+        kind, url = provider[0], provider[1]
+    else:
+        kind, url = "tiktok", trouver_lien(raw)
+        if not url or not TT_RE.match(url):
+            return err("Lien TikTok invalide")
+    # Spotify : le son vient du titre envoyé par l'appli, la clé en dépend (sinon le premier venu choisit le son de tous)
+    key = hashlib.sha1((f"{url}|{title_in}|{author_in}|{want}" if kind == "spotify" else url).encode()).hexdigest()
+    if online:  # déjà converti par quelqu'un : on réutilise, sans retélécharger
         try:
             m = json.loads(s3().get_object(Bucket=os.environ["R2_BUCKET"], Key=f"meta/{key}.json")["Body"].read())
+            if kind in ("youtube", "soundcloud"):
+                m.update(title=title_in or m.get("title", ""), author=author_in or m.get("author", ""))
             return jsonify(**m)
         except Exception:
             pass
     if not _CONVERSIONS.acquire(timeout=3):
         return err("Trop de demandes, réessaie dans un instant", 503, retry=True)
+    uid = uuid.uuid4().hex
     try:
-        return convert_tiktok(url, key, online, forced)
+        return convert_file(url, key, online, forced, uid, kind=kind, title_in=title_in, author_in=author_in, want=want)
+    except Exception:
+        cleanup_conversion(uid)
+        raise
     finally:
         _CONVERSIONS.release()
 
 
-def convert_tiktok(url, key, online, forced):
-    uid = uuid.uuid4().hex
-    try:
-        return convert_tiktok_file(url, key, online, forced, uid)
-    except Exception:
-        cleanup_conversion(uid)
-        raise
-
-
-def convert_tiktok_file(url, key, online, forced, uid):
+def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", author_in="", want=0):
+    """TikTok, YouTube, SoundCloud (le lien lui-même) ou Spotify (même titre cherché sur YouTube puis SoundCloud) → MP3."""
+    found = kind in ("youtube", "soundcloud")
     opts = {
         "format": "bestaudio/best",
         "outtmpl": f"audio/{uid}.%(ext)s",
         "quiet": True,
         "noplaylist": True,
-        "socket_timeout": 12,
+        "socket_timeout": 20 if kind != "tiktok" else 12,
         "retries": 1,
         "extractor_retries": 1,
         "fragment_retries": 1,
         "match_filter": no_long_or_live,
-        "max_filesize": 400_000_000,
+        # TikTok : souvent la vidéo entière ; ailleurs 20 min d'audio tiennent dans 100 Mo
+        "max_filesize": 400_000_000 if kind == "tiktok" else 100_000_000,
         "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "128"}],
     }
-    info = None
-    attempts = [url.replace("/photo/", "/video/"), url] if "/photo/" in url else [url]
-    for attempt in attempts:
-        try:
-            with yt_dlp.YoutubeDL(opts) as y:
-                info = y.extract_info(attempt, download=True)
-            if info:
-                url = attempt
-                break
-        except Exception as ex:
-            log.warning("Extraction TikTok échouée (%s) : %s", attempt, str(ex)[:300])
-    if not info:
-        cleanup_conversion(uid)
-        return err("Impossible de récupérer le son. Vérifie que le lien est public.", 502, retry=True)
+    info, twin = None, False
+    if kind == "spotify":
+        opts.update(_net_opts())
+        info = audio_from_search(opts, title_in, author_in, want)
+        if not info:
+            cleanup_conversion(uid)
+            return err(T("Aucune version audio trouvée pour « {titre} ».", titre=title_in[:50]), 502, retry=True)
+    elif found:
+        opts.update(_net_opts())
+        yt = kind == "youtube"
+        if not (yt and yt_blocked()):
+            try:
+                with yt_dlp.YoutubeDL(opts) as y:
+                    pre = y.extract_info(url, download=False)
+                    if pre.get("is_live") or (pre.get("duration") or 0) > FIND_MAX_DUR:
+                        cleanup_conversion(uid)
+                        return err("Ce son est trop long (plus de 20 min) ou en direct.")
+                    info = y.process_ie_result(pre, download=True)
+            except Exception as ex:
+                log.warning("Téléchargement %s échoué : %s", url, str(ex)[:300])
+                if yt:
+                    _note_yt_error(ex)
+        if not info and yt and title_in:
+            info = soundcloud_twin(opts, title_in, author_in, want)
+            if info:   # un autre son choisi d'après le titre envoyé : jamais rangé sous la clé partagée du lien
+                key = hashlib.sha1(f"twin|{url}|{title_in}|{author_in}".encode()).hexdigest()
+                twin = True
+        if not info:
+            cleanup_conversion(uid)
+            if yt and yt_blocked():
+                return err("YouTube bloque le serveur en ce moment et ce son est introuvable sur SoundCloud. Essaie un résultat SoundCloud.", 502, retry=True)
+            return err("Impossible de récupérer ce son pour le moment. Essaie un autre résultat.", 502, retry=True)
+    else:
+        attempts = [url.replace("/photo/", "/video/"), url] if "/photo/" in url else [url]
+        for attempt in attempts:
+            try:
+                with yt_dlp.YoutubeDL(opts) as y:
+                    info = y.extract_info(attempt, download=True)
+                if info:
+                    url = attempt
+                    break
+            except Exception as ex:
+                log.warning("Extraction TikTok échouée (%s) : %s", attempt, str(ex)[:300])
+        if not info:
+            cleanup_conversion(uid)
+            return err("Impossible de récupérer le son. Vérifie que le lien est public.", 502, retry=True)
     if not os.path.isfile(f"audio/{uid}.mp3") or os.path.getsize(f"audio/{uid}.mp3") <= 0:
         cleanup_conversion(uid)
         return err("Ce son est trop long (plus de 20 min) ou en direct.")
     cover = info.get("thumbnail", "") or ""
     try: duration = int(float(info.get("duration") or 0))
     except Exception: duration = 0
-    res = dict(id=uid, url=url, title=titre(info),
-               author=re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or ""),
+    real_title = str(info.get("title") or "")[:120] or titre(info) if found else titre(info)
+    real_author = re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or "")
+    res = dict(id=uid, url=url, title=title_in or real_title if kind != "tiktok" else real_title,
+               author=author_in or real_author if kind != "tiktok" else real_author,
                cover=cover, cover_data=fetch_thumb(cover), duration=duration, audio_url=f"/audio/{uid}.mp3")
     if online:
         try:
@@ -2718,7 +2789,8 @@ def convert_tiktok_file(url, key, online, forced, uid):
             s3().upload_file(f"audio/{uid}.mp3", bucket, f"audio/{key}.mp3",
                              ExtraArgs={"ContentType": "audio/mpeg", "CacheControl": "public, max-age=31536000"})
             res.update(remote=True, audio_url=os.environ["R2_PUBLIC_URL"].rstrip("/") + f"/audio/{key}.mp3")
-            s3().put_object(Bucket=bucket, Key=f"meta/{key}.json", Body=json.dumps(res).encode(),
+            meta = dict(res, title=real_title, author=real_author) if found and not twin else res   # le cache partagé garde le vrai titre
+            s3().put_object(Bucket=bucket, Key=f"meta/{key}.json", Body=json.dumps(meta).encode(),
                             ContentType="application/json")
             cleanup_conversion(uid)
         except Exception as e:

@@ -136,3 +136,47 @@ html[data-shop-theme="midnight-snow"] .np-viz i {width:2px;margin-inline:1px}
 }
 @media(prefers-reduced-motion:reduce){.shop-card{transition:none}.shop-card:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){html[data-shop-theme] #aurora::after{animation:none!important}}
+/* Collection de Noël (crédits) */
+#xm-shop {position:relative;z-index:1;margin:-104px 22px 30px}
+#xm-shop ~ .shop-grid {margin-top:0}
+.shop-h2 {margin:0 22px 12px;font-family:var(--fd);font-size:1.35rem}
+#xm-shop .shop-h2 {margin:0}
+.xm-head {display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.xm-head p {margin:4px 0 0}
+.xm-bal {padding:7px 14px;border-radius:999px;font-weight:800;background:#ffffff14;border:1px solid #ffffff2a;white-space:nowrap}
+.xm-hint {margin:-4px 0 14px}
+.xm-packs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:16px}
+.xm-pack {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;padding:14px;border-radius:14px}
+.xm-pack-prev {min-width:0;pointer-events:none}
+.xm-pack-tx {display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.xm-pack-tx h3 {margin:4px 0 0;font-size:1.25rem}
+.xm-pack-tx p {margin:0}
+.xm-pack-tx ul {margin:4px 0 8px;padding-inline-start:18px;font-size:13px;color:var(--mut)}
+.xm-items {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px}
+.xm-item {display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px;border-radius:12px;min-width:0}
+.xm-item b {font-size:14px;line-height:1.2}
+.xm-item .a {font-size:12px}
+.xm-item .btn,.xm-item .shop-tag {margin-top:6px}
+.xm-item-prev {position:relative;display:grid;place-items:center;width:100%;height:76px;border-radius:10px;overflow:hidden;background:#0006}
+.xm-item-prev .banner {position:absolute;inset:0;height:auto}
+.xm-item-prev .pzfx {position:absolute;inset:0;background:linear-gradient(160deg,#1b2440,#0b1020)}
+.xm-item-prev .pznm {font-weight:800;font-size:17px}
+.xm-emoji {font-size:2.2rem;line-height:1}
+@media(max-width:560px){
+  #xm-shop {margin:-78px 8px 24px}
+  .xm-pack {grid-template-columns:1fr}
+  .xm-items {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shop-h2 {margin-inline:8px}
+}
+#quests {padding:14px 16px;border-radius:14px;margin-bottom:16px}
+.q-head {display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.q-row {display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #ffffff14}
+.q-row.done {opacity:.6}
+.q-tx {flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:14px}
+.q-bar {grid-column:1;height:6px;border-radius:6px;background:#ffffff1a;overflow:hidden}
+.q-bar i {display:block;height:100%;background:linear-gradient(90deg,#7dd3fc,#a78bfa);border-radius:inherit}
+.q-tx .a {grid-column:2;grid-row:1/3;font-size:12px}
+.xm-pack-n {font-size:1.05rem}
+.xm-price {font-weight:800;font-size:1.05rem}
+.xm-price em {font-style:normal;color:#4ade80;font-weight:700}
+.xm-item-prev .pzav {display:grid;place-items:center}

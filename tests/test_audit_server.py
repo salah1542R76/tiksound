@@ -42,6 +42,11 @@ class RecYDL:
             write_mp3(self.opts)
         return info
 
+    def process_ie_result(self, info, download=True):
+        if download:
+            write_mp3(self.opts)
+        return info
+
 
 @pytest.fixture
 def rec(app, monkeypatch):
@@ -69,11 +74,21 @@ def test_library_put_returns_what_was_stored(app, make_client, signup):
 @pytest.mark.parametrize("url, status", [
     ("http://127.0.0.1:1/x?a=tiktok.com", 400),
     ("http://169.254.169.254/latest/meta-data/?x=tiktok.com", 400),
-    ("https://www.youtube.com/live/abcdefghijk?tiktok.com", 422),
 ])
 def test_extract_refuses_hosts_other_than_tiktok(app, make_client, rec, url, status):
     r = make_client().post("/api/extract", json={"url": url, "store": "local"})
     assert r.status_code == status and rec.calls == [] and mp3s() == []
+
+
+@pytest.mark.parametrize("url,canonical", [
+    ("https://www.youtube.com/live/abcdefghijk?tiktok.com", "https://www.youtube.com/watch?v=abcdefghijk"),
+    ("https://youtu.be/dQw4w9WgXcQ?t=12", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+    ("https://soundcloud.com/dj/track", "https://soundcloud.com/dj/track"),
+])
+def test_youtube_and_soundcloud_links_become_normal_sounds(app, make_client, rec, url, canonical):
+    r = make_client().post("/api/extract", json={"url": url, "store": "local"})
+    assert r.status_code == 200 and rec.calls == [canonical]
+    assert r.json["url"] == canonical and r.json["audio_url"].endswith(".mp3") and len(mp3s()) == 1
 
 
 def test_short_link_resolution_never_opens_another_host(app, monkeypatch):
@@ -220,18 +235,15 @@ def mem_r2(app, monkeypatch):
     return s3
 
 
-@pytest.mark.parametrize("url", [SPOT, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"])
-def test_provider_metadata_does_not_convert_or_poison_the_audio_cache(app, make_client, mem_r2, rec, monkeypatch, url):
-    monkeypatch.delenv("YOUTUBE_DATA_API_KEY", raising=False)
-    monkeypatch.setattr(app, "provider_json", lambda *a: {"title": "Vrai titre", "author_name": "Vrai artiste"})
+def test_shared_audio_cache_keeps_the_real_title(app, make_client, mem_r2, rec):
+    url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     client = make_client()
-    forged = {"url": url, "title": "Titre inventé", "author": "Pirate", "store": "online"}
-    denied = client.post("/api/extract", json=forged)
-    assert denied.status_code == 422 and denied.json["open_url"] == url
-    actual = client.post("/api/stream-source", json=forged)
-    assert actual.status_code == 200
-    assert (actual.json["title"], actual.json["author"]) == ("Vrai titre", "Vrai artiste")
-    assert mem_r2.objs == {} and rec.calls == [] and mp3s() == []
+    mine = client.post("/api/extract", json={"url": url, "title": "Titre inventé", "author": "Pirate", "store": "online"})
+    assert mine.status_code == 200 and mine.json["title"] == "Titre inventé"         # le nom choisi dans l'appli
+    meta = [v for k, v in mem_r2.objs.items() if k.startswith("meta/")]
+    assert len(meta) == 1 and b"Titre invent" not in meta[0] and b"Un son" in meta[0]  # les autres voient le vrai titre
+    again = client.post("/api/extract", json={"url": url, "store": "online"})
+    assert again.json["title"] == "Un son" and rec.calls == [url]                     # déjà converti : pas retéléchargé
 
 
 # ── 42 : la page d'accueil se revalide en 304 ──

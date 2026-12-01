@@ -1055,24 +1055,21 @@ def test_stalled_network_falls_back_to_the_cached_app(live, browser):
     ctx.close()
 
 
-def test_soundcloud_link_joins_library_and_plays_in_official_player(live, mk, monkeypatch):
+def test_soundcloud_link_becomes_a_normal_sound_with_effects(live, mk, monkeypatch):
     monkeypatch.setattr(live.app, "provider_json", lambda *args: {"title": "Cloud track", "author_name": "Artist"})
     c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    c.ctx.route("https://w.soundcloud.com/player/**", lambda r: r.fulfill(status=200, body="Official widget"))
+    c.ctx.route("**/api/extract", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(
+        {"id": "x1", "url": "https://soundcloud.com/artist/cloud-song", "title": "Cloud track", "author": "Artist",
+         "cover": "", "duration": 30, "audio_url": "/__m/long.wav", "remote": False})))
     c.seed(tracks(2)); c.open()
-    c.ev("void play(['t1'],0)")
-    c.page.wait_for_function("!au.paused")
     c.ev("document.querySelector('#u2').value='https://soundcloud.com/artist/cloud-song'")
     c.ev("void convert('u2')")
-    c.page.wait_for_function("S.tracks.length===3")
+    c.page.wait_for_function("S.tracks.some(t=>t.url==='https://soundcloud.com/artist/cloud-song'&&t.local)")
     added = c.ev("S.tracks.find(t=>t.url==='https://soundcloud.com/artist/cloud-song')")
-    assert added["title"] == "Cloud track" and not added.get("tmp")
+    assert added["title"] == "Cloud track" and not added.get("tmp") and not added.get("pending")
     c.ev(f"void play(['{added['id']}'],0)")
-    c.page.wait_for_selector("#official-player iframe[src*='w.soundcloud.com/player']")
-    assert c.ev("au.paused")                                   # l'ancien son s'arrête : pas de double lecture
-    c.ev("location.reload()")
-    c.page.wait_for_function("typeof BOOTED!=='undefined' && BOOTED===true")
-    assert c.ev("S.tracks.some(t=>t.url==='https://soundcloud.com/artist/cloud-song')")
+    c.page.wait_for_function("au.src.startsWith('blob:') && !au.paused")
+    assert not c.page.locator("#official-player").count()
 
 
 def test_own_audio_file_turns_a_youtube_link_into_a_normal_sound(live, mk):
@@ -1130,31 +1127,6 @@ def test_invalid_attachment_keeps_existing_audio(live, mk):
     c.page.get_by_text("Ce fichier audio ne peut pas être lu sur cet appareil.").wait_for()
     assert c.ev("curT().local && !au.paused")
     assert c.ev("(async()=>(await dbop('get','linked')).name)()") == "long.wav"
-    assert not c.logs
-
-
-def test_soundcloud_stays_in_a_mixed_playlist_and_available_audio_plays(live, mk):
-    c = mk()
-    native = tracks(1)[0]
-    linked = dict(id="cloud", title="Lien SoundCloud", url="https://soundcloud.com/artist/link",
-                  added=2, pending=True)
-    stored = dict(id="stored", title="Son SoundCloud", url="https://soundcloud.com/artist/stored",
-                  added=3, remote="{BASE}/__m/long.wav")
-    c.seed([native, linked, stored], fxGlobal={"eq": "bass"},
-           pls=[dict(id="mix", name="Mix", ids=["cloud", native["id"], "cloud", "stored"])])
-    c.open()
-    c.page.locator('a[href="#bibliotheque"]').first.click()
-    tile = c.page.locator('#lib [data-id="cloud"]')
-    tile.wait_for()
-    assert tile.locator(".bg").count() == 0
-    assert c.page.locator("#filters").get_by_text("À télécharger").count() == 0
-    c.ev("location.hash='playlists'; openPl='mix'; render()")
-    c.page.locator(".pl-btns").get_by_role("button", name="Lire", exact=True).click()
-    c.page.wait_for_function("curT().id==='t1' && !au.paused && Number.isFinite(au.duration)")
-    assert c.ev("q.includes('cloud')")
-    c.ev("au.currentTime=au.duration-0.15")
-    c.page.wait_for_function("curT().id==='stored' && !au.paused && au===au2 && FX.lo.gain.value===7")
-    assert c.page.locator("#pl[data-external]").count() == 0
     assert not c.logs
 
 
