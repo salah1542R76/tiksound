@@ -965,7 +965,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   <div class="eq" aria-hidden="true"></div>
   <h1>Les sons TikTok, <span class="grad">sans la vidéo.</span></h1>
   <p class="lead">Ajoute des liens, retrouve tes titres et organise tes sons en playlists.</p>
-  <div class="paste"><input id="u1" placeholder="https://vm.tiktok.com/…" inputmode="url" aria-label="Lien TikTok" onkeydown="if(event.key==='Enter')convert('u1',this.nextElementSibling)"><button class="btn" onclick="convert('u1',this)">Convertir en son</button></div>
+  <div class="paste"><input id="u1" placeholder="Colle ton lien Spotify, YouTube, SoundCloud ou TikTok, ou cherche un titre" aria-label="Lien ou titre à ajouter" enterkeyhint="go" onkeydown="if(event.key==='Enter')homeGo(this.nextElementSibling)"><button class="btn" onclick="homeGo(this)">Ajouter</button></div>
   <div class="quick" id="quick"></div>
   <div class="steps">
     <div class="gcard"><div class="num">1</div><h3>Colle le lien</h3><p>Depuis TikTok, touche « Partager » puis « Copier le lien ».</p></div>
@@ -1149,7 +1149,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=25"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=26"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2374,6 +2374,13 @@ function searchKey(event){
   const first=$("#fpanel button");
   if(first){ event.preventDefault(); first.focus(); }
 }
+// Accueil : un lien est converti/ajouté, un texte lance la recherche de Ajouter.
+function homeGo(btn){
+  const value=$("#u1").value.trim();
+  if(!value) return toast(_t("Colle un lien ou écris un titre"),{type:"err"});
+  if(linksIn(value).length) return convert("u1",btn);
+  location.hash="ajouter"; $("#fq").value=value; findInput(); findGo();
+}
 function closeSearch(){
   clearTimeout(FR.timer); FR.controller?.abort();
   $("#fres .fwait")?.remove(); findPanel();
@@ -2707,10 +2714,10 @@ function openProvider(t,generation){
   if(!navigator.onLine) return toast(_t("Connexion impossible, vérifie ton réseau"),{type:"err"});
   const frame=providerPlayerURL(source);
   openGen(t.title,'<div id="official-player" class="'+source.kind+'">'+(frame?'<iframe title="'+esc(_t("Lecteur de {0}",source.name))+'" src="'+esc(frame)+'" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>':"")
-    +'<p class="sub">'+esc(_t("Les commandes de lecture sont dans le lecteur officiel."))+'</p><a class="btn alt" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(_t("Ouvrir dans {0}",source.name))+'</a></div>');
+    +'<p class="sub">'+esc(_t("Les commandes de lecture sont dans le lecteur officiel. Pour les effets, ajoute ton fichier audio de ce titre."))+'</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="closeSh(&quot;gen&quot;);pickTrackAudio(&quot;'+t.id+'&quot;)">'+esc(_t("Ajouter un fichier audio"))+'</button><a class="btn alt" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(_t("Ouvrir dans {0}",source.name))+'</a></div></div>');
 }
 const needsDownload=t=>!!t?.pending&&!isProviderTrack(t);
-const canAttachAudio=t=>!!t?.attachedAudio;
+const canAttachAudio=t=>!!t&&(t.attachedAudio||isProviderTrack(t));
 const AUDIO_ATTACHING=new Set();
 const audioExtension=name=>/\.(?:mp3|m4a|aac|wav|flac|ogg|oga|opus|aif|aiff|webm)$/i.exec(name||"")?.[0].toLowerCase();
 function pickTrackAudio(id){
@@ -3694,7 +3701,7 @@ function trackMenu(id){
     {l:t.fav?_t("Retirer des favoris"):_t("Ajouter aux favoris"),i:"heart",fn:()=>toggleFav(id)},
     (()=>{ const p=location.hash==="#playlists"&&S.pls.find(x=>x.id===openPl); return p&&p.ids.includes(id)&&{l:_t("Retirer de « {0} »",p.name),i:"x",fn:()=>rmFrom(p.id,id)}; })(),
     {l:_t("Modifier (titre, pochette, étiquettes)"),i:"edit",fn:()=>editTrack(id)},
-    canAttachAudio(t)&&{l:_t("Remplacer le fichier audio"),i:"up2",fn:()=>pickTrackAudio(id)},
+    canAttachAudio(t)&&{l:t.attachedAudio?_t("Remplacer le fichier audio"):_t("Ajouter un fichier audio"),i:"up2",fn:()=>pickTrackAudio(id)},
     {l:S.pins.includes(id)?_t("Retirer de l'accueil"):_t("Épingler à l'accueil"),i:"pin",fn:()=>togglePin(id)},
     needsDownload(t)&&{l:storeMode()==="local"?_t("Télécharger sur l'appareil"):_t("Préparer pour l'écoute"),i:"dl",fn:()=>dl(id)},
     t.local&&isPrem()&&{l:t.attachedAudio?_t("Enregistrer le fichier audio"):_t("Enregistrer le fichier MP3"),i:"dl",fn:()=>saveMp3(id)},

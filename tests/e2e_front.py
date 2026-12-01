@@ -1075,6 +1075,19 @@ def test_soundcloud_link_joins_library_and_plays_in_official_player(live, mk, mo
     assert c.ev("S.tracks.some(t=>t.url==='https://soundcloud.com/artist/cloud-song')")
 
 
+def test_own_audio_file_turns_a_youtube_link_into_a_normal_sound(live, mk):
+    source = "https://www.youtube.com/watch?v=aO0nqbH85tQ"
+    c = mk()
+    c.seed([dict(id="yt", title="Shine", author="Spektrem", url=source, added=1, local=False)])
+    c.open()
+    assert c.ev("canAttachAudio(S.tracks[0])")
+    c.ev("fetch('/__m/long.wav').then(r=>r.blob()).then(b=>attachTrackAudio('yt',new File([b],'shine.wav',{type:'audio/wav'})))")
+    c.page.wait_for_function("S.tracks[0].local && S.tracks[0].attachedAudio")
+    c.ev("void play(['yt'],0)")
+    c.page.wait_for_function("au.src.startsWith('blob:') && !au.paused")
+    assert c.ev("curT().url") == source and not c.ev("isProviderTrack(curT())")
+
+
 def test_mixed_eq_plays_existing_attached_audio_and_persists(live, mk):
     source = "https://open.spotify.com/track/" + "A" * 22
     c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
