@@ -1,8 +1,6 @@
 flask>=3.0
 # version récente obligatoire : YouTube casse les anciennes en quelques semaines
 yt-dlp[default]>=2026.11.23
-# jetons PO pour YouTube (module expérimental, voir Dockerfile)
-bgutil-ytdlp-pot-provider==2.0.2
 sqlalchemy>=2.0
 gunicorn>=21.0
 boto3>=1.34
