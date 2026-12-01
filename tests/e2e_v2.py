@@ -1858,9 +1858,13 @@ def test_header_search_opens_the_original_search_page(live, mk):
     assert results.locator(".fr").count() == 10
     assert "YouTube" in results.inner_text() and "SoundCloud" in results.inner_text()
     assert results.locator("a").count() == 0
+    c.ctx.route("https://www.youtube-nocookie.com/embed/**", lambda r: r.fulfill(status=200, body="Official player"))
     results.locator(".fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
-    results.locator(".fr").first.get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for()
-    assert c.ev("S.tracks.length") == 0
+    c.page.wait_for_function("S.tracks.length===1 && !S.tracks[0].tmp")
+    assert c.ev("S.tracks[0].url") == "https://www.youtube.com/watch?v=vid00000000"
+    results.locator(".fr").first.get_by_role("button", name="Écouter").click()      # 2e touche : lecture, pas de doublon
+    c.page.wait_for_selector("#official-player iframe[src*='youtube-nocookie.com/embed/vid00000000']")
+    assert c.ev("S.tracks.length") == 1
 
 
 def test_plus_finds_exact_copy_when_youtube_title_carries_the_artist(live, mk):
@@ -1874,8 +1878,6 @@ def test_plus_finds_exact_copy_when_youtube_title_carries_the_artist(live, mk):
     c.page.fill("#fq", "spektrem shine slowed"); c.page.press("#fq", "Enter")
     c.page.wait_for_selector("#fres .fr")
     assert c.page.locator("#fres .fr").first.locator(".a").first.inner_text().startswith("5:27")
-    c.page.locator("#fres .fr").nth(1).get_by_role("button", name="Ajouter à la bibliothèque").click()
-    c.page.locator("#fres .fr").nth(1).get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for()
     c.page.locator("#fres .fr").first.get_by_role("button", name="Ajouter à la bibliothèque").click()
     c.page.wait_for_function("location.hash==='#bibliotheque' && S.tracks.length===1 && S.tracks[0].local && !au.paused")
     assert c.ev("curT().url") == audio["url"]
@@ -1936,18 +1938,28 @@ def test_search_errors_and_empty_results_are_explained(live, mk):
     assert "Impossible" in c2.page.inner_text("#fres")
 
 
-@pytest.mark.parametrize("width", [390, 761, 857, 950, 1024, 1440])
+@pytest.mark.parametrize("width", [390, 761, 857, 950, 1024, 1100, 1440])
 def test_explorer_stays_on_the_same_row_as_other_links(live, mk, width):
     c = mk(viewport={"width": width, "height": 840})
     c.seed([]); c.open()
     c.ev("document.querySelector('#premb').hidden=false;document.querySelector('#inst').hidden=false")
-    assert c.page.locator("#header-query").is_visible() == (width > 760)
+    assert c.page.locator("#header-query").is_visible() == (width > 820)
+    assert c.page.locator("#mobile-search").is_visible() == (width <= 820)
     assert c.ev("""() => {
       const links=[...document.querySelectorAll('header nav a')].filter(a=>a.getClientRects().length);
       const rects=links.map(a=>a.getBoundingClientRect());
       const nav=document.querySelector('header nav').getBoundingClientRect();
-      return rects.every(r=>Math.abs(r.top-rects[0].top)<1) && rects.at(-1).right<=nav.right+1;
+      const bar=document.querySelector('header .bar');
+      return rects.every(r=>Math.abs(r.top-rects[0].top)<1) && rects.at(-1).right<=nav.right+1
+        && links.every(a=>a.scrollWidth<=a.clientWidth+1) && bar.scrollWidth<=bar.clientWidth;
     }""")
+    if width > 760:      # ordre voulu : recherche à côté d'Explorer ; Premium, palette, profil ; don tout à droite
+        x = c.ev("""['header nav','#header-search,#mobile-search','#premb','#header-custom','#header-profile']
+          .map(s=>[...document.querySelectorAll(s)].find(e=>e.getClientRects().length).getBoundingClientRect().left)""")
+        assert x == sorted(x)
+        don = c.page.locator("#don")
+        if don.is_visible():
+            assert don.bounding_box()["x"] > x[-1]
 
 def _visible_icons(c, tid):
     return c.ev(f"""[...document.querySelectorAll('#lib .tc[data-id={tid}] .ov .ip-play, #lib .tc[data-id={tid}] .ov .ip-pause')]
@@ -2003,14 +2015,10 @@ def test_import_keeps_every_kind_of_sound_link(live, mk):
     assert c.ev("S.tracks.map(t=>t.pending)") == [True, True, True, True, False]
 
 
-def test_old_address_shows_how_to_move_and_new_address_does_not(live, mk):
+def test_old_address_banner_is_gone(live, mk):
     c = opened(mk, tracks(1))
-    assert c.page.locator("#moved").is_hidden()
-    c.ev("showMoved('tiksound-cqj3.onrender.com')")
-    txt = c.page.inner_text("#moved")
-    assert "TIKWAVE" in txt and "tikwave.fr" in txt
-    assert c.page.locator("#moved a[href^='https://tikwave.fr']").count() == 1
-    assert c.page.locator("#moved button").count() >= 1
+    assert c.page.locator("#moved").count() == 0 and c.ev("typeof showMoved") == "undefined"
+    assert "changé d’adresse" not in c.page.inner_text("body")
 
 
 # ═══════════════════════════ Français / English ═══════════════════════════

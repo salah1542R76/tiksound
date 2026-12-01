@@ -1055,18 +1055,24 @@ def test_stalled_network_falls_back_to_the_cached_app(live, browser):
     ctx.close()
 
 
-def test_soundcloud_link_without_audio_reports_unavailability(live, mk, monkeypatch):
+def test_soundcloud_link_joins_library_and_plays_in_official_player(live, mk, monkeypatch):
     monkeypatch.setattr(live.app, "provider_json", lambda *args: {"title": "Cloud track", "author_name": "Artist"})
     c = mk(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    c.ctx.route("https://w.soundcloud.com/player/**", lambda r: r.fulfill(status=200, body="Official widget"))
     c.seed(tracks(2)); c.open()
     c.ev("void play(['t1'],0)")
     c.page.wait_for_function("!au.paused")
     c.ev("document.querySelector('#u2').value='https://soundcloud.com/artist/cloud-song'")
     c.ev("void convert('u2')")
-    c.page.locator("#prog").get_by_text("Aucun audio compatible trouvé pour ce titre.").wait_for(state="attached")
-    assert c.ev("S.tracks.length===2 && !au.paused")
-    assert c.page.locator("#prog a").count() == 0
-    assert not c.logs
+    c.page.wait_for_function("S.tracks.length===3")
+    added = c.ev("S.tracks.find(t=>t.url==='https://soundcloud.com/artist/cloud-song')")
+    assert added["title"] == "Cloud track" and not added.get("tmp")
+    c.ev(f"void play(['{added['id']}'],0)")
+    c.page.wait_for_selector("#official-player iframe[src*='w.soundcloud.com/player']")
+    assert c.ev("au.paused")                                   # l'ancien son s'arrête : pas de double lecture
+    c.ev("location.reload()")
+    c.page.wait_for_function("typeof BOOTED!=='undefined' && BOOTED===true")
+    assert c.ev("S.tracks.some(t=>t.url==='https://soundcloud.com/artist/cloud-song')")
 
 
 def test_mixed_eq_plays_existing_attached_audio_and_persists(live, mk):

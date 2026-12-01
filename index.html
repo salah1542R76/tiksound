@@ -265,6 +265,7 @@ section[data-v=playlists] .row.sel .rn::after{content:"✓";position:absolute;to
 .fnd-bar:has(input:focus-visible){outline:3px solid var(--act);outline-offset:2px;border-radius:12px}
 .fwait{display:flex;align-items:center;gap:10px;margin:14px 4px 4px}
 .fchips{margin:12px 0 8px}
+#fpanel{position:relative;margin-top:12px}#fpanel .fchips{margin-top:0}
 .flist{display:flex;flex-direction:column;gap:2px}
 .fr{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:12px}.fr:hover{background:var(--hl)}
 .fcv{width:64px;height:48px;flex:none;border-radius:10px;overflow:hidden;background:color-mix(in oklab,var(--tx) 8%,transparent);display:grid;place-items:center;color:var(--mut)}
@@ -319,19 +320,19 @@ body.nopl #dlp{bottom:24px}
 
 /* ── Header / nav ───────────────────────────── */
 header{position:sticky;top:0;z-index:15;padding-top:env(safe-area-inset-top,0px);border-width:0 0 1px}
-.bar{max-width:1080px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:12px max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));gap:clamp(7px,1vw,12px)}
+.bar{max-width:1320px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:12px max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));gap:clamp(7px,1vw,12px)}
 .logo{font-weight:800;font-size:22px;text-decoration:none;display:flex;align-items:center;gap:9px;letter-spacing:-.02em;flex:none}
 .lg-eq{display:inline-flex;gap:2px;align-items:flex-end;height:18px;padding:5px;box-sizing:content-box;border-radius:9px;background:var(--ac)}
 .lg-eq i{width:3px;height:100%;transform-origin:bottom;transform:scaleY(.4);background:var(--on);border-radius:2px;animation:bar .9s ease-in-out infinite alternate;animation-play-state:paused}
 .lg-eq i:nth-child(2){animation-duration:.6s;transform:scaleY(.8)}.lg-eq i:nth-child(3){animation-duration:.75s;transform:scaleY(.6)}
 html.playing .lg-eq i{animation-play-state:running}
-nav{display:flex;gap:2px;flex-wrap:nowrap;min-width:0;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--br)}
+nav{display:flex;gap:2px;flex-wrap:nowrap;flex:none;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--br)}
 nav a{text-decoration:none;padding:7px 14px;border-radius:99px;color:var(--mut);font-size:15px;white-space:nowrap;transition:color .2s,background .25s}
 nav a:hover{color:var(--tx)}
 nav a.on{background:var(--ac);color:var(--on);font-weight:500;box-shadow:0 4px 18px color-mix(in oklab,var(--ac) 35%,transparent)}
-.hdr{display:flex;gap:8px;align-items:center;flex:none}
+.hdr{display:flex;gap:8px;align-items:center;flex:none;margin-left:auto}
 .hdr .don{white-space:nowrap}
-.hdr-search{position:relative;width:clamp(130px,16vw,220px);min-width:0}
+.hdr-search{position:relative;flex:0 1 300px;min-width:120px}
 .hdr-search .fnd-bar{gap:5px;padding:0 5px;border:1px solid var(--br2);background:var(--card);border-radius:99px}
 .hdr-search #header-query{padding:8px 1px;width:100%}
 .hdr-search .icon-btn{width:34px;height:34px;flex:none}
@@ -343,18 +344,27 @@ nav a.on{background:var(--ac);color:var(--on);font-weight:500;box-shadow:0 4px 1
 .fr-source{color:var(--mut);font-size:12px;white-space:nowrap}
 .fr .m .fr-note{white-space:normal;color:var(--mut)}
 #mobile-search{display:none}
-@media(min-width:761px){nav{overflow-x:auto;scrollbar-width:none}nav a[href="#profil"]{display:none}}
-@media(max-width:1030px){.hdr .don span{display:none}nav a{padding-inline:10px}}
+@media(min-width:761px){nav a[href="#profil"]{display:none}}
+@media(max-width:1240px){.hdr .don span{display:none}.hdr .don{padding:0;width:40px;height:40px;justify-content:center}}
+@media(max-width:1100px){nav a{padding-inline:11px}}
 @media(max-width:460px){.hdr .don{display:none}header .bar{padding-inline:12px}}
 @media(max-width:360px){#header-custom{display:none}}
-@media(min-width:761px) and (max-width:950px){
-  header .bar{padding-inline:12px}
-  nav a{padding-inline:8px}
-  .hdr-search{width:clamp(105px,15vw,150px)}
+@media(min-width:761px) and (max-width:1060px){
   #premt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .prem-btn{padding-inline:10px}
+  .prem-btn{padding-inline:12px}
 }
-@media(min-width:761px) and (max-width:800px){.hdr .don{display:none}}
+@media(min-width:761px) and (max-width:900px){
+  header .bar{padding-inline:12px;gap:8px}
+  .bar .logo{font-size:19px}
+  nav a{padding-inline:9px;font-size:14px}
+  .hdr-search{min-width:110px}
+}
+@media(min-width:761px) and (max-width:820px){
+  .hdr .don{display:none}
+  #mobile-search{display:grid;order:-1;margin-right:auto}
+  .hdr-search{display:none}
+  .hdr{flex:1;margin-left:0}
+}
 @media(max-width:760px){
   #mobile-search{display:grid}
   .hdr-search{display:none}
@@ -899,6 +909,10 @@ button,a{-webkit-tap-highlight-color:transparent}
 .qr{display:grid;place-items:center;margin:6px 0 10px}.qr svg{width:min(280px,80vw);height:auto;border-radius:14px}
 .foot{max-width:1080px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left));font-size:13px}.foot a{color:var(--mut)}
 .gad-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+#official-player iframe{display:block;width:100%;min-height:166px;border:0;border-radius:12px}
+#official-player.youtube iframe{aspect-ratio:16/9;min-height:200px}
+#official-player.spotify iframe{min-height:152px}
+#official-player p{margin:12px 0}
 #pl[data-external] .prog,#pl[data-external] .vol,#np[data-external] #npsk,#np[data-external] .np-time,
 :is(#pl,#np,#car)[data-external] .pp,#np[data-external] .np-viz,#np[data-external] #nprate,#np[data-external] #nploop{display:none}
 #npc{touch-action:pan-y;translate:var(--swipe-x,0px);transition:translate .28s cubic-bezier(.2,1.25,.3,1),transform .5s cubic-bezier(.2,.9,.3,1)}
@@ -926,26 +940,25 @@ button,a{-webkit-tap-highlight-color:transparent}
     <a href="#decouvrir"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg><span>Explorer</span></a>
     <a href="#profil"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg><span>Profil</span></a>
   </nav>
-  <div class="hdr">
-    <button class="prem-btn" id="premb" hidden onclick="openPremium()"><span data-i="star" data-s="16"></span><span id="premt">S'abonner</span></button>
-    <button class="icon-btn ring" id="inst" hidden onclick="installApp()" aria-label="Installer l'application" title="Installer l'app" data-i="dl"></button>
-    <button id="header-custom" class="icon-btn ring" onclick="openCustom()" aria-label="Personnaliser" title="Personnaliser" data-i="palette"></button>
-    <a class="don" id="don" href="#" target="_blank" rel="noopener" onclick="return donate(event)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z"/></svg><span>Faire un don</span></a>
-    <button id="mobile-search" type="button" class="icon-btn ring" onclick="focusSearch()" aria-label="Chercher un son" aria-controls="add-search" data-i="search"></button>
-    <form class="hdr-search" id="header-search" onsubmit="event.preventDefault();submitHeaderSearch()" role="search" aria-label="Recherche rapide">
+  <form class="hdr-search" id="header-search" onsubmit="event.preventDefault();submitHeaderSearch()" role="search" aria-label="Recherche rapide">
       <div class="fnd-bar">
         <button class="icon-btn" type="submit" aria-label="Chercher" data-i="search" data-s="18"></button>
         <input id="header-query" type="search" autocomplete="off" enterkeyhint="search" maxlength="100" placeholder="Titre ou artiste" aria-label="Chercher un son">
       </div>
     </form>
+  <div class="hdr">
+    <button class="prem-btn" id="premb" hidden onclick="openPremium()"><span data-i="star" data-s="16"></span><span id="premt">S'abonner</span></button>
+    <button class="icon-btn ring" id="inst" hidden onclick="installApp()" aria-label="Installer l'application" title="Installer l'app" data-i="dl"></button>
+    <button id="header-custom" class="icon-btn ring" onclick="openCustom()" aria-label="Personnaliser" title="Personnaliser" data-i="palette"></button>
+    <button id="mobile-search" type="button" class="icon-btn ring" onclick="focusSearch()" aria-label="Chercher un son" aria-controls="add-search" data-i="search"></button>
     <a href="#profil" id="header-profile" class="icon-btn ring" aria-label="Profil" title="Profil" data-i="user"></a>
+    <a class="don" id="don" href="#" target="_blank" rel="noopener" onclick="return donate(event)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z"/></svg><span>Faire un don</span></a>
   </div>
 </div></header>
 <div class="off-pill glass" id="offline" hidden>Hors ligne · tes sons restent disponibles</div>
 <div id="adsense" class="gad" aria-label="Publicité"></div>
 
 <main>
-<!--moved--><div class="note" id="moved" hidden><b>TIKWAVE a changé d’adresse.</b> Nouvelle adresse : <a href="https://tikwave.fr/">tikwave.fr</a>. Tes sons restent ici tant que tu ne les as pas emportés : exporte une sauvegarde, puis importe-la sur tikwave.fr (Profil, « Réglages et données »). Si tu as un compte, connecte-toi là-bas.<br><button class="btn sm" onclick="exportData()" style="margin-top:10px">Sauvegarder mes sons</button></div><!--/moved-->
 <!-- Accueil -->
 <section data-v="accueil">
   <div class="hello" id="hello"></div>
@@ -989,8 +1002,8 @@ button,a{-webkit-tap-highlight-color:transparent}
     <div id="fpanel" hidden><div id="frec"></div><div id="fres" aria-live="polite"></div></div>
     <p id="find-status" class="a find-status" role="status" hidden></p>
   </form>
-  <p class="lead" style="margin-top:-6px">Colle un ou plusieurs liens TikTok (un par ligne) : on garde uniquement le son.</p>
-  <div class="paste"><textarea id="u2" rows="2" placeholder="Liens musicaux" aria-label="Liens musicaux"></textarea>
+  <p class="lead" style="margin-top:-6px">Colle un ou plusieurs liens Spotify, YouTube, SoundCloud ou TikTok (un par ligne).</p>
+  <div class="paste"><textarea id="u2" rows="2" placeholder="Colle un lien Spotify, YouTube, SoundCloud ou TikTok" aria-label="Lien Spotify, YouTube, SoundCloud ou TikTok"></textarea>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn alt" onclick="pasteIt()"><span data-i="clip" data-s="18"></span>Coller</button><button class="btn" id="go" onclick="convert('u2',this)">Convertir en son</button></div></div>
   <div class="note" id="demo" hidden><b>Service momentanément indisponible.</b> Réessaie dans un instant. <button class="btn alt sm" style="margin-left:8px" onclick="ping(true)">Réessayer</button></div>
   <div class="prog-list" id="prog"></div>
@@ -1088,7 +1101,7 @@ button,a{-webkit-tap-highlight-color:transparent}
           <button class="icon-btn" id="npsh" onclick="toggleShuffle()" aria-label="Aléatoire" data-i="shuffle" data-s="22"></button>
           <button class="pi-btn lg" onclick="step(-1)" aria-label="Précédent" data-i="prev" data-s="28"></button>
           <button class="pi-btn p xl pp" onclick="togglePlay()" aria-label="Lecture / Pause"><span class="i-play" data-i="play" data-s="34"></span><span class="i-pause" data-i="pause" data-s="34"></span></button>
-          <span class="a playback-unavailable" hidden>Audio indisponible dans TikWave</span>
+          <span class="a playback-unavailable" hidden>Lecteur officiel</span>
           <button class="pi-btn lg" onclick="step(1)" aria-label="Suivant" data-i="next" data-s="28"></button>
           <button class="icon-btn" id="nprp" onclick="cycleRepeat()" aria-label="Répéter"></button>
         </div>
@@ -1110,7 +1123,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   <div class="car-c">
     <button class="car-b" onclick="step(-1)" aria-label="Précédent" data-i="prev" data-s="56"></button>
     <button class="car-b p pp" onclick="togglePlay()" aria-label="Lecture / Pause"><span class="i-play" data-i="play" data-s="72"></span><span class="i-pause" data-i="pause" data-s="72"></span></button>
-    <span class="a playback-unavailable" hidden>Audio indisponible dans TikWave</span>
+    <span class="a playback-unavailable" hidden>Lecteur officiel</span>
     <button class="car-b" onclick="step(1)" aria-label="Suivant" data-i="next" data-s="56"></button>
   </div>
   <button class="car-b fav" id="carf" onclick="favCur();carSync()" aria-label="Favori" data-i="heart" data-s="40"></button>
@@ -1136,7 +1149,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=24"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=25"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1215,7 +1228,7 @@ function loadShopStyle(){
   const link=document.createElement("link");
   link.id="shop-css";
   link.rel="stylesheet";
-  link.href="/theme-shop.css?v=2";
+  link.href="/theme-shop.css?v=3";
   document.head.appendChild(link);
 }
 function shopPreview(k){
@@ -1235,12 +1248,11 @@ function drawShop(){
       <h1>Winter Collection</h1><p>${_t("Six thèmes d'hiver pour tout TIKWAVE : fond, couleurs, lecteur et curseur.")}</p>
       ${open?"":`<button class="btn" onclick="${ME?"openPremium()":"openAuth()"}">${ME?_t("Passer Premium"):_t("Se connecter")}</button>`}
     </div><span class="shop-hero-art" aria-hidden="true">❄</span></div>
-    <div class="shop-sec"><h2>${_t("Collection d'hiver")}</h2><span class="a">${_t("6 thèmes")}</span></div>
     <div class="shop-grid">${Object.entries(WINTER_THEMES).map(([k,t])=>{
       const state=shopActive()===k?_t("Équipé"):shopOwned(k)?_t("Équiper"):"Premium";
       return `<button type="button" class="shop-card${shopActive()===k?" on":""}" onclick="openShopTheme('${k}')">
-      ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong><span class="shop-card-d">${t.detail}</span>
-      <span class="shop-tag${shopOwned(k)?"":" lock"}">${shopOwned(k)?"":I("star",12)}${state}</span></span></button>`; }).join("")}</div>`;
+      ${shopPreview(k)}<span class="shop-card-foot"><strong>${t.name}</strong>
+      <span class="shop-tag${shopOwned(k)?"":" lock"}">${shopOwned(k)?"":I("star",13)}${state}</span></span></button>`; }).join("")}</div>`;
 }
 function openShopTheme(k){
   const t=WINTER_THEMES[k]; if(!t) return;
@@ -1973,7 +1985,7 @@ function focTrap(e){
 function openSh(id){ const o=$("#"+id); clearTimeout(SHT[id]); o.classList.remove("closing"); o.hidden=false; const s=o.querySelector(".sheet"); s.style.transform=""; focIn(o); }
 function closeSh(id){
   const o=$("#"+id); if(o.hidden) return;
-  if(id==="gen") SP_IMPORT=null;
+  if(id==="gen"){ $("#official-player")?.remove(); SP_IMPORT=null; }
   focOut(o);
   o.classList.add("closing"); o.querySelector(".sheet").style.transform=""; clearTimeout(SHT[id]); SHT[id]=setTimeout(()=>{ o.hidden=true; o.classList.remove("closing"); },260);
   if(id==="ps" && psRes){ const r=psRes; psRes=null; r(null); }
@@ -2468,7 +2480,7 @@ function findDraw(){
   const box=$("#fres");
   if(!FR.items.length){ box.innerHTML=`<p class="empty">${_t("Aucun son trouvé. Essaie avec le titre et l'artiste.")}</p>`; findPanel(); return; }
   box.innerHTML=`<div class="flist">${FR.items.map((r,k)=>{
-      const has=findHas(r), ready=!!(has?.local||has?.remote), busy=FR.adding.has(r);
+      const has=findHas(r), ready=!!(has?.local||has?.remote||isProviderTrack(has)), busy=FR.adding.has(r);
       const action=ready?_t("Écouter"):_t("Ajouter à la bibliothèque");
       const source={youtube:"YouTube",soundcloud:"SoundCloud",spotify:"Spotify"}[r.src];
       return `<div class="fr" data-k="${k}"><span class="fcv">${r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:I("music",20)}</span>
@@ -2484,10 +2496,16 @@ function playFound(id){
 async function findAdd(k){
   const r=FR.items[k]; if(!r||FR.adding.has(r)) return;
   if(offlineLocked()) return offlineNotice();
-  const available=findAudio(r);
+  const available=findAudio(r)||[findHas(r)].find(isProviderTrack);
   if(available) return playFound(available.id);
   const candidate=providerLink(r.url)&&!r.publishedFx
     ?exactRecording(r,FR.items.filter(t=>t.src==="tikwave"&&(t.publishedFx||!providerLink(t.url)))):r;
+  if(!candidate&&providerLink(r.url)){        // pas de copie compatible : le titre rejoint Mes sons et se lit dans le lecteur officiel
+    const id=ensureTrack(r), track=S.tracks.find(t=>t.id===id);
+    delete track.tmp; save(); render(); findDraw();
+    toast(_t("« {0} » ajouté",r.title),{type:"ok",action:_t("Écouter"),fn:()=>playFound(id)});
+    return;
+  }
   if(!candidate){ FR.notes.set(r,_t("Aucun audio compatible trouvé pour ce titre.")); findDraw(); return; }
   const stored=findHas(candidate);
   if(!stored&&candidate.src!=="tikwave") return;
@@ -2677,6 +2695,20 @@ function providerLink(raw){
 function sameSource(a,b){ return a===b || !!a&&!!b&&(providerLink(a)?.url||a)===(providerLink(b)?.url||b); }
 function trackProvider(t){ return t&&!t.local&&!t.remote?providerLink(t.url):null; }
 function isProviderTrack(t){ return !!trackProvider(t); }
+// Lecteurs officiels intégrés (interfaces publiques des plateformes) : rien n'est téléchargé, les effets ne s'y appliquent pas.
+function providerPlayerURL(source){
+  if(source.kind==="soundcloud") return "https://w.soundcloud.com/player/?url="+encodeURIComponent(source.url)+"&auto_play=true&visual=false";
+  if(source.kind==="spotify") return "https://open.spotify.com/embed/track/"+source.id;
+  if(source.kind==="youtube") return "https://www.youtube-nocookie.com/embed/"+source.id+"?autoplay=1&playsinline=1";
+  return "";
+}
+function openProvider(t,generation){
+  const source=trackProvider(t); if(!source||generation!==LOADN) return;
+  if(!navigator.onLine) return toast(_t("Connexion impossible, vérifie ton réseau"),{type:"err"});
+  const frame=providerPlayerURL(source);
+  openGen(t.title,'<div id="official-player" class="'+source.kind+'">'+(frame?'<iframe title="'+esc(_t("Lecteur de {0}",source.name))+'" src="'+esc(frame)+'" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>':"")
+    +'<p class="sub">'+esc(_t("Les commandes de lecture sont dans le lecteur officiel."))+'</p><a class="btn alt" href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(_t("Ouvrir dans {0}",source.name))+'</a></div>');
+}
 const needsDownload=t=>!!t?.pending&&!isProviderTrack(t);
 const canAttachAudio=t=>!!t?.attachedAudio;
 const AUDIO_ATTACHING=new Set();
@@ -2784,7 +2816,8 @@ async function convert(inputId, btn){
             if(await dl(id,true,DLP.controller.signal)){ lastId=id; ok++; progRow(k,url,"ok",match.title); continue; }
           }
         }
-        throw new Error(_t("Aucun audio compatible trouvé pour ce titre."));
+        const id=ensureTrack({...data,url:providerLink(data?.url)?data.url:provider.url}), saved=S.tracks.find(t=>t.id===id);
+        delete saved.tmp; save(); render(); lastId=id; ok++; progRow(k,url,"ok",saved.title); continue;
       }
       if(ex&&ex.pending){ if(await dl(ex.id,true,DLP.controller.signal)){ ok++; lastId=ex.id; progRow(k,url,"ok",ex.title); } else { failed.push(url); progRow(k,url,"err"); } continue; }
       const tid=newId("t"), d=await grab(url,tid,AbortSignal.any([DLP.controller.signal,AbortSignal.timeout(125000)]),true), canon=d.url||url;
@@ -2999,7 +3032,7 @@ function play(ids, i, wholePlaylist=false){
   }
   return loadCur();
 }
-function playL(key, i){ const ids=LISTS[key]; if(!ids) return; if(ids[i]===q[qi]&&au.getAttribute("src")){ togglePlay(); return; } play(ids,i); }
+function playL(key, i){ const ids=LISTS[key]; if(!ids) return; if(ids[i]===q[qi]&&(au.getAttribute("src")||isProviderTrack(curT()))){ togglePlay(); return; } play(ids,i); }
 let AUDIO_INTENT=false, AUDIO_RETRY=0, AUDIO_LOADED=null;
 function pauseAudio(){
   AUDIO_INTENT=false;
@@ -3025,7 +3058,8 @@ async function loadCur(){
     AUDIO_INTENT=false;
     usePlain(); fxSleep();
     showPlayer(t); if(!$("#np").hidden) renderNP(); onTime();
-    S.lastId=t.id; save();
+    t.last=Date.now(); t.plays=(t.plays||0)+1; S.lastId=t.id; save();
+    if(!document.hidden) openProvider(t,my);
     return;
   }
   FX_SCOPE="track"; fxLoad(t);                 // les effets de CE son (ou aucun) : dès qu'on le vise, avant tout chargement
@@ -3098,7 +3132,7 @@ function step(d,skipRestart=false){
 }
 function togglePlay(){
   if(AD.on) return;
-  if(isProviderTrack(curT())) return;
+  if(isProviderTrack(curT())) return $("#official-player")?closeSh("gen"):openProvider(curT(),LOADN);
   if(!au.getAttribute("src")){
     if(AUDIO_INTENT&&curT()) return pauseAudio();
     const id=curT()?.id||S.lastId;
@@ -4789,8 +4823,6 @@ function route(){
 addEventListener("hashchange", route);
 { const sp=document.getElementById("splash"); if(!isStandalone()) sp.hidden=true; else setTimeout(()=>{ sp.classList.add("out"); setTimeout(()=>sp.hidden=true,400); },700); }
 // La bibliothèque est rangée par adresse : sur l'ancienne, on explique comment l'emporter au lieu de rediriger (sinon elle semblerait vide).
-function showMoved(host){ $("#moved").hidden=!/^tiksound[\w-]*\.onrender\.com$/i.test(host); }
-showMoved(location.hostname);
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Démarrage
