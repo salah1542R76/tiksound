@@ -2030,7 +2030,8 @@ def s3():
     return _s3
 
 # ── Sons en ligne relayés par le site : même origine, donc le moteur d'effets (bass boost, distorted…) peut les traiter
-MEDIA_RE = re.compile(r"^audio/[0-9a-f]{40}\.mp3$")
+MEDIA_RE = re.compile(r"^audio/[0-9a-f]{40}\.(mp3|m4a)$")
+AUDIO_TYPES = {"mp3": "audio/mpeg", "m4a": "audio/mp4"}
 RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
 MEDIA_CHUNK = 1 << 20            # 1 Mo par réponse : le lecteur redemande la suite, aucune connexion ne reste bloquée
 
@@ -2086,7 +2087,7 @@ def media(key):
     if a >= total:
         return "", 416
     r = make_response(data, 206 if rng or len(data) < total else 200)
-    r.mimetype = "audio/mpeg"
+    r.mimetype = AUDIO_TYPES[key.rsplit(".", 1)[1]]
     r.headers["Accept-Ranges"] = "bytes"
     r.headers["Cache-Control"] = "public, max-age=86400"
     if r.status_code == 206:
@@ -2265,8 +2266,8 @@ def _net_opts():
         o["cookiefile"] = ck
     if os.environ.get("YTDLP_PROXY"):
         o["proxy"] = os.environ["YTDLP_PROXY"]
-    # plusieurs façons de demander à YouTube : quand l'une est bloquée (« not a bot »), une autre passe souvent encore
-    o["extractor_args"] = {"youtube": {"player_client": ["default", "tv", "web_safari", "mweb"]}}
+    if not ck:   # sans cookies : plusieurs façons de demander à YouTube ; avec cookies, la normale suffit (moins de requêtes)
+        o["extractor_args"] = {"youtube": {"player_client": ["default", "tv", "web_safari", "mweb"]}}
     return o
 
 def _score(c, title, author, want):
@@ -2307,13 +2308,14 @@ def audio_from_search(opts, title, author, want):
     t0, tried, seen, last = time.time(), 0, set(), None
     tol = max(6, want * 0.05) if want else 0
     base = str(opts.get("outtmpl", "")).split(".%(")[0]
+    ext = audio_ext(opts)
     best = None                                  # (écart, info) : la plus proche, gardée de côté si aucune n'a la bonne durée
 
     def _park(keep):
         """Met de côté (ou efface) le fichier d'une version à la mauvaise durée avant l'essai suivant."""
-        f = base + ".mp3"
+        f = base + "." + ext
         if base and os.path.exists(f):
-            if keep: os.replace(f, base + ".alt.mp3")
+            if keep: os.replace(f, base + ".alt." + ext)
             else: os.remove(f)
     for qi_, query in enumerate(queries):
         if time.time() - t0 > 85 or tried >= 7:
@@ -2343,7 +2345,7 @@ def audio_from_search(opts, title, author, want):
                     info = y.extract_info(c["url"], download=True)
                 if info and info.get("entries"):
                     info = info["entries"][0]
-                if base and not os.path.exists(base + ".mp3"):
+                if base and not os.path.exists(base + "." + ext):
                     raise RuntimeError("refusé par le filtre (trop long, en direct ou trop lourd)")
                 gap = abs(float(info.get("duration") or 0) - want) if want and info.get("duration") else 0
                 if gap > tol:
@@ -2353,8 +2355,8 @@ def audio_from_search(opts, title, author, want):
                     else:
                         _park(False)
                     continue
-                if base and os.path.exists(base + ".alt.mp3"):
-                    os.remove(base + ".alt.mp3")
+                if base and os.path.exists(base + ".alt." + ext):
+                    os.remove(base + ".alt." + ext)
                 log.info("Spotify « %s » → %s (%s) score=%.1f", query, c["src"], c["url"], c["score"])
                 return info
             except Exception as ex:
@@ -2363,8 +2365,8 @@ def audio_from_search(opts, title, author, want):
                     _note_yt_error(last)
                 log.warning("Téléchargement %s échoué (%s) : %s", c["src"], c["url"], last)
     if best:                                     # aucune version exacte : la plus proche plutôt que rien
-        if base and os.path.exists(base + ".alt.mp3"):
-            os.replace(base + ".alt.mp3", base + ".mp3")
+        if base and os.path.exists(base + ".alt." + ext):
+            os.replace(base + ".alt." + ext, base + "." + ext)
         log.warning("Spotify : « %s - %s » sans version exacte, écart %.0f s", author, title, best[0])
         return best[1]
     log.warning("Spotify : aucune version trouvée pour « %s - %s » (%d essais)", author, title, tried)
@@ -2408,7 +2410,7 @@ def soundcloud_twin(opts, title, author, want):
             o = dict(opts); o.update(_net_opts())
             with yt_dlp.YoutubeDL(o) as y:
                 info = y.extract_info(u, download=True)
-            if not os.path.exists(str(o.get("outtmpl", "")).replace("%(ext)s", "mp3")):
+            if not os.path.exists(str(o.get("outtmpl", "")).replace("%(ext)s", audio_ext(o))):
                 continue                                 # refusé par le filtre : pas de fichier
             log.info("YouTube indisponible : « %s » récupéré sur SoundCloud (%s)", title, u)
             return info
@@ -2706,9 +2708,14 @@ def prefetch():
     return jsonify(ok=True, queued=len(items))
 
 
+def audio_ext(opts):
+    """Extension du fichier final choisie par la conversion (mp3 ou m4a)."""
+    return (opts.get("postprocessors") or [{}])[0].get("preferredcodec", "mp3")
+
+
 def cleanup_conversion(uid, keep_mp3=False):
     for path in glob.glob(f"audio/{uid}.*"):
-        if keep_mp3 and path.endswith(".mp3"):
+        if keep_mp3 and path.endswith((".mp3", ".m4a")):
             continue
         try:
             os.remove(path)
@@ -2767,8 +2774,12 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
         "match_filter": no_long_or_live,
         # TikTok : souvent la vidéo entière ; ailleurs 20 min d'audio tiennent dans 100 Mo
         "max_filesize": 400_000_000 if kind == "tiktok" else 100_000_000,
-        "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "128"}],
+        # YouTube donne déjà un m4a lisible partout : on le garde tel quel (copie, aucun réencodage, bien plus rapide
+        #  sur la petite machine de Render). TikTok et SoundCloud restent en mp3.
+        "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "m4a" if kind in ("youtube", "spotify") else "mp3",
+                            "preferredquality": "128"}],
     }
+    ext = audio_ext(opts)
     info, twin = None, False
     if kind == "spotify":
         opts.update(_net_opts())
@@ -2798,10 +2809,7 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
             except Exception:
                 pass
         if not info and yt and title_in:
-            info = soundcloud_twin(opts, title_in, author_in, want)
-            if not info:                     # dernier essai : la même recherche que pour Spotify (YouTube puis SoundCloud)
-                clean, artist = clean_title(title_in, author_in)
-                info = audio_from_search(opts, clean, artist, want)
+            info = soundcloud_twin(opts, title_in, author_in, want)   # même titre seulement : jamais un autre morceau de l'artiste
             if info:   # un autre son choisi d'après le titre envoyé : jamais rangé sous la clé partagée du lien
                 key = hashlib.sha1(f"twin|{url}|{title_in}|{author_in}".encode()).hexdigest()
                 twin = True
@@ -2824,7 +2832,7 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
         if not info:
             cleanup_conversion(uid)
             return err("Impossible de récupérer le son. Vérifie que le lien est public.", 502, retry=True)
-    if not os.path.isfile(f"audio/{uid}.mp3") or os.path.getsize(f"audio/{uid}.mp3") <= 0:
+    if not os.path.isfile(f"audio/{uid}.{ext}") or os.path.getsize(f"audio/{uid}.{ext}") <= 0:
         cleanup_conversion(uid)
         return err("Ce son est trop long (plus de 20 min) ou en direct.")
     cover = info.get("thumbnail", "") or ""
@@ -2834,13 +2842,13 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
     real_author = re.sub(r"\s*-\s*Topic$", "", info.get("uploader", "") or "")
     res = dict(id=uid, url=url, title=title_in or real_title if kind != "tiktok" else real_title,
                author=author_in or real_author if kind != "tiktok" else real_author,
-               cover=cover, cover_data=fetch_thumb(cover), duration=duration, audio_url=f"/audio/{uid}.mp3")
+               cover=cover, cover_data=fetch_thumb(cover), duration=duration, audio_url=f"/audio/{uid}.{ext}")
     if online:
         try:
             bucket = os.environ["R2_BUCKET"]
-            s3().upload_file(f"audio/{uid}.mp3", bucket, f"audio/{key}.mp3",
-                             ExtraArgs={"ContentType": "audio/mpeg", "CacheControl": "public, max-age=31536000"})
-            res.update(remote=True, audio_url=os.environ["R2_PUBLIC_URL"].rstrip("/") + f"/audio/{key}.mp3")
+            s3().upload_file(f"audio/{uid}.{ext}", bucket, f"audio/{key}.{ext}",
+                             ExtraArgs={"ContentType": AUDIO_TYPES[ext], "CacheControl": "public, max-age=31536000"})
+            res.update(remote=True, audio_url=os.environ["R2_PUBLIC_URL"].rstrip("/") + f"/audio/{key}.{ext}")
             meta = dict(res, title=real_title, author=real_author) if found and not twin else res   # le cache partagé garde le vrai titre
             s3().put_object(Bucket=bucket, Key=f"meta/{key}.json", Body=json.dumps(meta).encode(),
                             ContentType="application/json")
@@ -2851,7 +2859,7 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
                 cleanup_conversion(uid)
                 return err("Le stockage en ligne ne répond pas, réessaie dans un instant.", 502, retry=True)
             log.warning("Envoi R2 échoué, repli en local : %s", e)
-            res.update(remote=False, audio_url=f"/audio/{uid}.mp3")
+            res.update(remote=False, audio_url=f"/audio/{uid}.{ext}")
     cleanup_conversion(uid, keep_mp3=not res.get("remote"))
     return jsonify(**res)
 

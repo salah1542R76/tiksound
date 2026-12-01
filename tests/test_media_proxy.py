@@ -64,3 +64,10 @@ def test_missing_file_is_404_and_disabled_without_r2(app, make_client, r2):
 def test_a_huge_explicit_range_is_still_capped(app, make_client, r2):
     r = make_client().get("/api/media/" + KEY, headers={"Range": "bytes=0-2500000"})
     assert r.status_code == 206 and len(r.data) == app.MEDIA_CHUNK
+
+
+def test_m4a_sounds_are_relayed_with_their_own_type(app, make_client, monkeypatch):
+    monkeypatch.setattr(app, "R2_OK", True)
+    monkeypatch.setattr(app, "r2_range", lambda key, a, b: (b"\0" * 10, 10))
+    r = make_client().get("/api/media/audio/" + "c" * 40 + ".m4a", headers={"Range": "bytes=0-"})
+    assert r.status_code == 206 and r.mimetype == "audio/mp4"

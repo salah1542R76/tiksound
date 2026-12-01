@@ -1,6 +1,7 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Conversion sur le serveur… {0} s":"Converting on the server… {0} s",
   "Sapin illuminé":"Lit-up Tree",
   "Flocon":"Snowflake",
   "Guirlande":"String Lights",

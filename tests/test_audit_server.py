@@ -13,11 +13,11 @@ SPOT = "https://open.spotify.com/track/" + "a" * 22
 
 
 def mp3s():
-    return [f for f in os.listdir("audio") if f.endswith(".mp3")]
+    return [f for f in os.listdir("audio") if f.endswith((".mp3", ".m4a"))]
 
 
 def write_mp3(opts):
-    with open(opts["outtmpl"].replace("%(ext)s", "mp3"), "wb") as f:
+    with open(opts["outtmpl"].replace("%(ext)s", (opts.get("postprocessors") or [{}])[0].get("preferredcodec", "mp3")), "wb") as f:
         f.write(b"ID3fake")
 
 
@@ -88,7 +88,8 @@ def test_extract_refuses_hosts_other_than_tiktok(app, make_client, rec, url, sta
 def test_youtube_and_soundcloud_links_become_normal_sounds(app, make_client, rec, url, canonical):
     r = make_client().post("/api/extract", json={"url": url, "store": "local"})
     assert r.status_code == 200 and rec.calls == [canonical]
-    assert r.json["url"] == canonical and r.json["audio_url"].endswith(".mp3") and len(mp3s()) == 1
+    assert r.json["url"] == canonical and len(mp3s()) == 1
+    assert r.json["audio_url"].endswith(".m4a" if "youtube" in canonical else ".mp3")     # YouTube : audio d'origine, sans réencodage
 
 
 def test_short_link_resolution_never_opens_another_host(app, monkeypatch):

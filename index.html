@@ -1174,7 +1174,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=30"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=31"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -3063,7 +3063,11 @@ function dlpStart(total,label){
   Object.assign(DLP,{on:true,total,done:0,fail:0,name:"",label,stage:_t("En attente"),fraction:0,stop:false,controller:new AbortController()});
   $("#dlp").hidden=false; dlpDraw();
 }
-function dlpItem(name){ Object.assign(DLP,{name:name||"",stage:_t("Préparation…"),fraction:0}); dlpDraw(); }
+function dlpItem(name){
+  Object.assign(DLP,{name:name||"",stage:_t("Préparation…"),fraction:0,t0:Date.now()}); dlpDraw();
+  clearInterval(DLP.tick);                       // le serveur ne donne pas d'avancement : on montre au moins que le temps passe
+  DLP.tick=setInterval(()=>{ if(!DLP.on||DLP.stage!==_t("Préparation…")) return clearInterval(DLP.tick); dlpDraw(); },1000);
+}
 function dlpDone(ok){ if(!DLP.on) return; DLP.done++; if(!ok) DLP.fail++; DLP.fraction=0; dlpDraw(); }
 function dlpDraw(){
   if(!DLP.on) return;
@@ -3072,7 +3076,8 @@ function dlpDraw(){
   $("#dlpb").style.width=pct.toFixed(1)+"%";
   $("#dlpn").textContent=DLP.done+" / "+DLP.total+(DLP.fraction?" · "+Math.round(DLP.fraction*100)+" %":"")+
     (DLP.fail?` · ${_t("{0} échec{1}",DLP.fail,DLP.fail>1?"s":"")}`:"");
-  $("#dlpe").textContent=DLP.stop?_t("Annulé"):DLP.done===DLP.total?_t("Terminé"):DLP.stage;
+  const wait=DLP.stage===_t("Préparation…")&&DLP.t0?Math.round((Date.now()-DLP.t0)/1000):0;
+  $("#dlpe").textContent=DLP.stop?_t("Annulé"):DLP.done===DLP.total?_t("Terminé"):wait>=3?_t("Conversion sur le serveur… {0} s",wait):DLP.stage;
 }
 function dlpEnd(){ DLP.on=false; $("#dlp").hidden=true; }
 function dlpCancel(){ DLP.stop=true; DLP.controller?.abort(); dlpDraw(); }
@@ -3574,7 +3579,7 @@ async function corsOk(url){
   return CORS[o];
 }
 // Adresse que le moteur d'effets peut lire : le fichier lui-même s'il l'autorise (CORS), sinon le relais du site pour les sons R2
-const MEDIA_RE=/\/(audio\/[0-9a-f]{40}\.mp3)(?:[?#].*)?$/;
+const MEDIA_RE=/\/(audio\/[0-9a-f]{40}\.(?:mp3|m4a))(?:[?#].*)?$/;
 let MEDIA_BAD=false, SRCURL="", REROUTEN=0;
 async function fxSrc(url){
   if(await corsOk(url)) return url;
@@ -3924,7 +3929,7 @@ async function saveMp3(id){ const t=S.tracks.find(x=>x.id===id); if(!t) return;
   if(t.remote&&!t.attachedAudio){ window.open(t.remote,"_blank"); return; }
   const b=await dbop("get",id).catch(()=>null); if(!b) return toast(_t("Fichier introuvable"),{type:"err"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(b);
-  const extension=t.attachedAudio?audioExtension(b.name)||".audio":".mp3";
+  const extension=t.attachedAudio?audioExtension(b.name)||".audio":/mp4|m4a|aac/.test(b.type)?".m4a":".mp3";
   a.download=(t.title||"son").replace(/[\\/:*?"<>|]+/g,"").slice(0,60)+extension;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
