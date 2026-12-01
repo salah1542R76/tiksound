@@ -1,6 +1,6 @@
 import glob
 import os, re, time, uuid, hashlib, hmac, json, base64, secrets, smtplib, ssl, threading, logging, shutil
-import concurrent.futures, collections, tempfile
+import concurrent.futures, collections, tempfile, gc
 import html as _html
 import urllib.request, urllib.error, urllib.parse
 from email.message import EmailMessage
@@ -2651,7 +2651,9 @@ def extract():
 # L'appli envoie toute sa file : un fil du serveur convertit chaque son et le range sur R2 (clé partagée meta/…),
 #  même si la page disparaît. À son retour, /api/extract trouve le son déjà prêt et répond tout de suite.
 PREFETCH_MAX, PREFETCH_QUEUE_MAX = 50, 300
-_CONVERSIONS = threading.BoundedSemaphore(2)
+# Une conversion à la fois : l'offre gratuite de Render (512 Mo) ne tient pas deux téléchargements YouTube en parallèle
+_CONVERSIONS = threading.BoundedSemaphore(1)
+os.environ.setdefault("DENO_V8_FLAGS", "--max-old-space-size=160")   # moteur JavaScript de YouTube : mémoire plafonnée
 _pf_q, _pf_lock, _pf_thread = collections.deque(), threading.Lock(), [None]
 
 
@@ -2736,7 +2738,7 @@ def extraire(b, online, forced):
             return jsonify(**m)
         except Exception:
             pass
-    if not _CONVERSIONS.acquire(timeout=3):
+    if not _CONVERSIONS.acquire(timeout=75):       # on attend son tour au lieu de refuser tout de suite
         return err("Trop de demandes, réessaie dans un instant", 503, retry=True)
     uid = uuid.uuid4().hex
     try:
@@ -2746,6 +2748,7 @@ def extraire(b, online, forced):
         raise
     finally:
         _CONVERSIONS.release()
+        gc.collect()                                  # rend la mémoire du téléchargement avant le suivant
 
 
 def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", author_in="", want=0):

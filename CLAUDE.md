@@ -28,7 +28,7 @@ Le propriétaire n'est pas développeur : il parle français, tutoie, et veut de
 ## Déploiement
 
 - GitHub (`salah1542R76/tiksound`, branche `main`, dépôt PUBLIC : aucun secret dans le code) → Render redéploie automatiquement à chaque push. Base de données Neon (PostgreSQL) via `DATABASE_URL`, fichiers audio sur Cloudflare R2.
-- Le `Dockerfile` installe ffmpeg et Deno (YouTube exige un moteur JavaScript pour yt-dlp depuis fin 2025). Gunicorn en 1 processus × 16 fils, délai 150 s (2 processus dépassaient les 512 Mo de l'offre gratuite pendant un téléchargement YouTube : Render redémarrait la machine).
+- Le `Dockerfile` installe ffmpeg et Deno (YouTube exige un moteur JavaScript pour yt-dlp depuis fin 2025). Gunicorn en 1 processus × 16 fils, délai 150 s, une seule conversion audio à la fois (`_CONVERSIONS`, attente jusqu'à 75 s), moteur JavaScript plafonné (`DENO_V8_FLAGS`) (2 processus dépassaient les 512 Mo de l'offre gratuite pendant un téléchargement YouTube : Render redémarrait la machine).
 - `requirements.txt` impose `yt-dlp[default]>=2026.11.23` : YouTube casse les vieilles versions en quelques semaines.
 
 Variables Render : voir `PREMIUM.md` (Stripe, R2, `ADMIN_EMAIL`, `PUBLIC_URL`, AdSense, `CONTACT_EMAIL`). `PUBLIC_URL` doit valoir `https://tikwave.fr` (retour après paiement, aperçus de liens). Facultatives : `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET`, `YTDLP_COOKIES` / `YTDLP_PROXY`, `R2_AUTO_CORS=0`, `YT_BLOCK_S`, e-mails (`RESEND_API_KEY` ou Brevo ou SMTP, `MAIL_FROM`). Webhook Stripe : `https://tikwave.fr/api/stripe/webhook`.
