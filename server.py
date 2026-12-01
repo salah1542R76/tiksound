@@ -2418,7 +2418,9 @@ def soundcloud_twin(opts, title, author, want):
                 o["postprocessors"] = [dict(o["postprocessors"][0], preferredcodec="mp3")]
             with yt_dlp.YoutubeDL(o) as y:
                 info = y.extract_info(u, download=True)
-            if not os.path.exists(str(o.get("outtmpl", "")).replace("%(ext)s", audio_ext(o))):
+            tmpl = str(o.get("outtmpl", ""))
+            if not any(os.path.exists(tmpl.replace("%(ext)s", e)) for e in (audio_ext(o), "mp3", "m4a")):
+                log.warning("Copie SoundCloud %s : aucun fichier audio produit (%s)", u, glob.glob(tmpl.replace("%(ext)s", "*")))
                 continue                                 # refusé par le filtre : pas de fichier
             log.info("YouTube indisponible : « %s » récupéré sur SoundCloud (%s)", title, u)
             return info
