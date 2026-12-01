@@ -2405,7 +2405,7 @@ def soundcloud_twin(opts, title, author, want):
     """Le même son sur SoundCloud, quand YouTube refuse de le donner. None si rien ne ressemble assez."""
     asked = title
     title, author = clean_title(title, author)
-    tk = _loose(title)
+    tk, artist = _loose(title), set(_loose(author))
     if not tk:
         return None
     cands, seen = [], set()
@@ -2419,6 +2419,8 @@ def soundcloud_twin(opts, title, author, want):
             match = sum(1 for w in tk if w in ct) / len(tk)
             if other_version(asked, c["title"] + " " + c["chan"]):
                 continue                                 # « Ninho Privilege | TECHNOBEAT » : l'instrumentale, pas le morceau
+            if artist and not artist & ct:
+                continue                                 # artiste connu : jamais « Pretty Privilege » de quelqu'un d'autre
             if match >= 0.6 and not (want and c["duration"] and abs(c["duration"] - want) > max(20, want * 0.15)):
                 cands.append((-match, abs((c["duration"] or 0) - want) if want else 0, c["url"]))
         if cands:

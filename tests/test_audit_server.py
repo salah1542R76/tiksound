@@ -445,3 +445,10 @@ def test_soundcloud_copy_ignores_accents_channel_names_and_covers(app, monkeypat
     assert app.soundcloud_twin(opts, "Ninho privilège parole fr", "RAP2TESS OFFICIEL", 214)
     assert asked[0] == "Ninho privilège" and got == ["https://soundcloud.com/x/real"]   # ni reprise, ni extrait de 30 s, ni beat
     assert os.path.exists("audio/tw.mp3")                                              # SoundCloud copié en mp3, sans réencodage
+
+
+def test_soundcloud_copy_never_takes_another_artist(app, monkeypatch):
+    other = [{"url": "https://soundcloud.com/x/pretty", "title": "Pretty Privilege", "chan": "Stunna Girl", "duration": 215}]
+    monkeypatch.setattr(app, "search_candidates", lambda prefix, q, n=6: other)
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", RecYDL)
+    assert app.soundcloud_twin({"outtmpl": "audio/a.%(ext)s"}, "Ninho - Privilège", "New films", 214) is None
