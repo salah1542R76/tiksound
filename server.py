@@ -2404,11 +2404,13 @@ def soundcloud_twin(opts, title, author, want):
                 continue
             seen.add(c["url"])
             ct = set(_loose(c["title"] + " " + c["chan"]))
+            log.info("  SoundCloud « %s » : %s | %s | %ss", q, c["title"][:60], c["chan"][:30], c["duration"])
             match = sum(1 for w in tk if w in ct) / len(tk)
             if match >= 0.6 and not (want and c["duration"] and abs(c["duration"] - want) > max(20, want * 0.15)):
                 cands.append((-match, abs((c["duration"] or 0) - want) if want else 0, c["url"]))
         if cands:
             break
+    log.info("Copie SoundCloud de « %s » : %d possible(s) %s", title, len(cands), [u for _, _, u in sorted(cands)[:3]])
     for _, _, u in sorted(cands)[:3]:
         try:
             o = dict(opts); o.update(_net_opts())
