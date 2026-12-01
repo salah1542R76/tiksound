@@ -16,10 +16,13 @@ ITEMS = {
     "frame:xm-bonnet": 250, "pframe:xm-guirlande": 250, "effect:xm-flocons": 200, "banner:xm-magic": 150, "name:xm-sucre": 100,
     "frame:xm-givre": 250, "pframe:xm-frimas": 250, "effect:xm-aurore": 200, "banner:xm-aurora": 150, "name:xm-givre": 100,
     "frame:xm-renne": 250, "frame:xm-houx": 250,
+    "cur:xm-sapin": 150, "trail:xm-ampoules": 150, "cur:xm-flocon": 150, "trail:xm-flocons": 150, "cur:xm-sucre": 150,
 }
 PACKS = {
-    "christmas-magic": ("frame:xm-bonnet", "pframe:xm-guirlande", "effect:xm-flocons", "banner:xm-magic", "name:xm-sucre"),
-    "frozen-aurora": ("frame:xm-givre", "pframe:xm-frimas", "effect:xm-aurore", "banner:xm-aurora", "name:xm-givre"),
+    "christmas-magic": ("frame:xm-bonnet", "pframe:xm-guirlande", "effect:xm-flocons", "banner:xm-magic", "name:xm-sucre",
+                        "cur:xm-sapin", "trail:xm-ampoules"),
+    "frozen-aurora": ("frame:xm-givre", "pframe:xm-frimas", "effect:xm-aurore", "banner:xm-aurora", "name:xm-givre",
+                      "cur:xm-flocon", "trail:xm-flocons"),
 }
 PACK_PRICE = 500
 XMAS_VALUES = {tuple(item.split(":", 1)) for item in ITEMS}

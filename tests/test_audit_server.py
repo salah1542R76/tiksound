@@ -391,3 +391,18 @@ def test_static_cache_lifetimes(app, make_client):
     sw = c.get("/sw.js?v=11").headers["Cache-Control"]
     assert "max-age=0" in sw or "no-cache" in sw                         # le service worker se revalide toujours
     assert "max-age=86400" in c.get("/icon-192.png").headers["Cache-Control"]
+
+
+def test_blocked_youtube_falls_back_to_the_same_song_elsewhere(app, make_client, rec, monkeypatch):
+    monkeypatch.setattr(app, "yt_blocked", lambda: True)
+    monkeypatch.setattr(app, "provider_json", lambda *a: {"title": "Marshmello - Alone (Official Music Video)", "author_name": "Marshmello"})
+    asked = []
+
+    def twin(opts, title, author, want):
+        asked.append(app.clean_title(title, author))
+        write_mp3(opts)
+        return {"title": "Alone", "uploader": "Marshmello", "duration": 200}
+    monkeypatch.setattr(app, "soundcloud_twin", twin)
+    r = make_client().post("/api/extract", json={"url": "https://youtu.be/dQw4w9WgXcQ", "store": "local"})
+    assert r.status_code == 200 and rec.calls == [] and len(mp3s()) == 1     # YouTube n'est même pas sollicité
+    assert asked == [("Alone", "Marshmello")] and r.json["title"] == "Marshmello - Alone (Official Music Video)"

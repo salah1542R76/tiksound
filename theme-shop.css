@@ -144,3 +144,26 @@ html[data-shop-theme="frozen-night"] .np-viz i {clip-path:polygon(50% 0,100% 45%
 .xm-price {font-weight:800;font-size:1.05rem}
 .xm-price em {font-style:normal;color:#4ade80;font-weight:700}
 .xm-item-prev .pzav {display:grid;place-items:center}
+/* Fonds plein écran des thèmes (scène SVG + neige de vrais flocons) */
+html[data-shop-theme] #aurora:has(.shop-bg) {background:none;opacity:1}
+html[data-shop-theme] #aurora:has(.shop-bg)::after {display:none}
+.shop-bg {position:absolute;inset:0;overflow:hidden}
+.shop-bg svg {position:absolute;inset:0;width:100%;height:100%;opacity:.92}
+.shop-snow {position:absolute;left:0;right:0;top:-300px;bottom:0;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg stroke='%23fff' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cpath d='M40 30v20M31 35l18 10M31 45l18-10M40 34l-3-3M40 34l3-3M40 46l-3 3M40 46l3 3'/%3E%3Cpath d='M190 90v14M184 93l12 8M184 101l12-8'/%3E%3Cpath d='M120 200v24M110 206l20 12M110 218l20-12M120 205l-4-4M120 205l4-4M120 219l-4 4M120 219l4 4'/%3E%3Cpath d='M250 250v12M245 253l10 6M245 259l10-6'/%3E%3Ccircle cx='80' cy='150' r='1.6' fill='%23fff' stroke='none'/%3E%3Ccircle cx='230' cy='170' r='1.2' fill='%23fff' stroke='none'/%3E%3Ccircle cx='20' cy='260' r='1.4' fill='%23fff' stroke='none'/%3E%3C/g%3E%3C/svg%3E") 0 0/300px 300px;opacity:.7}
+.shop-snow.far {background-size:180px 180px;opacity:.35}
+html[data-shop-theme="aurora-winter"] .shop-snow {opacity:.35}
+html[data-shop-theme="aurora-winter"] .shop-snow.far {opacity:.18}
+@media (prefers-reduced-motion:no-preference){
+  html[data-motion="on"] .shop-snow {animation:sb-fall 22s linear infinite}
+  html[data-motion="on"] .shop-snow.far {animation-duration:34s}
+  html[data-motion="on"] .sb-tw {animation:sc-twinkle 3.6s ease-in-out infinite;animation-delay:calc(var(--d) * -.45s)}
+  html[data-motion="on"] .sb-turn {transform-box:fill-box;transform-origin:center;animation:sc-turn 120s linear infinite}
+  html[data-motion="on"] .sb-turn.slow {animation-duration:200s}
+  html[data-motion="on"] .sb-turn.rev {animation-direction:reverse;animation-duration:160s}
+  html[data-motion="on"] .sb-veil {animation:sc-drift 18s ease-in-out infinite alternate}
+  html[data-motion="on"] .sb-veil.b {animation-duration:26s;animation-delay:-8s}
+}
+@keyframes sb-fall {to {transform:translateY(300px)}}
+.th .thp.thp-scene {display:block;padding:0;overflow:hidden}
+.th .thp.thp-scene svg {display:block;width:100%;height:100%}

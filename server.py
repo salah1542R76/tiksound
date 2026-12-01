@@ -524,17 +524,21 @@ def clean_cos(d, owned=()):
         v = d.get(k)
         if isinstance(v, str) and HEX_RE.match(v):
             out[k] = v.lower()
+    hb = d.get("hb")                                # badges que la personne a choisi de cacher (gratuit)
+    if isinstance(hb, str) and re.fullmatch(r"[a-z0-9]{1,16}(?:,[a-z0-9]{1,16}){0,15}", hb):
+        out["hb"] = hb
     return out
 UI_NUM = {"blur": (0, 40), "radius": (4, 28), "bgo": (5, 100), "bgb": (0, 40), "zoom": (85, 130), "curw": (0, 30)}
 UI_HOME = ("hello", "hero", "steps", "pins", "day", "resume", "recent", "top", "stats", "goal", "comm", "trend", "tip", "faq")
 
-def clean_ui(d):
-    """Réglages d'apparence synchronisables (rien de lié à l'appareil : taille, tri, vues…)."""
+def clean_ui(d, owned=()):
+    """Réglages d'apparence synchronisables (rien de lié à l'appareil : taille, tri, vues…).
+    owned : curseurs et traînées de Noël achetés, acceptés en plus des listes de base."""
     out = {}
     if not isinstance(d, dict):
         return out
     for k, allowed in UI_KEYS.items():
-        if d.get(k) in allowed:
+        if d.get(k) in allowed or (k, d.get(k)) in owned:
             out[k] = d[k]
     for k in UI_BOOL:
         if k in d:
@@ -562,7 +566,7 @@ def visible_cos(row, premium):
     """Cosmétiques affichés : tout si Premium, sinon seulement les objets de Noël (achetés, vérifiés à l'enregistrement)."""
     try: c = clean_cos(json.loads(getattr(row, "cosm", "") or "{}"), XMAS_VALUES)
     except Exception: c = {}
-    return c if premium else {k: v for k, v in c.items() if (k, v) in XMAS_VALUES}
+    return c if premium else {k: v for k, v in c.items() if (k, v) in XMAS_VALUES or k == "hb"}
 
 BETA_UNTIL = os.environ.get("BETA_UNTIL", "2027-03-01")   # comptes créés avant : badge Bêta-testeur, gardé pour toujours
 
@@ -607,7 +611,8 @@ def user_json(row, private=True):
     ps = premium_state(row)
     d["premium"] = ps["premium"]
     d["cos"] = visible_cos(row, ps["premium"])     # Premium : visibles tant que l'abonnement est actif
-    d["badges"] = user_badges(row, ps)
+    hidden = set(d["cos"].get("hb", "").split(","))
+    d["badges"] = [b for b in user_badges(row, ps) if private or b not in hidden]   # la personne voit tout pour choisir
     if private:
         d.update(premium_until=ps["premium_until"], premium_exp=ps["premium_exp"], premium_src=ps["src"],
                  plan_status=getattr(row, "plan_status", "") or "",
@@ -890,7 +895,7 @@ def update_me():
     if "cos" in d:
         mine = owned_values(q, u["sub"])
         cos = clean_cos(d["cos"], mine)
-        if any((k, v) not in mine for k, v in cos.items()):
+        if any((k, v) not in mine for k, v in cos.items() if k != "hb"):
             me_row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
             if not (me_row and premium_state(me_row)["premium"]):
                 return err("Les cosmétiques sont réservés à Premium", 403)
@@ -914,7 +919,7 @@ def update_me():
     if "imgv" in params:
         fields.append("imgv=:imgv")
     if "ui" in d:
-        ui = clean_ui(d["ui"])
+        ui = clean_ui(d["ui"], owned_values(q, u["sub"]))
         fields.append("ui=:ui"); params["ui"] = json.dumps(ui)
         fields.append("ui_v=:ui_v"); params["ui_v"] = f"{time.time():.3f}"
     new_name = None
@@ -2240,6 +2245,8 @@ def _net_opts():
         o["cookiefile"] = ck
     if os.environ.get("YTDLP_PROXY"):
         o["proxy"] = os.environ["YTDLP_PROXY"]
+    # plusieurs façons de demander à YouTube : quand l'une est bloquée (« not a bot »), une autre passe souvent encore
+    o["extractor_args"] = {"youtube": {"player_client": ["default", "tv", "web_safari", "mweb"]}}
     return o
 
 def _score(c, title, author, want):
@@ -2347,20 +2354,32 @@ def audio_from_search(opts, title, author, want):
 def _loose(t):
     return [w for w in re.sub(r"[^\w\s]", " ", str(t or "").lower(), flags=re.U).split() if w not in STOP and len(w) > 1]
 
+TWIN_NOISE = re.compile(r"[\(\[][^)\]]*[\)\]]|\b(?:official|officiel|music|video|vid[ée]o|clip|audio|lyrics?|paroles|hd|4k|visualizer)\b", re.I)
+
+def clean_title(title, author=""):
+    """« Artiste - Titre (Official Video) » → (titre, artiste) sans le bruit des chaînes YouTube."""
+    title = re.sub(r"\s+", " ", TWIN_NOISE.sub(" ", str(title or ""))).strip(" -|")
+    author = re.sub(r"\s*(?:-\s*Topic|VEVO|Official)$", "", str(author or ""), flags=re.I).strip()
+    m = re.match(r"^(.+?)\s+[-–—|]\s+(.+)$", title)
+    if m:
+        author, title = m.group(1).strip(), m.group(2).strip()
+    return title, author
+
 def soundcloud_twin(opts, title, author, want):
     """Le même son sur SoundCloud, quand YouTube refuse de le donner. None si rien ne ressemble assez."""
+    title, author = clean_title(title, author)
     tk = _loose(title)
     if not tk:
         return None
     cands, seen = [], set()
-    for q in (title, f"{title} {author}".strip()):
+    for q in (f"{author} {title}".strip(), title):
         for c in search_candidates("scsearch", q, 8):
             if c["url"] in seen:
                 continue
             seen.add(c["url"])
             ct = set(_loose(c["title"] + " " + c["chan"]))
             match = sum(1 for w in tk if w in ct) / len(tk)
-            if match >= 0.6:
+            if match >= 0.6 and not (want and c["duration"] and abs(c["duration"] - want) > max(20, want * 0.15)):
                 cands.append((-match, abs((c["duration"] or 0) - want) if want else 0, c["url"]))
         if cands:
             break
@@ -2748,8 +2767,17 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
                 log.warning("Téléchargement %s échoué : %s", url, str(ex)[:300])
                 if yt:
                     _note_yt_error(ex)
+        if not info and yt and not title_in:   # rien d'envoyé par l'appli : le titre public suffit pour chercher ailleurs
+            try:
+                meta = provider_json(PROVIDER_OEMBED["youtube"], {"url": url, "format": "json"}) or {}
+                title_in, author_in = str(meta.get("title") or "")[:120], str(meta.get("author_name") or "")[:60]
+            except Exception:
+                pass
         if not info and yt and title_in:
             info = soundcloud_twin(opts, title_in, author_in, want)
+            if not info:                     # dernier essai : la même recherche que pour Spotify (YouTube puis SoundCloud)
+                clean, artist = clean_title(title_in, author_in)
+                info = audio_from_search(opts, clean, artist, want)
             if info:   # un autre son choisi d'après le titre envoyé : jamais rangé sous la clé partagée du lien
                 key = hashlib.sha1(f"twin|{url}|{title_in}|{author_in}".encode()).hexdigest()
                 twin = True

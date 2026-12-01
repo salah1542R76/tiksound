@@ -150,3 +150,14 @@ def test_emoji_badges_are_gone_and_real_badges_are_computed(app, make_client, si
     assert make_client().get("/api/users/alice").get_json()["badges"] == ["beta", "createur"]
     app.x("UPDATE users SET created='2027-06-01 00:00:00' WHERE email='a@example.com'")
     assert "beta" not in c.get("/api/auth/me").get_json()["badges"]    # les comptes créés après la bêta ne l'ont pas
+
+
+def test_anyone_can_hide_their_badges(app, make_client, signup):
+    c = make_client(); signup(c, "a@example.com", "alice")                 # compte gratuit
+    c.post("/api/posts", json={"url": "https://www.tiktok.com/@a/video/1", "title": "Son"})
+    assert c.patch("/api/auth/me", json={"cos": {"hb": "beta"}}).status_code == 200
+    assert make_client().get("/api/users/alice").get_json()["badges"] == ["createur"]   # les autres ne le voient plus
+    me = c.get("/api/auth/me").get_json()
+    assert me["badges"] == ["beta", "createur"] and me["cos"] == {"hb": "beta"}    # soi-même : tout, pour pouvoir le remettre
+    c.patch("/api/auth/me", json={"cos": {"hb": "<script>"}})
+    assert c.get("/api/auth/me").get_json()["cos"] == {}

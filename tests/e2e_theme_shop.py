@@ -49,7 +49,7 @@ def test_free_account_buys_and_wears_a_christmas_pack(mk, live, monkeypatch):
     live.app.x("UPDATE users SET credits=600 WHERE email='noel@example.com'")
     page = c.open("#boutique")
     expect(page.locator(".xm-bal")).to_contain_text("600")
-    expect(page.locator(".xm-item")).to_have_count(12)
+    expect(page.locator(".xm-item")).to_have_count(17)
     page.locator(".xm-pack").filter(has_text="Christmas Magic").get_by_role("button", name="500 crédits").click()
     expect(page.locator(".xm-bal")).to_contain_text("100")
     page.locator(".xm-pack").filter(has_text="Christmas Magic").get_by_role("button", name="Équiper").click()

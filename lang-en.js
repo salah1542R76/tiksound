@@ -1,6 +1,12 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Sapin illuminé":"Lit-up Tree",
+  "Flocon":"Snowflake",
+  "Guirlande":"String Lights",
+  "Flocons":"Snowflakes",
+  "Badges":"Badges",
+  "Touche un badge pour l'afficher ou le cacher sur ton profil.":"Tap a badge to show or hide it on your profile.",
   "Une guirlande qui scintille au-dessus des sapins enneigés":"Twinkling lights above snowy pines",
   "Un cristal de givre qui tourne lentement dans la nuit bleue":"A frost crystal slowly turning in the blue night",
   "Une aurore qui ondule au-dessus des montagnes":"Northern lights rippling over the mountains",

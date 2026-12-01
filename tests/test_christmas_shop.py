@@ -106,3 +106,14 @@ def test_daily_listening_cap(app, make_client, signup):
     t0 = 1796382000
     counted = sum(quests.beat(app.engine, uid, "", False, now=t0 + i * 60) for i in range(200))
     assert counted == quests.DAY_CAP
+
+
+def test_christmas_cursor_and_trail_only_once_bought(app, make_client, signup, monkeypatch):
+    open_window(monkeypatch)
+    c = make_client(); signup(c, "a@example.com", "alice")
+    c.patch("/api/auth/me", json={"ui": {"cur": "xm-sapin", "trail": "xm-flocons"}})
+    assert c.get("/api/auth/me").get_json()["ui"] == {}
+    credit(app, "a@example.com", 500)
+    assert "trail:xm-ampoules" in c.post("/api/shop/christmas/buy", json={"item": "christmas-magic"}).get_json()["owned"]
+    c.patch("/api/auth/me", json={"ui": {"cur": "xm-sapin", "trail": "xm-ampoules"}})
+    assert c.get("/api/auth/me").get_json()["ui"] == {"cur": "xm-sapin", "trail": "xm-ampoules"}
