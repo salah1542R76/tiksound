@@ -20,6 +20,9 @@ Identifiant d'objet = `emplacement:valeur`. La valeur commence par le préfixe d
 - Copier `tools/pack_lunar_dream.py` en `tools/pack_<id>.py` : il importe les outils de `tools/decorations.py` (`svg`, `A`, `star`…),
   dessine les objets et écrit `packs/<id>.js` (CSS + libellés + nom du pack + bannière de collection + traductions anglaises).
   Rien n'est ajouté à `index.html` : le fichier n'est envoyé qu'à partir du lundi de sortie.
+  Curseur : `curs: {id: [svg 28×28, x, y]}`. Traînée : `trails: {id: {sprites: [svg…], size, vx, vy, life}}` (voir `tools/pack_miami_nights.py`).
+  Effet de profil en 3 temps (apparition, séquence, état calme) : animations CSS à `both`/`forwards` dans le SVG, état final
+  à faible opacité pour garder le pseudo lisible (voir `SCENE` dans `tools/pack_miami_nights.py`).
 - Déclarer dans `christmas_shop.py` : `ITEMS`, `PACKS`, `PACK_PRICES`, `RELEASES` (un lundi), et la collection dans `COLLECTIONS`.
 - Regarder à l'écran : serveur local, mettre la date au lundi passé (Profil → Sorties des packs, ou une ligne dans la table
   `pack_releases` de `tiksound.db`), puis ouvrir `#boutique`. Le service worker garde l'ancien fichier : le désinscrire pour

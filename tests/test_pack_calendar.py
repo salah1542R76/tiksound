@@ -81,7 +81,7 @@ def test_admin_moves_disables_and_schedules_packs(app, make_client, signup, monk
     assert "frame:lu-lune" in shop["items"] and "frame:lu-lune" in shop["owned"]     # déjà acheté : gardé
     assert c.get("/packs/lunar-dream.js").status_code == 404
     c.post("/api/admin/packs", json={"pack": "lunar-dream", "disabled": False})
-    assert c.get("/api/admin/packs").get_json()["packs"][-1] == dict(
+    assert next(p for p in c.get("/api/admin/packs").get_json()["packs"] if p["id"] == "lunar-dream") == dict(
         id="lunar-dream", day="2026-12-07", disabled=False, live=True, items=2, price=350)
     assert c.post("/api/admin/packs", json={"pack": "nope", "day": "2026-12-07"}).status_code == 404
 
@@ -103,3 +103,13 @@ def test_real_lunar_dream_pack_waits_for_its_monday(app, make_client, monkeypatc
     assert r.status_code == 200 and b"fr-lu-croissant" in r.data and b"xmAdd(" in r.data
     shop = c.get("/api/shop/christmas").get_json()
     assert shop["packs"]["lunar-dream"]["items"] == list(christmas_shop.PACKS["lunar-dream"]) and shop["assets"] == ["lunar-dream"]
+
+
+def test_miami_nights_ships_its_cursor_and_trail_on_december_14(app, make_client, monkeypatch):
+    c = make_client()
+    monkeypatch.setattr(christmas_shop, "NOW", lambda: calendar.timegm((2026, 12, 13, 22, 59, 59)))
+    assert c.get("/packs/miami-nights.js").status_code == 404
+    monkeypatch.setattr(christmas_shop, "NOW", lambda: calendar.timegm((2026, 12, 13, 23, 0, 0)))
+    r = c.get("/packs/miami-nights.js")
+    assert r.status_code == 200 and b'"mn-voiture"' in r.data and b'"trails"' in r.data
+    assert c.get("/api/shop/christmas").get_json()["packs"]["miami-nights"]["price"] == 500

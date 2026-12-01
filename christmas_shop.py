@@ -27,6 +27,9 @@ ITEMS = {
     "banner:ch-nuages": 200, "name:ch-bonbon": 100, "cur:ch-patte": 150, "trail:ch-coeurs": 150, "theme:chaton": 400,
     # Céleste (sorties hebdomadaires, dessins dans packs/<id>.js)
     "frame:lu-croissant": 300, "pframe:lu-nuit": 300, "effect:lu-etoiles": 250, "banner:lu-ciel": 200, "name:lu-astral": 100,
+    # Miami (création originale : palmiers, néons, voiture de sport)
+    "frame:mn-palmier": 300, "pframe:mn-ocean": 300, "effect:mn-coucher": 250, "banner:mn-skyline": 200, "name:mn-neon": 100,
+    "cur:mn-voiture": 150, "trail:mn-neon": 150,
 }
 PACKS = {
     "christmas-magic": ("frame:xm-bonnet", "pframe:xm-guirlande", "effect:xm-flocons", "banner:xm-magic", "name:xm-sucre",
@@ -38,15 +41,19 @@ PACKS = {
     "kawaii-cat": ("frame:ch-oreilles", "pframe:ch-chat", "effect:ch-coeurs", "banner:ch-nuages",
                    "cur:ch-patte", "trail:ch-coeurs", "theme:chaton"),
     "lunar-dream": ("frame:lu-croissant", "pframe:lu-nuit", "effect:lu-etoiles", "banner:lu-ciel", "name:lu-astral"),
+    "miami-nights": ("frame:mn-palmier", "pframe:mn-ocean", "effect:mn-coucher", "banner:mn-skyline", "name:mn-neon",
+                     "cur:mn-voiture", "trail:mn-neon"),
 }
-PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 750}
+PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500}
 # (id, nom, limitée dans le temps, préfixe des objets) : l'ordre est celui de la boutique
 COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura", False, "sk-"),
-               ("chaton", "Chaton kawaii", False, "ch-"), ("celeste", "Céleste", False, "lu-"))
+               ("chaton", "Chaton kawaii", False, "ch-"), ("celeste", "Céleste", False, "lu-"),
+               ("miami", "Miami Nights", False, "mn-"))
 # Calendrier des sorties : un pack sort un lundi à 00:00 heure de Paris. Date par défaut ici, l'admin peut la changer
 # (table pack_releases). Un pack sans date, désactivé ou futur n'apparaît nulle part et ne s'achète pas.
 RELEASES = {"christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
-            "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-12-07"}
+            "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-12-07",
+            "miami-nights": "2026-12-14"}
 # Dessins et libellés des nouveaux packs : packs/<id>.js, servi seulement une fois le pack sorti (jamais avant).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packs")
 NOW = time.time            # remplacé par une horloge simulée dans les tests

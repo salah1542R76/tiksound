@@ -61,11 +61,14 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1
 - Calendrier automatique des packs + page admin « Sorties des packs » (tests : `tests/test_pack_calendar.py`, horloge simulée).
 - Badges à paliers (bronze / argent / or) et ordre des badges ; réglages sociaux dans l'interface ; animations de récompense.
 - Premier pack hebdomadaire dessiné : **Lunar Dream** (collection Céleste), sortie le lundi 7 décembre 2026.
+- **Miami Nights** (palmiers, néons, voiture ; ambiance « GTA VI » sous un nom original), sortie le 14 décembre, avec curseur
+  et traînée venus du fichier du pack (`curs`, `trails` dans `xmAdd`, `TRAILS` dans `index.html`).
+- Le propriétaire a demandé (1er déc.) des packs d'après ses captures Discord : liste et limites dans `docs/RELEASE_CALENDAR.md`.
 
 ## Reste à faire (ordre conseillé)
 1. Un pack par semaine (`docs/RELEASE_CALENDAR.md`) : copier `tools/pack_lunar_dream.py`, dessiner, déclarer dans
    `christmas_shop.py` (ITEMS, PACKS, PACK_PRICES, RELEASES, COLLECTIONS), regarder chaque objet à l'écran, puis marquer terminé.
-   Prochain : Black Rose (14 décembre).
+   Prochain lundi libre : 21 décembre. Références à demander : REAL DROP, ISRAEL, UHQ, CLONE.
 2. Effets de profil spectaculaires (apparition progressive puis état calme).
 3. Suggestions d'amis, amis en commun, recherche d'amis dédiée, confidentialité des listes d'abonnés.
 4. Curseurs et traînées pour les packs hebdomadaires (aujourd'hui `CURS` / `trailIcon` sont dans `index.html`, pas dans
