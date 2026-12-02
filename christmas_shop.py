@@ -44,6 +44,7 @@ ITEMS = {
     "frame:rq-machoire": 300, "pframe:rq-dents": 300, "effect:rq-aileron": 250, "banner:rq-abysses": 200, "name:rq-abyssal": 100, "cur:rq-aileron": 150, "trail:rq-bulles": 150,
     "frame:rm-manta": 300, "pframe:rm-maree": 300, "effect:rm-etoile": 250, "banner:rm-nocturne": 200, "name:rm-dore": 100, "cur:rm-manta": 150, "trail:rm-etoiles": 150,
     "frame:au-renard": 300, "pframe:au-sous-bois": 300, "effect:au-rayon": 250, "banner:au-couchant": 200, "name:au-braise": 100, "cur:au-erable": 150, "trail:au-feuilles": 150,
+    "frame:gr-laurier": 300, "pframe:gr-temple": 300, "effect:gr-olympe": 250, "banner:gr-acropole": 200, "name:gr-or": 100, "cur:gr-trident": 150, "trail:gr-olivier": 150, "theme:grece": 400,
 }
 PACKS = {
     "christmas-magic": ("frame:xm-bonnet", "pframe:xm-guirlande", "effect:xm-flocons", "banner:xm-magic", "name:xm-sucre",
@@ -70,9 +71,10 @@ PACKS = {
     "shark-attack": ("frame:rq-machoire", "pframe:rq-dents", "effect:rq-aileron", "banner:rq-abysses", "name:rq-abyssal", "cur:rq-aileron", "trail:rq-bulles"),
     "midnight-mantas": ("frame:rm-manta", "pframe:rm-maree", "effect:rm-etoile", "banner:rm-nocturne", "name:rm-dore", "cur:rm-manta", "trail:rm-etoiles"),
     "autumn-leaves": ("frame:au-renard", "pframe:au-sous-bois", "effect:au-rayon", "banner:au-couchant", "name:au-braise", "cur:au-erable", "trail:au-feuilles"),
+    "ancient-greece": ("frame:gr-laurier", "pframe:gr-temple", "effect:gr-olympe", "banner:gr-acropole", "name:gr-or", "cur:gr-trident", "trail:gr-olivier", "theme:grece"),
 }
 PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500,
-               "israel": 500, "algerie": 500, "uhq": 500, "pole-position": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500}
+               "israel": 500, "algerie": 500, "uhq": 500, "pole-position": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500, "ancient-greece": 500}
 # (id, nom, limitée dans le temps, préfixe des objets) : l'ordre est celui de la boutique
 COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura", False, "sk-"),
                ("chaton", "Chaton kawaii", False, "ch-"), ("celeste", "Céleste", False, "lu-"),
@@ -89,12 +91,13 @@ COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura
                ("portails", "Portails et champilunes", False, "pt-"),
                ("requin", "Requin", False, "rq-"),
                ("mantas", "Raies mantas de minuit", False, "rm-"),
-               ("automne", "Feuillage d'automne", False, "au-"))
+               ("automne", "Feuillage d'automne", False, "au-"),
+               ("grece", "Grèce antique", False, "gr-"))
 # Calendrier des sorties : un pack sort un lundi à 00:00 heure de Paris (tous en vente depuis le 30/11/2026, choix du propriétaire). Date par défaut ici, l'admin peut la changer
 # (table pack_releases). Un pack sans date, désactivé ou futur n'apparaît nulle part et ne s'achète pas.
 RELEASES = {"christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
             "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-11-30",
-            "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "uhq": "2026-11-30", "pole-position": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30"}
+            "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "uhq": "2026-11-30", "pole-position": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30", "ancient-greece": "2026-11-30"}
 # Dessins et libellés des nouveaux packs : packs/<id>.js, servi seulement une fois le pack sorti (jamais avant).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packs")
 NOW = time.time            # remplacé par une horloge simulée dans les tests
@@ -215,7 +218,7 @@ def catalog(q, owned=(), now=None):
     """Ce que la boutique montre : seulement les packs sortis (et ce que la personne possède déjà)."""
     live = live_packs(q, now)
     off = hidden(live) - set(owned)
-    themes = {"sk-": "theme:sakura", "ch-": "theme:chaton"}
+    themes = {"sk-": "theme:sakura", "ch-": "theme:chaton", "gr-": "theme:grece"}
     def of(prefix):
         return [i for i in ITEMS if (i.split(":", 1)[1].startswith(prefix) or i == themes.get(prefix)) and i not in off]
     cols = [{"id": cid, "name": name, "limited": limited, "items": of(prefix),

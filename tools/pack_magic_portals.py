@@ -1,175 +1,139 @@
-"""Pack « Portails et champilunes » (collection portails) : portail magique, farfadets, champignons fluorescents, boule de cristal, chapeau étoilé.
+"""Pack « Portails et champilunes » v2 (collection portails) : anneau de portail néon, chapeau de magicien, champignons lumineux, boule de cristal.
 Écrit packs/magic-portals.js. Créations originales. Lancer : .venv/Scripts/python.exe tools/pack_magic_portals.py
 """
-import json
-import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from decorations import A, star, svg  # noqa: E402
+from pack_kit_b import A, blob, ell, border9, frame_css, lg, name_css, pfx_css, banner_css, pframe_css, pol, rg, sparkle, sprite, svg, write  # noqa: E402
 
-PINK, BLUE, NIGHT, MINT, GOLD = "#ff5fd8", "#4fc8ff", "#1b1040", "#8dffc4", "#ffd978"
-DEFS = ('<defs><radialGradient id="void"><stop offset="0" stop-color="#eefcff"/><stop offset=".22" stop-color="#6fd4ff"/>'
-        '<stop offset=".6" stop-color="#6a30c8"/><stop offset="1" stop-color="#1b1040"/></radialGradient>'
-        '<radialGradient id="ball" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#e8f8ff"/><stop offset=".35" stop-color="#74c8ff"/>'
-        '<stop offset=".8" stop-color="#6a30c8"/><stop offset="1" stop-color="#2a1166"/></radialGradient></defs>')
-
-
-def spiral(turns, r0, r1, rot=0, steps=34):
-    n = int(turns * steps)
-    pts = []
-    for i in range(n + 1):
-        t = i / n
-        a = math.radians(rot) + t * turns * 2 * math.pi
-        r = r0 + (r1 - r0) * t
-        pts.append(f"{r * math.cos(a):.1f} {r * math.sin(a):.1f}")
-    return "M" + "L".join(pts)
+PINK, PINK_D, BLUE, MINT, GOLD = "#ff5fd8", "#b3158a", "#4fc8ff", "#6df0c8", "#ffd978"
+OUT = "#1d0b3d"
+KF = ("<style>@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}@keyframes spin2{to{transform:rotate(-1turn)}}@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}</style>")
+DEFS = "<defs>" + lg("hat", [(0, "#6a3fd0"), (1, "#2c1470")]) + lg("tube", [(0, "#ffd0f4"), (.4, "#ff5fd8"), (1, "#b3158a")]) + rg("pg", [(0, "#fff", .95), (.35, "#ff9bea", .8), (.7, "#7a3cff", .55), (1, "#2a0e6a", 0)]) + "</defs>"
 
 
-def portal(cx, cy, r, k=1, spd=7, void=True):
-    """Portail : cœur lumineux, deux spirales rose et bleue qui tournent, anneau pointillé en sens inverse."""
-    g = f'<g transform="translate({cx} {cy}) scale(1 {k})">'
-    if void:
-        g += f'<circle r="{r}" fill="url(#void)"/>'
-    g += (f'<g {A("spin", spd, "0px 0px", 0, "infinite", "linear")} fill="none" stroke-linecap="round">'
-          f'<path d="{spiral(2.2, r * .08, r * .95)}" stroke="{BLUE}" stroke-width="{max(r * .05, 1.4):.1f}"/>'
-          f'<path d="{spiral(2.2, r * .08, r * .95, 180)}" stroke="{PINK}" stroke-width="{max(r * .05, 1.4):.1f}"/></g>'
-          f'<circle r="{r}" fill="none" stroke="{PINK}" stroke-width="{max(r * .12, 3):.1f}" opacity=".28"/>'
-          f'<circle r="{r}" fill="none" stroke="#ffe0fa" stroke-width="{max(r * .035, 1.2):.1f}"/>'
-          f'<circle r="{r * 1.1:.1f}" fill="none" stroke="{BLUE}" stroke-width="{max(r * .04, 1.2):.1f}" stroke-dasharray="{r * .25:.1f} {r * .14:.1f}" '
-          f'{A("spin", spd * 1.6, "0px 0px", 0, "infinite reverse", "linear")}/></g>')
-    return g
+def tube(cx, cy, r, w, spin=True):
+    """Anneau de portail néon : halo, tube sombre, tube rose dégradé, reflet blanc, runes qui tournent."""
+    t = f"M{cx - r} {cy}a{r} {r} 0 1 0 {2 * r} 0a{r} {r} 0 1 0 {-2 * r} 0Z"
+    return (f'<path d="{t}" fill="none" stroke="{PINK}" stroke-width="{w + 8}" opacity=".32"/>'
+            f'<path d="{t}" fill="none" stroke="{OUT}" stroke-width="{w + 4.4}"/><path d="{t}" fill="none" stroke="url(#tube)" stroke-width="{w}"/>'
+            f'<path d="M{cx - r * .78:.1f} {cy - r * .55:.1f}A{r} {r} 0 0 1 {cx + r * .1:.1f} {cy - r:.1f}" fill="none" stroke="#fff" stroke-width="{w * .22:.1f}" stroke-linecap="round" opacity=".85"/>'
+            + (f'<g style="transform-origin:{cx}px {cy}px;animation:spin 40s linear infinite" fill="none">'
+               + "".join(f'<circle cx="{pol(cx, cy, r, a)[0]:.1f}" cy="{pol(cx, cy, r, a)[1]:.1f}" r="{w * .16:.1f}" fill="#fff" opacity=".9"/>' for a in range(15, 360, 45)) + "</g>" if spin else ""))
 
 
-def sprite(x, y, s=1, c=MINT, d=0):
-    """Farfadet lumineux : halo, deux ailes qui battent, petit corps et chapeau pointu."""
-    wing = f'<ellipse cx="-5.5" cy="-2" rx="6" ry="2.4" transform="rotate(-28 -5.5 -2)" fill="#fff" opacity=".8" stroke="{BLUE}" stroke-width=".6"/>'
-    return (f'<g transform="translate({x} {y}) scale({s})"><circle {A("tw", 1.6, delay=d)} r="10" fill="{c}" opacity=".4"/>'
-            f'<g {A("flap", .35, "0px 0px", d)}>{wing}</g><g transform="scale(-1 1)"><g {A("flap", .35, "0px 0px", d)}>{wing}</g></g>'
-            f'<path d="M-2.6 -3.4L0 -9L2.6 -3.4Z" fill="{PINK}" stroke="#7a1f6a" stroke-width=".5"/>'
-            f'<circle cy="0" r="3" fill="#fff6e0" stroke="{c}" stroke-width=".8"/><circle cx="-1" cy="-.3" r=".5" fill="#2a1166"/><circle cx="1" cy="-.3" r=".5" fill="#2a1166"/>'
-            f'<path d="M-2 3L0 7L2 3Z" fill="{c}" opacity=".8"/></g>')
+def swirl(cx, cy, r):
+    """Intérieur du portail : lueur et spirale qui tourne."""
+    arms = "".join(f'<path d="M{cx} {cy}C{cx + r * .3:.1f} {cy - r * .5:.1f} {cx + r * .8:.1f} {cy - r * .4:.1f} {cx + r * .85:.1f} {cy}" fill="none" stroke="{c}" stroke-width="{r * .09:.1f}" stroke-linecap="round" transform="rotate({a} {cx} {cy})" opacity=".75"/>'
+                   for a, c in ((0, "#fff"), (120, BLUE), (240, MINT)))
+    return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#pg)"/><g style="transform-origin:{cx}px {cy}px;animation:spin 7s linear infinite">{arms}</g>')
 
 
-def shroom(x, y, s=1, cap="#3fe0b0", glow=MINT, d=0):
-    """Champilune : chapeau fluorescent à pois, pied clair, halo qui pulse."""
-    return (f'<g transform="translate({x} {y}) scale({s})"><ellipse cy="-8" rx="17" ry="10" fill="{glow}" {A("glow", 2.4, delay=d)} opacity=".35"/>'
-            f'<path d="M-3 0Q-4.5 -7 -3.5 -12H3.5Q4.5 -7 3 0Z" fill="#eafff4" stroke="#1d6b58" stroke-width="1"/>'
-            f'<path d="M-12 -11Q-12 -26 0 -26Q12 -26 12 -11Q0 -8 -12 -11Z" fill="{cap}" stroke="#14513f" stroke-width="1.2" stroke-linejoin="round"/>'
-            f'<path d="M-9 -17Q-6 -23 -1 -24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".75"/>'
-            f'<circle cx="-4" cy="-17" r="2" fill="#fff" opacity=".9"/><circle cx="5" cy="-20" r="1.6" fill="#fff" opacity=".9"/><circle cx="6" cy="-14.5" r="1.2" fill="#fff" opacity=".9"/>'
-            f'<path d="M-12 -11Q0 -8 12 -11" fill="none" stroke="{glow}" stroke-width="1" opacity=".8"/></g>')
+def hat(tf=""):
+    """Chapeau de magicien, base du bord en (0,0), pointe courbée vers la droite."""
+    return (f'<g transform="{tf}">'
+            + blob("M-38 0C-38 -8 38 -8 38 0C38 9 -38 9 -38 0Z", "#4a2aa8", "#241060", OUT, 3, hi="M-32 -2C-20 -6 10 -7 28 -4C8 -4 -18 -2 -32 -2Z", hop=.4)
+            + blob("M-22 -2C-20 -16 -12 -30 0 -44C6 -48 20 -48 28 -38C22 -40 16 -36 14 -30C20 -18 26 -8 24 -2C8 4 -10 4 -22 -2Z", "url(#hat)", "#1c0c55", OUT, 3.2,
+                   hi="M-17 -5C-15 -17 -8 -28 0 -40C-6 -28 -9 -16 -9 -4Z", hop=.4)
+            + blob("M-22 -4C-8 2 12 2 24 -4L25 -11C10 -5 -10 -5 -23 -11Z", GOLD, "#d49a1c", OUT, 2.4)
+            + blob("M-4 -10h8v7h-8Z", "#fff3b0", "#e0a82a", OUT, 1.8) + '<rect x="-1.4" y="-8" width="2.8" height="3.6" fill="#7a4a06"/>'
+            + sparkle(-6, -22, 3.4, "#fff", .2, 2.6) + sparkle(6, -34, 2.6, "#ffe7a0", 1, 3) + sparkle(-12, -12, 2, "#fff", .6, 2.2)
+            + f'<path d="M26 -40l2.4 5 5.2.8-3.8 3.6 1 5.2-4.8-2.6-4.8 2.6 1-5.2-3.8-3.6 5.2-.8z" fill="{GOLD}" stroke="{OUT}" stroke-width="1.6" stroke-linejoin="round" transform="translate(-1 -2)"/></g>')
+
+
+def mush_def(i, cap, capsh, spot="#fff"):
+    return (f'<g id="{i}">' + f'<ellipse cx="0" cy="4" rx="16" ry="7" fill="{cap}" opacity=".3"/>'
+            + blob("M-5 -2Q-6 8 -9 14H9Q6 8 5 -2Z", "#fff0e0", "#d9b9a8", OUT, 2.4)
+            + blob("M-17 0C-17 -17 -5 -24 0 -24C5 -24 17 -17 17 0Q0 6 -17 0Z", cap, capsh, OUT, 3, hi="M-12 -6C-11 -14 -5 -19 0 -20C-6 -15 -8 -9 -9 -3Z", hop=.55)
+            + f'<circle cx="-7" cy="-8" r="2.6" fill="{spot}"/><circle cx="5" cy="-14" r="2" fill="{spot}"/><circle cx="9" cy="-5" r="1.6" fill="{spot}"/></g>')
+
+
+def mush(i, x, y, s=1, d=0):
+    return f'<use href="#{i}" transform="translate({x} {y}) scale({s})"/>'
 
 
 def ball(x, y, s=1):
-    """Boule de cristal sur son socle, avec un petit tourbillon à l'intérieur."""
-    return (f'<g transform="translate({x} {y}) scale({s})"><path d="M-12 0L-7 -6H7L12 0Z" fill="#3a1f8a" stroke="{GOLD}" stroke-width="1.2" stroke-linejoin="round"/>'
-            f'<circle cy="-17" r="13" fill="url(#ball)" stroke="#d6f4ff" stroke-width="1"/>'
-            f'<g {A("spin", 6, "0px -17px", 0, "infinite", "linear")}><path d="M0 -17m-2 0a2 2 0 1 1 4 0a5 5 0 1 1 -8 0a8 8 0 1 1 12 0" fill="none" stroke="#fff" stroke-width="1.1" opacity=".85"/></g>'
-            f'<path d="M-8 -22Q-6 -28 -1 -29" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>{star(7, -12, 2.2, "#fff", .5)}</g>')
+    return (f'<g transform="translate({x} {y}) scale({s})">'
+            + blob("M-14 28L-8 16H8L14 28Z", GOLD, "#c98e18", OUT, 2.6) + blob("M-18 30h36v5h-36Z", "#e8b53a", "#a8701a", OUT, 2.4)
+            + f'<circle cx="0" cy="0" r="19" fill="#5a2aa8" fill-opacity=".55" stroke="{OUT}" stroke-width="3.2"/><circle cx="0" cy="0" r="16" fill="url(#pg)"/>'
+            + f'<g style="transform-origin:0 0;animation:spin 6s linear infinite"><path d="M0 0C4-6 10-6 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M0 0C-4 6 -10 6 -12 0" stroke="{BLUE}" stroke-width="2" fill="none" stroke-linecap="round"/></g>'
+            + '<path d="M-12 -8Q-8 -15 0 -16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="8" cy="-10" r="1.8" fill="#fff"/></g>')
 
 
-def hat(x, y, s=1, rot=0):
-    """Chapeau de magicien : cône plié, bord large, ruban doré, étoiles."""
-    return (f'<g transform="translate({x} {y}) rotate({rot}) scale({s})"><path d="M-14 -2Q-5 -12 -2 -34Q6 -30 14 -36Q12 -30 8 -22Q12 -10 15 -2Z" fill="#3a1f8a" stroke="{PINK}" stroke-width="1.3" stroke-linejoin="round"/>'
-            f'<path d="M-9 -9Q0 -5 10 -10L11 -4Q0 0 -10 -3Z" fill="{GOLD}" stroke="#a8721a" stroke-width=".8"/><rect x="-1.5" y="-9" width="4" height="5" rx=".8" fill="none" stroke="#7a4d0a" stroke-width=".8"/>'
-            f'<ellipse cy="0" rx="22" ry="5.6" fill="#2a1470" stroke="{PINK}" stroke-width="1.3"/><ellipse cy="-.6" rx="16" ry="3.2" fill="#1b1040"/>'
-            f'{star(-3, -24, 3, "#fff", .2)}{star(5, -16, 2.2, "#ffe6a8", .9)}{star(-8, -14, 1.8, "#bfe9ff", 1.5)}</g>')
+# ── Décoration d'avatar : anneau de portail néon épais autour de l'avatar, chapeau de magicien penché sur le haut, champignons lumineux en bas
+FRAME = (DEFS + KF + "<defs>" + mush_def("m1", PINK, PINK_D) + mush_def("m2", MINT, "#1c9a76", "#eafff7") + "</defs>"
+         + tube(50, 50, 46, 7.5)
+         + hat("translate(36 6) rotate(-12) scale(.95)")
+         + mush("m1", 98, 100, .8) + mush("m2", 86, 108, .55, 1.4) + mush("m2", 14, 108, .5, .6)
+         + f'<g {A("hover", 3.6)}>' + sparkle(-10, 30, 5, "#fff", .2, 2.6, OUT) + sparkle(112, 20, 4, PINK, 1, 2.8, OUT) + sparkle(106, 64, 3, "#fff", .6, 2.2) + "</g>")
 
+# ── Cadre de profil : lianes à champignons lumineux sur tout le tour, croissant de lune et gros champignons en haut, boule de cristal en bas à droite
+_edge = ('<rect x="24" y="0" width="24" height="24" fill="#1a0f40"/><rect x="24" y="0" width="24" height="10" fill="#2a1a62"/>'
+         f'<path d="M24 12q6-8 12 0t12 0" fill="none" stroke="{OUT}" stroke-width="6" stroke-linecap="round"/><path d="M24 12q6-8 12 0t12 0" fill="none" stroke="#3ccf8a" stroke-width="3" stroke-linecap="round"/>'
+         + blob("M30 5q4-6 8 0q-4 4-8 0Z", "#6df0b0", "#1c9a62", OUT, 1.6) + blob("M40 18q4 6 8 0q-4-4-8 0Z", "#6df0b0", "#1c9a62", OUT, 1.6)
+         + f'<circle cx="36" cy="18" r="3" fill="{PINK}" stroke="{OUT}" stroke-width="1.4"/><circle cx="36" cy="18" r="6" fill="{PINK}" opacity=".3"/>')
+_corner = blob("M0 0h24v24h-24Z", "#3a1f8a", "#1a0d45", OUT, 2.6, hi="M3 3h12v4h-12Z", hop=.3) + f'<circle cx="12" cy="12" r="7" fill="{PINK}" opacity=".35"/>' \
+    + blob("M5 13C5 6 10 4 12 4C14 4 19 6 19 13Q12 16 5 13Z", PINK, PINK_D, OUT, 2, hi="M7 11C7 8 9 6 11 6C9 8 8 10 8 12Z")
+BORDER = border9(_edge, _corner)
+TOP = (DEFS + KF + "<defs>" + mush_def("m1", PINK, PINK_D) + mush_def("m2", MINT, "#1c9a76", "#eafff7") + mush_def("m3", "#a98bff", "#5a3cc0", "#f1ecff") + "</defs>"
+       + '<circle cx="112" cy="46" r="34" fill="#ffe9a0" opacity=".2"/>'
+       + blob("M112 10A36 36 0 1 0 140 70A28 28 0 1 1 112 10Z", "#fff1b8", "#e8b85a", OUT, 3.4, hi="M104 18A30 30 0 0 0 88 52", hop=.6)
+       + mush("m3", 70, 76, 1.2) + mush("m1", 112, 82, 1.9) + mush("m2", 158, 78, 1.3) + mush("m2", 40, 82, .7, 1) + mush("m3", 190, 84, .8, 2)
+       + sparkle(30, 30, 5, "#fff", .3, 2.6, OUT) + sparkle(196, 22, 4, PINK, 1.1, 2.8, OUT) + sparkle(150, 12, 3, "#fff", .7, 2.4))
+BOT = (DEFS + KF + ball(40, 34, 1.15) + sparkle(8, 12, 4, "#fff", .2, 2.6, OUT) + sparkle(72, 10, 3, PINK, 1, 2.4, OUT))
 
-# ── Décoration d'avatar : anneau de portail, chapeau, deux champilunes, farfadets en orbite
-orbit = "".join(sprite(50 + 62 * math.cos(math.radians(a)), 50 + 62 * math.sin(math.radians(a)), .75, c, i * .4)
-                for i, (a, c) in enumerate(((20, MINT), (140, "#ffd0f4"), (260, "#bfe9ff"))))
-FRAME = (DEFS
-         + f'<g {A("spin", 14, "50px 50px", 0, "infinite", "linear")}><circle cx="50" cy="50" r="56" fill="none" stroke="{PINK}" stroke-width="6" opacity=".25"/>'
-           f'<circle cx="50" cy="50" r="56" fill="none" stroke="#ffe0fa" stroke-width="2" stroke-dasharray="26 8 5 8" stroke-linecap="round"/></g>'
-         + f'<g {A("spin", 20, "50px 50px", 0, "infinite reverse", "linear")}><circle cx="50" cy="50" r="62" fill="none" stroke="{BLUE}" stroke-width="1.8" stroke-dasharray="3 9" stroke-linecap="round"/></g>'
-         + f'<g {A("spin", 16, "50px 50px", 0, "infinite", "linear")}>{orbit}</g>'
-         + hat(30, 3, .85, -16) + shroom(84, 108, .9, "#3fe0b0", MINT) + shroom(98, 100, .55, "#ff8fe0", "#ffb3ec", .7) + shroom(6, 104, .6, "#7fd0ff", BLUE, 1.1)
-         + star(100, 14, 4, "#fff", .3) + star(-8, 58, 3, "#d6f4ff", 1.2))
+# ── Effet de profil : le portail s'ouvre, des étincelles en jaillissent, des champignons poussent, puis le portail se calme
+SCENE_KF = ("<style>@keyframes outro{0%,55%{opacity:1}80%,100%{opacity:0}}@keyframes finin{0%,70%{opacity:0}100%{opacity:1}}@keyframes lit{from{opacity:0}to{opacity:1}}@keyframes open{0%{transform:scale(0) rotate(-120deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}"
+            "@keyframes settle{0%,55%{transform:scale(1)}100%{transform:scale(.66)}}@keyframes spark{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1);opacity:0}}"
+            "@keyframes sprout{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}@keyframes dimm{0%,55%{opacity:1}100%{opacity:.75}}</style>")
+SCENE = (DEFS + KF + SCENE_KF + "<defs>" + mush_def("m1", PINK, PINK_D) + mush_def("m2", MINT, "#1c9a76", "#eafff7") + mush_def("m3", "#a98bff", "#5a3cc0", "#f1ecff") + lg("bg", [(0, "#2a1470"), (1, "#0d0626")]) + "</defs>"
+         + '<g style="animation:outro 5s ease-in both"><rect width="300" height="300" fill="url(#bg)" opacity=".82" style="animation:lit 1s ease-out both"/>'
+         + "".join(sparkle(x, y, s, "#fff", i * .5, 3) for i, (x, y, s) in enumerate(((30, 30, 3), (250, 50, 3.4), (80, 120, 2), (270, 140, 2.4), (200, 20, 2))))
+         + '<g transform="translate(190 112)"><g style="animation:settle 6s ease-in-out both"><g style="transform-origin:0 0;animation:open 1.8s cubic-bezier(.2,.8,.2,1) .3s both">'
+         + swirl(0, 0, 62) + tube(0, 0, 64, 12) + "</g></g>"
+         + "".join(f'<g style="--x:{x}px;--y:{y}px;animation:spark 2.4s ease-out {1.4 + i * .25}s both"><path d="M0-6Q0 0 6 0Q0 0 0 6Q0 0-6 0Q0 0 0-6Z" fill="{c}" stroke="{OUT}" stroke-width="1"/></g>'
+                   for i, (x, y, c) in enumerate(((-110, -60, "#fff"), (-130, 30, PINK), (-90, 100, BLUE), (110, -40, MINT), (120, 70, "#fff"), (60, -110, PINK), (-30, 120, BLUE))))
+         + "</g>"
+         + '<path d="M0 300V262Q40 244 84 262T170 266T300 250V300Z" fill="#150a3a" stroke="#241466" stroke-width="3"/>'
+         + "".join(f'<g transform="translate({x} {y})"><g style="transform-origin:0 12px;animation:sprout 1s cubic-bezier(.2,1.4,.4,1) {d}s both">{mush(i, 0, 0, s)}</g></g>'
+                   for x, y, i, s, d in ((24, 268, "m1", 1.3, 1.6), (270, 262, "m2", 1.4, 1.9), (252, 280, "m3", .8, 2.2), (60, 284, "m2", .7, 2.4), (118, 290, "m3", .6, 2.6)))
+         + "</g>"
+         + '<g opacity=".3"><g style="animation:finin 5s ease-out both">' + tube(252, 46, 24, 6, False) + swirl(252, 46, 22) + mush("m2", 276, 292, 1.1) + sparkle(210, 24, 3, "#fff", .3, 3) + "</g></g>")
 
-# ── Cadre de profil : coins du haut (chapeau + boule de cristal à gauche, portail + farfadet à droite), champilunes en bas
-LEFT = DEFS + hat(34, 52, 1.3, -10) + ball(76, 62, 1.1) + sprite(22, 14, .9, MINT) + star(60, 8, 3, "#fff", .4)
-RIGHT = (DEFS + portal(56, 46, 34, .9, 8, True) + sprite(14, 22, .85, "#ffd0f4", .5) + star(98, 12, 3.4, "#fff", 1.1) + star(100, 76, 2.4, "#bfe9ff", .2))
-GROUND = (DEFS + "".join(shroom(x, 34, s, c, g, i * .5) for i, (x, s, c, g) in
-                         enumerate(((12, .8, "#3fe0b0", MINT), (44, .55, "#ff8fe0", "#ffb3ec"), (76, .7, "#7fd0ff", BLUE), (108, .5, "#3fe0b0", MINT)))))
+# ── Bandeau : forêt de nuit, grand portail néon au centre, champignons lumineux, boule de cristal, lune
+BANNER = (DEFS + KF + "<defs>" + mush_def("m1", PINK, PINK_D) + mush_def("m2", MINT, "#1c9a76", "#eafff7") + mush_def("m3", "#a98bff", "#5a3cc0", "#f1ecff")
+          + lg("sk", [(0, "#0d0626"), (.6, "#2a1470"), (1, "#5a2aa0")]) + "</defs>"
+          + '<rect width="800" height="240" fill="url(#sk)"/>'
+          + '<circle cx="90" cy="54" r="26" fill="#fff1b8" opacity=".25"/>' + ell(90, 54, 22, 22, "#fff1b8", "#e8b85a", OUT, 2.6) + '<circle cx="82" cy="50" r="4" fill="#e8b85a" opacity=".6"/><circle cx="98" cy="62" r="3" fill="#e8b85a" opacity=".6"/>'
+          + "".join(sparkle(x, y, s, "#fff", i * .5, 3) for i, (x, y, s) in enumerate(((200, 30, 3), (300, 60, 2), (560, 40, 3.4), (700, 80, 2.4), (740, 30, 3), (30, 120, 2))))
+          + '<path d="M0 240V90Q18 60 30 100Q44 30 66 96L78 240ZM800 240V70Q784 40 770 84Q756 20 730 90L718 240Z" fill="#12082e" stroke="#1f1050" stroke-width="3"/>'
+          + '<circle cx="400" cy="112" r="120" fill="url(#pg)" opacity=".45"/>'
+          + swirl(400, 112, 82) + tube(400, 112, 84, 15)
+          + '<path d="M0 240V212Q80 190 170 214T340 220T520 214T700 206T800 214V240Z" fill="#150a3a" stroke="#241466" stroke-width="3"/>'
+          + mush("m1", 300, 214, 1.7) + mush("m2", 340, 226, 1.1, 1) + mush("m3", 232, 222, 1.2, 2) + mush("m1", 520, 222, 1.2, 1.5) + mush("m2", 470, 226, 1.0, .5)
+          + mush("m3", 590, 220, 1.6, 2.5) + mush("m2", 40, 222, 1.8) + mush("m1", 130, 228, 1.0, 1) + mush("m3", 740, 224, 1.7, .7)
+          + ball(660, 168, 1.05)
+          + "".join(f'<circle cx="{x}" cy="{y}" r="2.4" fill="#ffe27a" {A("pulse", 2 + i % 3, delay=i * .4)}/>' for i, (x, y) in enumerate(((150, 120), (260, 150), (330, 70), (470, 80), (540, 150), (620, 100), (60, 170), (710, 140)))))
 
-# ── Effet de profil : portail qui s'ouvre, farfadets qui sortent, champilunes qui s'allument, puis portail discret
-SCENE_KF = ("<style>@keyframes open{0%{transform:scale(0) rotate(-180deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(0)}}"
-            "@keyframes out{0%{transform:translate(0,0) scale(.2);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:1}}"
-            "@keyframes calm{0%,52%{opacity:1}100%{opacity:.3}}"
-            "@keyframes light{0%{opacity:0;transform:scale(0)}100%{opacity:1;transform:scale(1)}}"
-            "@keyframes shock{0%{transform:scale(.3);opacity:.9}100%{transform:scale(2.2);opacity:0}}"
-            "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-
-
-def fly(sx, sy, ex, ey, delay, c, s=1.1):
-    return (f'<g style="--dx:{ex - sx}px;--dy:{ey - sy}px;animation:out 2.2s cubic-bezier(.3,.8,.3,1) {delay}s both">'
-            f'<g {A("bob", 1.1, delay=delay)}>{sprite(sx, sy, s, c, delay)}</g></g>')
-
-
-def grow(inner, x, y, delay):
-    return f'<g style="transform-origin:{x}px {y}px;animation:light 1s cubic-bezier(.2,1.4,.4,1) {delay}s both">{inner}</g>'
-
-
-SCENE = (DEFS + SCENE_KF
-         + '<g style="animation:calm 5.5s ease-out forwards">'
-         + f'<circle cx="150" cy="110" r="70" fill="none" stroke="{PINK}" stroke-width="3" style="transform-origin:150px 110px;animation:shock 1.6s ease-out 1s both"/>'
-         + '<g style="transform-origin:150px 110px;animation:open 1.6s cubic-bezier(.2,.9,.3,1) both">' + portal(150, 110, 66, 1, 6) + '</g>'
-         + fly(150, 110, 62, 70, 1.4, MINT) + fly(150, 110, 238, 58, 1.7, "#ffd0f4") + fly(150, 110, 210, 170, 2, "#bfe9ff", 1)
-         + fly(150, 110, 96, 188, 2.3, MINT, .95) + fly(150, 110, 150, 30, 2.6, "#ffd0f4", .9)
-         + grow(shroom(24, 296, 1.3, "#3fe0b0", MINT, 0) + shroom(58, 298, .8, "#ff8fe0", "#ffb3ec", .5), 40, 296, 2.8)
-         + grow(shroom(276, 296, 1.4, "#7fd0ff", BLUE, .3) + shroom(244, 298, .85, "#3fe0b0", MINT, .8), 260, 296, 3.1)
-         + grow(shroom(286, 200, .8, "#ff8fe0", "#ffb3ec", .2), 286, 200, 3.4)
-         + "</g>")
-
-# ── Bandeau : forêt nocturne, grand portail au centre, farfadets qui tournent, champilunes, boule de cristal, chapeau
-BANNER_KF = "<style>@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}</style>"
-
-
-def tree(x, h, c="#140a33"):
-    return (f'<path d="M{x - 7} 240Q{x - 4} {240 - h * .5} {x - 2} {240 - h}Q{x + 6} {240 - h * .5} {x + 8} 240Z" fill="{c}"/>'
-            f'<ellipse cx="{x + 1}" cy="{240 - h}" rx="{h * .28:.0f}" ry="{h * .22:.0f}" fill="{c}"/>')
-
-
-ring_a = "".join(sprite(400 + 118 * math.cos(math.radians(a)), 112 + 118 * math.sin(math.radians(a)) * .7, .9, c, i * .3)
-                 for i, (a, c) in enumerate(((0, MINT), (90, "#ffd0f4"), (180, "#bfe9ff"), (270, MINT))))
-BANNER = (DEFS + BANNER_KF + '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0830"/><stop offset=".6" stop-color="#2d1670"/>'
-          '<stop offset="1" stop-color="#1a6b8a"/></linearGradient><radialGradient id="aura"><stop offset="0" stop-color="#ff5fd8" stop-opacity=".55"/><stop offset="1" stop-color="#ff5fd8" stop-opacity="0"/></radialGradient></defs>'
-          + '<rect width="800" height="240" fill="url(#sky)"/>'
-          + "".join(star(x, y, s, "#fff", i * .37, 3) for i, (x, y, s) in enumerate(((50, 30, 2.6), (150, 70, 1.8), (230, 24, 2.2), (580, 28, 2.2), (680, 66, 1.8), (760, 30, 2.6), (110, 140, 1.6), (700, 130, 1.6))))
-          + '<ellipse cx="400" cy="112" rx="190" ry="120" fill="url(#aura)"/>'
-          + tree(40, 150) + tree(110, 110) + tree(700, 120) + tree(765, 160) + tree(205, 80, "#1a0e44") + tree(600, 90, "#1a0e44")
-          + portal(400, 112, 78, 1, 9) + f'<g {A("spin", 18, "400px 112px", 0, "infinite", "linear")}>{ring_a}</g>'
-          + '<path d="M0 222Q150 206 300 224T600 222T800 220V240H0Z" fill="#0f0a2a"/>'
-          + shroom(30, 236, 1.6, "#3fe0b0", MINT) + shroom(80, 238, 1, "#ff8fe0", "#ffb3ec", .6) + shroom(150, 236, .9, "#7fd0ff", BLUE, 1)
-          + shroom(330, 237, 1.1, "#ff8fe0", "#ffb3ec", .3) + shroom(470, 237, 1.2, "#7fd0ff", BLUE, .9) + shroom(610, 236, 1.2, "#3fe0b0", MINT, .2)
-          + shroom(700, 238, .8, "#ff8fe0", "#ffb3ec", .5) + shroom(765, 236, 1.5, "#7fd0ff", BLUE, .8)
-          + f'<g {A("bob", 3)}>' + ball(236, 232, 1.1) + "</g>" + hat(566, 232, 1.0, 12))
-
-SLICE = "preserveAspectRatio='xMidYMid slice'"
-CSS = [
-    f'.av.fr-pt-portail::before{{inset:-20%;border-radius:0;border:0;background:{svg(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;'
-    '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 5px #ff5fd877) drop-shadow(0 2px 3px #0008)}.fr-pt-portail::after{content:none}',
-    f'.pfr.pf-pt-champilune{{box-shadow:inset 0 0 0 2px {PINK}99,inset 0 0 18px #4fc8ff33;background:none}}'
-    f'.pfr.pf-pt-champilune::before{{background:{svg(LEFT, "0 0 100 80")} top 4px left 4px/100px 80px no-repeat,'
-    f'{svg(RIGHT, "0 0 110 90")} top 4px right 4px/110px 90px no-repeat}}'
-    f'.pfr.pf-pt-champilune::after{{background:{svg(GROUND, "0 0 120 40")} bottom left/120px 36px repeat-x;opacity:.6}}',
-    f'.pfx-pt-ouverture::before{{background:{svg(SCENE, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-pt-ouverture::after{{display:none}}',
-    f'.banner.bn-pt-foret{{background:{svg(BANNER, "0 0 800 240", SLICE)} center/cover no-repeat}}',
-    f'.nf-pt-feerie{{color:#ffe3fa;text-shadow:0 0 4px {PINK},0 0 12px {PINK},0 0 22px #4fc8ffaa}}',
-]
-HAT_CUR = ('<g transform="rotate(-18 14 14)"><path d="M6 21Q11 17 12 5Q16 8 21 4Q20 9 18 13Q20 18 22 21Z" fill="#3a1f8a" stroke="#ff5fd8" stroke-width="1.3" stroke-linejoin="round"/>'
-           '<path d="M8.5 18Q14 20 20 17.5L21 20Q14 22.5 7.5 20.5Z" fill="#ffd978"/><ellipse cx="14" cy="22" rx="12" ry="3.2" fill="#2a1470" stroke="#ff5fd8" stroke-width="1.3"/>'
+HAT_CUR = ('<g transform="rotate(-16 14 14)"><ellipse cx="14" cy="22.4" rx="12.4" ry="3.4" fill="#4a2aa8" stroke="#1d0b3d" stroke-width="2.4"/>'
+           '<path d="M6.5 22C7 16 10 9 14.5 3C18 1.4 22 3 23.6 7C21 6.6 19 8 19.4 10.6C21 14 22 18 21.6 22Q14 25 6.5 22Z" fill="#6a3fd0" stroke="#1d0b3d" stroke-width="2.4" stroke-linejoin="round"/>'
+           '<path d="M7 20Q14 23.4 21.4 20L21.6 17.4Q14 20.6 6.8 17.4Z" fill="#ffd978" stroke="#1d0b3d" stroke-width="1.4"/><path d="M9.6 17Q10.6 11 13.6 6" stroke="#b9a0ff" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
            '<path d="M12 11l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#fff"/></g>')
-SPARK = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><defs><radialGradient id="g"><stop offset="0" stop-color="COL" stop-opacity=".8"/><stop offset="1" stop-color="COL" stop-opacity="0"/></radialGradient></defs>'
-         '<circle cx="10" cy="10" r="10" fill="url(#g)"/><path d="M10 1Q10 10 19 10Q10 10 10 19Q10 10 1 10Q10 10 10 1Z" fill="#fff"/></svg>')
+SPARK = sprite('<circle cx="10" cy="10" r="9.6" fill="COL" opacity=".3"/><path d="M10 1Q10 10 19 10Q10 10 10 19Q10 10 1 10Q10 10 10 1Z" fill="#fff" stroke="COL" stroke-width="1.6" stroke-linejoin="round"/>')
+
+CSS = [
+    frame_css("pt-portail", FRAME, "-30 -30 160 160", "#ff5fd8aa", 30),
+    pframe_css("pt-champilune", BORDER, 24, 18, svg(TOP, "0 0 224 100"), 104, 0, svg(BOT, "0 0 80 80"), 80, 80, "#ff5fd877"),
+    pfx_css("pt-ouverture", SCENE),
+    banner_css("pt-foret", BANNER),
+    name_css("pt-feerie", "#ffe3f8", PINK, "#ff5fd8", "#b46bff88"),
+]
 PACK = {
     "css": "\n".join(CSS),
     "curs": {"pt-chapeau": [HAT_CUR, 12, 4]},
     "trails": {"pt-farfadets": {"sprites": [SPARK.replace("COL", c) for c in (PINK, BLUE, MINT)],
-                                "size": [6, 11], "vx": [-.2, .2], "vy": [-.18, .1], "life": [450, 750]}},
+                                "size": [7, 12], "vx": [-.2, .2], "vy": [-.18, .1], "life": [450, 750]}},
     "labels": {"frame": [["pt-portail", "Portail enchanté"]], "pframe": [["pt-champilune", "Jardin de champilunes"]],
                "effect": [["pt-ouverture", "Ouverture du portail"]], "banner": [["pt-foret", "Forêt des portails"]],
                "name": [["pt-feerie", "Rose féerique"]], "cur": [["pt-chapeau", "Chapeau de magicien"]], "trail": [["pt-farfadets", "Poussière de farfadets"]]},
@@ -182,7 +146,4 @@ PACK = {
 }
 
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", "magic-portals.js")
-    with open(out, "w", encoding="utf-8") as f:
-        f.write("// Généré par tools/pack_magic_portals.py : ne pas modifier à la main.\nxmAdd(" + json.dumps(PACK, ensure_ascii=False) + ");\n")
-    print(out, os.path.getsize(out), "octets")
+    write("magic-portals", "pack_magic_portals.py", PACK)

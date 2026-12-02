@@ -16,7 +16,7 @@ LIVE_ORDER_INDEX = """CREATE UNIQUE INDEX IF NOT EXISTS ux_theme_orders_live
     ON theme_orders (user_id, theme) WHERE state IN ('pending','paid')"""
 
 
-BOUGHT = {"sakura": "Sakura", "chaton": "Chaton kawaii"}   # achetés avec des crédits, gardés même sans Premium
+BOUGHT = {"sakura": "Sakura", "chaton": "Chaton kawaii", "grece": "Grèce antique"}   # achetés avec des crédits, gardés même sans Premium
 
 
 def theme_access(active, *, premium, owned=()):

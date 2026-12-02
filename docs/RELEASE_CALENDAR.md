@@ -29,6 +29,8 @@ n'est ni visible, ni achetable, ni téléchargeable (son fichier `packs/<id>.js`
 | Raies mantas de minuit | en vente | Manta dorée, Marée étoilée, Étoile tombée à la mer, Océan de minuit, Or de minuit, Raie manta, Poussière d'étoiles | 500 |
 | Feuillage d'automne | en vente | Chapeau renard, Sous-bois doré, Rayon d'automne, Forêt au couchant, Braise d'automne, Feuille d'érable, Feuilles qui tombent | 500 |
 
+| Grèce antique | en vente | couronne de lauriers, temple de marbre, colère de l'Olympe, l'Acropole au couchant, or antique, trident doré, feuilles d'olivier, thème d'appli Grèce antique | 500 |
+
 Tous ces packs (7 objets : décoration, cadre, effet en 3 temps, bandeau, pseudo, curseur, traînée) ont été regardés en image
 (`tools/preview_pack.py`). Les dates se changent dans Profil → Sorties des packs.
 

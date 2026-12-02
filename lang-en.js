@@ -1,6 +1,8 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Un temple de marbre au coucher du soleil, au-dessus de la mer Égée":"A marble temple at sunset above the Aegean Sea",
+  "Thème Grèce antique":"Ancient Greece theme",
   "Import Spotify qui trouve tout":"Spotify import that finds everything",
   "Colle le lien d'une playlist ou d'un album Spotify (même un lien court de partage) : chaque titre est cherché sur YouTube puis SoundCloud et converti en fond, même appli fermée.":"Paste a Spotify playlist or album link (even a short share link): every track is searched on YouTube, then SoundCloud, and converted in the background, even with the app closed.",
   "Badges à paliers":"Tiered badges",

@@ -65,6 +65,13 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1
   et traînée venus du fichier du pack (`curs`, `trails` dans `xmAdd`, `TRAILS` dans `index.html`).
 - Le propriétaire a demandé (1er déc.) des packs d'après ses captures Discord : liste et limites dans `docs/RELEASE_CALENDAR.md`.
 
+## Fait le 2 décembre
+- Refonte v2 des 15 packs au niveau Discord (gros motif principal, contours épais, ombrage, cadres illustrés sur tout le tour),
+  brief dans `docs/PACK_QUALITY_BRIEF.md`. Effets de profil : la scène disparaît vers 4–5 s, il reste un motif discret en haut à droite.
+- Pack **Grèce antique** (`ancient-greece`, préfixe `gr-`, 8 objets dont le thème d'appli `grece` : `theme_shop.BOUGHT`,
+  `WINTER_THEMES.grece`, `SHOP_BG.grece`, habillage dans `theme-shop.css`).
+- Tous les packs en vente. Aides de dessin partagées : `tools/v2kit_p4.py`, `tools/pack_kit_b.py`.
+
 ## Reste à faire (ordre conseillé)
 1. Un pack par semaine (`docs/RELEASE_CALENDAR.md`) : copier `tools/pack_lunar_dream.py`, dessiner, déclarer dans
    `christmas_shop.py` (ITEMS, PACKS, PACK_PRICES, RELEASES, COLLECTIONS), regarder chaque objet à l'écran, puis marquer terminé.

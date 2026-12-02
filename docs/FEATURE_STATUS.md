@@ -11,6 +11,7 @@
 - Badges : Bêta-testeur, Soutien, Noël 2026 + 4 badges à paliers bronze / argent / or (Mélomane, Créateur, Aventurier,
   Collectionneur), masquables et réordonnables. Animation de récompense (quête, pack, nouveau badge).
 - Calendrier automatique des sorties (lundi 00:00 Paris) + page admin « Sorties des packs ». Pack Lunar Dream prêt (7 déc.).
+- 16 packs hebdomadaires en vente (refaits en v2 au niveau Discord), dont Grèce antique avec son thème d'appli.
 - Import Spotify : tous les titres sont trouvés (bibliothèque, sinon conversion automatique YouTube puis SoundCloud).
 - Réglages sociaux dans l'interface (demandes d'ami, notifications).
 - Social : suivre / ne plus suivre, demandes d'amis (envoyer, accepter, refuser, annuler, retirer), blocage, notifications

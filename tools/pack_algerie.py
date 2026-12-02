@@ -1,4 +1,4 @@
-"""Pack « Algérie » (collection Algérie) : drapeau vert et blanc, croissant et étoile rouges. Écrit packs/algerie.js.
+"""Pack « Algérie » (collection Algérie) : drapeau de tissu vert et blanc, croissant et étoile rouges, mât doré, lauriers, fanions, feux peints. Écrit packs/algerie.js.
 
 Seulement le drapeau et ses couleurs. Utilise le moteur de tools/pack_israel.py.
 Lancer : .venv/Scripts/python.exe tools/pack_algerie.py
@@ -35,6 +35,7 @@ def dz_flag(w, h):
 CFG = dict(
     id="algerie", pre="dz-", coll="algerie", title="Algérie", desc="Drapeau vert et blanc, croissant et étoile rouges qui flottent.",
     flag=dz_flag, emb=lambda cx, cy, r, col, sw: dz_emb(cx, cy, r, col, sw), ratio=1.5, c1="#e0143c", c2="#ffffff", light="#d6ffe6", glow="#12b45a",
+    ol="#06241a", enamel="#0b8a46", leaf=(("#2fae5a", "#e8c44a", "#1b7a3e"), "#b9f5c8"), pen="#ffffff",
     sky=("#091030", "#3b2a63", "#e29a52"), ray="#ffdca8", fw=("#ffffff", "#2fe27c", "#ff4d6a"),
     name_col="#effff5", name_glow="#18c764",
     names=("Drapeau flottant", "Fanions rouge et blanc", "Feux d'artifice", "Drapeau au vent", "Vert éclatant", "Drapeau sur mât", "Fête verte et rouge"),

@@ -797,6 +797,8 @@ html.playing .np-viz i{animation-play-state:running}
 .thp-christmas-wave::after,.thp-frozen-night::after{background:radial-gradient(circle,#fff 0 1px,#0000 1.6px) 0 0/14px 16px,radial-gradient(circle,#fff9 0 1.2px,#0000 2px) 7px 9px/22px 20px}
 .thp-frozen-night::before{background:radial-gradient(60% 40% at 70% 20%,#9fdcff33,#0000)}
 .thp-sakura::after{background:radial-gradient(ellipse 3px 2px,#ffc2d9 98%,#0000) 0 0/16px 18px,radial-gradient(ellipse 2.5px 1.6px,#ff9cc4 98%,#0000) 8px 9px/22px 20px}
+.thp-grece::before{background:linear-gradient(#e8c26a,#e8c26a) 0 100%/100% 2px no-repeat,repeating-linear-gradient(90deg,#e8c26a 0 2px,#0000 2px 10px) 0 calc(100% - 4px)/100% 6px no-repeat}
+.thp-grece::after{background:radial-gradient(60% 50% at 75% 30%,#ffd38a33,#0000)}
 .thp-chaton::after{background:radial-gradient(circle,#ff9cc4 0 1.6px,#0000 2.4px) 0 0/16px 16px,radial-gradient(circle,#c9a6ff 0 1.4px,#0000 2.2px) 8px 8px/20px 22px}
 .thp-aurora-winter::before{background:linear-gradient(100deg,#0000 20%,#6ef0b855 40%,#9d86ff44 60%,#0000 80%);filter:blur(4px)}
 @media (prefers-reduced-motion:no-preference){
@@ -1220,7 +1222,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=37"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=38"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1286,6 +1288,8 @@ const WINTER_THEMES = {
     detail:_t("Des pétales de cerisier qui tombent sur un fond rose poudré")},
   "chaton": {bought:true, bg:"#1e1a2e", card:"#2f2747", name:"Chaton kawaii", accent:"#c9a6ff", cursor:"ch-patte", symbol:"♡",
     detail:_t("Des cœurs qui flottent et des nuages lilas tout doux")},
+  "grece": {bought:true, bg:"#141a2c", card:"#222b45", name:"Grèce antique", accent:"#e8c26a", cursor:"gr-trident", symbol:"Ω",
+    detail:_t("Un temple de marbre au coucher du soleil, au-dessus de la mer Égée")},
   "aurora-winter": {bg:"#0b1524", card:"#15283b", name:"Aurora Winter", accent:"#6ef0b8", cursor:"winter-aurora", symbol:"◈",
     detail:_t("Une aurore qui ondule au-dessus des montagnes")},
 };
@@ -1329,7 +1333,7 @@ function loadShopStyle(){
   const link=document.createElement("link");
   link.id="shop-css";
   link.rel="stylesheet";
-  link.href="/theme-shop.css?v=8";
+  link.href="/theme-shop.css?v=9";
   document.head.appendChild(link);
 }
 // Fonds plein écran des thèmes d'hiver : une vraie scène (sapins, montagnes, cristaux, aurore) et une neige de vrais flocons
@@ -1355,6 +1359,20 @@ const SHOP_BG = (()=>{
       <path d="M380 470 410 506 392 502 378 516 364 500 350 504ZM900 520 928 552 912 548 898 560 886 548 872 551ZM1200 500 1230 536 1214 532 1200 544 1188 532 1174 535Z" fill="#e2f3ff" opacity=".9"/>
       <rect y="640" width="1600" height="260" fill="#0c2240"/><path d="M0 640H1600" stroke="#9fdcff" stroke-opacity=".35" stroke-width="2"/>
       ${[200,520,880,1240].map((x,i)=>`<path class="sb-tw" style="--d:${i*2}" d="M${x} 700h${120+i*20}" stroke="#bfe9ff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>`).join("")}`),
+    "grece":wrap(`<defs><linearGradient id="sbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121a33"/><stop offset=".55" stop-color="#3a2f5c"/><stop offset=".8" stop-color="#c77a4e"/><stop offset="1" stop-color="#e8b36a"/></linearGradient>
+      <linearGradient id="sbm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d2c3"/><stop offset=".5" stop-color="#fffaf0"/><stop offset="1" stop-color="#cfc6b4"/></linearGradient></defs>
+      <rect width="1600" height="900" fill="url(#sbg)"/>${stars(55,380,17)}<circle cx="1180" cy="560" r="120" fill="#ffd38a" opacity=".55"/>
+      <path d="M0 640Q300 600 620 630T1180 610T1600 630V900H0Z" fill="#1f3a5c"/>
+      ${[0,1,2,3,4].map(i=>`<path class="sb-tw" style="--d:${i*2}" d="M${1060+i*12} ${660+i*14}h${240-i*40}" stroke="#ffe2a8" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>`).join("")}
+      <path d="M180 640Q420 470 760 520T1060 640Z" fill="#2a2338"/>
+      <g transform="translate(470 470)"><path d="M-170 0H170L150-22H-150Z" fill="url(#sbm)" stroke="#8c7f69" stroke-width="3"/>
+        <path d="M-160-22L0-78L160-22Z" fill="url(#sbm)" stroke="#8c7f69" stroke-width="3"/><path d="M-110-30L0-66L110-30Z" fill="#c9bfa8" opacity=".6"/>
+        <rect x="-158" y="-32" width="316" height="12" fill="#e9e1cf" stroke="#8c7f69" stroke-width="2"/>
+        ${[-135,-90,-45,0,45,90,135].map(x=>`<rect x="${x-9}" y="-20" width="18" height="110" fill="url(#sbm)" stroke="#8c7f69" stroke-width="2"/><path d="M${x-6}-14V84M${x}-14V84M${x+6}-14V84" stroke="#b5aa94" stroke-width="1.4"/>`).join("")}
+        <rect x="-180" y="90" width="360" height="14" fill="#e9e1cf" stroke="#8c7f69" stroke-width="2"/><rect x="-196" y="104" width="392" height="14" fill="#d9d0bc" stroke="#8c7f69" stroke-width="2"/></g>
+      ${[[120,690,1.3],[1450,700,1.5],[1350,720,1]].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0V-40" stroke="#2b2a1e" stroke-width="5"/><path d="M0-160C-26-110-28-60-14-30H14C28-60 26-110 0-160Z" fill="#1d2a1c"/></g>`).join("")}
+      <path d="M0 760Q400 730 800 760T1600 744V900H0Z" fill="#2c2433"/><path d="M0 820Q500 796 900 818T1600 808V900H0Z" fill="#221b29"/>
+      <g class="sb-tw" style="--d:3" transform="translate(1500 70)"><path d="M0 0C-40 30-90 40-150 40" fill="none" stroke="#3f4a24" stroke-width="5" stroke-linecap="round"/>${[[-30,20,-30],[-60,30,-15],[-95,36,-5],[-125,40,5]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="16" ry="6" fill="#7f8f4a" transform="rotate(${r} ${x} ${y})"/><ellipse cx="${x+6}" cy="${y-14}" rx="14" ry="5" fill="#93a35a" transform="rotate(${r-40} ${x+6} ${y-14})"/>`).join("")}</g>`),
     "sakura":wrap(`<defs><linearGradient id="sbs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1622"/><stop offset="1" stop-color="#3a2030"/></linearGradient></defs>
       <rect width="1600" height="900" fill="url(#sbs)"/><circle cx="1300" cy="200" r="90" fill="#ffd9e6" opacity=".18"/>
       <path d="M1700 -20C1500 60 1380 160 1300 300M1460 80C1420 30 1380 10 1320 10M1380 170C1330 150 1290 160 1250 190" fill="none" stroke="#1c0f15" stroke-width="16" stroke-linecap="round"/>
@@ -1442,7 +1460,7 @@ async function xmLoad(){
   XMAS.loaded=true;
   try{ const d=await api("/api/shop/christmas"); XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]};
     XM_ALL=d.assets||[]; XM_ALL.forEach(id=>(XMAS.packs[id]?.items||[]).forEach(i=>{ XM_PFX[i.split(":")[1].slice(0,3)]=id; }));
-    xmNeed(Object.assign({cur:uiv("cur"),trail:uiv("trail")},cosOf(ME)));
+    xmNeed(Object.assign({cur:uiv("cur"),trail:uiv("trail"),tc:(WINTER_THEMES[shopActive()]||{}).cursor},cosOf(ME)));
     if(location.hash==="#boutique"||pzOn()) xmAssets(XM_ALL); }
   catch(e){ return; }
   if(ME) ME.credits=XMAS.credits;
@@ -2086,7 +2104,7 @@ XM.effect.push(["sk-petales",_t("Pluie de pétales")],["ch-coeurs",_t("Cœurs fl
 XM.name.push(["sk-rose",_t("Rose sakura")],["ch-bonbon",_t("Bonbon")]);
 XM.cur.push(["sk-fleur",_t("Fleur de cerisier")],["ch-patte",_t("Patte de chat")]);
 XM.trail.push(["sk-petales",_t("Pétales")],["ch-coeurs",_t("Cœurs")]);
-XM.theme=[["sakura",_t("Thème Sakura")],["chaton",_t("Thème Chaton kawaii")]];
+XM.theme=[["sakura",_t("Thème Sakura")],["chaton",_t("Thème Chaton kawaii")],["grece",_t("Thème Grèce antique")]];
 let XMAS={owned:new Set(),credits:0,open:false,items:{},packs:{}};    // collection de Noël (objets achetés avec des crédits)
 const isXm=(k,v)=>(XM[k]||[]).some(e=>e[0]===v), xmOwn=(k,v)=>XMAS.owned.has(k+":"+v);
 const COSPAIR=[["#7c5cff","#ff5fa2"],["#00c6ff","#0072ff"],["#f7971e","#ffd200"],["#11998e","#38ef7d"],["#ee0979","#ff6a00"],["#8e2de2","#4a00e0"],["#ff9a9e","#fad0c4"],["#232526","#757f9a"]];

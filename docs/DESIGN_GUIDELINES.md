@@ -3,6 +3,8 @@
 Référence demandée par le propriétaire : la boutique Discord (décorations d'avatar, cadres de profil, effets, packs).
 On s'inspire de la **qualité** (proportions, détails, mouvement, présentation), jamais de leurs dessins : tout est original.
 
+Brief détaillé de la refonte v2 (contours, ombrage, cadres, effets en 3 temps) : `docs/PACK_QUALITY_BRIEF.md`.
+
 ## Une bonne décoration
 - Une idée claire et reconnaissable en un coup d'œil (oreilles de chat, lune et nuages, bonnet, branche de cerisier).
 - Elle encadre l'avatar et déborde naturellement du cercle (en haut, sur les côtés), sans jamais couvrir le visage.

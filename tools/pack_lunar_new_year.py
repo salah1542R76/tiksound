@@ -1,187 +1,314 @@
-"""Pack « Nouvel An lunaire » (collection lunaire) : lanternes rouges et or, pétards, carpes koï, enveloppes rouges, lotus. Écrit packs/lunar-new-year.js.
+"""Pack « Nouvel An lunaire » (v2) : lanternes, serpent, koï, lotus, enveloppes rouges. Écrit packs/lunar-new-year.js.
 
-Créations originales. Lancer : .venv/Scripts/python.exe tools/pack_lunar_new_year.py
+Créations originales (dessins faits pour TikWave). Lancer : .venv/Scripts/python.exe tools/pack_lunar_new_year.py
 """
 import json
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from decorations import A, star, svg  # noqa: E402
 
-RED, DRED, GOLD, LGOLD = "#d7191f", "#7a0c14", "#f7c948", "#ffe58a"
-
-DEFS = ('<defs><linearGradient id="lb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a0b16"/><stop offset=".38" stop-color="#ef3128"/>'
-        '<stop offset=".62" stop-color="#ff5b3a"/><stop offset="1" stop-color="#8a0b16"/></linearGradient>'
-        '<radialGradient id="lg"><stop offset="0" stop-color="#ffd25a" stop-opacity=".85"/><stop offset=".5" stop-color="#ff7a2a" stop-opacity=".3"/><stop offset="1" stop-color="#ff5a2a" stop-opacity="0"/></radialGradient>'
-        '<linearGradient id="kg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset=".5" stop-color="#fff1dc"/><stop offset="1" stop-color="#ffd2a0"/></linearGradient></defs>')
+# ── Boîte à outils « illustration » : contour sombre épais, ombre en aplat, lumière en dégradé (dessins originaux)
+def _h(c):
+    c = c.lstrip("#")
+    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
 
 
-LT = (f'<g id="lt"><rect x="-6.5" y="-16" width="13" height="4.4" rx="1.6" fill="{GOLD}" stroke="#8a5a00" stroke-width=".9"/>'
-      '<path d="M-6-12Q-18-6-18 2Q-18 11-6 15H6Q18 11 18 2Q18-6 6-12Z" fill="url(#lb)" stroke="#6e0a12" stroke-width="1.1"/>'
-      f'<path d="M-6-12Q-10 2-6 15M0-12.5V15.5M6-12Q10 2 6 15" fill="none" stroke="{LGOLD}" stroke-width=".9" opacity=".85"/>'
-      '<ellipse cx="-9" cy="-1" rx="1.8" ry="6" fill="#fff" opacity=".28"/>'
-      f'<rect x="-6.5" y="14.6" width="13" height="4" rx="1.6" fill="{GOLD}" stroke="#8a5a00" stroke-width=".9"/>'
-      f'<path d="M0 18.6V25" stroke="{GOLD}" stroke-width="1.4"/><circle cy="25.5" r="2.2" fill="{GOLD}" stroke="#8a5a00" stroke-width=".6"/>'
-      f'<path d="M-3.2 27.5H3.2L4.4 40H-4.4Z" fill="{RED}" stroke="#6e0a12" stroke-width=".8"/><path d="M-1.6 28V40M0 28V40M1.6 28V40" stroke="{LGOLD}" stroke-width=".6" opacity=".8"/></g>')
-KO = ('<g id="ko"><g ' + A("wag", 1.0, "-20px 0px", 0, "infinite alternate") + '><path d="M-19 0Q-30-10-40-8Q-34 0-40 8Q-30 10-19 0Z" fill="#ff7a22" stroke="#9a3a00" stroke-width=".9" stroke-linejoin="round"/>'
-      '<path d="M-26 0Q-33-3-37-5M-26 0H-36M-26 0Q-33 3-37 5" stroke="#ffd2a0" stroke-width=".6" fill="none" opacity=".8"/></g>'
-      '<path d="M-20 0Q-10-9 8-6Q20-3 26 0Q20 3 8 6Q-10 9-20 0Z" fill="url(#kg)" stroke="#9a3a00" stroke-width=".9" stroke-linejoin="round"/>'
-      '<path d="M-12-3Q-4-8 4-5Q-2-1-12-3Z" fill="#e6392b"/><ellipse cx="9" cy="-3" rx="4" ry="2" fill="#ff7a22"/><circle cx="-6" cy="3" r="1.5" fill="#222"/><circle cx="2" cy="4" r="1" fill="#222"/>'
-      '<path d="M-4-7Q2-14 11-6Z" fill="#ff7a22" stroke="#9a3a00" stroke-width=".8" stroke-linejoin="round"/>'
-      '<path d="M8 4Q2 12-4 10Q0 6 4 3Z" fill="#ffb066" stroke="#9a3a00" stroke-width=".7" stroke-linejoin="round"/>'
-      '<path d="M15-4Q17 0 15 4" fill="none" stroke="#9a3a00" stroke-width=".8"/><circle cx="20" cy="-1.2" r="1.3" fill="#111"/>'
-      '<path d="M25 1Q29 3 28 7M25 1Q30 1 31 4" fill="none" stroke="#ffd2a0" stroke-width=".8" stroke-linecap="round"/></g>')
-LO = ('<g id="lo"><ellipse cx="0" cy="4" rx="26" ry="6" fill="#1f7a4a" stroke="#0e4a2a" stroke-width="1"/><path d="M0 4L-20 2M0 4L20 2" stroke="#4fc07a" stroke-width=".7" opacity=".7"/><g '
-      + A("glow", 3.2) + '>' + "".join(f'<path transform="rotate({a})" d="M0 0Q-7-9 0-22Q7-9 0 0Z" fill="#ff8fb0" stroke="#b8305a" stroke-width=".8" stroke-linejoin="round"/>' for a in (-62, 62, -34, 34))
-      + "".join(f'<path transform="rotate({a})" d="M0 0Q-8-8 0-23Q8-8 0 0Z" fill="#ffc2d6" stroke="#b8305a" stroke-width=".8" stroke-linejoin="round"/>' for a in (-16, 16, 0))
-      + f'<path d="M-3 -3Q0-8 3-3Z" fill="{GOLD}"/></g></g>')
-DEFS = DEFS.replace('</defs>', LT + LO + '</defs>')
-KDEF = '<defs>' + KO + '</defs>'
+def mix(a, b, t):
+    return "#%02x%02x%02x" % tuple(round(p + (q - p) * t) for p, q in zip(_h(a), _h(b)))
 
 
-def lantern(x, y, s=1, cord=0, dur=3.4, d=0, glow=.8, lit="", sway=True):
-    """Lanterne suspendue (forme partagée #lt) ; `cord` = longueur de la corde au-dessus, `lit` = style d'allumage."""
-    parts = (f'<circle cy="2" r="27" fill="url(#lg)" opacity="{glow}" {lit or A("glow", 2.6, delay=d)}/>' if glow else "")
-    if cord:
-        parts += f'<path d="M0 -{cord + 15}V-15" stroke="{GOLD}" stroke-width="1.6"/>'
-    parts += '<use href="#lt"' + (f' {lit}' if lit and not glow else "") + '/>'
-    inner = f'<g {A("sway", dur, "0px -16px", d, "infinite alternate")}>{parts}</g>' if sway else parts
-    return f'<g transform="translate({x} {y}) scale({s})">{inner}</g>'
+def f(v):
+    return ("%.1f" % v).rstrip("0").rstrip(".")
 
 
-def koi(x, y, s=1, rot=0, wag=1.1, d=0, flip=False):
-    f = " scale(-1 1)" if flip else ""
-    return f'<g transform="translate({x} {y}) rotate({rot}) scale({s}){f}"><use href="#ko"/></g>'
+def crm(pts, closed=True, k=1 / 6):
+    """Courbe lisse passant par les points (Catmull-Rom → Bézier). Un point doublé donne un angle vif."""
+    n = len(pts)
+    P = (lambda i: pts[i % n]) if closed else (lambda i: pts[max(0, min(n - 1, i))])
+    d = f"M{f(pts[0][0])} {f(pts[0][1])}"
+    for i in range(n if closed else n - 1):
+        p0, p1, p2, p3 = P(i - 1), P(i), P(i + 1), P(i + 2)
+        d += (f"C{f(p1[0] + (p2[0] - p0[0]) * k)} {f(p1[1] + (p2[1] - p0[1]) * k)} "
+              f"{f(p2[0] - (p3[0] - p1[0]) * k)} {f(p2[1] - (p3[1] - p1[1]) * k)} {f(p2[0])} {f(p2[1])}")
+    return d + ("Z" if closed else "")
 
 
-def lotus(x, y, s=1, d=0):
-    return f'<g transform="translate({x} {y}) scale({s})"><use href="#lo"/></g>'
+def poly(pts):
+    return "M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z"
 
 
-def crackers(x, y, n=5, s=1):
-    """Chapelet de pétards rouges à capuchons dorés et mèche qui étincelle."""
-    out = f'<g transform="translate({x} {y}) scale({s})"><path d="M0 0V{n * 15 + 6}" stroke="{GOLD}" stroke-width="1.6"/>'
-    for i in range(n):
-        out += (f'<g transform="translate(0 {6 + i * 15}) rotate({-12 if i % 2 else 12})"><rect x="-4" y="0" width="8" height="15" rx="1.8" fill="{RED}" stroke="#6e0a12" stroke-width=".9"/>'
-                f'<rect x="-4" y="0" width="8" height="2.6" fill="{GOLD}"/><rect x="-4" y="12.4" width="8" height="2.6" fill="{GOLD}"/><path d="M-1.4 4V11" stroke="#ff8a7a" stroke-width="1" opacity=".7"/></g>')
-    return out + f'<path d="M0 {n * 15 + 6}q3 6 -1 10" fill="none" stroke="#c9a56a" stroke-width="1.2"/>' + star(-1, n * 15 + 17, 5, "#fff3b0", 0, 1.1) + "</g>"
+def sym(half, cx=50):
+    """Contour symétrique : moitié gauche (de haut en bas) + son miroir."""
+    return half + [(2 * cx - x, y) for x, y in reversed(half)]
 
 
-def envelope(x, y, s=1, rot=0):
-    return (f'<g transform="translate({x} {y}) rotate({rot}) scale({s})"><rect x="-13" y="-17" width="26" height="34" rx="2.4" fill="{RED}" stroke="#6e0a12" stroke-width="1.2"/>'
-            f'<path d="M-13-17Q0 2 13-17" fill="#b5121a" stroke="#6e0a12" stroke-width="1"/><circle cy="-2.4" r="5.4" fill="{GOLD}" stroke="#8a5a00" stroke-width=".9"/>'
-            f'<path d="M-2-2.4H2M0-4.6V-.2" stroke="#8a5a00" stroke-width="1"/><path d="M-9 8H9M-9 12H9" stroke="{LGOLD}" stroke-width=".9" opacity=".7"/></g>')
+class Cv:
+    """Un dessin SVG : les formes ombrées partagent leurs dégradés et leurs tracés (<use>) pour rester légères."""
+
+    def __init__(s, p="a", ol="#2a0f08"):
+        s.p, s.n, s.defs, s.ol, s.gr = p, 0, "", ol, {}
+
+    def grad(s, base):
+        if base not in s.gr:
+            s.gr[base] = f"{s.p}g{len(s.gr)}"
+            s.defs += (f'<linearGradient id="{s.gr[base]}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{mix(base, "#ffffff", .42)}"/>'
+                       f'<stop offset=".62" stop-color="{base}"/></linearGradient>')
+        return s.gr[base]
+
+    def shape(s, d, base, sw=3, ol=None, dx=-2.4, dy=-2.4, extra=""):
+        s.n += 1
+        i = f"{s.p}{s.n}"
+        s.last = i
+        ol = ol or s.ol
+        s.defs += f'<path id="p{i}" d="{d}"/><clipPath id="c{i}"><use href="#p{i}"/></clipPath>'
+        return (f'<use href="#p{i}" fill="{mix(base, ol, .5)}" stroke="{ol}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
+                f'<g clip-path="url(#c{i})"><use href="#p{i}" transform="translate({dx} {dy})" fill="url(#{s.grad(base)})" stroke="none"/></g>')
+
+    def sym(s, name, inner):
+        s.defs += f'<g id="{s.p}{name}">{inner}</g>'
+
+    def use(s, name, x=0, y=0, sc=1, rot=0, extra=""):
+        return f'<use href="#{s.p}{name}" transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(sc)})" {extra}/>'
+
+    def out(s, inner, vb, extra=""):
+        return svg((f"<defs>{s.defs}</defs>" + inner).replace('"', "'"), vb, extra)
 
 
-def burst(cx, cy, r, c1, c2, rays=14, style=""):
-    out = f'<g transform="translate({cx} {cy})"><g {style}>'
-    for i in range(rays):
-        a = i * 360 / rays
-        l = r if i % 2 else r * .72
-        c = c1 if i % 2 else c2
-        out += (f'<g transform="rotate({a})"><path d="M{r * .3:.0f} 0L{l:.0f} 0" stroke="{c}" stroke-width="2.2" stroke-linecap="round"/>'
-                f'<circle cx="{l + 4:.0f}" r="2.4" fill="{c}"/></g>')
-    return out + f'<circle r="{r * .16:.0f}" fill="#fff"/></g></g>'
+def hi(d, c="#fff", w=1.6, o=.8):
+    """Reflet : trait blanc arrondi."""
+    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" opacity="{o}"/>'
 
 
-# ── Décoration d'avatar : deux lanternes suspendues, carpe koï sous l'avatar, lotus, étincelles
-FRAME = (DEFS + KDEF
-         + f'<path d="M24 120Q50 126 76 120" fill="none" stroke="{GOLD}" stroke-width="1.2" opacity=".5" {A("glow", 3)}/>'
-         + lantern(2, 22, 1.05, 36, 3.6, 0) + lantern(100, 26, .88, 40, 3.2, 1.2)
-         + f'<g {A("bob", 3.4)}>' + koi(50, 111, .95, 0, 1.0) + "</g>"
-         + lotus(102, 90, .8, .5) + lotus(-4, 94, .62, 1.4)
-         + star(112, 56, 4, "#fff3b0", .3) + star(-10, 60, 3.4, "#fff3b0", 1.1) + star(76, -12, 3.6, "#fff3b0", .8))
+def ln(d, c, w, extra=""):
+    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" {extra}/>'
 
-# ── Cadre de profil : trois lanternes en haut à gauche, pétards et lotus en haut à droite, enveloppe et lotus en bas à droite
-TOPL = (DEFS + f'<path d="M-4 4H92" stroke="{GOLD}" stroke-width="3.4" stroke-linecap="round"/><path d="M-4 4H92" stroke="#8a5a00" stroke-width=".8" stroke-dasharray="3 5"/>'
-        + lantern(14, 20, 1.2, 4, 3.8, 0) + lantern(48, 17, .95, 2, 3.2, 1) + lantern(78, 21, 1.1, 5, 4.2, 2)
-        + star(32, 50, 3.6, "#fff3b0", .4) + star(64, 56, 3, "#fff3b0", 1.2))
-TOPR = (DEFS + f'<path d="M30 4H100" stroke="{GOLD}" stroke-width="3.4" stroke-linecap="round"/>'
-        + f'<g {A("sway", 3.4, "58px 4px", 0, "infinite alternate")}>' + crackers(58, 4, 5, 1.05) + "</g>" + f'<g {A("sway", 4, "88px 4px", 1.5, "infinite alternate")}>' + crackers(88, 4, 4, .9) + "</g>"
-        + lotus(34, 64, .9, 0))
-BOTR = (DEFS + envelope(56, 38, 1.0, -14) + envelope(36, 44, .8, 12) + lotus(80, 44, .6, .8)
-        + f'<circle cx="56" cy="30" r="14" fill="url(#lg)" opacity=".5"/>')
 
-# ── Effet de profil : lanternes qui s'allument, feux d'artifice, deux carpes qui tournent, puis lanternes calmes
-SCENE_KF = ("<style>@keyframes calm{0%,50%{opacity:1}100%{opacity:.32}}"
-            "@keyframes warm{from{opacity:.3}to{opacity:1}}"
-            "@keyframes drop{from{transform:translateY(-90px)}to{transform:none}}"
-            "@keyframes bloom{0%{transform:scale(.1);opacity:0}15%{opacity:1}70%{opacity:1}100%{transform:scale(1.15);opacity:0}}"
-            "@keyframes turn{0%{transform:rotate(0);opacity:0}12%{opacity:1}82%{opacity:1}100%{transform:rotate(600deg);opacity:0}}"
-            "@keyframes ring{0%,100%{opacity:.15}50%{opacity:.5}}"
-            "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-LANTS = [(30, 46, .9), (90, 70, 1.1), (150, 52, 1.0), (210, 78, 1.15), (270, 50, .95)]
-SCENE = (DEFS + KDEF + SCENE_KF
-         + '<rect width="300" height="300" fill="#2a0408" opacity=".0"/>'
-         + "".join(f'<g style="animation:calm 6s ease-out forwards"><g style="animation:drop .9s cubic-bezier(.3,1.3,.5,1) {.2 + i * .3:.2f}s both">'
-                   f'<path d="M{x} 0V{h - 15 * s:.0f}" stroke="{GOLD}" stroke-width="1.6"/><g style="animation:warm .7s ease-out {.7 + i * .45:.2f}s both">'
-                   + lantern(x, h, s, 0, 3 + i * .4, i * .5, glow=.9) + '</g></g></g>' for i, (x, h, s) in enumerate(LANTS))
-         + "".join(f'<g style="animation:calm 6s ease-out forwards">{burst(cx, cy, r, c1, c2, 14, f"style=%22transform-origin:0 0;animation:bloom 1.5s ease-out {d}s both%22".replace("%22", chr(34)))}</g>'
-                   for cx, cy, r, c1, c2, d in ((78, 128, 40, GOLD, "#ff6a4a", 2.3), (222, 118, 46, "#ff6a8a", LGOLD, 3.1), (150, 176, 36, LGOLD, "#ff8a3a", 3.8)))
-         + f'<g transform="translate(150 218)"><ellipse rx="86" ry="86" fill="none" stroke="{GOLD}" stroke-width="1.4" stroke-dasharray="3 7" style="animation:ring 1.4s ease-in-out 1.6s 3 both"/>'
-         + '<g style="animation:turn 5s cubic-bezier(.4,0,.5,1) 1.6s both">'
-         + koi(86, 0, 1.05, 90, .6) + koi(-86, 0, 1.05, -90, .7, .3, True) + '</g></g>')
+import math, json, os
 
-# ── Bandeau : nuit rouge, rangée de lanternes, feux d'artifice, mare aux carpes et lotus
-BANNER_KF = ("<style>@keyframes bloom{0%{transform:scale(.1);opacity:0}12%{opacity:1}65%{opacity:1}100%{transform:scale(1.1);opacity:0}}"
-             "@keyframes swimr{0%{transform:translateX(-120px)}100%{transform:translateX(920px)}}"
-             "@keyframes ripple{0%{transform:scale(.3);opacity:.8}100%{transform:scale(1.6);opacity:0}}"
-             "@keyframes shimmer{0%,100%{opacity:.2}50%{opacity:.7}}</style>")
-TOPLANT = [(40, 40, .85), (112, 62, 1.0), (190, 38, .9), (272, 70, 1.1), (336, 44, .95), (400, 66, 1.6), (464, 44, .95), (528, 70, 1.1), (610, 38, .9), (688, 62, 1.0), (760, 40, .85)]
-BANNER = ('<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c0509"/><stop offset=".55" stop-color="#6e0d17"/><stop offset="1" stop-color="#a3191f"/></linearGradient>'
-          '<linearGradient id="pond" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0a14"/><stop offset="1" stop-color="#12030a"/></linearGradient></defs>'
-          + DEFS + KDEF + BANNER_KF
-          + '<rect width="800" height="240" fill="url(#sky)"/>'
-          + "".join(star(x, y, s, "#ffe9a0", i * .5, 3) for i, (x, y, s) in enumerate(((60, 120, 2.4), (140, 96, 1.8), (250, 130, 2), (560, 120, 2.2), (680, 100, 1.8), (750, 130, 2.4), (330, 118, 1.6), (480, 110, 1.6))))
-          + burst(250, 96, 44, GOLD, "#ff6a4a", 14, 'style="transform-origin:0 0;animation:bloom 4.5s ease-out 0s infinite"')
-          + burst(560, 88, 50, "#ff7a9a", LGOLD, 16, 'style="transform-origin:0 0;animation:bloom 5s ease-out -2s infinite"')
-          + burst(400, 108, 38, LGOLD, "#ff8a3a", 12, 'style="transform-origin:0 0;animation:bloom 4s ease-out -3s infinite"')
-          + f'<path d="M-4 6Q200 20 400 8T804 6" fill="none" stroke="{GOLD}" stroke-width="2.4"/>'
-          + "".join(lantern(x, h, s, 0, 3 + (i % 4) * .6, i * .45, glow=.7) + f'<path d="M{x} 6V{h - 16 * s:.0f}" stroke="{GOLD}" stroke-width="1.4"/>' for i, (x, h, s) in enumerate(TOPLANT))
-          + '<rect y="170" width="800" height="70" fill="url(#pond)"/><path d="M0 170H800" stroke="#ffb347" stroke-width="1" opacity=".5"/>'
-          + "".join(f'<ellipse cx="{x}" cy="{y}" rx="34" ry="5" fill="none" stroke="{GOLD}" stroke-width="1.2" style="transform-origin:{x}px {y}px;animation:ripple 4s ease-out {-d}s infinite"/>'
-                    for x, y, d in ((120, 200, 0), (330, 214, 1.5), (520, 198, 2.6), (700, 212, 3.3)))
-          + "".join(f'<rect x="{x - w / 2}" y="{176 + i * 10}" width="{w}" height="2" rx="1" fill="#ffb347" style="animation:shimmer {2.4 + i * .5}s ease-in-out {-i * .6}s infinite"/>' for i, (x, w) in enumerate(((400, 120), (400, 80), (400, 46))))
-          + '<g style="animation:swimr 16s linear infinite">' + koi(0, 200, 1.3, 0, .8) + koi(-60, 214, 1.0, 0, .9, .4) + '</g>'
-          + '<g transform="translate(800 0) scale(-1 1)"><g style="animation:swimr 20s linear -8s infinite">' + koi(0, 192, 1.1, 0, .7, .2) + '</g></g>'
-          + lotus(80, 204, 1.3, 0) + lotus(236, 218, 1.0, 1) + lotus(468, 220, 1.1, .5) + lotus(640, 206, 1.4, 1.5) + lotus(764, 222, .9, 2))
+RED, DRED, GOLD, OL = "#e0272d", "#a3141c", "#f7c948", "#4a0a10"
 
-SLICE = "preserveAspectRatio='xMidYMid slice'"
-CSS = [
-    f'.av.fr-nl-lanterne::before{{inset:-20%;border-radius:0;border:0;background:{svg(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;'
-    '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 5px #ffb34777) drop-shadow(0 2px 3px #0008)}.fr-nl-lanterne::after{content:none}',
-    f'.pfr.pf-nl-fete{{box-shadow:inset 0 0 0 2px {GOLD}cc,inset 0 0 0 4px {DRED},inset 0 0 18px #d7191f44;background:none}}'
-    f'.pfr.pf-nl-fete::before{{background:{svg(TOPL, "-6 -2 98 60")} top 2px left 4px/136px 83px no-repeat}}'
-    f'.pfr.pf-nl-fete::after{{background:{svg(TOPR, "20 -2 84 100")} top 2px right 4px/92px 110px no-repeat,{svg(BOTR, "20 14 80 44")} bottom 4px right 6px/92px 50px no-repeat}}',
-    f'.pfx-nl-veillee::before{{background:{svg(SCENE, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-nl-veillee::after{{display:none}}',
-    f'.banner.bn-nl-etang{{background:{svg(BANNER, "0 0 800 240", SLICE)} center/cover no-repeat}}',
-    f'.nf-nl-or{{color:#ffe58a;text-shadow:0 0 3px #d7191f,0 0 10px #d7191f,0 0 20px #f7c94888}}',
-]
-CURSOR = ('<defs><linearGradient id="lb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a0b16"/><stop offset=".4" stop-color="#ef3128"/><stop offset=".62" stop-color="#ff5b3a"/><stop offset="1" stop-color="#8a0b16"/></linearGradient></defs>'
-          '<g transform="translate(14 8.5) rotate(-10) scale(.5)"><path d="M0-6V-14" stroke="#f7c948" stroke-width="2.2"/><rect x="-6.5" y="-6" width="13" height="4.4" rx="1.6" fill="#f7c948" stroke="#8a5a00" stroke-width="1.2"/>'
-          '<path d="M-6-2Q-18 4-18 12Q-18 21-6 25H6Q18 21 18 12Q18 4 6-2Z" fill="url(#lb)" stroke="#6e0a12" stroke-width="1.4"/><path d="M-6-2Q-10 12-6 25M0-2.5V25.5M6-2Q10 12 6 25" fill="none" stroke="#ffe58a" stroke-width="1.1"/>'
-          '<rect x="-6.5" y="24.6" width="13" height="4" rx="1.6" fill="#f7c948" stroke="#8a5a00" stroke-width="1.2"/><path d="M-3.2 29H3.2L4.4 38H-4.4Z" fill="#d7191f" stroke="#6e0a12" stroke-width="1"/></g>')
-SPARK = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20"><defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="COL"/><stop offset="1" stop-color="COL" stop-opacity="0"/></radialGradient></defs>'
-         '<circle r="9" fill="url(#g)"/><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#fff" opacity=".9"/></svg>')
-PETAL = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -12 20 24"><path d="M0 10Q-8 0 0-10Q8 0 0 10Z" fill="#ffc2d6" stroke="#b8305a" stroke-width="1"/></svg>')
-PACK = {
-    "css": "\n".join(CSS),
-    "curs": {"nl-lanterne": [CURSOR, 14, 2]},
-    "trails": {"nl-etincelles": {"sprites": [SPARK.replace("COL", c) for c in (GOLD, "#ff5a3a", "#ffe58a")] + [PETAL],
-                                 "size": [8, 15], "vx": [-.25, .25], "vy": [-.1, .25], "life": [550, 1000]}},
-    "labels": {"frame": [["nl-lanterne", "Lanternes et koï"]], "pframe": [["nl-fete", "Guirlande de fête"]],
-               "effect": [["nl-veillee", "Veillée des lanternes"]], "banner": [["nl-etang", "Étang aux lotus"]],
-               "name": [["nl-or", "Or du Nouvel An"]], "cur": [["nl-lanterne", "Lanterne rouge"]], "trail": [["nl-etincelles", "Étincelles de fête"]]},
-    "packs": {"lunar-new-year": ["Nouvel An lunaire", "Lanternes rouges et or, pétards, carpes koï, enveloppes rouges et lotus."]},
-    "hero": {"lunaire": ["bn-nl-etang", "Nouveau"]},
-    "en": {"Lanternes et koï": "Lanterns and koi", "Guirlande de fête": "Festival garland", "Veillée des lanternes": "Lantern night", "Étang aux lotus": "Lotus pond",
-           "Or du Nouvel An": "New Year gold", "Lanterne rouge": "Red lantern", "Étincelles de fête": "Festival sparks", "Nouveau": "New",
-           "Lanternes rouges et or, pétards, carpes koï, enveloppes rouges et lotus.": "Red and gold lanterns, firecrackers, koi carp, red envelopes and lotus flowers."},
-}
+
+def ell(cx, cy, rx, ry):
+    return f"M{f(cx - rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx + rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx - rx)} {f(cy)}Z"
+
+
+def rrect(x, y, w, h, r):
+    return f"M{f(x + r)} {f(y)}H{f(x + w - r)}Q{f(x + w)} {f(y)} {f(x + w)} {f(y + r)}V{f(y + h - r)}Q{f(x + w)} {f(y + h)} {f(x + w - r)} {f(y + h)}H{f(x + r)}Q{f(x)} {f(y + h)} {f(x)} {f(y + h - r)}V{f(y + r)}Q{f(x)} {f(y)} {f(x + r)} {f(y)}Z"
+
+
+def lantern_g(cv, tassel=True):
+    """Lanterne rouge et or, centrée sur (0,0), hauteur ~46 + houppe."""
+    g = ln("M0-30V-23", OL, 3.4) + ln("M0-30V-23", GOLD, 1.4)
+    g += cv.shape(ell(0, 0, 17, 20), RED, 3, OL)
+    g += "".join(ln(f"M{f(k * .35)} -19Q{f(k)} 0 {f(k * .35)} 19", DRED, 1.3, 'opacity=".7"') for k in (-12, -6, 6, 12))
+    g += hi("M-11-10Q-14 0-10 10", "#fff", 2, .45)
+    g += cv.shape(rrect(-9, -26, 18, 8, 2.6), GOLD, 2.6, OL) + cv.shape(rrect(-9, 18, 18, 7, 2.6), GOLD, 2.6, OL)
+    g += cv.shape(ell(0, 0, 6, 6), GOLD, 2.2, OL) + f'<path d="M-2.2-2.2H2.2V2.2H-2.2Z" fill="{DRED}" stroke="{OL}" stroke-width="1"/>'
+    if tassel:
+        g += "".join(ln(f"M{k} 25L{k * 1.5} 42", OL, 4) + ln(f"M{k} 25L{k * 1.5} 41", RED, 2.2) for k in (-4, 0, 4))
+        g += cv.shape(ell(0, 28, 3.2, 3.2), GOLD, 2, OL)
+    return g
+
+
+def L(cv, x, y, s=1, rot=0, anim=""):
+    g = f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{cv.use("lan")}</g>'
+    return g
+
+
+def snake(cv):
+    body = "M3 36C-6 84 30 108 54 104C82 100 100 78 96 52"
+    body2 = "M8 66C26 98 74 110 94 70"
+    g = ""
+    for p, w in ((body2, 12.5), (body, 13.5)):
+        g += ln(p, OL, w + 5) + ln(p, RED, w) + ln(p, "#ff6b57", w * .3, 'transform="translate(-1 -2.6)" opacity=".8"')
+        g += ln(p, "#7a0f18", w * .8, 'stroke-dasharray="1.6 5.4" opacity=".55"')
+        g += ln(p, GOLD, 2, 'transform="translate(1.6 4.4)" opacity=".9" stroke-dasharray="4 3.6"')
+    h = cv.shape(crm([(86, 40), (92, 24), (106, 20), (116, 30), (112, 44), (98, 52)], True, 1 / 6), RED, 3, OL)
+    h += (cv.shape(ell(100, 33, 5.2, 5.2), "#fff5d6", 1.8, OL) + f'<ellipse cx="101.6" cy="33.4" rx="1.6" ry="3.6" fill="{OL}"/>'
+          + ln("M113 37Q120 38 124 34M121 36L125 39M121 36L125 32", "#ff3b4d", 1.8) + hi("M92 32Q96 24 104 23", "#fff", 1.8, .6))
+    h += cv.shape(poly([(94, 22), (96, 14), (102, 21)]), GOLD, 2, OL)
+    return g + h
+
+
+def frame():
+    cv = Cv("fr", OL)
+    cv.sym("lan", lantern_g(cv))
+    i = snake(cv) + L(cv, 14, 14, 1.1, -6) + L(cv, 90, -2, .6, 8) + star(112, 14, 4, "#fff3d0", .5) + star(8, 70, 3, "#ffe8b0", 1.3)
+    return cv.out(i, "-20 -20 140 140")
+
+
+def fret(x0=-30, x1=125):
+    d = "".join(f"M{x}7H{x + 7}V2.6H{x + 15}V11.4H{x + 23}V7H{x + 30}" for x in range(x0, x1, 30))
+    return d
+
+
+def border_img():
+    cv = Cv("bd", OL)
+    strip = (f'<rect x="-5" y="-3" width="100" height="19" fill="{RED}" stroke="{OL}" stroke-width="2"/><rect x="-5" y="-3" width="100" height="4" fill="#ff6b57" opacity=".7"/>'
+             + ln(fret(), OL, 4.2) + ln(fret(), GOLD, 2.2) + ln("M-5 14H95", GOLD, 1.6))
+    cv.sym("st", strip)
+    corner = (cv.shape(rrect(-3, -3, 31, 31, 3), DRED, 2.4, OL)
+              + cv.shape(ell(13, 13, 9, 9), GOLD, 2.4, OL) + cv.shape(ell(13, 13, 4.6, 4.6), RED, 2, OL) + hi("M7 10Q9 6 13 5", "#fff", 1.6, .7)
+              + ln("M3 3L8 8M23 3L18 8M3 23L8 18M23 23L18 18", GOLD, 1.8))
+    cv.sym("co", corner)
+    body = "".join(f'<use href="#bd{n}" transform="rotate({r} 45 45)"/>' for r in (0, 90, 180, 270) for n in ("st", "co"))
+    return cv.out(body, "0 0 90 90", "width='90' height='90'")
+
+
+def top_piece():
+    cv = Cv("tp", OL)
+    cv.sym("lan", lantern_g(cv))
+    roof = cv.shape("M4 16Q60 -2 116 16L108 24H12Z", "#2c63c4", 3, OL) + ln("M14 22Q60 6 106 22", "#9fd0ff", 1.4, 'opacity=".8"')
+    roof += "".join(ln(f"M{x} 8Q{x} 16 {x - 4} 22", "#1a3f8a", 1.4, 'opacity=".8"') for x in (30, 45, 60, 75, 90))
+    roof += cv.shape(rrect(8, 22, 104, 5, 2), GOLD, 2.4, OL)
+    ls = L(cv, 30, 54, .8, 0) + L(cv, 90, 54, .8, 0) + L(cv, 60, 58, 1.05, 0)
+    return cv.out(ln("M30 28V36M60 28V36M90 28V36", OL, 2) + ls + roof, "0 0 120 110")
+
+
+def envelope(cv, x, y, s, rot):
+    g = (cv.shape(rrect(-10, -14, 20, 28, 2.4), RED, 2.8, OL) + cv.shape("M-10-14H10L0 -2Z", "#ff5a45", 2.2, OL)
+         + cv.shape(ell(0, 0, 4.6, 4.6), GOLD, 2, OL) + hi("M-7 -10V10", "#fff", 1.4, .35))
+    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{g}</g>'
+
+
+def coin(cv, x, y, s):
+    g = cv.shape(ell(0, 0, 8, 8), GOLD, 2.4, OL) + f'<path d="M-2.6-2.6H2.6V2.6H-2.6Z" fill="#b88a10" stroke="{OL}" stroke-width="1.2"/>' + hi("M-5 -3Q-3 -6 0 -6.5", "#fff", 1.4, .8)
+    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{g}</g>'
+
+
+def bottom_piece():
+    cv = Cv("bp", OL)
+    i = envelope(cv, 22, 36, 1.05, -14) + envelope(cv, 44, 38, 1.05, 10) + coin(cv, 62, 52, 1.2) + coin(cv, 30, 56, 1) + coin(cv, 52, 56, .9)
+    return cv.out(i, "0 0 76 66")
+
+
+SCENE_KF = ("<style>@keyframes calm{0%,55%{opacity:1}100%{opacity:0}}@keyframes fadein{from{opacity:0}to{opacity:1}}"
+            "@keyframes boom{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1.15);opacity:0}}"
+            "@keyframes rise{0%{transform:translateY(60px);opacity:0}100%{transform:none;opacity:1}}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}"
+            "@keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
+
+
+def burst(cx, cy, r, c1, c2, delay, dur=1.6):
+    rays = "".join(f'<path d="M{f(cx + r * .25 * math.sin(a))} {f(cy - r * .25 * math.cos(a))}L{f(cx + r * math.sin(a))} {f(cy - r * math.cos(a))}" stroke="{c1 if k % 2 else c2}" stroke-width="{5 if k % 2 else 3.4}" stroke-linecap="round"/>'
+                   + f'<circle cx="{f(cx + r * 1.12 * math.sin(a))}" cy="{f(cy - r * 1.12 * math.cos(a))}" r="3.4" fill="{c2}"/>'
+                   for k, a in enumerate(math.radians(i * 22.5) for i in range(16)))
+    return f'<g style="transform-origin:{cx}px {cy}px;animation:boom {dur}s ease-out {delay}s both">{rays}</g>'
+
+
+def scene():
+    cv = Cv("sc", OL)
+    cv.sym("lan", lantern_g(cv))
+    cv.defs += '<radialGradient id="gl" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ff6b3a" stop-opacity=".5"/><stop offset="1" stop-color="#7a0a14" stop-opacity="0"/></radialGradient>'
+    g = SCENE_KF + '<g style="animation:calm 4.8s ease-out forwards"><rect width="300" height="300" fill="url(#gl)" style="animation:fadein 1s both"/>'
+    g += burst(80, 90, 60, GOLD, "#ff5a3a", .5) + burst(220, 70, 70, "#ffe58a", "#ff3b4d", 1.1) + burst(150, 120, 54, "#ff5a3a", GOLD, 1.7) + burst(250, 150, 40, GOLD, "#fff", 2.3)
+    fin = [(26, 128, 1.0), (276, 138, 1.1), (270, 232, .9), (30, 40, .8)]
+    for j, (x, y, s) in enumerate(fin):
+        g += f'<g style="animation:rise 1.4s cubic-bezier(.2,1,.3,1) {1 + j * .25:.2f}s both"><g style="animation:bob {4 + j}s ease-in-out infinite">{L(cv, x, y, s)}</g></g>'
+    for j, (x, y) in enumerate(((60, 20), (240, 12), (150, 40), (286, 94), (12, 210))):
+        g += f'<g style="animation:tw {2 + j * .4}s ease-in-out {j * .3}s infinite">{star(x, y, 5, "#ffe58a")}</g>'
+    g += "</g>" + '<g style="animation:fadein 1s ease-out 3.6s both" opacity=".3">' + L(cv, 272, 120, .7) + "</g>"
+    return cv.out(g, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")
+
+
+def lotus(cv, x, y, s=1):
+    g = ""
+    for row, (angs, col, sc) in enumerate((([-62, -31, 0, 31, 62], "#e8789a", 1.0), ([-46, -15, 15, 46], "#ff9fba", .9), ([-26, 0, 26], "#ffd0de", .78))):
+        for a in angs:
+            g += f'<g transform="rotate({a}) scale({sc})">' + cv.shape(crm([(0, 0), (-8, -9), (-8, -22), (0, -32), (8, -22), (8, -9)], True, 1 / 6), col, 2.8, "#6a1a34") + hi("M-3 -10Q-4 -18 -1 -25", "#fff", 1.5, .6) + "</g>"
+    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{g}</g>'
+
+
+def pad(cv, x, y, s, rot=0):
+    g = cv.shape(ell(0, 0, 22, 9), "#2e9b5a", 2.6, "#0f3d2a") + f'<path d="M0 0L22-2L20 3Z" fill="#1d5f78"/>' + ln("M0 0L-14-3M0 0L-8 6M0 0L10 6", "#7fe0a0", 1, 'opacity=".6"')
+    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{g}</g>'
+
+
+def koi_g(cv):
+    g = cv.shape(crm([(-18, 0), (-30, -10), (-26, 0), (-30, 10)], True, 1 / 6), "#ff9a52", 2.4, "#6a2a10")
+    g += cv.shape(crm([(-6, -6), (0, -15), (8, -7)], True, 1 / 6), "#ff7a3a", 2.2, "#6a2a10") + cv.shape(crm([(0, 6), (6, 14), (12, 6)], True, 1 / 6), "#ff7a3a", 2.2, "#6a2a10")
+    g += cv.shape(crm([(-20, 0), (-12, -6.5), (2, -8), (14, -5.5), (23, 0), (14, 5.5), (2, 8), (-12, 6.5)], True, 1 / 6), "#fff4e4", 2.8, "#6a2a10")
+    g += (f'<ellipse cx="-4" cy="-2" rx="6" ry="3.6" fill="#ff5a2f"/><ellipse cx="9" cy="2.4" rx="4.4" ry="2.8" fill="#ff7a3a"/>'
+          f'<circle cx="17" cy="-1.6" r="1.8" fill="#222"/>' + hi("M-12-4Q0-7 10-5", "#fff", 1.2, .7))
+    return g
+
+
+def koi(cv, x, y, s, rot, dur, d, swing=14):
+    return (f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)})"><g style="animation:swim {dur}s ease-in-out {-d}s infinite alternate">'
+            f'<g transform="scale({f(s)})">{cv.use("koi")}</g></g></g>')
+
+
+def banner():
+    cv = Cv("bn", OL)
+    cv.sym("lan", lantern_g(cv))
+    cv.sym("koi", koi_g(cv))
+    cv.defs += ('<linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8a96"/><stop offset=".6" stop-color="#1c5f7a"/><stop offset="1" stop-color="#123a5a"/></linearGradient>'
+                '<radialGradient id="hl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>')
+    g = ("<style>@keyframes swim{0%{transform:translate(-26px,-5px) rotate(-5deg)}100%{transform:translate(26px,6px) rotate(6deg)}}@keyframes sw{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}"
+         "@keyframes rip{0%{transform:scale(.4);opacity:.7}100%{transform:scale(1.4);opacity:0}}@keyframes fl{0%{transform:translate(0,-30px) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(30px,260px) rotate(320deg);opacity:0}}"
+         "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
+    g += '<rect width="800" height="240" fill="url(#wt)"/><ellipse cx="400" cy="150" rx="300" ry="90" fill="url(#hl)"/>'
+    for i, (x, y, r) in enumerate(((150, 170, 40), (620, 180, 46), (440, 200, 36))):
+        g += f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * .3:.0f}" fill="none" stroke="#bfeaf0" stroke-width="2" style="transform-origin:{x}px {y}px;animation:rip {4 + i}s ease-out {-i * 1.3}s infinite"/>'
+    g += koi(cv, 200, 150, 1.5, 12, 6, 0) + koi(cv, 600, 190, 1.8, 176, 7, 2) + koi(cv, 480, 120, 1.1, -30, 5, 1)
+    for x, y, s, r in ((70, 70, 1.5, 10), (300, 200, 1.7, -10), (720, 90, 1.6, 20), (560, 214, 1.5, 5), (110, 210, 1.4, 0), (330, 90, 1.1, 15), (80, 150, 1.0, 0), (730, 170, 1.2, 0)):
+        g += pad(cv, x, y, s, r)
+    g += pad(cv, 400, 204, 2.0, 0) + lotus(cv, 400, 196, 2.1) + pad(cv, 340, 214, 1.3, 8) + lotus(cv, 262, 160, .9) + lotus(cv, 540, 168, 1.0)
+    for x, s, d in ((40, 1.0, 0), (130, .8, .7), (672, .85, .4), (760, 1.05, .2)):
+        g += f'<g transform="translate({x} -6)"><g style="transform-origin:0 -6px;animation:sw {4 + d}s ease-in-out {-d * 3}s infinite">{cv.use("lan", 0, 36, s)}</g></g>'
+    for i, (x, d) in enumerate(((120, 0), (300, 4), (500, 8), (700, 2))):
+        g += f'<g transform="translate({x} 0)"><g style="animation:fl {10 + i}s linear {-d}s infinite">{star(0, 0, 5, "#ffe58a")}</g></g>'
+    return cv.out(g, "0 0 800 240", "preserveAspectRatio='xMidYMid slice'")
+
+
+def cursor_():
+    cv = Cv("cu", OL)
+    cv.sym("lan", lantern_g(cv, False))
+    return f"<defs>{cv.defs}</defs>" + f'<g transform="translate(14 13) rotate(-14) scale(.4)">{cv.use("lan")}</g>'
+
+
+def sprite(kind):
+    cv = Cv("sp", OL)
+    if kind == "star":
+        inner = cv.shape("M0-10Q1.5-1.5 10 0Q1.5 1.5 0 10Q-1.5 1.5-10 0Q-1.5-1.5 0-10Z", GOLD, 1.4, OL)
+    elif kind == "spark":
+        inner = cv.shape("M0-10Q1.5-1.5 10 0Q1.5 1.5 0 10Q-1.5 1.5-10 0Q-1.5-1.5 0-10Z", "#ff5a3a", 1.4, OL)
+    else:
+        inner = cv.shape(crm([(0, 10), (-6, 2), (-5, -6), (0, -11), (5, -6), (6, 2)], True, 1 / 6), "#ff9fba", 1.4, "#6a1a34")
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -14 26 28"><defs>{cv.defs}</defs>{inner}</svg>'
+
+
+def build():
+    B = border_img()
+    css = [
+        f'.av.fr-nl-lanterne::before{{inset:-20%;border-radius:0;border:0;background:{frame()} center/100% 100% no-repeat;'
+        '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 5px #ffb34777) drop-shadow(0 2px 3px #0008)}.fr-nl-lanterne::after{content:none}',
+        f'.pfr.pf-nl-fete{{background:none;box-shadow:none;border:20px solid transparent;border-image:{B} 30 round;filter:drop-shadow(0 2px 2px #0006)}}'
+        f'.pfr.pf-nl-fete::before{{inset:-20px;background:{top_piece()} top center/150px 138px no-repeat}}'
+        f'.pfr.pf-nl-fete::after{{inset:-20px;background:{bottom_piece()} bottom right/92px 80px no-repeat}}',
+        f'.pfx-nl-veillee::before{{background:{scene()} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-nl-veillee::after{{display:none}}',
+        f'.banner.bn-nl-etang{{background:{banner()} center/cover no-repeat}}',
+        '.nf-nl-or{color:#ffe58a;text-shadow:0 0 3px #d7191f,0 0 10px #d7191f,0 0 20px #f7c94888}',
+    ]
+    return {
+        "css": "\n".join(css),
+        "curs": {"nl-lanterne": [cursor_(), 14, 2]},
+        "trails": {"nl-etincelles": {"sprites": [sprite("star"), sprite("spark"), sprite("petal")], "size": [9, 16], "vx": [-.25, .25], "vy": [-.1, .25], "life": [550, 1000]}},
+        "labels": {"frame": [["nl-lanterne", "Lanternes et koï"]], "pframe": [["nl-fete", "Guirlande de fête"]],
+                   "effect": [["nl-veillee", "Veillée des lanternes"]], "banner": [["nl-etang", "Étang aux lotus"]],
+                   "name": [["nl-or", "Or du Nouvel An"]], "cur": [["nl-lanterne", "Lanterne rouge"]], "trail": [["nl-etincelles", "Étincelles de fête"]]},
+        "packs": {"lunar-new-year": ["Nouvel An lunaire", "Lanternes rouges et or, pétards, carpes koï, enveloppes rouges et lotus."]},
+        "hero": {"lunaire": ["bn-nl-etang", "Nouveau"]},
+        "en": {"Lanternes et koï": "Lanterns and koi", "Guirlande de fête": "Festival garland", "Veillée des lanternes": "Lantern night", "Étang aux lotus": "Lotus pond",
+               "Or du Nouvel An": "New Year gold", "Lanterne rouge": "Red lantern", "Étincelles de fête": "Festival sparks", "Nouveau": "New",
+               "Lanternes rouges et or, pétards, carpes koï, enveloppes rouges et lotus.": "Red and gold lanterns, firecrackers, koi carp, red envelopes and lotus flowers."},
+    }
+
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", "lunar-new-year.js")
-    with open(out, "w", encoding="utf-8") as f:
-        f.write("// Généré par tools/pack_lunar_new_year.py : ne pas modifier à la main.\nxmAdd(" + json.dumps(PACK, ensure_ascii=False) + ");\n")
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write("// Généré par tools/pack_lunar_new_year.py : ne pas modifier à la main.\nxmAdd(" + json.dumps(build(), ensure_ascii=False) + ");\n")
     print(out, os.path.getsize(out), "octets")
