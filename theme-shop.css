@@ -188,8 +188,16 @@ html[data-shop-theme="grece"] .np-viz i {background:linear-gradient(#fff3c8,#e8c
 html[data-shop-theme="sakura"] .np-viz i {background:linear-gradient(#ffc2d9,#ff7aa8)}
 html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff9cc4)}
 /* Boutique façon Discord : une bannière par collection, des cartes qui montrent l'objet porté, légèrement de travers */
-.dc-col {margin:0 0 34px}
-.dc-hero {position:relative;height:150px;border-radius:18px;overflow:hidden;display:flex;align-items:flex-end;margin-bottom:14px}
+.dc-col {margin:0 0 38px;scroll-margin-top:120px}
+.dc-nav {position:sticky;top:64px;z-index:5;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -4px 22px;padding:10px 4px;
+  background:linear-gradient(var(--bg,#0f0f12) 70%,transparent)}
+.dc-nav::-webkit-scrollbar {display:none}
+.dc-chip {flex:none;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid #ffffff1a;background:#1b1b22;
+  color:#fff;font-weight:600;font-size:13px;line-height:1;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.dc-chip:hover {background:#26262f;border-color:#ffffff40;transform:translateY(-1px)}
+.dc-chip i {position:relative;width:26px;height:26px;border-radius:50%;flex:none;overflow:hidden;background-size:cover;background-position:center}
+.dc-chip i::before,.dc-chip i::after {display:none}
+.dc-hero {position:relative;height:170px;border-radius:18px;overflow:hidden;display:flex;align-items:flex-end;margin-bottom:14px}
 .dc-hero::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000a,#0000 70%)}
 .dc-hero > div {position:relative;z-index:1;padding:18px 22px}
 .dc-hero h2 {margin:0;font-family:var(--fd);font-size:clamp(1.5rem,3.6vw,2.2rem);color:#fff;text-shadow:0 3px 18px #0009}
@@ -198,9 +206,16 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
 .dc-card {position:relative;display:flex;flex-direction:column;border-radius:14px;overflow:hidden;background:#17171c;border:1px solid #ffffff12;
   transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,border-color .25s}
 .dc-card:hover {transform:translateY(-4px);box-shadow:0 18px 34px #0008;border-color:#ffffff2a}
+/* plus de 200 cartes animées : le navigateur ne dessine que celles à l'écran (gros gain sur téléphone) */
+.dc-card {content-visibility:auto;contain-intrinsic-size:auto 300px}
+.dc-pack {contain-intrinsic-size:auto 360px}
 .dc-pack {grid-column:span 2}
-.dc-stage {position:relative;height:170px;display:grid;place-items:center;overflow:hidden;
+.dc-stage {position:relative;height:180px;display:grid;place-items:center;overflow:hidden;isolation:isolate;
   background:radial-gradient(120% 90% at 50% 0,#ffffff10,#0000 60%),#101015}
+.dc-stage > span {position:relative;z-index:1}
+.dc-stage > .dc-glow {position:absolute;inset:-30%;z-index:0;height:auto;border-radius:0;filter:blur(26px) saturate(1.3);opacity:.32;pointer-events:none;transition:opacity .3s}
+.dc-glow::before,.dc-glow::after {display:none}
+.dc-card:hover .dc-glow {opacity:.45}
 .dc-foot {display:flex;flex-direction:column;gap:3px;padding:12px 14px 14px;align-items:flex-start}
 .dc-foot b {font-size:15px;line-height:1.25}
 .dc-foot .a {font-size:12px}
@@ -212,13 +227,19 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
 .dc-mini {width:250px;transform:scale(.62);transform-origin:center;pointer-events:none}
 .dc-item .dc-stage .mock {width:78%}
 /* pack : la carte de profil et le thème posés de travers, l'avatar décoré par-dessus */
-.dc-pack .dc-stage {height:210px}
+.dc-pack .dc-stage {height:250px}
 .dc-tilt {position:absolute;pointer-events:none;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
-.dc-tilt.a {width:250px;right:-30px;top:14px;transform:scale(.62) rotate(7deg);transform-origin:top right}
-.dc-tilt.b {width:150px;left:16px;bottom:14px;transform:rotate(-8deg)}
-.dc-pack .dc-av {position:relative;z-index:2;transform:translateX(-30%)}
-.dc-pack:hover .dc-tilt.a {transform:scale(.64) rotate(4deg) translateY(-6px)}
-.dc-pack:hover .dc-tilt.b {transform:rotate(-4deg) translateY(-6px)}
+/* éventail : avatar décoré à gauche, carte de profil au centre, bandeau (ou thème) à droite */
+.dc-stage > .dc-tilt {position:absolute}
+.dc-tilt.a {width:250px;left:50%;top:22px;transform:translateX(-40%) scale(.72) rotate(-4deg);transform-origin:top center;z-index:2;filter:drop-shadow(0 14px 24px #000a)}
+.dc-tilt.b {width:170px;right:14px;bottom:18px;transform:rotate(7deg);z-index:1}
+.dc-tilt.c {width:210px;height:76px;right:-12px;top:34px;border-radius:12px;transform:rotate(9deg);box-shadow:0 12px 26px #0009;z-index:1}
+.dc-pack .dc-stage > .dc-av {position:absolute;left:6%;bottom:16px;z-index:3;filter:drop-shadow(0 10px 18px #000b)}
+.dc-pack:hover .dc-tilt.a {transform:translateX(-40%) scale(.74) rotate(-2deg) translateY(-6px)}
+.dc-pack:hover .dc-tilt.b,.dc-pack:hover .dc-tilt.c {transform:rotate(4deg) translateY(-6px)}
+.dc-item .dc-mini {transform:scale(.7)}
+.dc-frame .dc-av {transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.dc-frame:hover .dc-av {transform:scale(1.06)}
 /* maquette d'un thème : ce que l'appli donne vraiment */
 .mock {position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:14px 1fr 1fr 22px;gap:5px;padding:7px;
   width:100%;aspect-ratio:16/10;border-radius:12px;background:var(--mbg);border:1px solid #ffffff1c;box-shadow:0 12px 26px #0009;overflow:hidden}
@@ -245,9 +266,17 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
   .dc-pack {grid-column:auto}
   .dc-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .dc-pack {grid-column:1/-1}
-  .dc-stage {height:140px}
-  .dc-mini {transform:scale(.5)}
-  .dc-hero {height:120px}
+  .dc-stage {height:150px}
+  .dc-mini,.dc-item .dc-mini {transform:scale(.52)}
+  .dc-hero {height:130px}
+  .dc-pack .dc-stage {height:220px}
+  .dc-tilt.a {transform:translateX(-30%) scale(.62) rotate(-4deg)}
+  .dc-pack .dc-stage > .dc-av {left:2%}
+  .dc-nav {top:56px}
+  .dc-stage > .dc-glow {filter:none;inset:0;opacity:.2}
+  .dc-tilt.a,.dc-pack .dc-stage > .dc-av {filter:none}
+  .dc-tilt.c {display:none}
+  .dc-card:hover {transform:none;box-shadow:none}
 }
 
 html[data-shop-theme="sakura"] .shop-snow {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='%23ffc2d9'%3E%3Cellipse cx='40' cy='40' rx='6' ry='3.6' transform='rotate(30 40 40)'/%3E%3Cellipse cx='190' cy='95' rx='5' ry='3' transform='rotate(-20 190 95)'/%3E%3Cellipse cx='120' cy='210' rx='7' ry='4' transform='rotate(60 120 210)'/%3E%3Cellipse cx='250' cy='255' rx='4.5' ry='2.8'/%3E%3C/g%3E%3C/svg%3E");opacity:.85}

@@ -1,5 +1,5 @@
-"""Pack « Lunar Dream » v2 (collection Céleste) : gros croissant doré endormi, nuages ourlés, étoile tombée, sphère lunaire lumineuse.
-Écrit packs/lunar-dream.js, servi seulement après sa date de sortie. Créations originales.
+"""Pack « Lunar Dream » v3 (collection Céleste) : croissant de lune doré sans visage, mer de nuages éclairés par la lune,
+étoiles suspendues à des fils, orbes lumineux, pluie d'étoiles filantes. Écrit packs/lunar-dream.js. Créations originales.
 Lancer : .venv/Scripts/python.exe tools/pack_lunar_dream.py
 """
 import math
@@ -7,146 +7,197 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from v2kit_p4 import A, P, dd, hi, lg, mir, rg, sv as _sv, use, write  # noqa: E402
-from decorations import star  # noqa: E402
+from v3kit_d import (FX_STYLE, an, blur, cloud, dd, mass, f1, lg, line, rg, spark, star5, sv, twinkle, use, write)  # noqa: E402
 
-OL = "#32245f"
-
-
-def spoly(R, r, n=5, rot=-90):
-    pts = []
-    for i in range(2 * n):
-        a = math.radians(rot + i * 180 / n)
-        rr = R if i % 2 == 0 else r
-        pts.append(f"{rr*math.cos(a):.1f} {rr*math.sin(a):.1f}")
-    return "M" + "L".join(pts) + "Z"
+OL = "#7a4214"          # contour teinté du croissant (brun doré)
 
 
-def pol(a, r, cx=50, cy=50):
-    t = math.radians(a)
-    return cx + r * math.sin(t), cy - r * math.cos(t)
+def crescent_d(R, ox, oy, r, n=26):
+    """Croissant : cercle (0,0,R) moins cercle (ox,oy,r), échantillonné en polygone."""
+    d = math.hypot(ox, oy)
+    a = (R * R - r * r + d * d) / (2 * d)
+    h = math.sqrt(max(R * R - a * a, 0))
+    ux, uy = ox / d, oy / d
+    p1 = (a * ux - h * uy, a * uy + h * ux)
+    p2 = (a * ux + h * uy, a * uy - h * ux)
+    away = math.atan2(-uy, -ux)
+    t1, t2 = math.atan2(p1[1], p1[0]), math.atan2(p2[1], p2[0])
+    # arc extérieur de p1 à p2 en passant par le côté opposé au décalage
+    def span(t0, t1_, through):
+        dt = (t1_ - t0) % (2 * math.pi)
+        mid = (through - t0) % (2 * math.pi)
+        return dt if mid < dt else dt - 2 * math.pi
+    s = span(t1, t2, away)
+    pts = [(R * math.cos(t1 + s * i / n), R * math.sin(t1 + s * i / n)) for i in range(n + 1)]
+    u1, u2 = math.atan2(p2[1] - oy, p2[0] - ox), math.atan2(p1[1] - oy, p1[0] - ox)
+    s2 = span(u1, u2, away)
+    pts += [(ox + r * math.cos(u1 + s2 * i / n), oy + r * math.sin(u1 + s2 * i / n)) for i in range(1, n)]
+    return "M" + "L".join(f"{f1(x)} {f1(y)}" for x, y in pts) + "Z"
 
 
-def cloud_body():
-    cs = ((-22, 6, 8), (-10, -3, 12), (6, -4, 13), (20, 3, 10), (30, 8, 7))
-    ring = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{OL}" stroke="{OL}" stroke-width="5"/>' for x, y, r in cs) + f'<rect x="-28" y="4" width="64" height="10" rx="5" fill="{OL}" stroke="{OL}" stroke-width="5"/>'
-    fill = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#cg)"/>' for x, y, r in cs) + '<rect x="-28" y="4" width="64" height="10" rx="5" fill="url(#cg)"/>'
-    return ring + fill + hi("M-14-8Q-8-14 0-12", "#fff", 2.4) + '<path d="M-24 12H32" stroke="#bda9f0" stroke-width="2" stroke-linecap="round" opacity=".7"/>'
+MOON = crescent_d(30, 13, 8, 27)       # ouvert vers le bas à droite
+
+DEFS = dd(
+    rg("mg", "#fffdf0", "#ffe9a6", "#f5b54a", "#b8661c", cx=.28, cy=.3, r=.85),
+    rg("mh", ("#fff3c0", .55), ("#ffd9a0", .18), ("#ffd9a0", 0)),
+    rg("orb", "#ffffff", "#fff0b8", "#ffc45a", ("#ff9a3c", .0), cx=.4, cy=.38, r=.6),
+    rg("org", ("#ffe9a8", .7), ("#ffe9a8", 0)),
+    lg("cb", "#f4efff", "#c9bdf2", "#8f80cf"), lg("cbd", "#6d5fb4", "#3b2f7a", "#251c55"),
+    lg("thr", ("#fff6d0", .9), ("#fff6d0", .1)),
+    lg("sky", "#070a26", "#1b1650", "#4a2f78", "#b2638a", "#f3a27e"),
+    lg("sea", "#e9e2ff", "#a99bdc", "#4b3f8a"),
+    lg("mtn", "#2a2160", "#171240"), lg("mtn2", "#3e3378", "#2a2160"),
+    lg("vei", ("#0b0d33", .8), ("#0b0d33", .35), ("#05061c", 0), x1=1, y1=0, x2=.1, y2=.9),
+    lg("met", ("#fff5d6", .95), ("#ffffff", 0), x1=0, y1=0, x2=1, y2=0),
+    lg("shb", ("#fff", 0), ("#fff", .75), ("#fff", 0), x1=0, y1=0, x2=1, y2=0),
+    blur("b1", 1.4), blur("b2", 3), blur("b6", 8),
+    '<clipPath id="mc"><path d="' + MOON + '"/></clipPath>',
+    # croissant complet : halo, corps, cratères, reflet de bord, éclat qui passe
+    '<circle id="mhalo" r="46" fill="url(#mh)"/>', '<g id="moon">'
+    f'<path d="{MOON}" fill="url(#mg)" stroke="{OL}" stroke-width="1.1" stroke-linejoin="round"/>'
+    '<g clip-path="url(#mc)" fill="#c7782a" opacity=".32"><ellipse cx="-17" cy="-9" rx="4.5" ry="3.4"/><ellipse cx="-11" cy="11" rx="3" ry="2.4"/>'
+    '<ellipse cx="-4" cy="-21" rx="2.6" ry="2"/><ellipse cx="-22" cy="4" rx="2" ry="1.6"/></g>'
+    '<path d="M-26 6A27 27 0 0 1 8 -26" fill="none" stroke="#fffbe8" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>'
+    '<g clip-path="url(#mc)"><rect x="-20" y="-40" width="12" height="80" fill="url(#shb)" transform="rotate(25)" '
+    'style="animation:shine 5s ease-in-out infinite"/></g></g>',
+    '<g id="st"><path d="' + star5(6, 2.7) + '" fill="#ffe08a" stroke="#a5611c" stroke-width=".8" stroke-linejoin="round"/>'
+    '<path d="' + star5(3.2, 1.4) + '" fill="#fffbe8" opacity=".8" transform="translate(-.6 -.8)"/></g>',
+    '<g id="ob"><circle r="9" fill="url(#org)"/><circle r="3.6" fill="url(#orb)"/></g>',
+    '<g id="shs"><path d="M0 -1.2L110 -58L111 -54L0 1.2Z" fill="url(#met)"/><circle r="1.8" fill="#fff"/></g>',
+)
+STYLE = FX_STYLE + ("@keyframes rise{from{transform:translateY(70px);opacity:0}to{transform:none;opacity:1}}"
+                    "@keyframes sho{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(-260px,135px);opacity:0}}"
+                    "@keyframes rays{0%{opacity:0;transform:rotate(-8deg) scale(.7)}40%{opacity:.8}100%{opacity:0;transform:rotate(8deg) scale(1.1)}}"
+                    "@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}"
+                    "@keyframes hang{0%{transform:rotate(-5deg)}100%{transform:rotate(5deg)}}"
+                    "@keyframes orbit{0%{transform:translate(0,0)}50%{transform:translate(3px,-3px)}100%{transform:translate(0,0)}}")
 
 
-def crescent(cx, cy, R, a0, a1, rin, face=True, mid=None):
-    A_, B_ = pol(a0, R, cx, cy), pol(a1, R, cx, cy)
-    d = f"M{A_[0]:.1f} {A_[1]:.1f}A{R} {R} 0 0 1 {B_[0]:.1f} {B_[1]:.1f}A{rin} {rin} 0 0 0 {A_[0]:.1f} {A_[1]:.1f}Z"
-    half = math.radians((a1 - a0) / 2)
-    th = R * (1 - math.cos(half)) - (rin - math.sqrt(rin ** 2 - (R * math.sin(half)) ** 2))
-    m = (a0 + a1) / 2 if mid is None else mid
-    fx, fy = pol(m, R - th * .5, cx, cy)
-    sh = f'<path d="{d}" fill="none" stroke="#c9801f" stroke-width="5" opacity=".55" clip-path="none" transform="translate({-math.sin(math.radians(m))*0:.0f} 0)"/>'
-    out = P(d, "url(#mg)", OL, 3.4)
-    # ombre : bande plus sombre du côté intérieur, reflet blanc du côté extérieur
-    ia, ib = pol(a0 + 8, rin - 3, cx, cy), pol(a1 - 8, rin - 3, cx, cy)
-    out += hi(f"M{pol(a0+10, R-3.5, cx, cy)[0]:.1f} {pol(a0+10, R-3.5, cx, cy)[1]:.1f}A{R-3.5} {R-3.5} 0 0 1 {pol(a1-30, R-3.5, cx, cy)[0]:.1f} {pol(a1-30, R-3.5, cx, cy)[1]:.1f}", "#fffbe0", 2.6, .9)
-    if face:
-        rot = m - 90 + (180 if 90 < m % 360 < 270 else 0)
-        out += (f'<g transform="translate({fx:.1f} {fy:.1f}) rotate({m if m<90 or m>270 else m-180})"><path d="M-7 -1Q-4 2.5 -1 -1" fill="none" stroke="#7a4a10" stroke-width="2" stroke-linecap="round"/>'
-                '<path d="M3 -1Q6 2.5 9 -1" fill="none" stroke="#7a4a10" stroke-width="2" stroke-linecap="round"/><ellipse cx="-6" cy="4" rx="2.6" ry="1.6" fill="#ff8fa8" opacity=".85"/>'
-                '<ellipse cx="8" cy="4" rx="2.6" ry="1.6" fill="#ff8fa8" opacity=".85"/><path d="M0 5Q1.5 6.5 3 5" fill="none" stroke="#7a4a10" stroke-width="1.4" stroke-linecap="round"/></g>')
-    return out
+def S(inner, vb, extra=""):
+    return sv(inner, vb, DEFS, STYLE, extra)
 
 
-DEFS = dd(lg("mg", "#fff6c2", "#ffd45c", "#e8982c", x2=.6, y2=1), lg("cg", "#ffffff", "#d8ccff"), lg("skg", "#0a0f33", "#2a1f66", "#8a5aa8", "#ff9fb4"),
-          lg("stg", "#fff9c4", "#ffc94d"), lg("trg", "#ffffff", "#ffe6a0", x1=1, y1=0, x2=0, y2=0),
-          rg("ob", "#ffffff", "#fff2bd", "#ffd25c", cx=.38, cy=.34, r=.8), rg("ha", ("#fff2b8", .75), ("#ffd9f2", .3), ("#ffd9f2", 0)),
-          '<g id="cld">' + cloud_body() + "</g>", '<g id="stp">' + P(spoly(12, 6), "url(#stg)", "#8a4a10", 2.6) + hi("M-5-4L-1-8", "#fff", 2) + "</g>",
-          '<g id="shs"><path d="M0 0L120 -60L120 -54Z" fill="url(#trg)" opacity=".9"/>' + P(spoly(10, 5), "url(#stg)", "#8a4a10", 2.4) + "</g>")
-STYLE = ('@keyframes gone{0%,55%{opacity:1}100%{opacity:0}}@keyframes rise{from{transform:translateY(120px)}to{transform:none}}@keyframes calm{0%,62%{opacity:1}100%{opacity:.3}}'
-         '@keyframes lightson{from{opacity:0}to{opacity:1}}@keyframes sho{0%{transform:translate(0,0);opacity:0}8%{opacity:1}100%{transform:translate(-340px,190px);opacity:0}}'
-         '@keyframes drift{0%{transform:translateX(-10px)}100%{transform:translateX(10px)}}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}'
-         '@keyframes drop{from{transform:translateY(-30px) rotate(0);opacity:0}15%{opacity:1}to{transform:translateY(340px) rotate(300deg);opacity:0}}@keyframes spin{to{transform:rotate(360deg)}}')
+def hanging(x, y, L, s, d, dim=False):
+    """Étoile suspendue à un fil fin, qui se balance."""
+    g = (f'<g transform="translate({f1(x)} {f1(y)})"><g {an("hang", 3.2 + d % 1.4, -d, "0 0", "infinite alternate")}>'
+         f'<path d="M0 0V{f1(L)}" stroke="#fff1c4" stroke-opacity=".7" stroke-width=".9"/>' + use("st", 0, L + 7 * s, s * 1.45) + "</g></g>")
+    return f'<g opacity=".55" filter="url(#b1)">{g}</g>' if dim else g
 
 
-def sv(inner, vb, extra=""):
-    return _sv(inner, vb, DEFS, STYLE, extra)
+# ── Avatar : croissant posé sur le haut gauche, une étoile pend à sa pointe, orbes qui flottent à droite
+FRAME = (use("moon", 13, 12, .95, -12)
+         + hanging(-10, 30, 12, .7, 0)
+         + f'<g {an("orbit", 4.6)}>' + use("ob", 88, 0, .9) + "</g>" + f'<g {an("orbit", 5.4, -2)}>' + use("ob", 106, 22, .6) + "</g>"
+         + f'<g {an("orbit", 6, -1)}>' + use("ob", 70, -12, .45) + "</g>"
+         + twinkle(-12, 62, 3.4, "#fff6d6", 2.4) + twinkle(54, -14, 2.6, "#fff6d6", 2.9, 1) + twinkle(114, 4, 2.2, "#fff", 2.2, .5))
+FRAME_CSS = "-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 5px #ffd98a88) drop-shadow(0 2px 2px #1a105088)"
 
 
-def sparkle(x, y, s, d):
-    return star(x, y, s, "#fff6c9", d, 2.6)
+# ── Cadre de profil : mer de nuages éclairée en haut (lointain flou + proche net), croissant niché, étoiles à des fils de longueurs différentes
+def top_svg():
+    g = '<path d="M0 0H560V40Q420 70 280 48T0 46Z" fill="#120c3a" opacity=".6" filter="url(#b2)"/>'
+    g += '<g opacity=".85" filter="url(#b1)">' + cloud(mass(-20, 580, 30, 22, 40, 1), "url(#cbd)", "#9a8ce0", None, 1.6) + "</g>"
+    g += hanging(250, 20, 52, .7, 2.4, True) + hanging(470, 24, 60, .6, 1.4, True)
+    g += f'<g {an("drift", 9, 0, None, "infinite alternate")}>' + cloud(mass(-40, 210, 50, 20, 46, 2, 3), "url(#cb)", "#fffaf0", "#5b4ea6", 2) + "</g>"
+    g += hanging(86, 48, 22, .9, .3) + hanging(150, 44, 40, .7, 1.7) + hanging(196, 40, 18, .55, .9)
+    g += f'<g {an("drift", 11, -3, None, "infinite alternate")}>' + cloud(mass(226, 336, 40, 12, 24, 3), "url(#cb)", "#fffaf0", "#5b4ea6", 1.6) + "</g>"
+    g += hanging(300, 40, 30, .75, .6)
+    g += use("mhalo", 372, 40, 1.6) + f'<g {an("bob", 6)}>' + use("moon", 372, 40, 1.35, -14) + "</g>"
+    g += f'<g {an("drift", 10, -5, None, "infinite alternate")}>' + cloud(mass(400, 610, 52, 18, 44, 4, 3), "url(#cb)", "#fffaf0", "#5b4ea6", 2) + "</g>"
+    g += hanging(430, 56, 14, .7, 1.3) + hanging(508, 58, 34, .95, .1) + hanging(548, 56, 18, .55, 2)
+    g += f'<g {an("drift", 8, -2, None, "infinite alternate")}>' + cloud(mass(20, 110, 62, 8, 13, 5, 1), "url(#cb)", "#fffaf0", "#5b4ea6", 1.4) + "</g>"
+    g += (f'<g {an("orbit", 5)}>' + use("ob", 176, 78, .9) + "</g>" + f'<g {an("orbit", 6, -2)}>' + use("ob", 340, 74, .7) + "</g>"
+          + f'<g {an("orbit", 4.4, -1)}>' + use("ob", 456, 88, .55) + "</g>")
+    g += "".join(twinkle(x, y, s, "#fff6d6", 2 + i % 3 * .6, i * .4) for i, (x, y, s) in enumerate(((116, 82, 3.4), (240, 70, 2.4), (282, 92, 3.2), (420, 84, 2.6), (540, 96, 3), (40, 86, 2.4), (330, 104, 2))))
+    return g
 
 
-# ── Avatar : gros croissant doré endormi qui épouse le haut et le côté droit, étoile suspendue, nuage en bas à gauche, étoile tombée
-FRAME = (f'<g {A("pulse", 5, "50px 50px")}>' + crescent(50, 50, 64, -48, 98, 92) + "</g>"
-         + f'<g {A("sway", 3, "88px 40px", 0, "infinite alternate")}><path d="M88 40V52" stroke="#fff6c9" stroke-width="2"/>' + use("stp", 88, 60, .8) + "</g>"
-         + f'<g {A("drift", 6, None, 0, "infinite alternate")}>' + use("cld", 12, 100, .8) + use("cld", -4, 84, .45) + "</g>"
-         + use("stp", -8, 24, .6, -14) + sparkle(18, -8, 4, .9) + sparkle(112, 80, 4, 1.6) + sparkle(-12, 58, 3, 2.2))
-FRAME_CSS = '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 6px #fff1b4aa) drop-shadow(0 3px 3px #1a1050aa)'
-
-# ── Cadre de profil : cordon de nuages ourlés sur tout le tour, croissant-hamac avec étoile en haut, étoile tombée et nuage en bas à droite
-TILE = ("".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{OL}" stroke="{OL}" stroke-width="5"/>' for x, y, r in ((7, 9, 7), (22, 10, 8.5)))
-        + f'<rect x="-6" y="-6" width="102" height="14" fill="{OL}"/>'
-        + "".join(f'<circle cx="{x+30*k}" cy="{y}" r="{r}" fill="url(#cg)"/>' for k in range(-1, 3) for x, y, r in ((7, 9, 7), (22, 10, 8.5))) + '<rect x="-6" y="-6" width="102" height="16" fill="url(#cg)"/>'
-        + '<path d="M0 13H90" stroke="#bda9f0" stroke-width="1.6" opacity=".6"/>')
+def side_svg():
+    """Filet d'étoiles qui descend en s'amenuisant le long du bord droit (irrégulier)."""
+    g = line("M30 0C24 30 34 60 27 96S31 150 29 190", "url(#thr)", .8)
+    g += use("st", 26, 58, .55) + use("st", 31, 112, .4) + spark(28, 152, 2.6, "#fff6d6") + '<circle cx="29" cy="178" r="1" fill="#fff6d6" opacity=".6"/>'
+    g += twinkle(20, 84, 2.2, "#fff", 2.4) + twinkle(34, 136, 1.8, "#fff", 3, 1)
+    return g
 
 
-def border_svg():
-    return "".join(f'<g transform="rotate({r} 45 45)">{TILE}</g>' for r in (0, 90, 180, 270)) + "".join(use("stp", x, y, .55, r) for x, y, r in ((12, 12, 0), (78, 12, 20), (12, 78, -20), (78, 78, 10)))
+def bottom_svg():
+    g = f'<g {an("drift", 7, 0, None, "infinite alternate")}>' + cloud([(30, 50, 12), (50, 42, 15), (72, 48, 13), (90, 54, 9), (58, 56, 10)], "url(#cb)", "#fffaf0", "#5b4ea6", 1.2) + "</g>"
+    g += f'<g {an("orbit", 5)}>' + use("ob", 84, 22, .7) + "</g>" + twinkle(22, 26, 3, "#fff6d6", 2.6)
+    return g
 
 
-BORDER = sv(border_svg(), "0 0 90 90", 'width="90" height="90"')
-TOPMOON = (f'<g {A("bob", 4)}>' + crescent(0, -14, 46, 105, 255, 85, mid=180) + "</g>" + f'<g {A("sway", 3, "0px -18px", 0, "infinite alternate")}><path d="M0 14V26" stroke="#fff6c9" stroke-width="2"/>' + use("stp", 0, 34, 1) + "</g>"
-           + use("cld", -52, 14, .7) + use("cld", 52, 12, .7) + sparkle(-30, -40, 4, .2) + sparkle(30, -42, 3.4, 1.2))
-BOTTOM = (f'<g {A("drift", 5, None, 0, "infinite alternate")}>' + use("cld", 30, 60, 1.1) + "</g>" + f'<g {A("bob", 3)}><g transform="translate(78 12) rotate(-35)"><path d="M0 0L-46 0" stroke="#fff3b0" stroke-width="4" stroke-linecap="round" opacity=".85" transform="translate(-6 0)"/>' + use("stp", 0, 0, 1.4) + "</g></g>" + sparkle(10, 20, 4, .5))
+# ── Effet de profil : la nuit tombe en haut à droite, la lune se lève derrière ses rayons, pluie d'étoiles filantes,
+#    puis tout s'efface sauf un petit croissant discret dans le coin
+def scene():
+    g = '<g style="animation:gone 4.6s ease-in forwards">'
+    g += '<rect width="300" height="300" fill="url(#vei)" style="animation:inn 1s ease-out both"/>'
+    g += "".join(f'<g style="opacity:0;animation:inn .6s ease-out {f1(.2 + i * .09)}s both">' + twinkle(x, y, s, "#fff", 2.2 + i % 3 * .5, i * .3) + "</g>"
+                 for i, (x, y, s) in enumerate(((150, 20, 2.6), (196, 52, 2), (236, 14, 3), (282, 40, 2.4), (262, 96, 2), (176, 92, 1.8), (220, 128, 2.2), (290, 150, 1.8), (120, 46, 1.6))))
+    # constellation qui se dessine (étoiles qui s'allument puis traits qui les relient) : un lièvre de lune stylisé
+    pts = ((150, 60), (176, 38), (204, 50), (232, 30), (262, 46), (250, 84), (214, 98), (184, 120), (226, 136), (270, 122))
+    seg = ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 2), (6, 7), (6, 8), (8, 9), (5, 9))
+    g += '<g style="opacity:0;animation:inn .5s ease-out 1.1s both">' + "".join(
+        f'<path d="M{pts[i][0]} {pts[i][1]}L{pts[j][0]} {pts[j][1]}" stroke="#ffe9b0" stroke-width=".9" stroke-dasharray="3 2" opacity=".75" '
+        f'style="opacity:0;animation:inn .35s ease-out {f1(1.1 + k * .14)}s both"/>' for k, (i, j) in enumerate(seg)) + "</g>"
+    g += "".join(f'<g transform="translate({x} {y})"><g style="opacity:0;animation:pop .6s cubic-bezier(.2,1.6,.4,1) {f1(.5 + k * .08)}s both">'
+                 f'<circle r="7" fill="url(#org)"/>' + spark(0, 0, 5 if k % 3 == 0 else 3.4, "#fffbe8") + "</g></g>" for k, (x, y) in enumerate(pts))
+    for i, (x, y, dl, s) in enumerate(((300, 6, 1.6, 1.5), (300, 52, 1.9, 1.1), (260, -10, 2.2, 1.3), (300, 96, 2.5, 1.2), (300, 24, 2.8, 1.6), (280, 70, 3.1, 1))):
+        g += f'<g transform="translate({x} {y}) scale({s})"><g style="opacity:0;animation:sho 1.3s ease-in {f1(dl)}s both">' + use("shs") + "</g></g>"
+    g += "".join(f'<g transform="translate({x} {y})"><g style="opacity:0;animation:fwo 1.4s ease-out {f1(dl)}s both"><g style="animation:fws 1.4s ease-out {f1(dl)}s both">'
+                 + "".join(spark(10 * math.cos(math.radians(a)), 10 * math.sin(math.radians(a)), 2.4, "#fff6d6") for a in range(0, 360, 45)) + "</g></g></g>"
+                 for x, y, dl in ((190, 40, 1.5), (268, 120, 2.1), (150, 84, 2.7)))
+    g += "</g>"
+    # état calme : petit croissant et deux étoiles dans le coin haut droit
+    g += ('<g style="opacity:0;animation:calm 5s ease-out forwards"><g opacity=".3">' + f'<g {an("bob", 6)}>' + use("moon", 270, 26, .42, -10) + "</g>"
+          + twinkle(246, 18, 2.4, "#fff", 3) + twinkle(288, 52, 2, "#fff", 2.6, 1) + "</g></g>")
+    return g
 
 
-# ── Effet de profil : la nuit tombe, un croissant monte, une pluie d'étoiles filantes traverse, puis ciel calme et discret
-def shooters():
-    out = ""
-    for i, (x, y, d, s) in enumerate(((330, 20, .6, 1), (360, 90, 1.0, .8), (290, 150, 1.4, 1.1), (340, 50, 1.8, .7), (330, 130, 2.2, .9), (310, 10, 2.6, 1))):
-        out += f'<g transform="translate({x} {y}) scale({s*-1} {s})"><g style="animation:sho 1.7s ease-in {d}s both"><g transform="scale(-1 1)">' + use("shs") + "</g></g></g>"
-    return out
+# ── Bandeau : ciel de nuit, montagnes lointaines dans la brume, mer de nuages éclairée, grande lune au centre et son chemin de lumière
+def banner():
+    g = '<rect width="800" height="240" fill="url(#sky)"/>'
+    g += "".join(twinkle(x, y, s, "#fff", 2.4 + i % 4 * .5, i * .37) for i, (x, y, s) in enumerate(
+        ((40, 30, 2.4), (110, 64, 1.6), (190, 22, 2), (262, 50, 1.4), (330, 18, 2.2), (480, 26, 2), (560, 60, 1.4), (640, 20, 2.4), (720, 46, 1.8), (770, 90, 1.4), (84, 110, 1.4), (700, 110, 1.4))))
+    g += '<circle cx="400" cy="96" r="150" fill="url(#mh)" filter="url(#b6)" ' + an("glow", 6) + "/>"
+    g += '<g transform="translate(400 96)"><g ' + an("bob", 8) + ">"
+    g += '<circle r="62" fill="url(#mg)" stroke="' + OL + '" stroke-width="1.2"/>'
+    g += '<g fill="#c7782a" opacity=".25"><ellipse cx="-20" cy="-14" rx="12" ry="9"/><ellipse cx="18" cy="16" rx="9" ry="7"/><ellipse cx="10" cy="-26" rx="5" ry="4"/><ellipse cx="-30" cy="22" rx="6" ry="4"/><ellipse cx="34" cy="-8" rx="4" ry="3"/></g>'
+    g += '<path d="M-50 -20A54 54 0 0 1 -10 -54" fill="none" stroke="#fffbe8" stroke-width="3" stroke-linecap="round" opacity=".8"/></g></g>'
+    g += '<path d="M0 168L60 140L120 150L190 118L250 140L300 128L340 146L400 150L470 134L530 146L600 112L670 138L740 124L800 142V240H0Z" fill="url(#mtn2)" opacity=".75" filter="url(#b1)"/>'
+    g += '<path d="M0 182L80 160L150 172L220 150L300 176L380 170L460 178L540 156L620 172L700 150L800 168V240H0Z" fill="url(#mtn)"/>'
+    g += '<rect y="174" width="800" height="66" fill="url(#sea)" opacity=".35"/>'
+    g += '<path d="M370 190L430 190L470 240L330 240Z" fill="#fff3c8" opacity=".35" filter="url(#b2)"/>'
+    g += f'<g {an("drift", 12, 0, None, "infinite alternate")} opacity=".9">' + cloud([(30, 196, 22), (80, 186, 26), (130, 200, 20), (180, 192, 24), (230, 204, 18), (40, 222, 20), (120, 226, 22), (200, 228, 20)], "url(#cb)", "#fffaf0", "#3b2f7a", 2) + "</g>"
+    g += f'<g {an("drift", 14, -4, None, "infinite alternate")} opacity=".9">' + cloud([(580, 200, 20), (630, 188, 26), (690, 198, 24), (740, 186, 26), (790, 198, 22), (600, 226, 20), (680, 228, 22), (760, 224, 20)], "url(#cb)", "#fffaf0", "#3b2f7a", 2) + "</g>"
+    g += hanging(250, 0, 46, 1, .5) + hanging(560, 0, 30, .8, 1.6) + hanging(620, 0, 58, 1.1, .2) + hanging(160, 0, 26, .7, 1.1)
+    g += '<g transform="translate(720 40) scale(1.2)"><g style="animation:sho2 7s ease-in 2s infinite;opacity:0">' + use("shs") + "</g></g>"
+    return g
 
 
-SCENE = ('<g style="animation:gone 4.2s ease-out forwards">'
-         '<rect width="300" height="300" fill="url(#skg)" opacity=".5" style="animation:lightson 1.4s ease-out both"/>'
-         + "".join(star(x, y, s, "#fff", i * .3, 2.6) for i, (x, y, s) in enumerate(((30, 40, 4), (90, 20, 3), (150, 60, 4), (210, 30, 3), (260, 80, 4), (60, 110, 3), (120, 130, 3), (230, 150, 3.4))))
-         + '<g style="animation:rise 2s cubic-bezier(.2,.8,.2,1) both"><g transform="translate(210 70)"><g style="animation:pulse 5s ease-in-out infinite">' + crescent(0, 0, 50, -60, 120, 90) + "</g></g></g>"
-         + '<g style="animation:drift 7s ease-in-out infinite alternate">' + use("cld", 50, 270, 1.8) + use("cld", 230, 285, 2) + "</g></g>"
-         + shooters()
-         + '<g opacity=".3">' + "".join(f'<g style="animation:drop {6+i%3}s linear -{i*1.3}s infinite"><g transform="translate({215+i*14} 0)">' + use("stp", 0, 0, .5 + i % 3 * .2, i * 20) + "</g></g>" for i in range(6)) + "</g>"
-         + '<g style="animation:calm 4.2s ease-out forwards"><g transform="translate(262 34)">' + crescent(0, 0, 24, -60, 120, 40, False) + "</g>" + sparkle(220, 24, 3, 0) + sparkle(286, 80, 3, 1) + "</g>")
+BSTYLE = "@keyframes sho2{0%{transform:none;opacity:0}3%{opacity:1}14%{transform:translate(-300px,155px);opacity:0}100%{opacity:0;transform:translate(-300px,155px)}}"
 
-# ── Bandeau : ciel de nuit, grande sphère lunaire lumineuse au centre, anneau et croissants, nuages ourlés, étoile filante
-BANNER = ('<rect width="800" height="240" fill="url(#skg)"/>'
-          + "".join(star(x, y, s, "#fff", i * .37, 2.8) for i, (x, y, s) in enumerate(((40, 30, 3), (120, 70, 2), (190, 24, 2.5), (280, 56, 2), (350, 20, 3), (480, 30, 2.5), (740, 40, 3), (770, 110, 2), (90, 120, 2), (250, 120, 1.6), (560, 24, 2.4), (650, 80, 2))))
-          + f'<g {A("glow", 5)}><circle cx="400" cy="100" r="140" fill="url(#ha)"/></g>'
-          + f'<g {A("bob", 6)}><circle cx="400" cy="100" r="62" fill="url(#ob)" stroke="{OL}" stroke-width="4"/>'
-          + '<circle cx="380" cy="86" r="11" fill="#f2c25a" opacity=".7"/><circle cx="420" cy="116" r="8" fill="#f2c25a" opacity=".7"/><circle cx="412" cy="78" r="5" fill="#f2c25a" opacity=".7"/>'
-          + hi("M356 70Q368 52 388 46", "#fff", 4, .9)
-          + '</g>'
-          + use("stp", 520, 70, 1.3, 14) + f'<g {A("bob", 5, delay=1)}>' + crescent(110, 80, 46, -60, 120, 85) + "</g>" + f'<g {A("bob", 5, delay=2)}>' + crescent(700, 70, 30, -60, 120, 55, False) + "</g>"
-          + f'<g {A("drift", 9, None, 0, "infinite alternate")}>' + use("cld", 130, 214, 2.4) + use("cld", 330, 228, 2.2) + use("cld", 530, 222, 2.5) + use("cld", 740, 216, 2.2) + "</g>")
-
-SLICE = "preserveAspectRatio='xMidYMid slice'"
 CSS = [
-    f'.av.fr-lu-croissant::before{{inset:-20%;border-radius:0;border:0;background:{sv(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-lu-croissant::after{{content:none}}',
-    '.pfr.pf-lu-nuit{background:none;box-shadow:inset 0 0 26px #b9a4ff22}'
-    f'.pfr.pf-lu-nuit::before{{background:{sv(TOPMOON, "-70 -62 140 110")} 50% 0/180px 141px no-repeat;filter:drop-shadow(0 0 6px #fff1b4aa) drop-shadow(0 3px 3px #1a1050aa)}}'
-    f'.pfr.pf-lu-nuit::after{{border:15px solid transparent;border-image:{BORDER} 30/15px round;'
-    f'background:{sv(BOTTOM, "-20 -20 120 100")} bottom -6px right -6px/130px 108px no-repeat;filter:drop-shadow(0 0 4px #b9a4ff88)}}',
-    f'.pfx-lu-etoiles::before{{background:{sv(SCENE, "0 0 300 300", "preserveAspectRatio=\'xMidYMax slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-lu-etoiles::after{{display:none}}',
-    f'.banner.bn-lu-ciel{{background:{sv(BANNER, "0 0 800 240", SLICE)} center/cover no-repeat}}',
-    '.nf-lu-astral{color:#fff3c4;text-shadow:0 0 3px #ffd45c,0 0 10px #b9a4ff,0 0 22px #b9a4ffaa;animation:lu-glow 5s ease-in-out infinite}'
-    '@keyframes lu-glow{0%,100%{filter:none}50%{filter:brightness(1.2)}}@media (prefers-reduced-motion:reduce){.nf-lu-astral{animation:none}}',
+    f'.av.fr-lu-croissant::before{{inset:-20%;border-radius:0;border:0;background:{S(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-lu-croissant::after{{content:none}}',
+    '.pfr.pf-lu-nuit{background:none;box-shadow:inset 0 0 0 1px #c9bdf233,inset 0 0 30px #8f80cf22}'
+    f'.pfr.pf-lu-nuit::before{{background:{S(top_svg(), "0 0 560 120", "preserveAspectRatio=\'xMidYMin slice\'")} top center/100% 88px no-repeat;'
+    'filter:drop-shadow(0 0 5px #ffe9a866) drop-shadow(0 3px 3px #0d083088)}'
+    f'.pfr.pf-lu-nuit::after{{background:{S(side_svg(), "0 0 40 200")} top 70px right 2px/30px 150px no-repeat,{S(bottom_svg(), "0 0 110 70")} bottom 2px right 4px/104px 66px no-repeat;'
+    'filter:drop-shadow(0 0 4px #ffe9a866)}',
+    f'.pfx-lu-etoiles::before{{background:{S(scene(), "0 0 300 300", "preserveAspectRatio=\'xMaxYMin slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-lu-etoiles::after{{display:none}}',
+    f'.banner.bn-lu-ciel{{background:{sv(banner(), "0 0 800 240", DEFS, STYLE + BSTYLE, "preserveAspectRatio=\'xMidYMid slice\'")} center/cover no-repeat}}',
+    '.nf-lu-astral{color:#fff4cf;text-shadow:0 0 2px #ffd36a,0 0 9px #c4a8ff,0 0 20px #8f6bffaa;animation:lu-glow 4s ease-in-out infinite}'
+    '@keyframes lu-glow{0%,100%{opacity:1}50%{opacity:.86}}@media (prefers-reduced-motion:reduce){.nf-lu-astral{animation:none}}',
 ]
 PACK = {
     "css": "\n".join(CSS),
-    "labels": {"frame": [["lu-croissant", "Croissant de lune"]], "pframe": [["lu-nuit", "Nuit étoilée"]],
-               "effect": [["lu-etoiles", "Pluie d'étoiles"]], "banner": [["lu-ciel", "Ciel de lune"]],
+    "labels": {"frame": [["lu-croissant", "Croissant de lune"]], "pframe": [["lu-nuit", "Mer de nuages"]],
+               "effect": [["lu-etoiles", "Pluie d'étoiles"]], "banner": [["lu-ciel", "Lever de lune"]],
                "name": [["lu-astral", "Astral"]]},
-    "packs": {"lunar-dream": ["Lunar Dream", "Croissant de lune, nuages lumineux et étoiles."]},
+    "packs": {"lunar-dream": ["Lunar Dream", "Croissant doré, mer de nuages et étoiles suspendues."]},
     "hero": {"celeste": ["bn-lu-ciel", "Toute l'année"]},
-    "en": {"Croissant de lune": "Crescent moon", "Nuit étoilée": "Starry night", "Pluie d'étoiles": "Star shower",
-           "Ciel de lune": "Moonlit sky", "Astral": "Astral",
-           "Croissant de lune, nuages lumineux et étoiles.": "Crescent moon, glowing clouds and stars."},
+    "en": {"Croissant de lune": "Crescent moon", "Mer de nuages": "Sea of clouds", "Pluie d'étoiles": "Star shower",
+           "Lever de lune": "Moonrise", "Astral": "Astral",
+           "Croissant doré, mer de nuages et étoiles suspendues.": "Golden crescent, sea of clouds and hanging stars."},
 }
 
 if __name__ == "__main__":

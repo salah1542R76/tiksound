@@ -1,188 +1,273 @@
-"""Pack « Requin » v2 (collection requin) : tête de requin qui engloutit l'avatar, aileron, océan profond, bancs de requins. Écrit packs/shark-attack.js.
+"""Pack « Requin » (v3) : grand requin blanc qui tourne autour de l'avatar, surface vue d'en dessous, attaque dans un nuage de bulles, grand bleu.
 
-Créations originales. Lancer : .venv/Scripts/python.exe tools/pack_shark_attack.py
+Créations originales (dessins faits pour TikWave). Lancer : .venv/Scripts/python.exe tools/pack_shark_attack.py
 """
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pack_kit_b import A, blob, ell, frame_css, lg, name_css, pfx_css, banner_css, pframe_css, pol, rg, sparkle, sprite, star, svg, write  # noqa: E402
+from v3kit_a import G, P, anim, banner_css, f, frame_css, lg, name_css, pfx_css, pframe_css, pol, raw, rg, svg, use, write  # noqa: E402
 
-OUT = "#0f2238"      # contour sombre teinté
-G_TOP, G_MID, G_SH, G_HI = "#7fa0c2", "#5f83a8", "#35506f", "#bcd3e6"
-BELLY, BELLY_SH = "#e9f2f8", "#b4c9d9"
-GUM, CAV = "#b3324f", "#2a0a1b"
-TOOTH, TOOTH_SH = "#fff8ea", "#cdbf9f"
-SEA = "#1b78c0"
-
-
-def tooth(cx, cy, r0, r1, ang, wd, w=1.8):
-    """Dent radiale : base au rayon r0, pointe au rayon r1 (vers le centre de l'avatar)."""
-    bx, by = pol(cx, cy, r0, ang)
-    tx, ty = pol(cx, cy, r1, ang + 1.2)
-    px, py = -math.sin(math.radians(ang)) * wd / 2, math.cos(math.radians(ang)) * wd / 2
-    d = f"M{bx + px:.1f} {by + py:.1f}Q{(bx + tx) / 2 + px * .45:.1f} {(by + ty) / 2 + py * .45:.1f} {tx:.1f} {ty:.1f}Q{(bx + tx) / 2 - px * .45:.1f} {(by + ty) / 2 - py * .45:.1f} {bx - px:.1f} {by - py:.1f}Z"
-    return blob(d, TOOTH, TOOTH_SH, OUT, w, dx=-.8, dy=-1)
+# ── Le requin (de profil, nez vers la droite, longueur 100 : x -58..50) ─────
+BODY = ("M50 1C48-4 38-9 20-10.5C5-11.6-15-10-30-6C-38-4-43-2.6-46-1.6L-59-22C-56-13-53-5-50 0C-53 4-55 9-57 13L-46 2.6"
+        "C-40 5-30 8-15 9.6C0 10.6 20 10 34 7C42 5 48 3.6 50 1Z")
+DORSAL = "M13-10.6C9-18 3-26-3-30.5C-3.6-24-4-16-8.5-10.4Z"
+PEC = "M24 7C18 13 10 20 2 25.5C8 24 17 17 28 8Z"
+PEC2 = "M20 8C16 12 12 16 8 18C12 17 18 13 23 9Z"
+PELV = "M-20 9.4C-24 12-27 14-30 15.4C-26 15-21 13-17 10Z"
+DORS2 = "M-34-5.4C-35-7.6-36.6-9-38-9.6C-37.6-7.6-37.4-6-37.6-4.4Z"
+BELLY = ("M51 1.6C45 2.6 40 3.4 34 3.6L30 2.6L27 4.4L22 3.6L18 5.4C8 5.4-6 4.4-20 3.4L-24 1.6L-28 3C-36 2.4-42 1.6-47 .6L-48 24H51Z")
+GILLS = "".join(f"M{x} -4.4Q{x - 1.6} 0 {x - .6} 4.4" for x in (30, 27.6, 25.2, 22.8, 20.4))
 
 
-def ring_seg(cx, cy, r0, r1, a0, a1):
-    p = lambda r, a: "%.1f %.1f" % pol(cx, cy, r, a)
-    return f"M{p(r0, a0)}A{r0} {r0} 0 0 1 {p(r0, a1)}L{p(r1, a1)}A{r1} {r1} 0 0 0 {p(r1, a0)}Z"
+def shark_defs(p, mouth=False):
+    """Requin ombré : dégradé dos sombre → flanc clair, ventre blanc à bord irrégulier, lumière de bord, contour fin teinté."""
+    d = (lg(p + "sb", [(0, "#22384c"), (.35, "#46637a"), (.62, "#7d97aa"), (1, "#a9bdcb")], 0, 0, 0, 1)
+         + lg(p + "sv", [(0, "#f6fafc"), (1, "#b9cad6")], 0, 0, 0, 1)
+         + lg(p + "sf", [(0, "#1c3042"), (1, "#5a7890")], 0, 0, 0, 1)
+         + f'<clipPath id="{p}sc"><path d="{BODY}"/></clipPath>')
+    jaw = ""
+    if mouth:
+        jaw = ('<path d="M49 2.4C44 4 38 5 31 6C37 10 43 14 47.6 16.4C49.4 11 50.4 5.6 49 2.4Z" fill="#4a0c18"/>'
+               '<path d="M47 4C43 5.4 38 6.4 33 7C38 10 42 13 46 14.6Z" fill="#8a2234" opacity=".8"/>'
+               + "".join(f'<path d="M{P(x, y)}l1.1 2.4l1.1-2.6Z" fill="#fffaf0" stroke="#9aa6ad" stroke-width=".2"/>' for x, y in ((46.4, 3.2), (43.8, 4), (41.2, 4.7), (38.6, 5.3), (36, 5.8), (33.4, 6.2)))
+               + "".join(f'<path d="M{P(x, y)}l1.1-2.6l1.2 2.4Z" fill="#fffaf0" stroke="#9aa6ad" stroke-width=".2"/>' for x, y in ((35, 9), (37.6, 10.6), (40.2, 12), (42.8, 13.4), (45.2, 14.6)))
+               + f'<path d="M31 6.6C37 10.6 43 14.6 47.6 16.6C46 18.4 40 17.4 33 13.6C30 12 28 10 28 8.4Z" fill="url(#{p}sv)" stroke="#1a2c3a" stroke-width=".5"/>')
+    body = (f'<path d="{PEC2}" fill="#1e3244"/>'
+            f'<path d="{DORSAL}" fill="url(#{p}sf)" stroke="#0e1c28" stroke-width=".5"/><path d="M11-11C7-17 2-24-2.4-29" fill="none" stroke="#a9c4d6" stroke-width=".7" opacity=".7"/>'
+            f'<path d="{DORS2}" fill="#2a4256"/>'
+            f'<path d="{BODY}" fill="url(#{p}sb)"/>'
+            f'<g clip-path="url(#{p}sc)"><path d="{BELLY}" fill="url(#{p}sv)"/>'
+            '<path d="M50-1C40-8 10-11-30-5.6" fill="none" stroke="#d4e8f4" stroke-width="1.4" opacity=".55" transform="translate(0 -1.4)"/>'
+            '<path d="M-30-3Q0-6 40-3" fill="none" stroke="#9fb6c6" stroke-width="2.6" opacity=".25"/>'
+            f'<path d="{GILLS}" fill="none" stroke="#1a2c3a" stroke-width=".55" opacity=".7"/></g>'
+            + (jaw if mouth else '<path d="M47.6 3.6C44 5 39 5.6 33.6 5.4" fill="none" stroke="#1a2c3a" stroke-width=".7" stroke-linecap="round"/>')
+            + f'<path d="{BODY}" fill="none" stroke="#0e1c28" stroke-width=".6" stroke-opacity=".85"/>'
+            '<circle cx="40.4" cy="-2.6" r="1.25" fill="#05090c"/><circle cx="40.8" cy="-3" r=".4" fill="#fff"/>'
+            f'<path d="{PELV}" fill="#4a6478" stroke="#0e1c28" stroke-width=".4"/>'
+            f'<path d="{PEC}" fill="url(#{p}sf)" stroke="#0e1c28" stroke-width=".5"/><path d="M22 8.6C17 13.6 10 19.6 4 24" fill="none" stroke="#b9d2e2" stroke-width=".6" opacity=".6"/>')
+    return d + f'<g id="{p}{"sharkO" if mouth else "shark"}">{body}</g>'
 
 
-def annulus(cx, cy, r0, r1):
-    return (f"M{cx - r1} {cy}a{r1} {r1} 0 1 0 {2 * r1} 0a{r1} {r1} 0 1 0 {-2 * r1} 0Z"
-            f"M{cx - r0} {cy}a{r0} {r0} 0 1 1 {2 * r0} 0a{r0} {r0} 0 1 1 {-2 * r0} 0Z")
+def bubbles(R, n, x0, x1, y0, y1, rmin=1, rmax=3, rise=60, dur=(3, 6), cls="", delay=(0, 6)):
+    out = ""
+    for i in range(n):
+        x, y, r = R.uniform(x0, x1), R.uniform(y0, y1), R.uniform(rmin, rmax)
+        out += (f'<g style="--r:-{rise:.0f}px;{anim("rise", R.uniform(*dur), -R.uniform(*delay), timing="ease-in")}">'
+                f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(r)}" fill="url(#bub)" stroke="#dff8ff" stroke-width="{f(max(.3, r * .14))}" stroke-opacity=".7"/>'
+                f'<circle cx="{f(x - r * .35)}" cy="{f(y - r * .35)}" r="{f(r * .28)}" fill="#fff" opacity=".8"/></g>')
+    return out
 
 
-def bubble(x, y, r, d=0, dur=4, rise=-26):
-    return (f'<g style="animation:rise {dur}s ease-in {-d}s infinite"><circle cx="{x}" cy="{y}" r="{r}" fill="#9be4ff" fill-opacity=".35" stroke="#e8fbff" stroke-width="{max(1, r * .28):.1f}"/>'
-            f'<circle cx="{x - r * .35:.1f}" cy="{y - r * .35:.1f}" r="{r * .28:.1f}" fill="#fff"/></g>')
+BUB = rg("bub", [(0, "#bff4ff", .05), (.7, "#9fe6ff", .18), (1, "#e8fcff", .6)])
+RISE = "@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:1}85%{opacity:.9}100%{transform:translate(4px,var(--r));opacity:0}}"
 
 
-RISE = "<style>@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(-34px);opacity:0}}@keyframes chomp{0%,100%{transform:translateY(0)}50%{transform:translateY(2.4px)}}</style>"
-
-# ── Décoration d'avatar : la tête du requin engloutit l'avatar par le haut, deux rangées de dents
-HEADGRAD = "<defs>" + lg("hg", [(0, "#9dbbd8"), (.55, "#6485ab"), (1, "#3d5b7e")]) + lg("jg", [(0, "#f3f8fb"), (1, "#a9c1d3")]) + "</defs>"
-_head = ("M-10 76C-24 16 8 -26 50 -26C92 -26 124 16 110 76Q106 90 96 92L4 92Q-6 90 -10 76ZM3 50a47 47 0 1 0 94 0a47 47 0 1 0 -94 0Z")
-_hi = "M6 40C2 10 22 -14 50 -17C32 -8 22 8 20 28C16 36 10 42 6 40Z"
-FRAME = (HEADGRAD + RISE
-         + f'<path d="{annulus(50, 50, 38.6, 49)}" fill="{CAV}" fill-rule="evenodd"/>'
-         + f'<path d="{annulus(50, 50, 44, 49.5)}" fill="{GUM}" fill-rule="evenodd" opacity=".9"/>'
-         # mâchoire du bas (qui claque doucement)
-         + '<g style="animation:chomp 3.2s ease-in-out infinite">'
-         + blob(ring_seg(50, 50, 47, 62, 24, 156), "url(#jg)", BELLY_SH, OUT, 3, hi="M26 78Q50 92 74 78Q50 86 26 78Z", dx=-1.5, dy=-2)
-         + "".join(tooth(50, 50, 48, 39.5, a, 8.2) for a in (36, 52, 68, 82, 98, 112, 128, 144)) + "</g>"
-         # tête
-         + blob(_head, "url(#hg)", G_SH, OUT, 3.4, hi=_hi, hop=.42, dx=-3, dy=-3.4)
-         + "".join(tooth(50, 50, 47.4, 39.6, a, 8.6) for a in range(-172, -2, 12))
-         # branchies, narines, yeux
-         + "".join(f'<path d="M{x} {y}q{s * 5} 7 {s * 1} 15" fill="none" stroke="{OUT}" stroke-width="2.4" stroke-linecap="round"/>' for x, y, s in
-                   ((-2, 38, 1), (4, 36, 1), (10, 35, 1), (102, 38, -1), (96, 36, -1), (90, 35, -1)))
-         + f'<ellipse cx="44" cy="-12" rx="2.3" ry="1.5" fill="{OUT}"/><ellipse cx="56" cy="-12" rx="2.3" ry="1.5" fill="{OUT}"/>'
-         + "".join(f'<g transform="translate({x} 3)"><path d="M-{s * 9} -5Q{s * 1} -13 {s * 10} -2" fill="none" stroke="{OUT}" stroke-width="3.4" stroke-linecap="round"/>'
-                   f'<ellipse rx="6.4" ry="5.2" fill="#0a1626" stroke="{OUT}" stroke-width="2"/><ellipse cx="-1.4" cy="-1.6" rx="2.2" ry="2" fill="#fff"/></g>'
-                   for x, s in ((17, -1), (83, 1)))
-         # accents : bulles qui montent, petit poisson avalé
-         + bubble(104, 96, 4.2) + bubble(112, 80, 2.8, 1.5, 3.4) + bubble(-6, 100, 3.6, .8, 4.6)
-         + f'<g {A("bob", 3, delay=.5)}><path d="M-2 112q7-7 14 0q-7 7-14 0ZM12 112l5-4v8Z" fill="#ffd36e" stroke="{OUT}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="2" cy="111" r="1.2" fill="{OUT}"/></g>')
-
-# ── Cadre de profil : bouche de requin (gencive + dents tout autour), tête qui dépasse en haut, aileron et bulles en bas à droite
-def _t(x, y, a, w=11, h=13):
-    d = f"M{-w / 2} 0Q{-w * .15} {h * .55} 0 {h}Q{w * .15} {h * .55} {w / 2} 0Z"
-    return f'<g transform="translate({x} {y}) rotate({a})">' + blob(d, TOOTH, TOOTH_SH, OUT, 1.8, dx=-.8, dy=-1) + "</g>"
+# ── Décoration d'avatar : un grand blanc tourne autour (passe derrière l'avatar en haut, devant en bas)
+def frame():
+    """Grand blanc cambré au-dessus de l'avatar : tête gueule ouverte à droite, queue à gauche, aileron qui dépasse en haut.
+    Le corps est coupé en deux au milieu (avant et arrière inclinés vers le bas) pour suivre le tour de l'avatar ; la queue ondule."""
+    R = random.Random(2)
+    css = ("@keyframes tail{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(-23deg)}}"
+           "@keyframes head{0%,100%{transform:rotate(15deg)}50%{transform:rotate(18deg)}}"
+           "@keyframes bob{0%,100%{transform:translate(56px,8px)}50%{transform:translate(56px,5px)}}" + RISE)
+    d = (shark_defs("f", True) + BUB + '<clipPath id="fr"><rect x="-13.2" y="-40" width="72" height="80"/></clipPath>'
+         '<clipPath id="bk"><rect x="-70" y="-40" width="59.2" height="80"/></clipPath>')
+    sh = '<use href="#fsharkO"/>'
+    body = (f'<g style="{anim("tail", 2.6, 0, origin="-12px 0")}"><g clip-path="url(#bk)">{sh}</g></g>'
+            f'<g style="{anim("head", 2.6, -1.3, origin="-12px 0")}"><g clip-path="url(#fr)">{sh}</g></g>')
+    g = f"<style>{css}</style><defs>{d}</defs>"
+    g += f'<g style="{anim("bob", 3.2)}"><g transform="scale(1.12)">{body}</g></g>'
+    g += bubbles(R, 8, 96, 116, 20, 44, .9, 2.4, 30, (2.2, 3.6))
+    g += bubbles(R, 5, -18, 8, 30, 60, .8, 2, 30, (2.6, 4))
+    return g
 
 
-_BD = ("<defs>" + lg("bd", [(0, "#082a4a"), (1, "#1b78c0")]) + lg("bh", [(0, "#1b78c0"), (1, "#082a4a")]) + "</defs>")
-_t0 = 18  # 3 × 24 = 72 : cases d'angle de 24, épaisseur 24 ; dents sur le bord intérieur
-BORDER = (_BD
-          + '<rect width="72" height="72" fill="none"/>'
-          # haut / bas / gauche / droite : bande de gencive sombre + dents qui pointent vers le centre
-          + '<rect x="24" y="0" width="24" height="15" fill="url(#bd)"/><rect x="24" y="57" width="24" height="15" fill="url(#bh)"/>'
-          + '<rect x="0" y="24" width="15" height="24" fill="url(#bd)" transform="rotate(0)"/><rect x="57" y="24" width="15" height="24" fill="url(#bh)"/>'
-          + f'<path d="M24 14.5h24M24 57.5h24M14.5 24v24M57.5 24v24" stroke="{OUT}" stroke-width="2.6"/>'
-          + _t(36, 14, 0) + _t(36, 58, 180) + _t(14, 36, -90) + _t(58, 36, 90)
-          + '<path d="M26 5q5 3 10 0t10 0M26 66q5-3 10 0t10 0" stroke="#7fd6ff" stroke-width="1.4" fill="none" opacity=".55" stroke-linecap="round"/>'
-          # coins : bloc de roche corallienne + bulle
-          + "".join(blob(f"M{x} {y}h24v24h-24Z", "#2a6aa0", "#0c3157", OUT, 2.4, hi=f"M{x + 3} {y + 3}h12v6h-12Z", hop=.3) +
-                    f'<circle cx="{x + 12}" cy="{y + 12}" r="5" fill="#9be4ff" fill-opacity=".4" stroke="#e8fbff" stroke-width="1.6"/><circle cx="{x + 10}" cy="{y + 10}" r="1.6" fill="#fff"/>'
-                    for x, y in ((0, 0), (48, 0), (0, 48), (48, 48))))
-TOP = ("<defs>" + lg("th", [(0, "#9dbbd8"), (.6, "#6485ab"), (1, "#3d5b7e")]) + "</defs>" + RISE
-       # aileron dorsal + tête de requin vue de face, mâchoire du haut qui retombe sur la carte
-       + blob("M92 38C98 22 108 8 114 -2C120 10 128 26 134 40Z", "#7fa0c2", G_SH, OUT, 3, hi="M104 30C106 20 110 12 113 6C112 18 110 26 108 32Z")
-       + blob("M6 66C0 38 40 22 112 22C184 22 224 38 218 66Q212 78 200 80L24 80Q12 78 6 66Z", "url(#th)", G_SH, OUT, 3.4, hi="M20 52C26 36 60 28 112 28C70 34 44 42 30 62Z", hop=.4)
-       + f'<path d="M30 70h164" stroke="{CAV}" stroke-width="7" stroke-linecap="round"/><path d="M26 68q86 14 172 0" stroke="{GUM}" stroke-width="6" fill="none" opacity=".95"/>'
-       + "".join(_t(x, 68 + 3 * math.sin(i * .9), 0, 11, 14) for i, x in enumerate(range(38, 190, 12)))
-       + "".join(f'<g transform="translate({x} 46)"><path d="M-9 -7Q{s} -14 9 -3" fill="none" stroke="{OUT}" stroke-width="3.4" stroke-linecap="round" transform="scale({s} 1)"/><ellipse rx="6" ry="5" fill="#0a1626" stroke="{OUT}" stroke-width="2"/><circle cx="-1.4" cy="-1.6" r="1.9" fill="#fff"/></g>' for x, s in ((60, 1), (164, -1)))
-       + f'<ellipse cx="108" cy="42" rx="2.6" ry="1.6" fill="{OUT}"/><ellipse cx="116" cy="42" rx="2.6" ry="1.6" fill="{OUT}"/>')
-FIN_BOT = ("<defs>" + lg("fb", [(0, "#a9c4dc"), (1, "#4c6c8e")]) + "</defs>" + RISE
-           + '<path d="M0 50q14-6 28 0t28 0t28 0t28 0" fill="none" stroke="#9be4ff" stroke-width="3.4" stroke-linecap="round" opacity=".8"/>'
-           + blob("M26 52C32 34 46 18 62 6C64 22 72 40 82 52Z", "url(#fb)", G_SH, OUT, 3.2, hi="M36 46C40 34 48 24 56 16C54 28 50 38 48 46Z")
-           + '<path d="M2 58q14-6 28 0t28 0t28 0t28 0" fill="none" stroke="#e8fbff" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>'
-           + bubble(96, 38, 5, 0) + bubble(8, 34, 3.6, 1.4, 3.6))
-
-# ── Effet de profil : l'aileron fend la surface, un banc de requins tourne dans les profondeurs, puis calme bleu
-def shark_def(i, col):
-    """Requin vu de côté, tourné vers la droite, dessiné une seule fois (<use> ensuite) : boîte 100 × 50."""
-    return (f'<g id="{i}" transform="translate(-50 -25)">'
-            + blob("M52 8C54 2 58-6 64-10C68 -2 72 4 76 10Z", col[0], col[1], OUT, 3)
-            + blob("M60 36C56 44 50 52 44 58C58 56 70 50 78 40Z", col[0], col[1], OUT, 3)
-            + blob("M100 27C88 12 66 4 42 10C34 12 26 14 16 11L1-2C5 8 9 17 11 24C9 31 5 40 1 52L18 38C28 40 34 41 42 43C68 50 90 42 100 27Z", col[0], col[1], OUT, 3.2,
-                   hi="M94 24C80 12 62 8 44 12C64 8 82 14 94 24Z", hop=.4)
-            + blob("M98 28C86 40 66 46 44 43C66 40 84 36 98 28Z", BELLY, BELLY_SH, "none", 0, hop=0, dx=0, dy=0)
-            + f'<path d="M72 17q3 5 0 10M77 17q3 5 0 10M82 18q3 4 0 8" fill="none" stroke="{OUT}" stroke-width="1.8" stroke-linecap="round"/>'
-            + f'<circle cx="90" cy="22" r="2.4" fill="#0a1626" stroke="{OUT}" stroke-width="1"/><circle cx="89.4" cy="21.2" r=".9" fill="#fff"/>'
-            + f'<path d="M100 28Q94 32 86 31" fill="none" stroke="{OUT}" stroke-width="1.8" stroke-linecap="round"/></g>')
+# ── Cadre de profil : surface vue d'en dessous (caustiques, rayons), aileron qui fend la surface, silhouette qui rôde
+W, H = 440, 100
 
 
-def shark_use(i, x, y, s, rot=0, flip=False):
-    return f'<use href="#{i}" transform="translate({x:.1f} {y:.1f}) rotate({rot}) scale({-s if flip else s} {s})"/>'
+def top_piece():
+    R = random.Random(4)
+    d = (lg("tw", [(0, "#e8fdff", .95), (.12, "#8fe6ff", .8), (.4, "#2a9ad0", .45), (1, "#0a3a66", 0)])
+         + lg("tr", [(0, "#dff8ff", .5), (1, "#9fe6ff", 0)]) + BUB + shark_defs("t")
+         + lg("tsil", [(0, "#0a2236"), (1, "#123a58")]))
+    css = ("@keyframes cau{from{transform:translateX(0)}to{transform:translateX(-120px)}}@keyframes cau2{from{transform:translateX(-120px)}to{transform:translateX(0)}}"
+           "@keyframes shim{0%,100%{opacity:.45}50%{opacity:1}}@keyframes prowl{from{transform:translateX(560px)}to{transform:translateX(-160px)}}"
+           "@keyframes rip{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.4);opacity:0}}@keyframes fin{0%,100%{transform:translateX(0)}50%{transform:translateX(-14px)}}" + RISE)
+    surf = "M0 0H440V8" + "".join(f"Q{x - 10} {f(12 + R.uniform(-2, 2))} {x - 20} {f(8 + R.uniform(-1.5, 1.5))}" for x in range(440, 0, -20)) + "Z"
+    g = f"<style>{css}</style><defs>{d}</defs>"
+    g += '<path d="M0 0H440V54Q400 70 360 60T280 66T200 56T120 68T40 58T0 64Z" fill="url(#tw)"/>'
+    rays = "".join(f'<path d="M{x} 0L{x + w} 0L{x + w + 40} 96L{x + 40 - w} 96Z" fill="url(#tr)" style="{anim("shim", 3 + i * .7, -i)}"/>'
+                   for i, (x, w) in enumerate(((30, 18), (110, 10), (190, 22), (270, 12), (350, 18), (410, 8))))
+    g += f'<g opacity=".6">{rays}</g>'
+    net = ""
+    for row in range(3):
+        y = 10 + row * 9
+        pts = "M-20 " + f(y) + "".join(f"Q{x - 15} {f(y + R.uniform(-6, 6))} {x} {f(y + R.uniform(-3, 3))}" for x in range(10, 600, 30))
+        net += f'<path d="{pts}" fill="none" stroke="#e8fdff" stroke-width="{1.4 - row * .3:.1f}" opacity="{.8 - row * .2:.1f}"/>'
+    g += f'<g style="{anim("cau", 7, 0, timing="linear")}">{net}</g><g style="{anim("cau2", 9, 0, timing="linear")}" transform="translate(0 4)" opacity=".6">{net}</g>'
+    g += f'<path d="{surf}" fill="#f4feff" opacity=".9"/><path d="{surf}" fill="none" stroke="#fff" stroke-width="1.2" transform="translate(0 2)" opacity=".5"/>'
+    # le requin qui rôde juste sous la surface : son aileron perce la ligne d'eau, remous et écume le suivent
+    foam = (f'<g style="{anim("rip", 2.2, 0, timing="ease-out", origin="3px 9px")}"><ellipse cx="3" cy="9" rx="22" ry="3.4" fill="none" stroke="#fff" stroke-width="1.1"/></g>'
+            f'<g style="{anim("rip", 2.2, -1.1, timing="ease-out", origin="3px 9px")}"><ellipse cx="3" cy="9" rx="22" ry="3.4" fill="none" stroke="#fff" stroke-width=".9"/></g>'
+            '<path d="M-8 9Q0 5 6 8Q14 6 30 10Q12 12-8 10Z" fill="#fff" opacity=".9"/>')
+    g += (f'<g style="{anim("prowl", 24, -9, timing="linear")}"><g transform="translate(0 28) scale(-.7 .7)" style="filter:brightness(.36) saturate(.7) blur(1.2px)">'
+          f'<use href="#tshark"/></g>{foam}</g>')
+    g += bubbles(R, 14, 10, 430, 40, 96, 1, 3.4, 60, (3, 6))
+    return g
 
 
-SCENE_KF = ("<style>@keyframes outro{0%,55%{opacity:1}80%,100%{opacity:0}}@keyframes finin{0%,70%{opacity:0}100%{opacity:1}}@keyframes lit{from{opacity:0}to{opacity:1}}@keyframes cross{0%{transform:translateX(-70px)}100%{transform:translateX(390px)}}"
-            "@keyframes finout{0%,50%{opacity:1}62%,100%{opacity:0}}@keyframes school{0%{opacity:0}30%{opacity:1}100%{opacity:.5}}"
-            "@keyframes rays{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}"
-            "@keyframes dim{0%,45%{opacity:1}100%{opacity:.62}}@keyframes ripple{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.6);opacity:0}}</style>")
-SCHOOL = "".join(shark_use("sa" if i % 2 else "sb", *pol(150, 168, r, a), s, rot=a + 90)
-                 for i, (r, a, s) in enumerate(((98, -80, .55), (86, -20, .42), (100, 40, .6), (84, 100, .38), (96, 150, .5), (88, 205, .44))))
-SCENE = ("<defs>" + shark_def("sa", (G_MID, G_SH)) + shark_def("sb", ("#6f93b6", "#3a5878")) + lg("wat", [(0, "#1d7fc4"), (.45, "#0c4a80"), (1, "#041a33")]) + lg("ray", [(0, "#bff3ff"), (1, "#bff3ff")]) + "</defs>" + RISE + SCENE_KF
-         + '<g style="animation:outro 5s ease-in both">'
-         + '<rect width="300" height="300" fill="url(#wat)" opacity=".86" style="animation:lit 1s ease-out both"/>'
-         + '<g opacity=".16" fill="url(#ray)"><g style="transform-origin:150px 0;animation:rays 8s ease-in-out infinite"><path d="M70 0h30L40 300H-20Z"/><path d="M140 0h24L150 300H80Z"/><path d="M210 0h34L290 300H210Z"/></g></g>'
-         + f'<g style="transform-origin:150px 168px;animation:school 3s ease-out 1s both"><g style="transform-origin:150px 168px;animation:spin 38s linear infinite">{SCHOOL}</g></g>'
-         + '<path d="M0 36q19-8 38 0t38 0t38 0t38 0t38 0t38 0t38 0t38 0" fill="none" stroke="#bff3ff" stroke-width="4" stroke-linecap="round" opacity=".8"/>'
-         + '<path d="M0 44q19-8 38 0t38 0t38 0t38 0t38 0t38 0t38 0t38 0" fill="none" stroke="#7fd6ff" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>'
-         + '<g style="animation:cross 3.6s cubic-bezier(.45,0,.6,1) .9s both"><g style="animation:finout 4.6s linear .9s both">'
-         + '<path d="M-40 40q16-8 32-2" stroke="#e8fbff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>'
-         + blob("M0 40C6 26 16 10 30 -2C32 14 38 30 46 40Z", "#7fa0c2", G_SH, OUT, 3.2, hi="M9 34C13 24 19 15 25 8C25 18 22 28 20 36Z")
-         + '<path d="M-6 44q10-6 24 0t26 0" stroke="#e8fbff" stroke-width="3.4" fill="none" stroke-linecap="round"/></g></g>'
-         + "".join(bubble(x, y, r, d, 5 + d) for x, y, r, d in ((40, 250, 5, 0), (255, 260, 7, 1.7), (110, 280, 4, 3), (205, 230, 4.4, 2.2)))
-         + '<path d="M0 300V268Q30 250 58 262Q80 270 100 284V300ZM300 300V262Q270 244 242 258Q222 268 206 286V300Z" fill="#071f38" stroke="#0b2d52" stroke-width="3"/>'
-         + "</g>"
-         + '<g opacity=".3"><g style="animation:finin 5s ease-out both">' + shark_use("sa", 244, 46, .5, -6) + bubble(270, 110, 5, 0) + bubble(282, 70, 3.4, 1.5) + "</g></g>")
+def side_stream():
+    R = random.Random(9)
+    d = BUB
+    out = f"<style>{RISE}</style><defs>{d}</defs>"
+    for i in range(16):
+        x = 26 + 8 * math.sin(i * .9) + R.uniform(-3, 3)
+        y = 30 + i * 12
+        r = 1 + (i % 4) * .6
+        out += bubbles(random.Random(i), 1, x, x, y, y, r, r, 70, (3.2, 5.4))
+    return out
 
-# ── Bandeau : un grand requin blanc au centre, banc au loin, rayons de lumière, fond rocheux
-BANNER = ("<defs>" + shark_def("bs", ("#2f6da3", "#1a4a7a")) + shark_def("bh", (G_TOP, G_SH)) + lg("sea", [(0, "#2a98d8"), (.5, "#0e5a96"), (1, "#05213f")]) + lg("ray2", [(0, "#d6f6ff"), (1, "#d6f6ff")]) + "</defs>" + RISE
-          + "<style>@keyframes glide{0%{transform:translateX(-18px)}100%{transform:translateX(18px)}}@keyframes rays2{0%,100%{opacity:.14}50%{opacity:.3}}</style>"
-          + '<rect width="800" height="240" fill="url(#sea)"/>'
-          + '<g fill="url(#ray2)" style="animation:rays2 7s ease-in-out infinite"><path d="M150 0h46L90 240H0Z"/><path d="M330 0h40L290 240H200Z"/><path d="M520 0h50L610 240H500Z"/><path d="M690 0h40L800 240H720Z"/></g>'
-          + '<path d="M0 22q25-9 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0" fill="none" stroke="#d6f6ff" stroke-width="3" opacity=".6"/>'
-          + "".join(shark_use("bs", x, y, s, r, f) for x, y, s, r, f in
-                    ((70, 70, .42, -6, False), (150, 108, .3, 4, False), (700, 60, .4, 5, True), (640, 118, .28, -4, True), (40, 140, .24, 0, False), (760, 150, .26, 3, True)))
-          + '<g style="animation:glide 9s ease-in-out infinite alternate">' + shark_use("bh", 400, 112, 2.9, -3) + "</g>"
-          + "".join(bubble(x, y, r, d, 5 + d % 3) for x, y, r, d in ((246, 186, 6, 0), (262, 150, 4, 1.4), (560, 190, 7, 2), (578, 160, 4, .6), (90, 210, 5, 3), (720, 214, 6, 1)))
-          + '<path d="M0 240V206Q60 186 120 206Q170 224 230 214V240ZM800 240V200Q730 182 670 204Q620 222 560 212V240Z" fill="#061f3a" stroke="#0a2c52" stroke-width="3"/>'
-          + "".join(f'<path d="M{x} 240q-4-22 3-38q6 14 0 38M{x + 9} 240q4-18-1-32" fill="none" stroke="#1c6f6a" stroke-width="3.4" stroke-linecap="round"/>' for x in (22, 140, 654, 770)))
 
-FIN_CUR = ('<g transform="rotate(-6 14 14)"><path d="M0 22Q9 21 14 22T28 22" fill="none" stroke="#e8fbff" stroke-width="3.4" stroke-linecap="round" transform="translate(0 1)"/>'
-           '<path d="M5 22Q8 8 17 2Q18 14 24 22Z" fill="#6485ab" stroke="#0f2238" stroke-width="2.6" stroke-linejoin="round"/>'
-           '<path d="M9 19Q11 11 16 6" fill="none" stroke="#bcd3e6" stroke-width="2" stroke-linecap="round"/>'
-           '<path d="M1 25.5Q8 22 13 25.5T27 25" fill="none" stroke="#7fd6ff" stroke-width="2.2" stroke-linecap="round"/></g>')
-BUB = sprite('<circle cx="10" cy="10" r="8" fill="COL" fill-opacity=".3" stroke="#0f4a7a" stroke-width="2.2"/><circle cx="10" cy="10" r="6.6" fill="none" stroke="#e8fbff" stroke-width="1.2"/><circle cx="7" cy="7" r="2.2" fill="#fff"/>')
-TOOTH_SPR = sprite('<path d="M4 3Q10 9 10 18Q10 9 16 3Z" fill="#fff8ea" stroke="#0f2238" stroke-width="2" stroke-linejoin="round"/>')
+def bottom_piece():
+    d = (lg("bs", [(0, "#d8c49a"), (1, "#6a5a3a")]) + lg("bt", [(0, "#fffaf0"), (.6, "#e8dcc0"), (1, "#a89670")], 0, 0, 1, 1)
+         + lg("bk", [(0, "#2a8a5a"), (1, "#0e3a2a")], 0, 0, 1, 0) + BUB)
+    css = "@keyframes kelp{0%,100%{transform:skewX(-6deg)}50%{transform:skewX(6deg)}}" + RISE
+    kelp = "".join(f'<path d="M{x} 70C{x - 6} 50 {x + 8} 34 {x - 2} {y}C{x + 6} 30 {x + 2} 50 {x + 5} 70Z" fill="url(#bk)" style="{anim("kelp", 4 + i, -i, origin=f"{x}px 70px")}"/>'
+                   for i, (x, y) in enumerate(((84, 6), (96, 18))))
+    tooth = ('<path d="M-9 4C-6-2-3-12 0-20C3-12 6-2 9 4C4 2-4 2-9 4Z" fill="url(#bt)" stroke="#6a5a3a" stroke-width=".8"/>'
+             '<path d="M-5 0C-3-6-1-12 0-17" fill="none" stroke="#fff" stroke-width="1.2" opacity=".8"/>'
+             + "".join(f'<path d="M{P(-6 + i * 1.6, -2 - i * 2.4)}l1.2-.8" stroke="#8a7a5a" stroke-width=".5"/>' for i in range(4)))
+    return (f"<style>{css}</style><defs>{d}</defs>" + kelp + '<path d="M0 70Q30 50 60 56T120 62V70Z" fill="url(#bs)"/>'
+            + '<ellipse cx="40" cy="64" rx="10" ry="4" fill="#4a3e28" opacity=".6"/>' + G(tooth, 54, 58, 1, 18)
+            + '<circle cx="24" cy="62" r="3" fill="#e8b8c8" opacity=".8"/><circle cx="104" cy="64" r="2.4" fill="#f4e4c8" opacity=".9"/>'
+            + bubbles(random.Random(3), 4, 70, 100, 30, 60, 1, 2.4, 40, (3, 5)))
 
-CSS = [
-    frame_css("rq-machoire", FRAME, "-26 -26 152 152", "#1b78c0bb"),
-    pframe_css("rq-dents", BORDER, 24, 18, svg("<g transform=\"translate(0 14)\">" + TOP + "</g>", "0 0 224 98"), 104, 0, svg(FIN_BOT, "0 0 112 64"), 98, 56, "#1b78c0aa"),
-    pfx_css("rq-aileron", SCENE),
-    banner_css("rq-abysses", BANNER),
-    name_css("rq-abyssal", "#d6f6ff", SEA, "#3fa9e8", "#1b78c0aa"),
-]
-PACK = {
-    "css": "\n".join(CSS),
-    "curs": {"rq-aileron": [FIN_CUR, 12, 4]},
-    "trails": {"rq-bulles": {"sprites": [BUB.replace("COL", c) for c in ("#7fd6ff", "#bff3ff", "#3fa9e8")] + [TOOTH_SPR],
-                             "size": [6, 13], "vx": [-.15, .15], "vy": [-.35, -.1], "life": [500, 900]}},
-    "labels": {"frame": [["rq-machoire", "Mâchoire de requin"]], "pframe": [["rq-dents", "Les dents du récif"]],
-               "effect": [["rq-aileron", "Aileron en approche"]], "banner": [["rq-abysses", "Le grand bleu"]],
-               "name": [["rq-abyssal", "Bleu abyssal"]], "cur": [["rq-aileron", "Aileron"]], "trail": [["rq-bulles", "Bulles"]]},
-    "packs": {"shark-attack": ["Requin", "Mâchoire, aileron, océan profond et bancs de requins."]},
-    "hero": {"requin": ["bn-rq-abysses", "Nouveau"]},
-    "en": {"Mâchoire de requin": "Shark jaws", "Les dents du récif": "Reef teeth", "Aileron en approche": "Fin approaching", "Le grand bleu": "The deep blue",
-           "Bleu abyssal": "Abyssal blue", "Aileron": "Shark fin", "Bulles": "Bubbles", "Nouveau": "New",
-           "Mâchoire, aileron, océan profond et bancs de requins.": "Jaws, fin, deep ocean and schools of sharks."},
-}
+
+# ── Effet : l'ombre monte des profondeurs, le requin traverse gueule ouverte dans un nuage de bulles, puis calme
+def scene():
+    R = random.Random(8)
+    d = (shark_defs("e", True) + BUB + rg("edark", [(0, "#021424", .75), (1, "#021424", 0)])
+         + lg("eray", [(0, "#cff6ff", .5), (1, "#7fd6ff", 0)]) + rg("eflash", [(0, "#e8fdff", .9), (1, "#7fe0ff", 0)]))
+    css = ("@keyframes tint{0%{opacity:0}20%{opacity:1}75%{opacity:.8}100%{opacity:0}}"
+           "@keyframes deep{0%{transform:translate(250px,280px) scale(.15);opacity:0}30%{opacity:.8}100%{transform:translate(210px,200px) scale(.6);opacity:0}}"
+           "@keyframes strike{0%{transform:translate(420px,210px) rotate(-14deg) scale(-2.4,2.4);opacity:0}12%{opacity:1}"
+           "100%{transform:translate(-190px,50px) rotate(-14deg) scale(-2.4,2.4);opacity:1}}"
+           "@keyframes burst{0%{transform:translate(0,0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}"
+           "@keyframes streak{0%{transform:translateX(120px);opacity:0}30%{opacity:.8}100%{transform:translateX(-200px);opacity:0}}"
+           "@keyframes shim{0%,100%{opacity:.5}50%{opacity:1}}@keyframes corner{from{opacity:0}to{opacity:.26}}"
+           "@keyframes circ{from{transform:rotate(0)}to{transform:rotate(1turn)}}")
+    g = f"<style>{css}</style><defs>{d}</defs>"
+    g += f'<rect width="300" height="300" fill="url(#edark)" style="{anim("tint", 4.8, 0, "1", "ease-out", more=" both")}"/>'
+    rays = "".join(f'<path d="M{x} -10L{x + w} -10L{x + w + 70} 240L{x + 70 - w} 240Z" fill="url(#eray)" style="{anim("shim", 1.8 + i * .4, -i * .3)}"/>'
+                   for i, (x, w) in enumerate(((120, 16), (180, 9), (230, 20), (285, 12))))
+    g += f'<g style="{anim("tint", 4.8, .1, "1", "ease-out", more=" both")}">{rays}</g>'
+    g += (f'<g style="{anim("deep", 1.4, 0, "1", "ease-in", more=" both")}"><use href="#esharkO" transform="scale(-1 1)" '
+          f'style="filter:brightness(0) blur(3px)" opacity=".7"/></g>')
+    g += f'<g style="{anim("strike", 2.1, 1.25, "1", "cubic-bezier(.3,.1,.5,1)", more=" both")}"><use href="#esharkO"/></g>'
+    g += f'<circle cx="210" cy="110" r="80" fill="url(#eflash)" style="{anim("tint", 1.2, 1.8, "1", "ease-out", more=" both")}" opacity=".22"/>'
+    bub = ""
+    for i in range(64):
+        t = R.uniform(0, 1)
+        x, y = 360 - 480 * t + R.uniform(-20, 20), 190 - 150 * t + R.uniform(-30, 30)
+        r = R.uniform(1.6, 7)
+        bub += (f'<g style="transform-box:fill-box;transform-origin:center;--dx:{R.uniform(-30, 30):.0f}px;--dy:{-R.uniform(40, 120):.0f}px;{anim("burst", R.uniform(1.6, 2.6), 1.35 + t * 1.6, "1", "ease-out", more=" both")}">'
+                f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r:.1f}" fill="url(#bub)" stroke="#e8fcff" stroke-width=".6" stroke-opacity=".8"/>'
+                f'<circle cx="{x - r * .35:.1f}" cy="{y - r * .35:.1f}" r="{r * .3:.1f}" fill="#fff" opacity=".8"/></g>')
+    g += bub
+    fin = ('<path d="M-12 0C-8-4-5-12-2-18C0-11 3-4 8 0Z" fill="#cfe8f6"/><path d="M-22 1Q0-3 22 1" fill="none" stroke="#fff" stroke-width="1.2"/>'
+           '<path d="M-30 4Q0 0 30 4" fill="none" stroke="#fff" stroke-width=".8" opacity=".6"/>')
+    g += (f'<g style="{anim("corner", 1, 4.3, "1", "ease-out", more=" both")}"><g transform="translate(250 112)">'
+          f'<ellipse rx="34" ry="8" fill="none" stroke="#dff8ff" stroke-width=".8" stroke-dasharray="6 8"/>'
+          f'<g style="{anim("circ", 9, 0, timing="linear")}"><g transform="translate(30 0) scale(.8)">{fin}</g></g></g></g>')
+    return g
+
+
+# ── Bandeau : le grand bleu, rayons depuis la surface, requin héros au centre, silhouettes lointaines, neige marine
+def banner():
+    R = random.Random(6)
+    d = (shark_defs("n") + BUB
+         + lg("nsea", [(0, "#4ad0f0"), (.25, "#1a86c4"), (.6, "#0a4a86"), (1, "#031a3a")])
+         + lg("nray", [(0, "#e8fdff", .55), (1, "#9fe6ff", 0)]) + rg("nglow", [(0, "#bff4ff", .55), (1, "#4ad0f0", 0)])
+         + lg("nsand", [(0, "#2a4a6a"), (1, "#0a1a30")]))
+    css = ("@keyframes shim{0%,100%{opacity:.4}50%{opacity:1}}@keyframes cau{from{transform:translateX(0)}to{transform:translateX(-100px)}}"
+           "@keyframes bob{0%,100%{transform:translate(400px,124px) rotate(-3deg)}50%{transform:translate(408px,116px) rotate(-1deg)}}"
+           "@keyframes far{from{transform:translateX(900px)}to{transform:translateX(-200px)}}"
+           "@keyframes snow{0%{transform:translate(0,0);opacity:0}20%{opacity:.8}100%{transform:translate(-20px,60px);opacity:0}}" + RISE)
+    g = f"<style>{css}</style><defs>{d}</defs>" + '<rect width="800" height="240" fill="url(#nsea)"/>'
+    g += '<ellipse cx="400" cy="0" rx="420" ry="120" fill="url(#nglow)"/>'
+    rays = "".join(f'<path d="M{x} 0L{x + w} 0L{x + w + k} 240L{x + k - w * 1.6} 240Z" fill="url(#nray)" style="{anim("shim", 3 + i * .6, -i)}"/>'
+                   for i, (x, w, k) in enumerate(((120, 24, 60), (240, 12, 40), (330, 30, 30), (430, 16, -10), (520, 26, -40), (650, 14, -70))))
+    g += f'<g opacity=".7">{rays}</g>'
+    net = "".join(f'<path d="M-20 {y}' + "".join(f"Q{x - 20} {y + R.uniform(-7, 7):.0f} {x} {y + R.uniform(-3, 3):.0f}" for x in range(20, 940, 40))
+                  + f'" fill="none" stroke="#e8fdff" stroke-width="{w}" opacity="{o}"/>' for y, w, o in ((6, 1.6, .8), (16, 1.1, .5), (26, .8, .35)))
+    g += f'<g style="{anim("cau", 8, 0, timing="linear")}">{net}</g>'
+    g += '<path d="M0 220Q120 200 260 214T520 210T800 216V240H0Z" fill="url(#nsand)"/>'
+    for i, (y, s, dur, dl) in enumerate(((70, .55, 40, 0), (96, .4, 52, 20), (54, .32, 60, 34))):
+        g += (f'<g style="{anim("far", dur, -dl, timing="linear")}"><g transform="translate(0 {y}) scale(-{s} {s})" opacity="{.5 - i * .1:.1f}" '
+              f'style="filter:brightness(.25) saturate(.5) blur({1 + i}px)"><use href="#nshark"/></g></g>')
+    g += f'<g style="{anim("bob", 7)}"><g transform="scale(2.5)"><use href="#nshark"/></g></g>'
+    g += bubbles(R, 12, 520, 560, 110, 150, 1, 3, 90, (3, 5))
+    for i in range(30):
+        g += (f'<circle cx="{R.uniform(0, 800):.0f}" cy="{R.uniform(20, 200):.0f}" r="{R.uniform(.6, 1.6):.1f}" fill="#dff8ff" '
+              f'style="{anim("snow", R.uniform(5, 9), -R.uniform(0, 9), timing="linear")}"/>')
+    return g
+
+
+def cursor():
+    """Aileron qui fend une petite vague : aileron en 3 tons, lumière de bord sur le bord d'attaque, vague bleue à crête d'écume, embruns."""
+    return ('<defs><linearGradient id="rqcf" x1="0" y1="0" x2="1" y2=".4"><stop offset="0" stop-color="#16263a"/><stop offset=".55" stop-color="#3c5a76"/>'
+            '<stop offset="1" stop-color="#8eaac0"/></linearGradient><linearGradient id="rqcw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0f4"/>'
+            '<stop offset=".5" stop-color="#1f86c8"/><stop offset="1" stop-color="#0c3f7a"/></linearGradient></defs>'
+            '<g stroke="none">'
+            '<path d="M2.5 2.5C10 5.6 19 11.4 24.4 20.4L8.4 20.4C9.6 14.6 7.8 8.4 2.5 2.5Z" fill="url(#rqcf)" stroke="#0a1622" stroke-width="1.1" stroke-linejoin="round"/>'
+            '<path d="M4.6 3.8C11 7.2 18.4 12.4 22.6 19.4" fill="none" stroke="#d6ecf8" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>'
+            '<path d="M5 5.4C8 9.4 9.4 14 9.2 19" fill="none" stroke="#0a1622" stroke-width=".8" opacity=".5"/>'
+            '<path d="M.8 22.2C4 20 7.4 20.6 10.4 19.6C14.6 18.2 19.6 18.4 23.4 19.4C25.4 17.6 27.4 18.4 27.4 20.6C27.4 24.6 22 27 14 27C7 27 1 25.6.8 22.2Z" '
+            'fill="url(#rqcw)" stroke="#06223e" stroke-width="1"/>'
+            '<path d="M2.2 21.8C5.4 20.6 8.4 21 11 20.2C15 19 19.6 19.2 23.6 20.4C24.8 19.2 26.2 19.4 26.4 20.6" fill="none" stroke="#f2fdff" stroke-width="1.4" stroke-linecap="round"/>'
+            '<circle cx="26" cy="15.6" r=".9" fill="#f2fdff"/><circle cx="24.4" cy="14.2" r=".6" fill="#f2fdff"/><circle cx="27" cy="13" r=".5" fill="#bff4ff"/>'
+            '<path d="M5 24.4Q10 23 15 24.2" fill="none" stroke="#9fe6ff" stroke-width=".8" stroke-linecap="round" opacity=".8"/></g>')
+
+
+def wake(k):
+    """Sillage orienté vers la droite : vague d'étrave en V, écume, petites bulles."""
+    a = .9 if k else .7
+    return raw(f'<path d="M30 12Q18 4 2 1M30 12Q18 20 2 23" fill="none" stroke="#e8fcff" stroke-width="2.4" stroke-linecap="round" opacity="{a}"/>'
+               '<path d="M24 12Q14 7 4 6M24 12Q14 17 4 18" fill="none" stroke="#7fd6ff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>'
+               + ('<circle cx="10" cy="12" r="1.6" fill="none" stroke="#dff8ff" stroke-width=".8"/><circle cx="16" cy="10" r="1" fill="#dff8ff"/>' if k else
+                  '<circle cx="14" cy="13.4" r="1.3" fill="none" stroke="#dff8ff" stroke-width=".8"/><circle cx="7" cy="11" r=".9" fill="#dff8ff"/>'),
+               "0 0 32 24")
+
+
+def build():
+    return {
+        "css": "\n".join([
+            frame_css("rq-machoire", frame(), "#4ad0f066", 26),
+            pframe_css("rq-dents", top_piece(), f"0 0 {W} {H}",
+                       f"{svg(side_stream(), '0 0 50 230')} right 2px top 18%/11% auto,{svg(bottom_piece(), '0 0 120 70')} right 4px bottom 4px/30% auto",
+                       "#4ad0f033", "#4ad0f022"),
+            pfx_css("rq-aileron", scene()),
+            banner_css("rq-abysses", banner()),
+            name_css("rq-abyssal", "#9feaff", [(3, "#1b9ad6"), (10, "#1b78c0bb"), (22, "#0a4a86aa")]),
+        ]),
+        "curs": {"rq-aileron": [cursor(), 3, 3]},
+        "trails": {"rq-bulles": {"sprites": [wake(1), wake(0)], "size": [12, 18], "vx": [0, 0], "vy": [0, 0], "life": [450, 700],
+                                 "orient": True, "seq": True, "shrink": 0, "alpha": .85}},
+        "labels": {"frame": [["rq-machoire", "Grand blanc en orbite"]], "pframe": [["rq-dents", "Sous la surface"]],
+                   "effect": [["rq-aileron", "Attaque des profondeurs"]], "banner": [["rq-abysses", "Le grand bleu"]],
+                   "name": [["rq-abyssal", "Bleu abyssal"]], "cur": [["rq-aileron", "Aileron"]], "trail": [["rq-bulles", "Sillage d'aileron"]]},
+        "packs": {"shark-attack": ["Requin", "Un grand blanc qui rôde, la surface vue d'en dessous et une attaque dans un nuage de bulles."]},
+        "hero": {"requin": ["bn-rq-abysses", "Nouveau"]},
+        "en": {"Grand blanc en orbite": "Orbiting great white", "Sous la surface": "Beneath the surface", "Attaque des profondeurs": "Strike from the deep",
+               "Le grand bleu": "The deep blue", "Bleu abyssal": "Abyssal blue", "Aileron": "Shark fin", "Sillage d'aileron": "Fin wake", "Nouveau": "New",
+               "Un grand blanc qui rôde, la surface vue d'en dessous et une attaque dans un nuage de bulles.":
+                   "A prowling great white, the surface seen from below and a strike in a cloud of bubbles."},
+    }
+
 
 if __name__ == "__main__":
-    write("shark-attack", "pack_shark_attack.py", PACK)
+    write("shark-attack", "pack_shark_attack.py", build())

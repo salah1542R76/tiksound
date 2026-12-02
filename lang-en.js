@@ -1,6 +1,8 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Boutique refaite et 6 nouveaux packs":"Shop redesigned and 6 new packs",
+  "Tous les packs ont été redessinés, la boutique a une barre pour sauter d'une collection à l'autre, et six packs arrivent : RL DROP (trois caisses rares), Mare enchantée, Rétrofuturisme, Grotte de cristal, Dragon de jade et Chaos néon.":"Every pack has been redrawn, the shop has a bar to jump between collections, and six packs arrive: RL DROP (three rare crates), Enchanted Pond, Retro Future, Crystal Cavern, Jade Dragon and Neon Chaos.",
   "Un temple de marbre au coucher du soleil, au-dessus de la mer Égée":"A marble temple at sunset above the Aegean Sea",
   "Thème Grèce antique":"Ancient Greece theme",
   "Import Spotify qui trouve tout":"Spotify import that finds everything",

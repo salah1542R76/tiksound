@@ -1,197 +1,267 @@
-"""Pack « Grèce antique » (collection grece) : couronne de lauriers, temple de marbre, Olympe et éclair d'or, Acropole, trident, olivier.
-Écrit packs/ancient-greece.js. Créations originales. Lancer : .venv/Scripts/python.exe tools/pack_ancient_greece.py
+"""Pack « Grèce antique » v3 : couronne de lauriers en or ciselé (reflets qui courent), drapé de lin blanc retenu par des fibules d'or,
+rameaux d'olivier, chapiteau ionique, amphore ; orage de l'Olympe ; temple sur la colline au couchant sur la mer Égée.
+Écrit packs/ancient-greece.js. Créations originales. Ne touche pas au thème d'appli « grece » (index.html, theme-shop.css).
+Lancer : .venv/Scripts/python.exe tools/pack_ancient_greece.py
 """
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pack_kit_b import A, blob, border9, ell, frame_css, lg, name_css, pfx_css, banner_css, pframe_css, pol, rg, sparkle, sprite, svg, write  # noqa: E402
+from v3kit_d import (FX_STYLE, an, blur, cloud, dd, f1, lg, line, mass, raw_svg, rg, spark, sv, twinkle, use, write)  # noqa: E402
 
-OUT = "#4a3414"          # contour brun doré
-OUTB = "#0a2147"         # contour bleu égéen
-GOLD, GOLD_SH, GOLD_HI = "#ffd45c", "#c98e18", "#fff3b0"
-MARB, MARB_SH = "#f7f2e6", "#cfc4a8"
-AEG, AEG_D = "#1f6ab5", "#0a2b57"
-OLIVE, OLIVE_D = "#8aa044", "#4f6420"
-KF = ("<style>@keyframes flutter{0%{transform:rotate(-5deg)}100%{transform:rotate(6deg)}}@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}"
-      "@keyframes sway3{0%{transform:rotate(-3deg)}100%{transform:rotate(3deg)}}</style>")
-GRAD = "<defs>" + lg("gold", [(0, "#fff0a0"), (.5, "#ffd45c"), (1, "#d99a1c")]) + lg("col", [(0, "#cfc4a8"), (.28, "#fffaf0"), (.6, "#f1e8d2"), (1, "#c4b894")], 0, 0, 1, 0) \
-    + lg("mar", [(0, "#fffaf0"), (1, "#e2d6b8")]) + "</defs>"
+GOL = "#6b4310"
+LEAF = "M0 0C4 -3.6 11 -3.8 16 0C11 3.8 4 3.6 0 0Z"
+OLV = "M0 0C5 -2.4 13 -2.6 19 0C13 2.6 5 2.4 0 0Z"
+
+DEFS = dd(
+    lg("au", "#fff6c8", "#ffd45a", "#d89a22", "#8a5a12", x1=0, y1=0, x2=.4, y2=1),
+    lg("au2", "#ffe9a0", "#c98a1c", "#6b4310"),
+    lg("ol", "#c9d6a0", "#8aa05a", "#4f6a2c"), lg("olb", "#9aa88a", "#5a6c48"),
+    rg("olv", "#7a5a8a", "#3a2240", "#1a0e22", cx=.35, cy=.35, r=.7),
+    lg("lin", "#ffffff", "#f3ece0", "#d8ccb4", "#b8a888"),
+    lg("mar", "#fffdf6", "#efe6d2", "#cbbd9c"),
+    lg("amp", "#e48a4a", "#b85a26", "#7a3612", x1=0, y1=0, x2=1, y2=0),
+    lg("sto", "#4a5468", "#262c3c", "#141824"), lg("stl", "#9fb4d8", "#5a6a8c"),
+    lg("vei", ("#0e1424", .75), ("#0e1424", .3), ("#0e1424", 0), x1=1, y1=0, x2=.1, y2=.9),
+    lg("bolt", "#ffffff", "#fff4b8", "#ffd45a"),
+    lg("sky", "#2b1e4e", "#7a3a6a", "#e2725a", "#ffc070", "#ffe3a0"),
+    lg("sea", "#e9906a", "#5a4a7a", "#1e2448"),
+    lg("hill", "#5a3a3a", "#2a1a24"), lg("isl", "#9a5a6a", "#6a3a5a"),
+    lg("tmp", "#ffe9c0", "#f0b878", "#b87850"),
+    rg("sun", "#fffbe6", ("#ffd27a", .8), ("#ff9a4a", 0)),
+    rg("ray", ("#fff0b8", .6), ("#fff0b8", 0)),
+    blur("b1", 1.2), blur("b3", 3), blur("b8", 8),
+    # feuille de laurier en or : dégradé, nervure, reflet qui scintille
+    '<g id="lf"><path d="' + LEAF + '" fill="url(#au)" stroke="' + GOL + '" stroke-width=".55"/><path d="M1 0H14" stroke="#8a5a12" stroke-width=".45" opacity=".7"/>'
+    '<path d="M3 -1.4C7 -2.8 10 -2.8 13 -1.4" stroke="#fffbe8" stroke-width=".7" fill="none" stroke-linecap="round" opacity=".8"/></g>',
+    '<g id="ov"><path d="' + OLV + '" fill="url(#ol)" stroke="#3a4a22" stroke-width=".45"/><path d="M1 0H17" stroke="#3a4a22" stroke-width=".35" opacity=".6"/>'
+    '<path d="M3 -.9C8 -1.8 12 -1.8 16 -.8" stroke="#eef4d8" stroke-width=".55" fill="none" opacity=".6"/></g>',
+    '<g id="ovb"><path d="' + OLV + '" fill="url(#olb)"/></g>',
+    '<g id="ob"><ellipse rx="3.4" ry="4.4" fill="url(#olv)" stroke="#12081a" stroke-width=".4"/><ellipse cx="-1" cy="-1.6" rx=".9" ry="1.3" fill="#fff" opacity=".55"/></g>',
+    # fibule d'or (broche ronde avec pierre bleue)
+    '<g id="fb"><circle r="8" fill="url(#au)" stroke="' + GOL + '" stroke-width=".8"/><circle r="5.2" fill="none" stroke="#8a5a12" stroke-width=".7"/>'
+    '<circle r="3" fill="#2a6ab8" stroke="#0a2a5a" stroke-width=".5"/><circle cx="-1" cy="-1" r="1" fill="#cfe6ff"/>'
+    '<path d="M-6 -3A7 7 0 0 1 -2 -6.6" stroke="#fffbe8" fill="none" stroke-width="1" stroke-linecap="round"/></g>',
+    # éclair
+    '<g id="bt"><path d="M0 0L-10 34L-2 32L-12 70L14 22L4 25L14 0Z" fill="url(#bolt)" stroke="#ffd45a" stroke-width=".8" stroke-linejoin="round"/></g>',
+)
+STYLE = FX_STYLE + ("@keyframes glint{0%,70%,100%{opacity:0}80%{opacity:1}}"
+                    "@keyframes roll{from{transform:translateX(160px);opacity:0}to{transform:none;opacity:1}}"
+                    "@keyframes flash{0%,100%{opacity:0}10%{opacity:1}20%{opacity:.2}30%{opacity:.9}60%{opacity:0}}"
+                    "@keyframes fl{0%{transform:translate(0,0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(-60px,120px) rotate(300deg);opacity:0}}"
+                    "@keyframes rayr{from{opacity:0;transform:rotate(-6deg)}50%{opacity:.7}to{opacity:0;transform:rotate(6deg)}}")
 
 
-def leaf_def(i, base, shade):
-    return (f'<g id="{i}">' + blob("M0 0C3-6 12-7 18 0C12 7 3 6 0 0Z", base, shade, OUT, 2.2, hi="M3 -1C7-4 12-4 15-1C11-2 7-2 3-1Z", hop=.6, dx=-1, dy=-1.2)
-            + '<path d="M2 0H15" stroke="#9a6a10" stroke-width=".9" stroke-linecap="round"/></g>')
+def S(inner, vb, extra=""):
+    return sv(inner, vb, DEFS, STYLE, extra)
 
 
-def vein(x, y, d, w=1):
-    return f'<path d="M{x} {y}{d}" stroke="#a89c80" stroke-width="{w}" fill="none" opacity=".5" stroke-linecap="round"/>'
-
-
-def column(cx, top, w, h):
-    """Colonne cannelée : chapiteau, fût (dégradé en cylindre), base. Demande le dégradé #col."""
-    s = h - 14
-    flutes = "".join(f'<path d="M{cx + k * w * .22:.1f} {top + 9}V{top + 9 + s}" stroke="#a89c80" stroke-width="1.2" opacity=".7"/>' for k in (-1, 0, 1))
-    return (f'<rect x="{cx - w / 2:.1f}" y="{top + 7}" width="{w}" height="{s}" fill="url(#col)" stroke="{OUT}" stroke-width="2.2"/>' + flutes
-            + f'<path d="M{cx - w * .62:.1f} {top + 7}Q{cx} {top + 12} {cx + w * .62:.1f} {top + 7}L{cx + w * .55:.1f} {top + 3}H{cx - w * .55:.1f}Z" fill="{MARB}" stroke="{OUT}" stroke-width="2.2" stroke-linejoin="round"/>'
-            + f'<rect x="{cx - w * .78:.1f}" y="{top - 1}" width="{w * 1.56:.1f}" height="5" rx="1" fill="{MARB}" stroke="{OUT}" stroke-width="2.2"/>'
-            + f'<rect x="{cx - w * .7:.1f}" y="{top + h - 8}" width="{w * 1.4:.1f}" height="8" rx="1.5" fill="{MARB}" stroke="{OUT}" stroke-width="2.2"/>')
-
-
-def olive_sprig(tf="", n=6, length=40, curve=-.5):
-    leaves = ""
+def laurel(cx, cy, R, a0, a1, n, s0, s1, lid="lf", glint=True):
+    """Rameau le long d'un arc (a0 → a1, degrés) : tige fine et feuilles alternées qui rapetissent vers la pointe, reflets qui courent."""
+    out, stem = "", []
+    for i in range(n + 1):
+        t = i / n
+        a = math.radians(a0 + (a1 - a0) * t)
+        stem.append((cx + R * math.cos(a), cy + R * math.sin(a)))
+    out += line("M" + "L".join(f"{f1(x)} {f1(y)}" for x, y in stem), "#8a5a12", 1.1)
+    sgn = 1 if a1 > a0 else -1
     for i in range(n):
-        t = (i + 1) / (n + 1)
-        x, y = length * t, curve * length * t * t
-        leaves += f'<use href="#ol" transform="translate({x:.1f} {y:.1f}) rotate({-48 if i % 2 else 48 + 0}) scale({1.05 - t * .3:.2f})"/>'
-    leaves += f'<use href="#ol" transform="translate({length:.1f} {curve * length:.1f}) rotate(-20) scale(.8)"/>'
-    return f'<g transform="{tf}"><path d="M0 0Q{length * .5:.1f} {curve * length * .2:.1f} {length} {curve * length:.1f}" fill="none" stroke="{OUT}" stroke-width="3.6" stroke-linecap="round"/><path d="M0 0Q{length * .5:.1f} {curve * length * .2:.1f} {length} {curve * length:.1f}" fill="none" stroke="#7a5a1c" stroke-width="1.6" stroke-linecap="round"/>{leaves}</g>'
-
-
-OLIVE_DEF = "<defs>" + leaf_def("ol", OLIVE, OLIVE_D).replace(OUT, "#2c3a10") + "</defs>"
-
-# ── Décoration d'avatar : couronne de lauriers dorée qui ceint le haut de l'avatar, ruban égéen
-def wreath():
-    out = "<defs>" + leaf_def("la", "url(#gold)", GOLD_SH) + leaf_def("lb", "#f0b83a", "#b07a14") + "</defs>"
-    r = 46
-    for sgn, a0, a1 in ((1, 152, 268), (-1, 28, -88)):
-        p0, p1 = pol(50, 50, r, a0), pol(50, 50, r, a1)
-        d = f"M{p0[0]:.1f} {p0[1]:.1f}A{r} {r} 0 0 {1 if sgn > 0 else 0} {p1[0]:.1f} {p1[1]:.1f}"
-        out += f'<path d="{d}" fill="none" stroke="{OUT}" stroke-width="5.4" stroke-linecap="round"/><path d="{d}" fill="none" stroke="#9a6a1a" stroke-width="2.4" stroke-linecap="round"/>'
-        n = 11
-        for i in range(n):
-            a = a0 + (a1 - a0) * i / (n - 1)
-            x, y = pol(50, 50, r, a)
-            tang = a + 90 * sgn          # direction de croissance (vers le haut de la couronne)
-            s = 1.15 - .25 * (i / n) * 0
-            for side, ang, ref in ((1, -42, "la"), (-1, 42, "lb")):
-                out += f'<use href="#{ref}" transform="translate({x:.1f} {y:.1f}) rotate({tang + ang * sgn:.0f}) scale({s * (1.1 if side > 0 else .92):.2f})"/>'
+        t = i / n
+        x, y = stem[i]
+        a = a0 + (a1 - a0) * t
+        sc = s0 + (s1 - s0) * t
+        tan = a + 90 * sgn
+        for side in (-1, 1):
+            rot = tan + side * 40
+            out += use(lid, x, y, sc * (1 if side > 0 else .9), rot)
+            if glint and lid == "lf":
+                out += (f'<g transform="translate({f1(x)} {f1(y)}) rotate({f1(rot)}) scale({sc:.2f})">'
+                        f'<path d="M3 -1.4C7 -2.8 10 -2.8 13 -1.4" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round" '
+                        f'style="opacity:0;animation:glint 3.2s linear {f1(t * 1.2 + (side > 0) * .2)}s infinite"/></g>')
+    x, y = stem[-1]
+    out += use(lid, x, y, s1 * 1.1, a1 + 90 * sgn)
     return out
 
 
-FRAME = (GRAD + KF + wreath()
-         # gemme au sommet, baies, ruban
-         + blob("M50 -9L56 -3L50 5L44 -3Z", "#5fb0ff", "#1f6ab5", OUTB, 2.2, hi="M48 -6L50 -2L46 -3Z", hop=.8) + blob("M43 -4Q50 -1 57 -4L57 1Q50 5 43 1Z", GOLD, GOLD_SH, OUT, 1.8)
-         + f'<g style="transform-origin:94px 72px;animation:flutter 3.4s ease-in-out infinite alternate">'
-         + blob("M94 70C98 78 100 92 94 106L99 103L104 108C106 96 102 80 98 68Z", "#2a7fd8", "#0f4c8a", OUTB, 2.2, hi="M96 76C98 84 98 94 96 100", hop=.35)
-         + blob("M90 72C90 82 86 96 78 104L85 104L88 110C94 98 96 84 94 72Z", "#1f6ab5", "#0a3a78", OUTB, 2.2) + "</g>"
-         + blob("M85 66Q94 60 102 66Q104 72 98 76Q92 74 88 76Q82 72 85 66Z", "#3b8fe8", "#0f4c8a", OUTB, 2.4, hi="M86 66Q92 63 98 65", hop=.5)
-         + f'<circle cx="94" cy="71" r="4.6" fill="{GOLD}" stroke="{OUT}" stroke-width="2"/>'
-         + "".join(f'<circle cx="{x}" cy="{y}" r="2.4" fill="#f4eed8" stroke="{OUT}" stroke-width="1.4"/>' for x, y in ((50, -2), (6, 66)))
-         + sparkle(-14, 20, 4.4, "#fff3b0", .2, 2.6, OUT) + sparkle(116, 24, 3.6, "#fff3b0", 1.2, 3, OUT) + sparkle(110, 108, 3, "#fff", .6, 2.4))
-
-# ── Cadre de profil : marbre veiné et frise à méandres tout autour, fronton de temple et colonnes en haut, amphore en bas à droite
-_key = lambda x, y: f'<path d="M{x} {y + 12}H{x + 5}V{y}H{x + 19}V{y + 8}H{x + 11}V{y + 4}H{x + 14}M{x + 19} {y + 12}H{x + 24}" fill="none" stroke="{AEG}" stroke-width="2.6" stroke-linecap="square"/>'
-_edge = (f'<rect x="24" y="0" width="24" height="24" fill="url(#mar)"/><rect x="24" y="0" width="24" height="3.4" fill="{GOLD}"/><rect x="24" y="20.6" width="24" height="3.4" fill="{GOLD}"/>'
-         f'<path d="M24 3.4H48M24 20.6H48" stroke="{OUT}" stroke-width="1.6"/>' + _key(24, 6) + vein(26, 22, "q8-4 14 0", 1) + vein(34, 3.6, "q6 2 12 0", .8))
-_corner = (blob("M0 0h24v24h-24Z", "#fffaf0", MARB_SH, OUT, 2.6, hi="M3 3h14v4h-14Z", hop=.5) + f'<rect x="5" y="5" width="14" height="14" fill="{AEG}" stroke="{OUT}" stroke-width="1.8"/>'
-           + f'<circle cx="12" cy="12" r="4.6" fill="{GOLD}" stroke="{OUT}" stroke-width="1.6"/><circle cx="12" cy="12" r="1.6" fill="{AEG_D}"/>')
-BORDER = GRAD + border9(_edge, _corner)
-_trig = "".join(f'<path d="M{x} 49h2M{x + 4} 49h2M{x + 8} 49h2" stroke="{OUT}" stroke-width="1.6"/>' for x in range(30, 190, 20))
-TOP = (GRAD + KF
-       + "".join(column(x, 54, 15, 46) for x in (34, 66, 98, 130, 162, 194)).replace("%", "%")
-       + blob("M10 54H214V44H10Z", "url(#mar)", MARB_SH, OUT, 2.8) + _trig
-       + blob("M6 44L112 3L218 44Z", "url(#mar)", MARB_SH, OUT, 3, hi="M14 42L108 6", hop=.0)
-       + f'<path d="M26 40L112 11L198 40Z" fill="{AEG}" stroke="{OUT}" stroke-width="2"/><path d="M60 40L112 20L164 40Z" fill="{AEG_D}" opacity=".5"/>'
-       + f'<g {A("pulse", 3.6)}><circle cx="112" cy="33" r="9" fill="{GOLD}" stroke="{OUT}" stroke-width="2"/>' + "".join(f'<path d="M112 33L{112 + 15 * math.cos(math.radians(a)):.1f} {33 + 15 * math.sin(math.radians(a)):.1f}" stroke="{GOLD}" stroke-width="2.2" stroke-linecap="round"/>' for a in range(-180, 1, 30)) + "</g>"
-       + blob("M106 5Q112-6 118 5Q112 9 106 5Z", GOLD, GOLD_SH, OUT, 1.8) + blob("M4 46Q10 38 16 46Q10 50 4 46Z", GOLD, GOLD_SH, OUT, 1.8) + blob("M208 46Q214 38 220 46Q214 50 208 46Z", GOLD, GOLD_SH, OUT, 1.8))
-BOT = (GRAD + OLIVE_DEF
-       + blob("M20 14C12 18 14 26 18 30C8 40 10 60 24 70H40C54 60 56 40 46 30C50 26 52 18 44 14Z", "url(#mar)", MARB_SH, OUT, 2.8, hi="M18 34C14 46 16 58 22 66", hop=.45)
-       + f'<path d="M12 44H52" stroke="{OUT}" stroke-width="6"/><path d="M12 44H52" stroke="{AEG}" stroke-width="3"/>' + f'<path d="M14 44h4v-2h4v2h4v-2h4v2h4v-2h4v2h4" stroke="{GOLD}" stroke-width="1.2" fill="none"/>'
-       + blob("M18 10H46L44 15H20Z", GOLD, GOLD_SH, OUT, 2.2)
-       + f'<path d="M20 22Q4 22 8 38Q10 46 16 36" fill="none" stroke="{OUT}" stroke-width="5" stroke-linecap="round"/><path d="M20 22Q4 22 8 38Q10 46 16 36" fill="none" stroke="{MARB}" stroke-width="2.2" stroke-linecap="round"/>'
-       + f'<path d="M44 22Q60 22 56 38Q54 46 48 36" fill="none" stroke="{OUT}" stroke-width="5" stroke-linecap="round"/><path d="M44 22Q60 22 56 38Q54 46 48 36" fill="none" stroke="{MARB}" stroke-width="2.2" stroke-linecap="round"/>'
-       + olive_sprig("translate(26 70) rotate(-8)", 4, 36, .35))
-
-# ── Effet de profil : des colonnes de marbre s'élèvent, un éclair d'or fend le ciel, l'olivier se balance, puis lueur calme de fin de journée
-SCENE_KF = ("<style>@keyframes outro{0%,55%{opacity:1}80%,100%{opacity:0}}@keyframes finin{0%,70%{opacity:0}100%{opacity:1}}@keyframes lit{from{opacity:0}to{opacity:1}}@keyframes rise{from{transform:translateY(300px)}to{transform:none}}"
-            "@keyframes bolt{0%,100%{opacity:0}4%,12%{opacity:1}8%{opacity:.2}20%{opacity:0}}@keyframes flash{0%,100%{opacity:0}4%,12%{opacity:.5}8%{opacity:.1}24%{opacity:0}}"
-            "@keyframes dimg{0%,55%{opacity:1}100%{opacity:.7}}@keyframes glow2{0%,100%{opacity:.5}50%{opacity:.9}}</style>")
-SCENE = (GRAD + KF + SCENE_KF + OLIVE_DEF + "<defs>" + lg("sky", [(0, "#0a2b57"), (.55, "#2a63a8"), (1, "#f2b866")]) + rg("sun", [(0, "#fff3b0", 1), (1, "#ffc94d", 0)]) + "</defs>"
-         + '<g style="animation:outro 5s ease-in both"><rect width="300" height="300" fill="url(#sky)" opacity=".82" style="animation:lit 1s ease-out both"/>'
-         + '<circle cx="150" cy="270" r="150" fill="url(#sun)" style="animation:glow2 5s ease-in-out infinite"/>'
-         + '<g fill="#fff" opacity=".55"><ellipse cx="80" cy="60" rx="46" ry="12"/><ellipse cx="108" cy="52" rx="30" ry="12"/><ellipse cx="230" cy="100" rx="40" ry="10"/><ellipse cx="206" cy="94" rx="24" ry="10"/></g>'
-         + '<rect width="300" height="300" fill="#fff3b0" style="animation:flash 6s linear 1.2s both"/>'
-         + '<g style="animation:bolt 6s linear 1.2s both"><path d="M214 -10L180 62L204 66L156 150L178 154L132 232" fill="none" stroke="#ffc94d" stroke-width="14" stroke-linejoin="round" opacity=".45"/>'
-         + '<path d="M214 -10L180 62L204 66L156 150L178 154L132 232" fill="none" stroke="#fff" stroke-width="4.4" stroke-linejoin="round"/></g>'
-         + '<g style="animation:rise 1.4s cubic-bezier(.2,.9,.2,1) .35s both">' + column(24, 84, 24, 220) + "</g>"
-         + '<g style="animation:rise 1.4s cubic-bezier(.2,.9,.2,1) .6s both">' + column(276, 70, 28, 240) + "</g>"
-         + '<g style="animation:rise 1.4s cubic-bezier(.2,.9,.2,1) .85s both">' + column(250, 150, 18, 160) + "</g>"
-         + '<g style="animation:rise 1.4s cubic-bezier(.2,.9,.2,1) 1.1s both">' + column(52, 190, 14, 120) + "</g>"
-         + f'<g style="transform-origin:300px 300px;animation:sway3 5s ease-in-out infinite alternate">{olive_sprig("translate(296 286) rotate(200)", 6, 70, -.3)}</g>'
-         + f'<g style="transform-origin:0 300px;animation:sway3 6s ease-in-out infinite alternate">{olive_sprig("translate(0 292) rotate(-18)", 6, 70, .3)}</g>'
-         + '<path d="M0 300V282Q70 266 150 280T300 276V300Z" fill="#2a3a14" opacity=".9"/>'
-         + "".join(sparkle(x, y, s, "#fff3b0", i * .6, 3, None) for i, (x, y, s) in enumerate(((120, 200, 3), (180, 150, 2.6), (90, 120, 2.4), (210, 230, 3))))
-         + "</g>"
-         + '<g opacity=".3"><g style="animation:finin 5s ease-out both">' + column(280, 20, 14, 130) + olive_sprig("translate(296 150) rotate(200)", 5, 46, -.3) + sparkle(220, 26, 3, "#fff3b0", .3, 3) + "</g></g>")
-
-# ── Bandeau : l'Acropole au coucher du soleil, mer Égée, cyprès et oliviers
-def temple(cx, base, w=140):
-    n, h = 8, 44
-    x0 = cx - w / 2
-    out = (blob(f"M{x0 - 14} {base}H{x0 + w + 14}V{base - 6}H{x0 - 14}Z", "url(#mar)", MARB_SH, OUT, 2.4) + blob(f"M{x0 - 8} {base - 6}H{x0 + w + 8}V{base - 11}H{x0 - 8}Z", "url(#mar)", MARB_SH, OUT, 2.4))
+def olive_sprig(x, y, rot, s, n=5, berries=2):
+    g = f'<g transform="translate({f1(x)} {f1(y)}) rotate({rot}) scale({s:.2f})">' + line(f"M0 0L{n * 8} 0", "#5a4a2a", 1)
     for i in range(n):
-        out += column(x0 + 8 + i * (w - 16) / (n - 1), base - 11 - h, 11, h)
-    out += blob(f"M{x0 - 4} {base - 11 - h}H{x0 + w + 4}V{base - 11 - h - 9}H{x0 - 4}Z", "url(#mar)", MARB_SH, OUT, 2.4)
-    out += blob(f"M{x0 - 10} {base - 20 - h}L{cx} {base - 46 - h}L{x0 + w + 10} {base - 20 - h}Z", "url(#mar)", MARB_SH, OUT, 2.8, hi=f"M{x0} {base - 22 - h}L{cx - 4} {base - 42 - h}", hop=0)
-    out += f'<path d="M{cx - 40} {base - 24 - h}L{cx} {base - 38 - h}L{cx + 40} {base - 24 - h}Z" fill="{AEG}" opacity=".85"/>'
-    return out
+        g += use("ov", i * 8 + 3, 0, .9 - i * .06, -32 if i % 2 else 34)
+    for k in range(berries):
+        g += use("ob", 10 + k * 13, 5 + k % 2 * 2, .9)
+    return g + use("ov", n * 8, 0, .8, 0) + "</g>"
 
 
-def cypress(x, y, h, w):
-    return blob(f"M{x} {y}C{x - w} {y - h * .3:.1f} {x - w * .8:.1f} {y - h * .8:.1f} {x} {y - h}C{x + w * .8:.1f} {y - h * .8:.1f} {x + w} {y - h * .3:.1f} {x} {y}Z", "#3a5a28", "#1f3414", "#142208", 2.4, hi=f"M{x - w * .5:.1f} {y - h * .3:.1f}Q{x - w * .5:.1f} {y - h * .7:.1f} {x} {y - h * .92:.1f}", hop=.2)
+# ── Avatar : couronne de lauriers d'or posée sur le haut de la tête, ouverte devant, reflets qui courent sur les feuilles
+FRAME = (laurel(50, 50, 57, 200, 266, 7, 1, .55) + laurel(50, 50, 57, 340, 274, 7, 1, .55)
+         + use("fb", 50, -6, .55) + twinkle(14, -6, 3, "#fff6c8", 2.6) + twinkle(94, -4, 2.4, "#fff6c8", 3, 1.2) + twinkle(112, 30, 2, "#fff", 2.2, .6))
+FRAME_CSS = "-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 4px #ffd45a77) drop-shadow(0 2px 2px #3a2208aa)"
 
 
-def olive_tree(x, y, s=1):
-    return (f'<g transform="translate({x} {y}) scale({s})">' + blob("M-6 0C-4-14 -12-24 -6-36C-2-28 2-22 4-14C6-22 12-26 14-34C16-22 10-12 8 0Z", "#6b4a22", "#3e2a10", "#2a1a08", 2.4)
-            + "".join(ell(cx, cy, rx, ry, "#8aa044", "#4f6420", "#2c3a10", 2.2) for cx, cy, rx, ry in ((-8, -42, 18, 11), (14, -48, 18, 12), (4, -58, 16, 10), (28, -38, 12, 8), (-24, -34, 11, 8))) + "</g>")
+# ── Cadre de profil : drapé de lin retenu par trois fibules d'or, rameaux d'olivier et de laurier, chapiteau ionique en coin
+def swag(x0, x1, y, sag):
+    xm = (x0 + x1) / 2
+    d = f"M{x0} {y}Q{f1(xm)} {f1(y + sag * 2)} {x1} {y}L{x1} {y - 10}Q{f1(xm)} {f1(y + sag * 1.05)} {x0} {y - 10}Z"
+    g = f'<path d="{d}" fill="url(#lin)" stroke="#9a8a6a" stroke-width=".7"/>'
+    for k in range(1, 5):
+        t = k / 5
+        g += line(f"M{f1(x0 + (x1 - x0) * t * .5)} {f1(y - 3)}Q{f1(xm)} {f1(y + sag * (1.3 + t * .6))} {f1(x1 - (x1 - x0) * t * .5)} {f1(y - 3)}", "#a8987a", .8, .5)
+    g += line(f"M{x0} {y}Q{f1(xm)} {f1(y + sag * 2)} {x1} {y}", "url(#au2)", 2.4)
+    g += line(f"M{x0} {f1(y - 4)}Q{f1(xm)} {f1(y + sag * 1.25 - 2)} {x1} {f1(y - 4)}", "#fff", 1.2, .8)
+    return g
 
 
-BANNER = (GRAD + OLIVE_DEF + KF + "<defs>" + lg("sk", [(0, "#1b3f7a"), (.4, "#6a6aa8"), (.7, "#f08a5a"), (1, "#ffd079")]) + rg("sun", [(0, "#fff6c0", 1), (.4, "#ffd079", .7), (1, "#ff9a4a", 0)])
-          + lg("sea", [(0, "#2a8ad0"), (1, "#0a2b57")]) + lg("hill", [(0, "#c9a86a"), (1, "#8a6a34")]) + "</defs>"
-          + '<rect width="800" height="240" fill="url(#sk)"/><circle cx="500" cy="150" r="130" fill="url(#sun)"/><circle cx="500" cy="150" r="34" fill="#fff6c0"/>'
-          + '<g fill="#fff" opacity=".45"><ellipse cx="120" cy="50" rx="70" ry="9"/><ellipse cx="640" cy="40" rx="90" ry="10"/><ellipse cx="330" cy="30" rx="50" ry="7"/></g>'
-          + '<path d="M0 240V176Q100 160 190 172T330 168L330 240Z" fill="#1d4a82" opacity=".0"/>'
-          + '<rect x="560" y="168" width="240" height="72" fill="url(#sea)"/>' + "".join(f'<path d="M{580 + i * 40} {178 + (i % 3) * 18}h22" stroke="#ffe9b0" stroke-width="2" stroke-linecap="round" {A("pulse", 3 + i % 3, delay=i * .4)}/>' for i in range(6))
-          + blob("M650 160h36L680 172H656Z", "#7a4a22", "#4a2a10", "#2a1a08", 2) + blob("M668 158V120L690 156Z", "#fffaf0", MARB_SH, OUT, 2) + blob("M664 158V132L648 156Z", "#f4ddb0", "#d8b878", OUT, 2)
-          + "".join(f'<path d="M{x} {y}q4-5 8 0q4-5 8 0" stroke="#2a1a3a" stroke-width="2" fill="none" stroke-linecap="round" {A("pulse", 2 + i, delay=i * .5)}/>' for i, (x, y) in enumerate(((210, 70), (240, 54), (600, 80), (640, 66))))
-          + blob("M130 240Q250 120 400 118Q550 120 680 240Z", "url(#hill)", "#6a4a1c", "#3a2808", 3, hi="M170 220Q260 140 380 128Q300 150 220 226Z", hop=.3)
-          + temple(400, 134, 150)
-          + cypress(140, 220, 120, 16) + cypress(168, 226, 90, 12) + cypress(110, 232, 80, 11) + olive_tree(690, 226, 1.4) + olive_tree(760, 232, 1.0) + olive_tree(60, 236, .9)
-          + '<path d="M0 240V218Q120 206 260 226T520 224T800 214V240Z" fill="#33481a" stroke="#222f10" stroke-width="3"/>'
-          + olive_sprig("translate(330 236) rotate(-12)", 5, 50, -.4).replace("ol", "ol") + olive_sprig("translate(470 238) rotate(192)", 5, 50, .4))
+def ionic(x, y, s):
+    return (f'<g transform="translate({x} {y}) scale({s})">'
+            '<path d="M-40 -6H40V4H-40Z" fill="url(#mar)" stroke="#8a7a5a" stroke-width=".8"/>'
+            '<path d="M-34 4C-50 4 -50 26 -34 26C-24 26 -24 12 -32 12C-37 12 -37 19 -33 19" fill="url(#mar)" stroke="#8a7a5a" stroke-width="1"/>'
+            '<path d="M34 4C50 4 50 26 34 26C24 26 24 12 32 12C37 12 37 19 33 19" fill="url(#mar)" stroke="#8a7a5a" stroke-width="1"/>'
+            '<path d="M-26 4H26V12H-26Z" fill="url(#mar)" stroke="#8a7a5a" stroke-width=".8"/>'
+            + "".join(f'<ellipse cx="{x_}" cy="8" rx="2.4" ry="3" fill="#d8ccb0"/>' for x_ in (-16, -8, 0, 8, 16))
+            + '<path d="M-22 12H22V60H-22Z" fill="url(#mar)" stroke="#8a7a5a" stroke-width=".8"/>'
+            + "".join(f'<path d="M{x_} 14V60" stroke="#b8aa88" stroke-width="1.4"/>' for x_ in (-14, -7, 0, 7, 14)) + "</g>")
 
-TRIDENT_CUR = ('<g transform="rotate(38 14 14)"><path d="M14 27V9" stroke="#4a3414" stroke-width="5.4" stroke-linecap="round"/><path d="M14 27V9" stroke="#ffd45c" stroke-width="2.6" stroke-linecap="round"/>'
-               '<path d="M6 4Q6 12 14 12Q22 12 22 4" fill="none" stroke="#4a3414" stroke-width="5.4" stroke-linecap="round"/><path d="M6 4Q6 12 14 12Q22 12 22 4" fill="none" stroke="#ffd45c" stroke-width="2.6" stroke-linecap="round"/>'
-               '<path d="M14 12V3" stroke="#4a3414" stroke-width="5.4" stroke-linecap="round"/><path d="M14 12V3" stroke="#ffd45c" stroke-width="2.6" stroke-linecap="round"/>'
-               '<path d="M14 .4L17.6 5.4H10.4Z" fill="#ffd45c" stroke="#4a3414" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 1.4L9 6H3Z" fill="#ffd45c" stroke="#4a3414" stroke-width="1.8" stroke-linejoin="round"/>'
-               '<path d="M22 1.4L25 6H19Z" fill="#ffd45c" stroke="#4a3414" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.6 14V24" stroke="#fff6c0" stroke-width="1.1" stroke-linecap="round"/></g>')
-LEAF = sprite('<path d="M2 18C2 8 9 2 18 2C18 12 12 18 2 18Z" fill="COL" stroke="#2c3a10" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 16L14 6" stroke="#e8f0b8" stroke-width="1.3" stroke-linecap="round"/>')
-SHARD = sprite('<circle cx="10" cy="10" r="9.6" fill="#ffd45c" opacity=".3"/><path d="M10 1.6L12.3 7.7 18.4 10 12.3 12.3 10 18.4 7.7 12.3 1.6 10 7.7 7.7Z" fill="#fff3b0" stroke="#8a5a0a" stroke-width="1.8" stroke-linejoin="round"/>')
 
+def top_svg():
+    g = '<path d="M0 0H560V40Q420 70 280 50T0 46Z" fill="#1a1206" opacity=".5" filter="url(#b3)"/>'
+    g += '<g opacity=".55" filter="url(#b1)">' + swag(-60, 160, 10, 26) + swag(400, 620, 10, 26) + "</g>"
+    g += '<g opacity=".75" filter="url(#b1)">' + olive_sprig(110, 6, 18, 1.5, 6, 1) + olive_sprig(450, 4, 162, 1.4, 6, 1) + "</g>"
+    g += swag(30, 280, 20, 34) + swag(280, 540, 20, 30)
+    g += laurel(155, 168, 150, 236, 290, 9, 1.35, .7) + laurel(405, 176, 156, 304, 250, 9, 1.3, .65)
+    g += f'<g {an("sway", 5, 0, "280px 20px", "infinite alternate")}>' + olive_sprig(280, 22, 100, 1.6, 6, 3) + "</g>"
+    g += f'<g {an("sway", 6, -2, "30px 20px", "infinite alternate")}>' + olive_sprig(30, 20, 70, 1.4, 6, 2) + "</g>"
+    g += f'<g {an("sway", 5.5, -1, "540px 20px", "infinite alternate")}>' + olive_sprig(540, 20, 112, 1.4, 6, 2) + "</g>"
+    g += olive_sprig(296, 16, -14, 1.3, 5, 1) + olive_sprig(262, 16, -168, 1.2, 5, 1) + olive_sprig(54, 14, -6, 1.1, 5, 1) + olive_sprig(516, 12, -176, 1.1, 5, 1)
+    g += ionic(-2, 22, 1.15)
+    g += use("fb", 30, 20, 1.3) + use("fb", 280, 20, 1.6) + use("fb", 540, 20, 1.3)
+    g += "".join(twinkle(x, y, s, "#fff6c8", 2.4 + i % 3 * .5, i * .5) for i, (x, y, s) in enumerate(((160, 74, 2.8), (318, 86, 3), (420, 72, 2.6), (510, 84, 2.2), (220, 60, 2))))
+    return g
+
+
+def side_svg():
+    g = line("M20 0C14 26 26 52 18 84S22 130 20 160", "#5a4a2a", 1.1)
+    for k, (y, rot, s) in enumerate(((14, 30, 1), (30, 150, .95), (48, 40, .85), (66, 140, .8), (86, 30, .7), (104, 150, .6), (126, 40, .5), (146, 150, .4))):
+        x = 20 + 3 * math.sin(k * 1.4)
+        g += use("ov", x, y, s * 1.2, rot)
+    g += use("ob", 24, 40, .9) + use("ob", 16, 94, .7)
+    return f'<g {an("sway", 4.4, 0, "20px 0px", "infinite alternate")}>{g}</g>'
+
+
+def bottom_svg():
+    a = ('<g transform="translate(60 36)"><path d="M-6 -30H6V-26C6 -22 16 -18 16 0C16 18 8 26 0 28C-8 26 -16 18 -16 0C-16 -18 -6 -22 -6 -26Z" fill="url(#amp)" stroke="#4a1e08" stroke-width=".9"/>'
+         '<path d="M-6 -24C-16 -24 -16 -12 -12 -10M6 -24C16 -24 16 -12 12 -10" fill="none" stroke="#4a1e08" stroke-width="1.8"/>'
+         '<path d="M-15 -4H15V6H-15Z" fill="#1a0e08" opacity=".85"/>'
+         '<path d="M-13 1H-9V-2H-5V4H-1V-2H3V4H7V-2H11V1" fill="none" stroke="#e48a4a" stroke-width=".8"/>'
+         '<path d="M-10 -16C-12 -6 -12 10 -8 18" stroke="#ffc08a" stroke-width="1.4" fill="none" opacity=".6" stroke-linecap="round"/>'
+         '<rect x="-8" y="27" width="16" height="3" fill="#7a3612"/></g>')
+    return olive_sprig(14, 62, -20, 1, 4, 2) + a + twinkle(86, 16, 2.6, "#fff6c8", 2.8)
+
+
+# ── Effet de profil : nuages d'orage qui roulent sur le haut droit, trois éclairs qui frappent avec un flash,
+#    puis l'or perce (rayons) et des feuilles de laurier volent ; reste un petit éclair discret
+def scene():
+    g = '<g style="animation:gone 4.6s ease-in forwards">'
+    g += '<rect width="300" height="300" fill="url(#vei)" style="animation:inn 1s ease-out both"/>'
+    g += ('<g transform="translate(230 70)"><g style="opacity:0;animation:rayr 2.6s ease-out 2.2s both">' + "".join(
+        f'<path d="M0 0L{f1(150 * math.cos(math.radians(a - 5)))} {f1(150 * math.sin(math.radians(a - 5)))}L{f1(150 * math.cos(math.radians(a + 5)))} {f1(150 * math.sin(math.radians(a + 5)))}Z" fill="url(#ray)"/>'
+        for a in range(60, 200, 20)) + "</g></g>")
+    for k, (x, y, dl, s) in enumerate(((210, 60, 1.0, 1.1), (262, 80, 1.5, .8), (160, 50, 2.0, .7))):
+        g += (f'<g transform="translate({x} {y}) scale({s})"><g style="opacity:0;animation:flash .7s linear {f1(dl)}s both">'
+              f'<circle cy="30" r="40" fill="#cfe0ff" opacity=".35" filter="url(#b8)"/>' + use("bt") + "</g></g>")
+    g += '<rect width="300" height="160" fill="#eaf2ff" style="opacity:0;animation:flash .5s linear 1s both" opacity=".25"/>'
+    g += '<g style="animation:roll 1.2s cubic-bezier(.2,.8,.2,1) both">' + cloud(mass(110, 320, 22, 18, 40, 7, 3), "url(#sto)", "url(#stl)", "#0a0c14", 2.2) + "</g>"
+    g += '<g style="animation:roll 1s cubic-bezier(.2,.8,.2,1) .2s both">' + cloud(mass(170, 330, 54, 12, 26, 8), "url(#sto)", "url(#stl)", "#0a0c14", 2) + "</g>"
+    g += "".join(f'<g transform="translate({x} {y})"><g style="opacity:0;animation:fl 2s ease-in {f1(dl)}s both">' + use("lf", 0, 0, 1.2, k * 50) + "</g></g>"
+                 for k, (x, y, dl) in enumerate(((250, 90, 2.4), (200, 70, 2.6), (280, 120, 2.8), (180, 110, 3), (230, 60, 3.1), (290, 80, 2.5))))
+    g += "</g>"
+    g += ('<g style="opacity:0;animation:calm 5s ease-out forwards"><g opacity=".3">' + f'<g {an("bob", 5)}>' + use("bt", 272, 22, .45) + "</g>"
+          + twinkle(250, 24, 2.2, "#fff6c8", 3) + "</g></g>")
+    return g
+
+
+# ── Bandeau : coucher de soleil sur la mer Égée, îles lointaines, temple sur la colline au centre, oliviers et cyprès devant
+def temple(x, y, s):
+    g = f'<g transform="translate({x} {y}) scale({s})">'
+    g += '<path d="M-70 0H70V6H-70ZM-64 -6H64V0H-64Z" fill="url(#tmp)" stroke="#7a4a3a" stroke-width=".6"/>'
+    for i in range(8):
+        cx = -56 + i * 16
+        g += f'<rect x="{cx - 3.6}" y="-46" width="7.2" height="40" fill="url(#tmp)"/><path d="M{cx - 1.5} -46V-6" stroke="#c88a5a" stroke-width="1" opacity=".6"/>'
+    g += '<path d="M-66 -46H66V-54H-66Z" fill="url(#tmp)" stroke="#7a4a3a" stroke-width=".6"/><path d="M-68 -54H68L0 -76Z" fill="url(#tmp)" stroke="#7a4a3a" stroke-width=".6"/>'
+    g += '<path d="M-52 -57H52L0 -72Z" fill="#c88a5a" opacity=".45"/></g>'
+    return g
+
+
+def cypress(x, y, h):
+    return f'<path d="M{x} {y}C{x - h * .14} {y - h * .4} {x - h * .08} {y - h * .8} {x} {y - h}C{x + h * .08} {y - h * .8} {x + h * .14} {y - h * .4} {x} {y}Z" fill="#1a1a1e"/>'
+
+
+def olive_tree(x, y, s):
+    g = f'<g transform="translate({x} {y}) scale({s})"><path d="M0 0C-2 -10 4 -18 -2 -30M0 -18C6 -24 10 -26 14 -34" stroke="#1e1610" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    g += cloud([(-14, -36, 12), (0, -44, 15), (16, -38, 12), (6, -30, 10), (-6, -28, 9)], "#2a2a22", "#6a5a3a", None, 1.2) + "</g>"
+    return g
+
+
+def banner():
+    g = '<rect width="800" height="240" fill="url(#sky)"/>'
+    g += f'<circle cx="400" cy="150" r="120" fill="url(#sun)" {an("glow", 6)}/><circle cx="400" cy="150" r="30" fill="#fff6dc"/>'
+    g += '<g opacity=".55" filter="url(#b3)">' + cloud([(120, 60, 18), (150, 54, 22), (186, 60, 16), (600, 44, 16), (630, 38, 20), (664, 46, 14)], "#e8a0a0", "#ffe0b8", None, 1.4) + "</g>"
+    g += '<path d="M0 160L60 150L110 156L170 146L230 160Z" fill="url(#isl)" opacity=".8"/><path d="M560 160L620 144L680 152L740 142L800 156V160Z" fill="url(#isl)" opacity=".8"/>'
+    g += '<rect y="160" width="800" height="80" fill="url(#sea)"/>'
+    g += "".join(f'<path d="M{400 - w} {y}H{400 + w}" stroke="#ffe9b8" stroke-width="1.6" stroke-linecap="round" {an("glow", 2 + i * .4, -i * .3)}/>'
+                 for i, (w, y) in enumerate(((50, 168), (40, 178), (64, 190), (30, 202), (54, 214), (20, 226))))
+    g += '<path d="M240 240C280 196 330 170 400 166S540 200 580 240Z" fill="url(#hill)"/>'
+    g += temple(400, 168, 1.05)
+    g += cypress(330, 200, 70) + cypress(470, 206, 60) + cypress(486, 210, 44)
+    g += '<path d="M0 240V214C60 200 120 210 180 222S260 240 260 240ZM800 240V210C740 198 680 206 620 220S560 240 560 240Z" fill="#1a1216"/>'
+    g += olive_tree(80, 220, 1.4) + olive_tree(170, 230, 1) + olive_tree(720, 216, 1.5) + olive_tree(640, 230, .9) + cypress(30, 230, 90) + cypress(770, 226, 96)
+    g += "".join(f'<g transform="translate({x} {y})"><g {an("drift", 6 + i, -i, None, "infinite alternate")}><path d="M-5 0Q-2.5 -3 0 0Q2.5 -3 5 0" fill="none" stroke="#2a1a2a" stroke-width="1"/></g></g>'
+                 for i, (x, y) in enumerate(((300, 80), (316, 90), (520, 70))))
+    return g
+
+
+def cursor():
+    """Trident d'or clair, pointe centrale en haut à gauche au hotspot."""
+    return '<defs><linearGradient id="grs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8660a"/><stop offset="0.35" stop-color="#ffcf3a"/><stop offset="0.7" stop-color="#fff6c8"/><stop offset="1" stop-color="#e6a92a"/></linearGradient><linearGradient id="grc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8660a"/><stop offset="0.35" stop-color="#ffcf3a"/><stop offset="0.7" stop-color="#fff6c8"/><stop offset="1" stop-color="#e6a92a"/></linearGradient><linearGradient id="grl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8660a"/><stop offset="0.6" stop-color="#ffcf3a"/><stop offset="1" stop-color="#ffe48a"/></linearGradient><linearGradient id="grr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffd54a"/><stop offset="0.5" stop-color="#fff6c8"/><stop offset="1" stop-color="#e0a02a"/></linearGradient><radialGradient id="grp" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#fff8d8"/><stop offset="0.5" stop-color="#ffcf3a"/><stop offset="1" stop-color="#a8660a"/></radialGradient></defs><g transform="translate(4 3) rotate(-45)" stroke="#7a4a08" stroke-width=".7" stroke-linejoin="round"><rect x="-1.15" y="5" width="2.3" height="26" rx="1" fill="url(#grs)"/><rect x="-1.7" y="15.4" width="3.4" height="2.4" rx=".6" fill="#2f78d0" stroke="#0e2e5e" stroke-width=".5"/><circle cy="31.2" r="1.7" fill="url(#grp)"/><path d="M-1.4 10.2C-5 10.2-6 8.6-6 6.6V3.2L-7.4 4.4-6.2 0-3.8 3.8-4.2 3.6V6.4C-4.2 7.6-3 8-1.4 8Z" fill="url(#grl)"/><path d="M1.4 10.2C5 10.2 6 8.6 6 6.6V3.2L7.4 4.4 6.2 0 3.8 3.8 4.2 3.6V6.4C4.2 7.6 3 8 1.4 8Z" fill="url(#grr)"/><path d="M0 0 2.2 5.4 1.2 5V9.6H-1.2V5L-2.2 5.4Z" fill="url(#grc)"/><rect x="-2.6" y="8" width="5.2" height="2.6" rx="1" fill="url(#grp)"/><path d="M.5 11V30M.4 2.4 1 4.6" stroke="#fffbe0" stroke-width=".55" stroke-linecap="round"/></g><path d="M5.2 .1L5.7 1.3 6.9 1.8 5.7 2.3 5.2 3.5 4.7 2.3 3.5 1.8 4.7 1.3Z" fill="#fff" stroke="none"/><path d="M23 17.6L23.3 18.3 24 18.6 23.3 18.9 23 19.6 22.7 18.9 22 18.6 22.7 18.3Z" fill="#fff6c8" stroke="none" opacity="0.9"/>'
+
+
+def sprite(kind):
+    if kind == 0:
+        inner = '<g transform="translate(-9 0)">' + DEFS["ov"].replace('<g id="ov">', "<g>") + "</g>"
+    elif kind == 1:
+        inner = '<g transform="translate(-9 0) scale(.95)">' + DEFS["lf"].replace('<g id="lf">', "<g>").replace(LEAF, LEAF) + "</g>"
+    else:
+        inner = '<g transform="rotate(90)">' + DEFS["ob"].replace('<g id="ob">', "<g>") + "</g>"
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-11 -11 22 22">' + raw_svg(inner, "", DEFS) + "</svg>"
+
+
+SL = "preserveAspectRatio='xMidYMin slice'"
 CSS = [
-    frame_css("gr-laurier", FRAME, "-26 -26 152 152", "#ffd45caa"),
-    pframe_css("gr-temple", BORDER, 24, 18, svg(TOP, "0 0 224 104"), 104, 0, svg(BOT, "0 0 64 80"), 56, 70, "#ffd45c66"),
-    pfx_css("gr-olympe", SCENE),
-    banner_css("gr-acropole", BANNER),
-    name_css("gr-or", "#ffe9a0", "#8a5a0a", "#ffc94d", "#ffc94d88"),
+    f'.av.fr-gr-laurier::before{{inset:-20%;border-radius:0;border:0;background:{S(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-gr-laurier::after{{content:none}}',
+    '.pfr.pf-gr-temple{background:none;box-shadow:inset 0 0 0 1px #ffd45a33,inset 0 0 26px #f3ece014}'
+    f'.pfr.pf-gr-temple::before{{background:{S(top_svg(), "0 0 560 120", SL)} top center/100% 88px no-repeat;filter:drop-shadow(0 3px 3px #1a1206aa)}}'
+    f'.pfr.pf-gr-temple::after{{background:{S(side_svg(), "0 0 40 170")} top 66px right 0/30px 128px no-repeat,{S(bottom_svg(), "0 0 100 70")} bottom 2px right 4px/96px 67px no-repeat;'
+    'filter:drop-shadow(0 2px 2px #1a1206aa)}',
+    f'.pfx-gr-olympe::before{{background:{S(scene(), "0 0 300 300", "preserveAspectRatio=\'xMaxYMin slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-gr-olympe::after{{display:none}}',
+    f'.banner.bn-gr-acropole{{background:{S(banner(), "0 0 800 240", "preserveAspectRatio=\'xMidYMid slice\'")} center/cover no-repeat}}',
+    '.nf-gr-or{color:#ffe7a0;text-shadow:0 1px 0 #6b4310,0 0 7px #ffc94a,0 0 16px #ff9a3a88;animation:gr-glow 3.6s ease-in-out infinite}'
+    '@keyframes gr-glow{0%,100%{opacity:1}50%{opacity:.86}}@media (prefers-reduced-motion:reduce){.nf-gr-or{animation:none}}',
 ]
 PACK = {
     "css": "\n".join(CSS),
-    "curs": {"gr-trident": [TRIDENT_CUR, 4, 3]},
-    "trails": {"gr-olivier": {"sprites": [LEAF.replace("COL", c) for c in (OLIVE, "#b6c864", "#6a8230")] + [SHARD],
-                              "size": [7, 13], "vx": [-.2, .2], "vy": [-.2, .15], "life": [500, 850]}},
-    "labels": {"frame": [["gr-laurier", "Couronne de lauriers"]], "pframe": [["gr-temple", "Temple de marbre"]],
-               "effect": [["gr-olympe", "Colère de l'Olympe"]], "banner": [["gr-acropole", "L'Acropole au couchant"]],
-               "name": [["gr-or", "Or antique"]], "cur": [["gr-trident", "Trident doré"]], "trail": [["gr-olivier", "Feuilles d'olivier"]]},
-    "packs": {"ancient-greece": ["Grèce antique", "Lauriers dorés, temple de marbre, éclair de l'Olympe, Acropole et oliviers."]},
+    "curs": {"gr-trident": [cursor(), 4, 3]},
+    "trails": {"gr-olivier": {"sprites": [sprite(0), sprite(1), sprite(0), sprite(2)], "size": [9, 14], "vx": [-.15, .15], "vy": [-.1, .2], "life": [550, 950],
+                              "orient": True, "seq": True, "blend": "source-over", "shrink": .2}},
+    "labels": {"frame": [["gr-laurier", "Couronne de lauriers"]], "pframe": [["gr-temple", "Drapé et fibules d'or"]],
+               "effect": [["gr-olympe", "Colère de l'Olympe"]], "banner": [["gr-acropole", "Temple au couchant"]],
+               "name": [["gr-or", "Or antique"]], "cur": [["gr-trident", "Trident doré"]], "trail": [["gr-olivier", "Rameau d'olivier"]]},
+    "packs": {"ancient-greece": ["Grèce antique", "Lauriers d'or, drapé de lin, orage de l'Olympe et temple au couchant."]},
     "hero": {"grece": ["bn-gr-acropole", "Nouveau"]},
-    "en": {"Couronne de lauriers": "Laurel wreath", "Temple de marbre": "Marble temple", "Colère de l'Olympe": "Wrath of Olympus",
-           "L'Acropole au couchant": "The Acropolis at sunset", "Or antique": "Ancient gold", "Trident doré": "Golden trident",
-           "Feuilles d'olivier": "Olive leaves", "Nouveau": "New",
-           "Lauriers dorés, temple de marbre, éclair de l'Olympe, Acropole et oliviers.": "Golden laurels, a marble temple, a bolt from Olympus, the Acropolis and olive trees."},
+    "en": {"Couronne de lauriers": "Laurel crown", "Drapé et fibules d'or": "Drapery and gold brooches", "Colère de l'Olympe": "Wrath of Olympus",
+           "Temple au couchant": "Temple at sunset", "Or antique": "Ancient gold", "Trident doré": "Golden trident", "Rameau d'olivier": "Olive branch",
+           "Grèce antique": "Ancient Greece", "Nouveau": "New",
+           "Lauriers d'or, drapé de lin, orage de l'Olympe et temple au couchant.": "Golden laurels, linen drapery, a storm on Olympus and a temple at sunset."},
 }
 
 if __name__ == "__main__":
-    write("ancient-greece", "pack_ancient_greece.py", PACK)
+    write(PACK, "ancient-greece")

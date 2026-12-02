@@ -1,328 +1,292 @@
-"""Pack « Miami Nights » (v2) : palmiers, hibiscus, voiture de sport, coucher de soleil rétro. Écrit packs/miami-nights.js.
-
-Créations originales (dessins faits pour TikWave). Lancer : .venv/Scripts/python.exe tools/pack_miami_nights.py
+"""Pack « Miami Nights » (v3) : synthwave. Palmiers en tubes néon, palmes au contre-jour du couchant, soleil rétro à bandes,
+flamant rose en néon, hôtels Art déco d'Ocean Drive. Traînée = sillage lumineux orienté. Créations originales.
+Écrit packs/miami-nights.js. Lancer : .venv/Scripts/python.exe tools/pack_miami_nights.py
 """
-import json
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from decorations import A, star, svg  # noqa: E402
+from v3kit_b import (banner_css, blur, crm, f, frame_css, lg, mix, name_css, path, pfx_css, pframe_css, poly, rg, spark,  # noqa: E402
+                     sprite, style, write)
 
-# ── Boîte à outils « illustration » : contour sombre épais, ombre en aplat, lumière en dégradé (dessins originaux)
-def _h(c):
-    c = c.lstrip("#")
-    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
-
-
-def mix(a, b, t):
-    return "#%02x%02x%02x" % tuple(round(p + (q - p) * t) for p, q in zip(_h(a), _h(b)))
+PINK, CYAN, PUR, ORA, SUN = "#ff3fae", "#35f0ff", "#2a0b3e", "#ff8a3d", "#ffe36b"
+OL = "#14051f"
 
 
-def f(v):
-    return ("%.1f" % v).rstrip("0").rstrip(".")
+def neon(d, col, w, p, extra=""):
+    """Tube néon : halo flou, tube de couleur, cœur blanc."""
+    return (f'<g {extra}>' + path(d, stroke=col, w=w * 3.2, extra=f'opacity=".45" filter="url(#{p}nb)"') + path(d, stroke=col, w=w)
+            + path(d, stroke="#fff", w=w * .32, extra='opacity=".9"') + "</g>")
 
 
-def crm(pts, closed=True, k=1 / 6):
-    """Courbe lisse passant par les points (Catmull-Rom → Bézier). Un point doublé donne un angle vif."""
-    n = len(pts)
-    P = (lambda i: pts[i % n]) if closed else (lambda i: pts[max(0, min(n - 1, i))])
-    d = f"M{f(pts[0][0])} {f(pts[0][1])}"
-    for i in range(n if closed else n - 1):
-        p0, p1, p2, p3 = P(i - 1), P(i), P(i + 1), P(i + 2)
-        d += (f"C{f(p1[0] + (p2[0] - p0[0]) * k)} {f(p1[1] + (p2[1] - p0[1]) * k)} "
-              f"{f(p2[0] - (p3[0] - p1[0]) * k)} {f(p2[1] - (p3[1] - p1[1]) * k)} {f(p2[0])} {f(p2[1])}")
-    return d + ("Z" if closed else "")
+def ndefs(p, sd=1.6):
+    return blur(p + "nb", sd)
 
 
-def poly(pts):
-    return "M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z"
+FLICK = "@keyframes flick{0%,86%,90%,94%,100%{opacity:1}88%,92%{opacity:.25}}@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}"
 
 
-def sym(half, cx=50):
-    """Contour symétrique : moitié gauche (de haut en bas) + son miroir."""
-    return half + [(2 * cx - x, y) for x, y in reversed(half)]
+# ── Palme réaliste (folioles) ───────────────────────────────────────────────
+def frond(x, y, L, ang, bend, p, fill, rim, n=16, width=.32):
+    """Palme : nervure courbe de (x, y) sur une longueur L, angle ang (degrés), courbure bend ; folioles fines alternées."""
+    a = math.radians(ang)
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        dx, dy = t * L, bend * L * t * t
+        pts.append((x + dx * math.cos(a) - dy * math.sin(a), y + dx * math.sin(a) + dy * math.cos(a)))
+    d, dr = "", ""
+    for i in range(1, n):
+        (x0, y0), (x1, y1) = pts[i - 1], pts[i + 1]
+        tx, ty = x1 - x0, y1 - y0
+        m = math.hypot(tx, ty) or 1
+        tx, ty = tx / m, ty / m
+        nx, ny = -ty, tx
+        t = i / n
+        ln_ = L * width * math.sin(math.pi * (t * .85 + .1)) ** .8
+        px, py = pts[i]
+        for s in (1, -1):
+            ex, ey = px + (nx * s * .85 + tx * .55) * ln_, py + (ny * s * .85 + ty * .55) * ln_ + ln_ * .25
+            bx, by = px + tx * L / n * .9, py + ty * L / n * .9
+            leaf = f"M{f(px)} {f(py)}Q{f((px + ex) / 2 + nx * s * 1.2)} {f((py + ey) / 2 + ny * s * 1.2)} {f(ex)} {f(ey)}Q{f((bx + ex) / 2)} {f((by + ey) / 2)} {f(bx)} {f(by)}Z"
+            if s == 1:
+                d += leaf
+            else:
+                dr += leaf
+    spine = "M" + "L".join(f"{f(px)} {f(py)}" for px, py in pts)
+    return path(dr, mix(fill, "#000000", .35)) + path(d, fill) + path(d, "none", rim, .5, 'opacity=".8"') + path(spine, stroke=mix(fill, "#000000", .5), w=L * .018 + .4)
 
 
-class Cv:
-    """Un dessin SVG : les formes ombrées partagent leurs dégradés et leurs tracés (<use>) pour rester légères."""
-
-    def __init__(s, p="a", ol="#2a0f08"):
-        s.p, s.n, s.defs, s.ol, s.gr = p, 0, "", ol, {}
-
-    def grad(s, base):
-        if base not in s.gr:
-            s.gr[base] = f"{s.p}g{len(s.gr)}"
-            s.defs += (f'<linearGradient id="{s.gr[base]}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{mix(base, "#ffffff", .42)}"/>'
-                       f'<stop offset=".62" stop-color="{base}"/></linearGradient>')
-        return s.gr[base]
-
-    def shape(s, d, base, sw=3, ol=None, dx=-2.4, dy=-2.4, extra=""):
-        s.n += 1
-        i = f"{s.p}{s.n}"
-        s.last = i
-        ol = ol or s.ol
-        s.defs += f'<path id="p{i}" d="{d}"/><clipPath id="c{i}"><use href="#p{i}"/></clipPath>'
-        return (f'<use href="#p{i}" fill="{mix(base, ol, .5)}" stroke="{ol}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
-                f'<g clip-path="url(#c{i})"><use href="#p{i}" transform="translate({dx} {dy})" fill="url(#{s.grad(base)})" stroke="none"/></g>')
-
-    def sym(s, name, inner):
-        s.defs += f'<g id="{s.p}{name}">{inner}</g>'
-
-    def use(s, name, x=0, y=0, sc=1, rot=0, extra=""):
-        return f'<use href="#{s.p}{name}" transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(sc)})" {extra}/>'
-
-    def out(s, inner, vb, extra=""):
-        return svg((f"<defs>{s.defs}</defs>" + inner).replace('"', "'"), vb, extra)
-
-
-def hi(d, c="#fff", w=1.6, o=.8):
-    """Reflet : trait blanc arrondi."""
-    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" opacity="{o}"/>'
-
-
-def ln(d, c, w, extra=""):
-    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" {extra}/>'
-
-
-import math, json, os
-
-PINK, CYAN, PUR, GREEN, SUN1 = "#ff4fb8", "#3ef2ff", "#2a0b3e", "#22b87c", "#ffe66d"
-
-
-def ell(cx, cy, rx, ry):
-    return f"M{f(cx - rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx + rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx - rx)} {f(cy)}Z"
-
-
-def frond_d(N=9):
-    up, lo = [], []
-    for i in range(N + 1):
-        t = i / N
-        px, py = t, -.38 * math.sin(math.pi * t * .85) + .28 * t * t
-        dx, dy = 1, -.38 * math.pi * .85 * math.cos(math.pi * t * .85) + .56 * t
-        n = math.hypot(dx, dy)
-        nx, ny = -dy / n, dx / n
-        w = .21 * math.sin(math.pi * (t * .92 + .04)) ** .75
-        up.append((px + nx * w * (1 if i % 2 else .55), py + ny * w * (1 if i % 2 else .55)))
-        lo.append((px - nx * w * (.55 if i % 2 else 1), py - ny * w * (.55 if i % 2 else 1)))
-    tip = (px + dx / n * .07, py + dy / n * .07)
-    return poly(up + [tip] + lo[::-1]), "M0 0" + "".join(f"L{f(.01 * round(100 * (t / 9)))} {f(.01 * round(100 * (-.38 * math.sin(math.pi * (t / 9) * .85) + .28 * (t / 9) ** 2)))}" for t in range(1, 10))
-
-
-def frond(cv, col=GREEN):
-    d, spine = frond_d()
-    return cv.shape(d, col, .06, PUR, -.03, -.03) + ln(spine, mix(col, "#ffffff", .5), .035, 'opacity=".7"')
-
-
-def hibiscus(cv):
-    pet = ""
-    for k in range(5):
-        a = math.radians(k * 72)
-        c, s = math.cos(a), math.sin(a)
-        pts = [(0, 0), (-6, -4), (-9, -12), (-4, -17), (3, -16), (8, -11), (6, -4)]
-        q = [(x * c - y * s, x * s + y * c) for x, y in pts]
-        pet += crm(q, True, 1 / 6)
-    g = cv.shape(pet, "#ff5aa8", 2.6, "#5a0b3a", -2, -2)
-    g += f'<circle r="4.4" fill="#c4147a"/>' + ln("M0 0L9-10", "#ffd45e", 1.8) + "".join(f'<circle cx="{9 + k * .8}" cy="{-10 - k * .4}" r="1.3" fill="#ffb02e"/>' for k in (0, 1))
-    g += hi("M-8-12Q-5-16-1-16", "#fff", 1.6, .7)
-    return g
-
-
-def car_g(cv):
-    body = "M0 14L2 8Q10 6.5 19 5L29-1.5Q42-5 52 1.5L60 6Q67 8 67 14Z"
-    g = f'<ellipse cx="33" cy="19" rx="38" ry="3.6" fill="{CYAN}" opacity=".6"/>'
-    g += cv.shape(body, PINK, 2.8, PUR)
-    g += cv.shape("M28 5L33-.2Q42-2.6 49 2.2L52 5Z", "#8fe9ff", 2, PUR) + hi("M34 .6Q40-1 46 1", "#fff", 1.2, .8)
-    g += ln("M4 11H64", "#ffd1ef", 1.2, 'opacity=".8"') + cv.shape("M58 7L66 9L66 12L58 11Z", "#fff6c2", 1.8, PUR)
-    g += cv.shape(poly([(0, 6), (-3, 4), (-3, 6.4), (2, 9)]), "#c4147a", 1.8, PUR)
-    for x in (14, 51):
-        g += f'<circle cx="{x}" cy="14.5" r="6" fill="#140616" stroke="{PUR}" stroke-width="2.4"/><circle cx="{x}" cy="14.5" r="3" fill="#d6d6e6"/><circle cx="{x}" cy="14.5" r="1.1" fill="#140616"/>'
-    return g
-
-
-def retro_sun(cv, cx, cy, r, bands=5, ol=True):
-    cv.n += 1
-    mid = f"{cv.p}m{cv.n}"
-    cuts = "".join(f'<rect x="{cx - r - 2}" y="{cy + r * (i / bands) * .9:.1f}" width="{2 * r + 4}" height="{r * .05 * (i + 1):.1f}" fill="#000"/>' for i in range(1, bands + 1))
-    if "sun" not in cv.defs:
-        cv.defs += (f'<linearGradient id="{cv.p}sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{SUN1}"/><stop offset=".5" stop-color="#ff8a5c"/><stop offset="1" stop-color="#ff3d9a"/></linearGradient>')
-    cv.defs += f'<mask id="{mid}"><rect x="{cx - r - 3}" y="{cy - r - 3}" width="{2 * r + 6}" height="{2 * r + 6}" fill="#fff"/>{cuts}</mask>'
-    return f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{cv.p}sun)" mask="url(#{mid})"/>' + ln(f"M{cx - r * .6:.0f} {cy - r * .62:.0f}Q{cx - r * .3:.0f} {cy - r * .9:.0f} {cx + r * .1:.0f} {cy - r * .95:.0f}", "#fff", max(2, r * .05), 'opacity=".55"')
-
-
+# ── Avatar : palmier en tubes néon ──────────────────────────────────────────
 def frame():
-    cv = Cv("fr", PUR)
-    cv.sym("fr", frond(cv))
-    cv.sym("hb", hibiscus(cv))
-    cv.sym("car", car_g(cv))
+    p = "fp"
+    g = "<defs>" + ndefs(p, 1.4) + "</defs>" + style(FLICK)
+    trunk = crm([(-6, 104), (-2, 76), (2, 46), (10, 18), (20, 0)], False)
+    g += neon(trunk, PINK, 2.2, p)
+    g += path("".join(f"M{x - 3} {y}l6 -1.4" for x, y in ((-3, 90), (-1, 74), (1, 58), (4, 42), (8, 28))), stroke=PINK, w=1.1, extra='opacity=".9"')
+    fr = ""
+    for ang, L, bend in ((-170, 30, -.25), (-120, 34, -.2), (-70, 40, .18), (-20, 44, .32), (20, 34, .45)):
+        a = math.radians(ang)
+        pts = [(20 + t / 6 * L * math.cos(a) - bend * L * (t / 6) ** 2 * math.sin(a), 0 + t / 6 * L * math.sin(a) + bend * L * (t / 6) ** 2 * math.cos(a)) for t in range(7)]
+        fr += neon(crm(pts, False), CYAN, 1.8, p)
+        for k in (2, 4):
+            (px, py), (qx, qy) = pts[k], pts[k + 1]
+            nx, ny = -(qy - py), qx - px
+            m = math.hypot(nx, ny) or 1
+            fr += path(f"M{f(px)} {f(py)}l{f(nx / m * 5 + (qx - px) * .6)} {f(ny / m * 5 + (qy - py) * .6 + 3)}", stroke=CYAN, w=1, extra='opacity=".85"')
+    g += f'<g style="transform-origin:20px 0px;transform-box:view-box;animation:sway 5s ease-in-out infinite">{fr}</g>'
+    g += f'<circle cx="17" cy="4" r="3" fill="none" stroke="{SUN}" stroke-width="1.4"/><circle cx="23" cy="5" r="3" fill="none" stroke="{SUN}" stroke-width="1.4"/>'
+    # hibiscus néon en bas à droite (clignote)
+    g += neon("".join(f"M96 92Q{f(96 + 13 * math.cos(math.radians(a - 28)))} {f(92 + 13 * math.sin(math.radians(a - 28)))} {f(96 + 12 * math.cos(math.radians(a)))} {f(92 + 12 * math.sin(math.radians(a)))}"
+                      f"Q{f(96 + 13 * math.cos(math.radians(a + 28)))} {f(92 + 13 * math.sin(math.radians(a + 28)))} 96 92" for a in range(-90, 270, 72)), PINK, 1.5, p, 'style="animation:flick 4s linear infinite"')
+    g += path("M96 92L104 84", stroke=SUN, w=1.2) + f'<circle cx="104.5" cy="83.5" r="1.4" fill="{SUN}"/>'
+    g += spark(48, -10, 2.6, "#fff", 'style="animation:tw 2.4s ease-in-out infinite"') + spark(112, 54, 2.2, CYAN, 'style="animation:tw 3s ease-in-out -1s infinite"')
+    return g
+
+
+# ── Cadre de profil : palmes au contre-jour + soleil néon ───────────────────
+def retro_sun(cx, cy, r, p, bands=5):
+    g = f'<mask id="{p}sm"><rect x="{cx - r - 2}" y="{cy - r - 2}" width="{2 * r + 4}" height="{2 * r + 4}" fill="#fff"/>'
+    g += "".join(f'<rect x="{cx - r - 2}" y="{f(cy + r * (k / bands) * .95 - r * .05)}" width="{2 * r + 4}" height="{f(r * .045 * (k + 1))}" fill="#000"/>' for k in range(1, bands + 1)) + "</mask>"
+    g += f'<circle cx="{cx}" cy="{cy}" r="{f(r * 1.35)}" fill="url(#{p}sh)"/>'
+    return g + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{p}sg)" mask="url(#{p}sm)"/>'
+
+
+def sdefs(p):
+    return (lg(p + "sg", [(0, SUN), (.45, ORA), (1, PINK)]) + rg(p + "sh", [(0, PINK, .55), (.7, PINK, .15), (1, PINK, 0)]))
+
+
+def canopy(side, p, w=190):
+    """Palmes qui pendent d'un coin (side=1 gauche, -1 droite)."""
+    x0 = 0 if side == 1 else w
     g = ""
-    for a, ln_, m in ((-60, 54, 0), (-25, 58, 0), (14, 52, 0), (-120, 54, 1), (-155, 58, 1), (166, 52, 1)):
-        pass
-    for a, L_ in ((-40, 50), (8, 56), (52, 48)):
-        g += f'<use href="#frfr" transform="translate(50 4) rotate({a}) scale({L_})"/>'
-        g += f'<use href="#frfr" transform="translate(50 4) scale(-1 1) rotate({a}) scale({L_})"/>'
-    g += cv.shape(ell(46, 4, 5, 5), "#7a4220", 2.4, PUR) + cv.shape(ell(54, 6, 5, 5), "#8f5228", 2.4, PUR)
-    g += f'<use href="#frhb" transform="translate(14 22) scale(1.05) rotate(-20)"/><use href="#frhb" transform="translate(30 8) scale(.7) rotate(30)"/>'
-    g += f'<g transform="translate(19 92) scale(.95)"><use href="#frcar"/></g>'
-    g += star(108, 70, 4, "#c8fbff", .4) + star(-6, 74, 3, "#fff3fb", 1.2)
-    return cv.out(g, "-20 -20 140 140")
+    R = random.Random(3 if side == 1 else 8)
+    for ang, L, bend, fill, rim in ((10, 120, .3, "#0b2a3a", PINK), (35, 100, .45, "#0f3446", ORA), (-8, 92, .2, "#082230", PINK), (58, 80, .5, "#12384a", PINK), (22, 70, .55, "#0d2e40", CYAN)):
+        a = ang if side == 1 else 180 - ang
+        g += frond(x0 + side * R.uniform(-4, 8), R.uniform(-8, 2), L, a, bend * side, p, fill, rim, 13)
+    return g
 
 
-def border_img():
-    cv = Cv("bd", PUR)
-    cv.sym("hb", hibiscus(cv))
-    wave = "M-5 4H95V9Q88 15 80 9T66 9T52 9T38 9T24 9T10 9T-5 9Z"
-    strip = (f'<path d="{wave}" fill="#27b6d8" stroke="{PUR}" stroke-width="2.4" stroke-linejoin="round"/><path d="M-5 -3H95V6H-5Z" fill="#ff8a5c" stroke="{PUR}" stroke-width="2.4"/>'
-             + ln("M-5 5H95", "#fff", 2.2, 'opacity=".85"') + ln("M-5 2H95", "#ffe66d", 1.4, 'opacity=".7"') + ln("M3 12Q9 8 15 12T27 12T39 12T51 12T63 12", "#bff4ff", 1.2, 'opacity=".8"'))
-    cv.sym("st", strip)
-    corner = (f'<path d="M-3-3H30V4Q20 4 14 12Q10 22 4 30H-3Z" fill="#27b6d8" stroke="{PUR}" stroke-width="2.4" stroke-linejoin="round"/>'
-              f'<g transform="translate(13 13) scale(.78)"><use href="#bdhb"/></g>')
-    cv.sym("co", corner)
-    body = "".join(f'<use href="#bd{n}" transform="rotate({r} 45 45)"/>' for r in (0, 90, 180, 270) for n in ("st", "co"))
-    return cv.out(body, "0 0 90 90", "width='90' height='90'")
+PKF = FLICK + "@keyframes sw2{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}@keyframes glow{0%,100%{opacity:.75}50%{opacity:1}}"
 
 
-def top_piece():
-    cv = Cv("tp", PUR)
-    cv.sym("fr", frond(cv))
-    cv.sym("hb", hibiscus(cv))
-    g = retro_sun(cv, 60, 40, 30, 4) + ln("M30 40H90", PUR, 0)
-    g = f'<circle cx="60" cy="40" r="32" fill="{PINK}" opacity=".35"/>' + retro_sun(cv, 60, 40, 28, 4) + f'<circle cx="60" cy="40" r="28" fill="none" stroke="{PUR}" stroke-width="2.6" stroke-dasharray="0"/>'
-    for a, L_ in ((-48, 40), (-2, 44), (42, 36)):
-        g += f'<use href="#tpfr" transform="translate(60 36) rotate({a}) scale({L_})"/><use href="#tpfr" transform="translate(60 36) scale(-1 1) rotate({a}) scale({L_})"/>'
-    g += f'<use href="#tphb" transform="translate(36 46) scale(.95) rotate(-20)"/><use href="#tphb" transform="translate(86 44) scale(.8) rotate(25)"/><use href="#tphb" transform="translate(60 52) scale(.7)"/>'
-    return cv.out(g, "0 -10 120 78")
+def piece_side(side):
+    p = "pl" if side == 1 else "pr"
+    g = "<defs>" + ndefs(p) + "</defs>" + style(PKF)
+    ox = 0 if side == 1 else 190
+    g += f'<g style="transform-origin:{ox}px 0px;transform-box:view-box;animation:sw2 6s ease-in-out infinite">{canopy(side, p)}</g>'
+    # noix de coco + fleur
+    cx = 26 if side == 1 else 164
+    g += "".join(f'<circle cx="{cx + dx}" cy="{6 + dy}" r="5" fill="#5a2a1a" stroke="{OL}" stroke-width=".8"/><circle cx="{cx + dx - 1.6}" cy="{4.4 + dy}" r="1.4" fill="#c87a4a" opacity=".8"/>' for dx, dy in ((0, 0), (8, 3), (3, 8)))
+    return g, "0 0 190 84"
 
 
-def bottom_piece():
-    cv = Cv("bp", PUR)
-    cv.sym("hb", hibiscus(cv))
-    board = cv.shape(crm([(0, -30), (8, -20), (10, 0), (8, 22), (0, 30), (-8, 22), (-10, 0), (-8, -20)], True, 1 / 6), "#fff6e6", 2.6, PUR)
-    board += f'<path d="M-3-24Q0-14 0 28" stroke="{PINK}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M-9-6H9" stroke="{CYAN}" stroke-width="3" opacity=".9"/>'
-    wave = cv.shape("M0 40Q10 24 26 28Q22 34 30 36Q16 42 12 52H0Z", "#27b6d8", 2.6, PUR) + hi("M4 38Q10 30 20 30", "#fff", 2, .8)
-    g = f'<g transform="translate(46 30) rotate(24) scale(.8)">{board}</g>' + f'<g transform="translate(30 20) scale(1.1)">{wave}</g>' + f'<use href="#bphb" transform="translate(24 40) scale(.9)"/>'
-    return cv.out(g, "0 0 76 66")
+def piece_center():
+    p = "pc"
+    g = "<defs>" + ndefs(p) + sdefs(p) + "</defs>" + style(PKF)
+    # guirlande d'ampoules en chaînette + vague en néon
+    pts = [(t, 8 + 26 * (1 - ((t - 110) / 110) ** 2)) for t in range(0, 221, 10)]
+    g += path("M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts), stroke="#1a0626", w=1.2)
+    for k, (x, y) in enumerate(pts[1:-1]):
+        c = (SUN, PINK, CYAN)[k % 3]
+        g += (f'<path d="M{f(x)} {f(y)}v3" stroke="#1a0626" stroke-width="1"/><circle cx="{f(x)}" cy="{f(y + 6)}" r="5" fill="{c}" opacity=".35" filter="url(#{p}nb)"/>'
+              f'<circle cx="{f(x)}" cy="{f(y + 6)}" r="2.4" fill="{c}" style="animation:glow {2 + k % 3 * .7:.1f}s ease-in-out {-k * .3:.1f}s infinite"/><circle cx="{f(x - .7)}" cy="{f(y + 5.2)}" r=".7" fill="#fff"/>')
+    wave = "M76 58C86 44 102 40 112 48C104 46 98 52 104 58C112 64 128 60 138 52"
+    g += neon(wave, CYAN, 1.6, p) + neon("M70 64H146", PINK, 1.2, p, 'style="animation:flick 5s linear -2s infinite"')
+    return g, "0 0 220 84"
 
 
-SCENE_KF = ("<style>@keyframes calm{0%,55%{opacity:1}100%{opacity:0}}@keyframes fadein{from{opacity:0}to{opacity:1}}@keyframes rise{from{transform:translateY(160px)}to{transform:none}}"
-            "@keyframes grow{from{transform:scale(0)}to{transform:scale(1)}}@keyframes drive{0%{transform:translateX(-130px);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translateX(430px);opacity:0}}"
-            "@keyframes sway{0%{transform:rotate(-2.5deg)}100%{transform:rotate(2.5deg)}}@keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}"
-            "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
+def side_neon(h, col, p):
+    d = "<defs>" + ndefs(p, 1.2) + lg(p + "fd", [(0, ("#fff", 1)), (.8, ("#fff", 0))]) + "</defs>"
+    pts = [(7, 0), (7, h * .18), (5, h * .26), (5, h * .62), (8, h * .7), (8, h)]
+    return d + f'<mask id="{p}m"><rect width="14" height="{h}" fill="url(#{p}fd)"/></mask><g mask="url(#{p}m)">' + neon("M" + "L".join(f"{f(a)} {f(b)}" for a, b in pts), col, 1, p) + "</g>"
 
 
-def palm(cv, x, y, h, lean, s=1.0, sway=0):
-    k = h / 100
-    tr = crm([(x - 5 * k, y), (x + lean * .3 - 3 * k, y - h * .55), (x + lean - 2.6 * k, y - h), (x + lean + 2.6 * k, y - h), (x + lean * .3 + 4 * k, y - h * .55), (x + 5.5 * k, y)], True, 1 / 7)
-    g = cv.shape(tr, "#8a5230", 3, PUR) + "".join(ln(f"M{f(x + lean * q * q - 3.4 * k)} {f(y - h * q)}h{f(6.4 * k)}", PUR, 1, 'opacity=".5"') for q in (.2, .4, .6, .8))
-    cr = "".join(f'<use href="#{cv.p}fr" transform="rotate({a}) scale({sg * 1} 1) scale({L_})"/>' for a, L_, sg in ())
-    crown = ""
-    for a, L_ in ((-80, 34), (-40, 40), (0, 38), (35, 32)):
-        crown += f'<use href="#{cv.p}fr" transform="rotate({a}) scale({f(L_ * s)})"/><use href="#{cv.p}fr" transform="scale(-1 1) rotate({a}) scale({f(L_ * s)})"/>'
-    crown += cv.shape(ell(-3, 3, 3.6, 3.6), "#7a4220", 2, PUR) + cv.shape(ell(3, 4, 3.6, 3.6), "#8f5228", 2, PUR)
-    return g + f'<g transform="translate({f(x + lean)} {f(y - h)})"><g style="transform-origin:0 0;animation:sway {3 + sway}s ease-in-out {-sway}s infinite alternate">{crown}</g></g>'
+def flamingo_d():
+    """Flamant rose sur une patte (silhouette en un trait, sans visage)."""
+    return ("M38 64V44M38 52L44 47M38 44C30 44 22 40 24 32C26 24 40 22 46 28C50 32 48 38 42 40"
+            "M46 28C50 18 48 10 42 8C36 6 34 12 38 14C40 15 42 13 41 11M38 14L33 18")
 
 
-def skyline(x0, base, w, seed, fill="#1b0a36", lit="#ffd36e", n=11, rim=PINK):
-    out, x, k = "", x0, seed
-    for _ in range(n):
-        k = (k * 37 + 11) % 97
-        bw, bh = 14 + k % 12, 26 + (k * 3) % 54
-        out += f'<rect x="{x}" y="{base - bh}" width="{bw}" height="{bh}" fill="{fill}" stroke="{rim}" stroke-width="1.2" opacity=".95"/>'
-        for wy in range(base - bh + 5, base - 4, 8):
-            for wx in (x + 3, x + bw - 6):
-                if (wx * 7 + wy * 3 + k) % 5 < 2:
-                    out += f'<rect x="{wx}" y="{wy}" width="2.6" height="3.4" fill="{lit}"/>'
-        x += bw + 2
-        if x > x0 + w:
-            break
-    return out
+def bottom_flamingo():
+    p = "bf"
+    g = "<defs>" + ndefs(p, 1.3) + "</defs>" + style(FLICK)
+    g += neon(flamingo_d(), PINK, 1.6, p, 'style="animation:flick 6s linear -1s infinite"')
+    g += neon("M14 66H66", CYAN, 1.2, p)
+    return g, "0 0 76 72"
 
 
+# ── Effet : le soleil se couche sur la grille ───────────────────────────────
 def scene():
-    cv = Cv("sc", PUR)
-    cv.sym("fr", frond(cv))
-    cv.sym("car", car_g(cv))
-    cv.defs += '<radialGradient id="dusk" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#ff7a59" stop-opacity=".8"/><stop offset=".45" stop-color="#d63384" stop-opacity=".4"/><stop offset="1" stop-color="#2a0b4a" stop-opacity="0"/></radialGradient>'
-    g = SCENE_KF + '<g style="animation:calm 4.6s ease-out forwards"><rect width="300" height="300" fill="url(#dusk)" style="animation:fadein 1.2s both"/>'
-    g += f'<g style="animation:rise 1.8s cubic-bezier(.2,.8,.2,1) both">{retro_sun(cv, 150, 300, 60, 5)}<circle cx="150" cy="300" r="60" fill="none" stroke="{PUR}" stroke-width="3"/></g>'
-    g += f'<g style="animation:fadein 1s ease-out 1.2s both" transform="translate(0 300) scale(1 .55) translate(0 -300)">{skyline(0, 300, 300, 3, n=18)}</g>'
-    g += f'<g style="transform-origin:0 300px;animation:grow 1.1s cubic-bezier(.2,1.4,.4,1) .5s both">{palm(cv, 20, 308, 170, 18, 1.1)}</g>'
-    g += f'<g style="transform-origin:300px 300px;animation:grow 1.1s cubic-bezier(.2,1.4,.4,1) .75s both">{palm(cv, 286, 308, 130, -16, .95, 1)}</g></g>'
-    g += (f'<g style="animation:drive 2.6s cubic-bezier(.5,0,.5,1) 1.4s both"><path d="M-110 276H-4" stroke="{PINK}" stroke-width="5" stroke-linecap="round" opacity=".7"/><path d="M-80 268H-4" stroke="{CYAN}" stroke-width="3" stroke-linecap="round" opacity=".7"/>'
-          f'<g transform="translate(0 244) scale(1.5)"><use href="#sccar"/></g></g>')
-    g += f'<rect x="3" y="3" width="294" height="294" rx="18" fill="none" stroke="{PINK}" stroke-width="3" opacity=".0"/>'
-    for j, (x, y) in enumerate(((50, 30), (250, 50), (150, 18))):
-        g += f'<g style="animation:tw {2 + j * .5}s ease-in-out {j * .4}s infinite">{star(x, y, 5, "#fff3fb")}</g>'
-    g += '<g style="animation:fadein 1s ease-out 3.6s both" opacity=".3">' + star(268, 104, 6, "#fff3fb") + star(246, 128, 4, "#c8fbff") + "</g>"
-    return cv.out(g, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")
+    p = "sc"
+    kf = ("@keyframes rise{0%{transform:translateY(120px)}100%{transform:none}}@keyframes fade{0%{opacity:0}100%{opacity:1}}"
+          "@keyframes grid{0%{transform:translateY(0)}100%{transform:translateY(16px)}}@keyframes sweep{0%{transform:translateX(-160px)}100%{transform:translateX(360px)}}"
+          "@keyframes fly{0%{transform:translate(0,0)}100%{transform:translate(-260px,30px)}}@keyframes grow{0%{transform:scale(0)}100%{transform:scale(1)}}"
+          "@keyframes out{0%,80%{opacity:1}100%{opacity:0}}@keyframes late{0%{opacity:0}100%{opacity:.28}}" + FLICK)
+    d = ("<defs>" + ndefs(p) + sdefs(p) + lg(p + "dusk", [(0, ("#2a0b4a", 0)), (.5, ("#8a1f7a", .45)), (1, ("#ff6a4a", .6))])
+         + lg(p + "gf", [(0, ("#fff", 0)), (.45, ("#fff", 0)), (.75, ("#fff", 1))], 0, 0, 1, 0) + lg(p + "rf", [(0, ("#ffd36b", 0)), (.5, ("#ffd36b", .8)), (1, ("#ffd36b", 0))], 0, 0, 1, 0) + "</defs>" + style(kf))
+    tb = "transform-box:view-box;"
+    hz = 120
+    g = '<g style="animation:out 4.8s ease-out forwards">'
+    g += f'<rect width="300" height="{hz}" fill="url(#{p}dusk)" style="animation:fade 1s ease-out both"/>'
+    g += f'<clipPath id="{p}hc"><rect width="300" height="{hz}"/></clipPath><g clip-path="url(#{p}hc)"><g style="animation:rise 1.6s cubic-bezier(.2,.8,.3,1) .2s both">{retro_sun(210, hz - 4, 52, p, 6)}</g></g>'
+    # grille synthwave sous l'horizon (haut de la carte seulement)
+    lines = "".join(f"M{f(210 + (x - 210) * .25)} {hz}L{f(x)} {hz + 60}" for x in range(-90, 520, 40))
+    rows = "".join(f"M0 {f(hz + 4 + k * k * 3.2)}H300" for k in range(1, 5))
+    g += f'<mask id="{p}gm"><rect width="300" height="300" fill="url(#{p}gf)"/></mask>'
+    g += (f'<g mask="url(#{p}gm)"><g style="animation:fade .8s ease-out 1s both"><rect y="{hz}" width="300" height="60" fill="#1a0630" opacity=".45"/>' + path(lines, stroke=PINK, w=1.1, extra='opacity=".8"')
+          + '<g style="animation:grid .6s linear infinite">' + path(rows, stroke=PINK, w=1.1, extra='opacity=".7"') + "</g></g></g>")
+    g += path(f"M0 {hz}H300", stroke=CYAN, w=1.6)
+    # reflet doré qui balaie
+    g += f'<g style="animation:sweep 1.4s ease-in-out 1.8s both"><rect x="0" y="{hz - 70}" width="60" height="130" fill="url(#{p}rf)" transform="skewX(-20)"/></g>'
+    # silhouettes de palmiers qui poussent
+    for x, h, s, dl in ((120, 90, 1, .9), (288, 110, -1, 1.1)):
+        pd = crm([(x, hz + 2), (x + s * 4, hz - h * .5), (x + s * 12, hz - h)], False)
+        fr = "".join(path(crm([(x + s * 12, hz - h), (x + s * 12 + 18 * math.cos(math.radians(a)), hz - h + 18 * math.sin(math.radians(a)) - 4), (x + s * 12 + 34 * math.cos(math.radians(a)), hz - h + 34 * math.sin(math.radians(a)) + 8)], False), stroke="#12041e", w=4) for a in (-170, -130, -60, -20, 15, 160))
+        g += f'<g style="transform-origin:{x}px {hz}px;{tb}animation:grow .9s cubic-bezier(.2,1.3,.4,1) {dl}s both">{path(pd, stroke="#12041e", w=5)}{fr}</g>'
+    # vol de flamants (silhouettes)
+    birds = "".join(path(f"M{x} {y}q5-5 10 0q5-5 10 0", stroke="#ffd0ea", w=1.6) for x, y in ((300, 40), (322, 52), (340, 34), (360, 60)))
+    g += f'<g style="animation:fly 2.6s linear 1.6s both">{birds}</g>'
+    g += f'<g style="transform-origin:150px 60px;{tb}animation:grow .5s ease-out 2.4s both">{neon("M140 30H180", CYAN, 1.2, p)}</g>'
+    g += "</g>"
+    g += f'<g style="animation:late 1s ease-out 4.4s both">{retro_sun(274, 24, 12, "sc", 3)}</g>'
+    return d + g
+
+
+# ── Bandeau : Ocean Drive au crépuscule ─────────────────────────────────────
+def deco_hotel(x, w, h, col, R):
+    base = 186
+    g = path(f"M{x} {base}V{base - h}H{x + w}V{base}Z", "#1c0a33", OL, 1)
+    g += path(f"M{x + w * .3} {base - h}V{base - h - 14}H{x + w * .7}V{base - h}", "#22103e", OL, 1)
+    g += path(f"M{x - 2} {base - h}H{x + w + 2}", stroke=col, w=1.6) + path(f"M{x + w * .3} {base - h - 14}H{x + w * .7}", stroke=col, w=1.4)
+    g += path(f"M{x + w / 2} {base - h + 6}V{base - 8}", stroke=col, w=1.2, extra='opacity=".85"')
+    win = "".join(f"M{wx} {wy}h3" for wy in range(int(base - h + 10), base - 12, 9) for wx in (x + 5, x + w - 8) if R.random() < .7)
+    return g + path(win, stroke="#ffd98a", w=3, extra='opacity=".75"')
 
 
 def banner():
-    cv = Cv("bn", PUR)
-    cv.sym("fr", frond(cv))
-    cv.sym("car", car_g(cv))
-    cv.defs += ('<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0b5e"/><stop offset=".45" stop-color="#8a2a8a"/><stop offset=".75" stop-color="#ff5a8a"/><stop offset="1" stop-color="#ffa05a"/></linearGradient>'
-                '<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1a7a"/><stop offset="1" stop-color="#1a0833"/></linearGradient>')
-    g = ("<style>@keyframes cruise{0%{transform:translateX(-170px)}100%{transform:translateX(980px)}}@keyframes shimmer{0%,100%{opacity:.25}50%{opacity:.85}}@keyframes sway{0%{transform:rotate(-2.5deg)}100%{transform:rotate(2.5deg)}}"
-         "@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}@keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-    g += '<rect width="800" height="240" fill="url(#sky)"/>'
-    g += "".join(f'<g style="animation:tw {2.5 + i * .3}s ease-in-out {-i * .4}s infinite">{star(x, y, s, "#fff")}</g>' for i, (x, y, s) in enumerate(((60, 26, 3), (170, 46, 2), (260, 18, 2.6), (540, 30, 2.8), (650, 52, 2), (740, 22, 3))))
-    g += f'<g style="transform-origin:400px 160px;animation:pulse 8s ease-in-out infinite"><circle cx="400" cy="160" r="112" fill="{PINK}" opacity=".25"/>{retro_sun(cv, 400, 160, 92, 6)}<circle cx="400" cy="160" r="92" fill="none" stroke="{PUR}" stroke-width="3.4"/></g>'
-    g += skyline(60, 176, 220, 5, n=12) + skyline(530, 176, 230, 9, n=12)
-    g += f'<rect y="172" width="800" height="68" fill="url(#sea)"/><path d="M0 172H800" stroke="{PINK}" stroke-width="2.4"/>'
-    g += "".join(f'<rect x="{400 - w / 2}" y="{180 + i * 8}" width="{w}" height="2.6" rx="1.3" fill="#ffb0d0" style="animation:shimmer {2.2 + i * .4}s ease-in-out {-i * .5}s infinite"/>' for i, w in enumerate((170, 134, 104, 76, 50, 28)))
-    g += f'<rect y="214" width="800" height="26" fill="#0d0418"/><path d="M0 214H800" stroke="{CYAN}" stroke-width="2.4"/><path d="M0 228H800" stroke="{PINK}" stroke-width="1.6" stroke-dasharray="24 18" opacity=".7"/>'
-    g += f'<g style="animation:cruise 9s linear infinite"><path d="M-90 226h86" stroke="{PINK}" stroke-width="4" stroke-linecap="round" opacity=".7"/><g transform="translate(0 196) scale(1.3)"><use href="#bncar"/></g></g>'
-    g += palm(cv, 46, 250, 180, 26, 1.3) + palm(cv, 120, 252, 120, 16, .95, 1) + palm(cv, 758, 250, 170, -24, 1.25, .5) + palm(cv, 688, 252, 112, -12, .95, 1.4)
-    return cv.out(g, "0 0 800 240", "preserveAspectRatio='xMidYMid slice'")
+    p = "bn"
+    R = random.Random(7)
+    kf = ("@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}@keyframes shim{0%,100%{opacity:.3}50%{opacity:.9}}"
+          "@keyframes sway{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}@keyframes drift{0%{transform:translateX(0)}100%{transform:translateX(-40px)}}" + FLICK)
+    d = ("<defs>" + ndefs(p) + sdefs(p) + lg(p + "sky", [(0, "#14052e"), (.4, "#4a1268"), (.72, "#c2306e"), (1, "#ff8a4a")])
+         + lg(p + "sea", [(0, "#4a1a6a"), (1, "#0e0420")]) + "</defs>" + style(kf))
+    g = f'<rect width="800" height="240" fill="url(#{p}sky)"/>'
+    g += "".join(f'<circle cx="{R.randint(0, 800)}" cy="{R.randint(4, 60)}" r="{R.choice((.6, .9, 1.2))}" fill="#fff" opacity="{R.choice((.4, .7))}"/>' for _ in range(24))
+    g += f'<g style="transform-origin:400px 160px;transform-box:view-box;animation:pulse 8s ease-in-out infinite">{retro_sun(400, 160, 96, p, 7)}</g>'
+    g += f'<g style="animation:drift 30s linear infinite alternate" opacity=".6">' + path("M520 70q30-14 60-4q24-10 50 2q-60 10-110 2Z", "#ff9ac8") + path("M150 90q20-10 46-2q18-8 40 2q-50 8-86 0Z", "#ffb07a") + "</g>"
+    # hôtels Art déco
+    x = 20
+    for w, h, col in ((56, 70, CYAN), (44, 96, PINK), (70, 60, SUN), (48, 84, CYAN), (60, 52, PINK)):
+        g += deco_hotel(x, w, h, col, R)
+        x += w + 8
+    x = 790
+    for w, h, col in ((56, 66, PINK), (46, 92, CYAN), (66, 58, PINK), (50, 80, SUN), (58, 50, CYAN)):
+        x -= w
+        g += deco_hotel(x, w, h, col, R)
+        x -= 8
+    # mer + reflet
+    g += f'<rect y="186" width="800" height="54" fill="url(#{p}sea)"/>' + neon("M0 186H800", PINK, 1.2, p)
+    g += "".join(f'<rect x="{400 - w / 2}" y="{192 + k * 7}" width="{w}" height="2.6" rx="1.3" fill="#ffc07a" style="animation:shim {2 + k * .4}s ease-in-out {-k * .5}s infinite"/>' for k, w in enumerate((180, 140, 104, 74, 46, 24)))
+    # palmiers au premier plan
+    for x0, side, L in ((206, 1, .9), (262, 1, .62), (594, -1, .9), (540, -1, .66)):
+        top = (x0 + side * 26 * L, 60 + (1 - L) * 60)
+        g += path(crm([(x0, 250), (x0 + side * 10 * L, 150), top], False), stroke="#12041e", w=10 * L)
+        fr = "".join(frond(top[0], top[1], 70 * L, a, .35 * (1 if math.cos(math.radians(a)) > 0 else -1), p, "#14061f", PINK, 9) for a in (-160, -120, -60, -20, 20, 160))
+        g += f'<g style="transform-origin:{f(top[0])}px {f(top[1])}px;transform-box:view-box;animation:sway {5 + L}s ease-in-out infinite">{fr}</g>'
+    g += neon("M330 40H470", CYAN, 1.2, p, 'style="animation:flick 6s linear infinite" opacity="0"')
+    return d + g
 
 
 def cursor_():
-    cv = Cv("cu", PUR)
-    cv.sym("car", car_g(cv))
-    return f"<defs>{cv.defs}</defs>" + '<g transform="rotate(-35 14 14)"><g transform="translate(0 6) scale(.38)"><use href="#cucar"/></g></g>'
+    """Voiture de sport rétro vue de dessus, phares escamotables, néon dessous ; capot vers le haut à gauche."""
+    p = "mnc"
+    o = "#2a0420"
+    d = ("<defs>" + lg(p + "b", [(0, "#ffd6ef"), (.3, "#ff6cc4"), (.7, PINK), (1, "#7a0a4e")], 0, 0, 1, 0)
+         + lg(p + "w", [(0, "#c8fbff"), (1, "#1a6a8a")]) + "</defs>")
+    g = '<g transform="rotate(-45 14 14)">'
+    g += f'<rect x="6.6" y="4" width="14.8" height="22" rx="5" fill="{CYAN}" opacity=".35"/>'
+    for x, y in ((6.8, 5.6), (19.2, 5.6), (6.8, 18.6), (19.2, 18.6)):
+        g += f'<rect x="{x}" y="{y}" width="2" height="4.6" rx=".8" fill="#14051f"/>'
+    body = "M14 1.4C17.2 1.6 19.6 3.6 19.9 7L20.3 22.2Q20.3 26.4 17 26.6H11Q7.7 26.4 7.7 22.2L8.1 7C8.4 3.6 10.8 1.6 14 1.4Z"
+    g += path(body, f"url(#{p}b)", o, .7)
+    g += path("M10 9.2H18L17.2 13.6H10.8Z", f"url(#{p}w)", o, .5) + path("M10.8 13.6H17.2L17 18.6H11Z", "#3a0a30", o, .4) + path("M11 18.6H17L17.6 21.4H10.4Z", "#1a6a8a", o, .4)
+    g += path("M10 3.6H12.4M15.6 3.6H18", stroke="#fff6c8", w=1.1) + path("M10.4 25.4H17.6", stroke=CYAN, w=.9)
+    g += path("M8.9 7.4L8.6 21", stroke="#fff", w=.6, extra='opacity=".9"') + path("M11.2 10L10.9 12.6", stroke="#fff", w=.5)
+    return f'<g stroke="none">{d}{g}</g></g>'
 
-
-def sprite(col, kind):
-    cv = Cv("sp", PUR)
-    if kind == 0:
-        inner = f'<circle r="11" fill="{col}" opacity=".35"/>' + cv.shape(ell(0, 0, 7, 7), col, 1.6, PUR) + f'<circle cx="-2" cy="-2.4" r="2" fill="#fff" opacity=".8"/>'
-    else:
-        inner = f'<circle r="12" fill="{col}" opacity=".3"/>' + cv.shape("M0-10Q1.8-1.8 10 0Q1.8 1.8 0 10Q-1.8 1.8-10 0Q-1.8-1.8 0-10Z", col, 1.6, PUR)
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -14 26 28"><defs>{cv.defs}</defs>{inner}</svg>'
+def streak(col):
+    d = lg("s", [(0, (col, 0)), (.7, (col, .7)), (1, ("#ffffff", 1))], 0, 0, 1, 0)
+    return sprite(f"<defs>{d}</defs>" + f'<path d="M-12 0L8-2.6Q12 0 8 2.6Z" fill="url(#s)"/><circle cx="8" cy="0" r="2.2" fill="#fff"/>')
 
 
 def build():
-    B = border_img()
+    pl, pc, pr = piece_side(1), piece_center(), piece_side(-1)
     css = [
-        f'.av.fr-mn-palmier::before{{inset:-20%;border-radius:0;border:0;background:{frame()} center/100% 100% no-repeat;'
-        '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 5px #ff4fb877) drop-shadow(0 2px 3px #0008)}.fr-mn-palmier::after{content:none}',
-        f'.pfr.pf-mn-ocean{{background:none;box-shadow:none;border:20px solid transparent;border-image:{B} 30 round;filter:drop-shadow(0 2px 2px #0006)}}'
-        f'.pfr.pf-mn-ocean::before{{inset:-20px;background:{top_piece()} top center/160px 104px no-repeat}}'
-        f'.pfr.pf-mn-ocean::after{{inset:-20px;background:{bottom_piece()} bottom right/92px 80px no-repeat}}',
-        f'.pfx-mn-coucher::before{{background:{scene()} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-mn-coucher::after{{display:none}}',
-        f'.banner.bn-mn-skyline{{background:{banner()} center/cover no-repeat}}',
-        f'.nf-mn-neon{{color:#ffe3f5;text-shadow:0 0 4px {PINK},0 0 12px {PINK},0 0 22px #ff4fb888;animation:mn-flicker 6s linear infinite}}'
-        '@keyframes mn-flicker{0%,92%,96%,100%{opacity:1}94%{opacity:.55}}@media (prefers-reduced-motion:reduce){.nf-mn-neon{animation:none}}',
+        frame_css("mn-palmier", frame(), glow="#ff3fae88"),
+        pframe_css("mn-ocean", [(pc[0], pc[1], "center", 220), (pl[0], pl[1], "left", 190), (pr[0], pr[1], "right", 190)], 84, 0,
+                   sides=((side_neon(200, PINK, "sl"), "0 0 14 200"), (side_neon(150, CYAN, "sr"), "0 0 14 150"), 14, 200, 78), bot=(*bottom_flamingo(), 76, 72), glow="#ff3fae55"),
+        pfx_css("mn-coucher", scene()),
+        banner_css("mn-skyline", banner()),
+        name_css("mn-neon", "#ffe3f5", f"0 0 2px #fff,0 0 6px {PINK},0 0 14px {PINK},0 0 26px #ff3fae88", "0%,92%,96%,100%{opacity:1}94%{opacity:.55}"),
     ]
     return {
         "css": "\n".join(css),
-        "curs": {"mn-voiture": [cursor_(), 24, 6]},
-        "trails": {"mn-neon": {"sprites": [sprite(PINK, 0), sprite(CYAN, 1), sprite("#b46bff", 0)], "size": [6, 11], "vx": [-.2, .2], "vy": [-.15, .15], "life": [420, 700]}},
-        "labels": {"frame": [["mn-palmier", "Palmiers au néon"]], "pframe": [["mn-ocean", "Ocean Drive"]],
-                   "effect": [["mn-coucher", "Coucher de soleil"]], "banner": [["mn-skyline", "Miami au crépuscule"]],
-                   "name": [["mn-neon", "Néon rose"]], "cur": [["mn-voiture", "Voiture de sport"]], "trail": [["mn-neon", "Traînée néon"]]},
-        "packs": {"miami-nights": ["Miami Nights", "Palmiers, néons, coucher de soleil et voiture de sport."]},
+        "curs": {"mn-voiture": [cursor_(), 5, 5]},
+        "trails": {"mn-neon": {"sprites": [streak(PINK), streak(CYAN)], "size": [16, 20], "vx": [0, 0], "vy": [0, 0], "life": [420, 700],
+                               "orient": True, "seq": True, "shrink": .2}},
+        "labels": {"frame": [["mn-palmier", "Palmier néon"]], "pframe": [["mn-ocean", "Ocean Drive"]],
+                   "effect": [["mn-coucher", "Coucher synthwave"]], "banner": [["mn-skyline", "Miami au crépuscule"]],
+                   "name": [["mn-neon", "Néon rose"]], "cur": [["mn-voiture", "Voiture rétro"]], "trail": [["mn-neon", "Sillage néon"]]},
+        "packs": {"miami-nights": ["Miami Nights", "Palmiers néon, soleil rétro, flamant rose et Ocean Drive au crépuscule."]},
         "hero": {"miami": ["bn-mn-skyline", "Nouveau"]},
-        "en": {"Palmiers au néon": "Neon palms", "Ocean Drive": "Ocean Drive", "Coucher de soleil": "Sunset", "Miami au crépuscule": "Miami at dusk",
-               "Néon rose": "Pink neon", "Voiture de sport": "Sports car", "Traînée néon": "Neon trail", "Nouveau": "New",
-               "Palmiers, néons, coucher de soleil et voiture de sport.": "Palm trees, neon lights, sunset and a sports car."},
+        "en": {"Palmier néon": "Neon palm", "Ocean Drive": "Ocean Drive", "Coucher synthwave": "Synthwave sunset", "Miami au crépuscule": "Miami at dusk",
+               "Néon rose": "Pink neon", "Voiture rétro": "Retro car", "Sillage néon": "Neon streak", "Nouveau": "New",
+               "Palmiers néon, soleil rétro, flamant rose et Ocean Drive au crépuscule.": "Neon palms, retro sun, pink flamingo and Ocean Drive at dusk."},
     }
 
 
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", "miami-nights.js")
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write("// Généré par tools/pack_miami_nights.py : ne pas modifier à la main.\nxmAdd(" + json.dumps(build(), ensure_ascii=False) + ");\n")
-    print(out, os.path.getsize(out), "octets")
+    write("miami-nights", "pack_miami_nights.py", build())

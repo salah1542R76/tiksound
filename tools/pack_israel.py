@@ -1,341 +1,224 @@
-"""Pack « Israël » (collection Israël) : drapeau de tissu épais sur mât doré, couronne de lauriers, fanions, feux d'artifice peints.
-Écrit packs/israel.js. Seulement le drapeau et ses couleurs (aucune personne, carte ni slogan).
-Le moteur `build_flag_pack` sert aussi au pack Algérie.  Lancer : .venv/Scripts/python.exe tools/pack_israel.py
+"""Pack « Israël » v3 : fête bleu et blanc. Drapeau en tissu qui ondule (plis ombrés), rubans de soie bleu et blanc, branche de grenadier
+en fruits et en fleurs, spectacle de drones lumineux qui dessinent un cœur, plage de la Méditerranée au coucher du soleil avec montgolfières.
+Seulement le drapeau, ses couleurs et des paysages : aucune personne réelle, aucun symbole politique ou militaire. Écrit packs/israel.js.
+Lancer : .venv/Scripts/python.exe tools/pack_israel.py
 """
-import itertools
-import json
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from decorations import A, star  # noqa: E402
-from decorations import svg as _svg  # noqa: E402
+from v3kit_d import (FX_STYLE, an, blur, cloud, dd, f1, flag_on_pole, heart_pts, lg, line, raw_svg, rg, spark, star5, sv, twinkle, use, wave_flag, write)  # noqa: E402
+
+BLUE, DBLUE, LBLUE = "#1f5fd6", "#0a2a6e", "#8fc0ff"
+FW, FH = 44, 32
 
 
-def svg(inner, vb, extra=""):
-    """Comme decorations.svg, mais guillemets simples dans le dessin (un guillemet double coûte 3 caractères une fois encodé)."""
-    return _svg(inner.replace('"', "'"), vb, extra.replace('"', "'"))
-
-
-_N = itertools.count(1)
-OL = "#0d1630"        # contour sombre teinté (réglé par pack)
-GD = ""               # défs dorées (réglées par pack)
-
-
-def uid(p="u"):
-    return f"{p}{next(_N)}"
-
-
-def r1(v):
-    return f"{v:.1f}"
-
-
-WV = ("<style>@keyframes wv{0%,100%{transform:translateY(calc(var(--a)*-1))}50%{transform:translateY(var(--a))}}"
-      "@keyframes shd{0%,100%{opacity:0}50%{opacity:.16}}"
-      "@keyframes spinr{to{transform:rotate(1turn)}}"
-      "@keyframes floatup{0%{transform:translateY(0);opacity:0}15%{opacity:.8}85%{opacity:.8}100%{transform:translateY(-290px);opacity:0}}"
-      "@keyframes sw2{0%{transform:rotate(-6deg)}100%{transform:rotate(6deg)}}"
-      "@keyframes burst{0%{transform:scale(.1);opacity:0}12%{opacity:1}100%{transform:scale(1);opacity:0}}"
-      "@keyframes rise{from{transform:translateY(190px)}to{transform:none}}"
-      "@keyframes drop{0%{transform:translateY(-90px)}60%{transform:translateY(6px)}80%{transform:translateY(-2px)}100%{transform:none}}"
-      "@keyframes calm{0%,50%{opacity:1}100%{opacity:.3}}@keyframes calm2{0%,50%{opacity:1}100%{opacity:.35}}@keyframes off4{0%,35%{opacity:1}100%{opacity:0}}@keyframes off{0%,55%{opacity:1}100%{opacity:0}}"
-      "@keyframes lightson{from{opacity:0}to{opacity:1}}"
-      "@keyframes pop{0%{transform:scale(0) rotate(-40deg);opacity:0}70%{transform:scale(1.12) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}</style>")
-
-def gd():
-    """Dégradés dorés et feuille de laurier réutilisable (à mettre une fois dans chaque dessin)."""
-    return ('<defs><path id="lf" d="M0 0C5 -7.2 14 -7.2 20 0C14 7.2 5 7.2 0 0Z" stroke="'+OL+'" stroke-width="1.7" stroke-linejoin="round"/>'
-            '<path id="lh" d="M0 0C5 -7.2 14 -7.2 20 0Z" fill="#fff" opacity=".4"/><linearGradient id="gp" x1="0" x2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".45" stop-color="#f4bd34"/><stop offset="1" stop-color="#9a5c0a"/></linearGradient>'
-      '<linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2b0"/><stop offset=".5" stop-color="#f4bd34"/><stop offset="1" stop-color="#a8690d"/></linearGradient>'
-      '<radialGradient id="gb" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#f6c443"/><stop offset="1" stop-color="#a8690d"/></radialGradient></defs>')
-
-
-def cloth(x, y, w, h, content, n=8, amp=1.6, dur=2.4, ol=1.8, left=False):
-    """Drapeau de tissu : bandes verticales décalées (transform seulement), plis ombrés qui suivent la vague, ourlet, contour épais."""
-    k = uid("f")
-    sw = w / n
-    per = max(w / 3.4, 6)
-    shade = (f'<linearGradient id="{k}g" gradientUnits="userSpaceOnUse" x1="0" x2="{per:.1f}" spreadMethod="repeat">'
-             '<stop offset="0" stop-color="#000" stop-opacity=".36"/><stop offset=".42" stop-color="#000" stop-opacity="0"/>'
-             '<stop offset=".72" stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient>'
-             f'<linearGradient id="{k}v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>'
-             '<stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>')
-    body = (content(w, h) + f'<rect width="{w}" height="{h}" fill="url(#{k}g)"/><rect width="{w}" height="{h}" fill="url(#{k}v)"/>'
-            f'<rect width="{ol * 1.5:.1f}" height="{h}" fill="#000" opacity=".3"/>'
-            f'<path d="M{ol * 2.6:.1f} {ol * 1.6:.1f}V{h - ol * 1.6:.1f}" stroke="#fff" stroke-width=".5" stroke-dasharray="1.6 1.5" opacity=".55"/>'
-            f'<rect x="{ol / 2:.2f}" y="{ol / 2:.2f}" width="{w - ol:.2f}" height="{h - ol:.2f}" fill="none" stroke="{OL}" stroke-width="{ol}" stroke-linejoin="round"/>')
-    out = f'<defs>{shade}<g id="{k}">{body}</g>'
-    out += "".join(f'<clipPath id="{k}c{i}"><rect x="{i * sw - .3:.2f}" y="{-amp * 3:.1f}" width="{sw + .6:.2f}" height="{h + amp * 6:.1f}"/></clipPath>' for i in range(n))
-    out += f'</defs><g transform="translate({r1(x)} {r1(y)})">'
-    for i in range(n):
-        j = (n - 1 - i) if left else i
-        a = amp * (.15 + .85 * j / max(n - 1, 1))
-        d = f'{dur}s ease-in-out {-j * dur / n * .8:.2f}s infinite'
-        out += (f'<g style="--a:{a:.2f}px;animation:wv {d}"><g clip-path="url(#{k}c{i})"><use href="#{k}"/></g></g>')
-    return out + "</g>"
-
-
-def gpole(x, y1, y2, r=1.5, ball=True):
-    """Mât doré : tube ombré, contour sombre, boule de sommet avec reflet."""
-    s = (f'<rect x="{r1(x - r)}" y="{r1(y1)}" width="{r1(2 * r)}" height="{r1(y2 - y1)}" rx="{r1(r)}" fill="url(#gp)" stroke="{OL}" stroke-width="{r * .75:.2f}"/>'
-         f'<path d="M{r1(x - r * .35)} {r1(y1 + 2)}V{r1(y2 - 2)}" stroke="#fff" stroke-width="{r * .3:.2f}" opacity=".8" stroke-linecap="round"/>')
-    if ball:
-        s += (f'<rect x="{r1(x - r * 1.4)}" y="{r1(y1 - .2)}" width="{r1(r * 2.8)}" height="{r1(r * 1.2)}" rx="{r1(r * .5)}" fill="url(#gp)" stroke="{OL}" stroke-width="{r * .6:.2f}"/>'
-              f'<circle cx="{r1(x)}" cy="{r1(y1 - r * 1.3)}" r="{r1(r * 2.1)}" fill="url(#gb)" stroke="{OL}" stroke-width="{r * .75:.2f}"/>'
-              f'<circle cx="{r1(x - r * .7)}" cy="{r1(y1 - r * 2)}" r="{r1(r * .7)}" fill="#fff" opacity=".9"/>')
-    return s
-
-
-def leaf(x, y, ang, L, fill):
-    return (f'<g transform="translate({r1(x)} {r1(y)}) rotate({r1(ang)}) scale({L / 20:.2f})"><use href="#lf" fill="{fill}"/><use href="#lh"/></g>')
-
-
-def branch(cx, cy, th0, th1, n, R, L, leafc, ol=1.5):
-    """Branche de laurier le long d'un arc (angles en degrés, sens horaire à l'écran) : deux rangs de feuilles, plus petites vers la pointe."""
-    base, light = leafc
-    dr = 1 if th1 > th0 else -1
-    pts = [(cx + R * math.cos(math.radians(th0 + (th1 - th0) * i / 12)), cy + R * math.sin(math.radians(th0 + (th1 - th0) * i / 12))) for i in range(13)]
-    stem = "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in pts)
-    s = (f'<path d="{stem}" fill="none" stroke="{OL}" stroke-width="{ol * 2.4:.1f}" stroke-linecap="round" stroke-linejoin="round"/>'
-         f'<path d="{stem}" fill="none" stroke="{base[1]}" stroke-width="{ol * .9:.1f}" stroke-linecap="round" stroke-linejoin="round"/>')
-    leaves = ""
-    for i in range(n):
-        t = i / max(n - 1, 1)
-        th = th0 + (th1 - th0) * t
-        sc = 1 - .5 * t
-        hd = th + dr * 90
-        for side in (1, -1):
-            rr = R + side * 1.5
-            px, py = cx + rr * math.cos(math.radians(th)), cy + rr * math.sin(math.radians(th))
-            leaves += leaf(px, py, hd - dr * side * 38, L * sc, base[0] if side == 1 else base[2])
-    return s + leaves
-
-
-def bow(x, y, s, c1, c2):
-    """Nœud de ruban (deux boucles et deux pans)."""
-    return (f'<g transform="translate({r1(x)} {r1(y)}) scale({s})" stroke="{OL}" stroke-width="1.6" stroke-linejoin="round">'
-            f'<path d="M0 0L-12 -7Q-16 0 -12 7Z" fill="{c1}"/><path d="M0 0L12 -7Q16 0 12 7Z" fill="{c1}"/>'
-            f'<path d="M-2 2L-10 17L-5 14L-2 19ZM2 2L10 17L5 14L2 19Z" fill="{c2}"/><circle r="3.4" fill="{c2}"/>'
-            '<path d="M-11 -4L-5 -1M11 -4L5 -1" stroke="#fff" stroke-width=".9" opacity=".6" stroke-linecap="round"/></g>')
-
-
-def pennant(x, y, sz, col, d=0, dur=2.6):
-    return (f'<g style="transform-origin:{r1(x)}px {r1(y)}px;animation:sw2 {dur}s ease-in-out {-d:.1f}s infinite alternate">'
-            f'<path d="M{r1(x - sz)} {r1(y)}H{r1(x + sz)}L{r1(x)} {r1(y + sz * 1.7)}Z" fill="{col}" stroke="{OL}" stroke-width="{max(sz * .16, 1):.1f}" stroke-linejoin="round"/>'
-            f'<path d="M{r1(x - sz)} {r1(y)}H{r1(x)}L{r1(x)} {r1(y + sz * 1.7)}Z" fill="#000" opacity=".16"/>'
-            '</g>')
-
-
-def swag(x0, y0, x1, y1, sag, n, sz, cols, d0=0, ol=1.8):
-    """Guirlande : corde dorée qui pend entre deux points, fanions épais accrochés."""
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2 + sag * 2
-    rope = f"M{r1(x0)} {r1(y0)}Q{r1(cx)} {r1(cy)} {r1(x1)} {r1(y1)}"
-    s = (f'<path d="{rope}" fill="none" stroke="{OL}" stroke-width="{ol * 1.9:.1f}" stroke-linecap="round"/>'
-         f'<path d="{rope}" fill="none" stroke="#f4bd34" stroke-width="{ol * .8:.1f}" stroke-linecap="round"/>')
-    for i in range(n):
-        t = (i + .5) / n
-        px = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1
-        py = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1
-        s += pennant(px, py + 1, sz, cols[i % len(cols)], d0 + i * .5, 2.4 + i % 3 * .3)
-    return s
-
-
-def rays(cx, cy, n, r, fill, op):
-    out = ""
-    for i in range(n):
-        a = i * 2 * math.pi / n
-        a2 = a + math.pi / n * .55
-        out += f'<path d="M{cx} {cy}L{r1(cx + r * math.cos(a))} {r1(cy + r * math.sin(a))}L{r1(cx + r * math.cos(a2))} {r1(cy + r * math.sin(a2))}Z"/>'
-    return f'<g fill="{fill}" opacity="{op}">{out}</g>'
-
-
-def burst(cx, cy, r, cols, t, dur=1.6, n=8, anim=None):
-    """Feu d'artifice peint : gros rayons arrondis (halo, couleur, cœur blanc) et boules au bout, éclatement puis fondu."""
-    out = ""
-    for i in range(n):
-        a = i * 2 * math.pi / n
-        c = cols[i % len(cols)]
-        big = i % 2
-        x1, y1, x2, y2 = (cx + r * .3 * math.cos(a), cy + r * .3 * math.sin(a), cx + r * (.85 if big else .7) * math.cos(a), cy + r * (.85 if big else .7) * math.sin(a))
-        d = f"M{r1(x1)} {r1(y1)}L{r1(x2)} {r1(y2)}"
-        out += (f'<path d="{d}" stroke="{c}" stroke-width="{4.6 if big else 3.4}" stroke-linecap="round"/><path d="{d}" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".9"/>'
-                f'<circle cx="{r1(cx + r * 1.05 * math.cos(a))}" cy="{r1(cy + r * 1.05 * math.sin(a))}" r="{3.4 if big else 2.4}" fill="{c}" stroke="#fff" stroke-width="1"/>')
-    an = anim or f"burst {dur}s cubic-bezier(.1,.7,.3,1) {t}s both"
-    return (f'<g style="transform-origin:{cx}px {cy}px;animation:{an}" fill="none">{out}'
-            f'<circle cx="{cx}" cy="{cy}" r="{r * .16:.1f}" fill="#fff"/></g>')
-
-
-def rope_tile(vertical, c):
-    """Tuile de cordon doré torsadé (un brin doré, un brin de couleur) avec contour sombre."""
-    a = ''.join(f'<path d="M{x} 8L{x + 4} 1H{x + 12}L{x + 8} 8Z" fill="url(#gv)" stroke="{OL}" stroke-width="1"/>' for x in (-16, 0))
-    b = ''.join(f'<path d="M{x + 8} 8L{x + 12} 1H{x + 20}L{x + 16} 8Z" fill="{c}" stroke="{OL}" stroke-width="1"/>' for x in (-16, 0))
-    hl = ''.join(f'<path d="M{x + 5.5} 2.6H{x + 10}" stroke="#fff" stroke-width=".9" opacity=".7" stroke-linecap="round"/>' for x in (-16, 0))
-    inner = f'<g clip-path="url(#rc)">{a}{b}{hl}</g><path d="M0 .6H16M0 8.4H16" stroke="{OL}" stroke-width="1.2"/>'
-    inner = '<defs><clipPath id="rc"><rect width="16" height="9"/></clipPath></defs>' + inner
-    if vertical:
-        return svg(GD + f'<g transform="translate(9 0) rotate(90)">{inner}</g>', "0 0 9 16", 'preserveAspectRatio="none"')
-    return svg(GD + inner, "0 0 16 9", 'preserveAspectRatio="none"')
-
-
-# ───────── dessins propres à chaque drapeau
 def il_flag(w, h):
-    bl = "#0038b8"
-    sh, sp = h * .17, h * .094
-    star_ = il_emb(w / 2, h / 2, h * .2, bl, h * .034)
-    return (f'<rect width="{w}" height="{h}" fill="#fff"/><rect y="{sp:.2f}" width="{w}" height="{sh:.2f}" fill="{bl}"/>'
-            f'<rect y="{h - sp - sh:.2f}" width="{w}" height="{sh:.2f}" fill="{bl}"/>{star_}')
+    """Fond blanc, deux bandes bleues, étoile à six branches (deux triangles en contour) au centre."""
+    sw, m = h * .15, h * .1
+    cx, cy, r = w / 2, h / 2, h * .2
+    tri = lambda a0: "M" + "L".join(f"{f1(cx + r * math.cos(math.radians(a0 + k * 120)))} {f1(cy + r * math.sin(math.radians(a0 + k * 120)))}" for k in range(3)) + "Z"
+    return (f'<rect width="{w}" height="{h}" fill="#fbfdff"/><rect y="{f1(m)}" width="{w}" height="{f1(sw)}" fill="{BLUE}"/>'
+            f'<rect y="{f1(h - m - sw)}" width="{w}" height="{f1(sw)}" fill="{BLUE}"/>'
+            f'<path d="{tri(-90)}{tri(90)}" fill="none" stroke="{BLUE}" stroke-width="{f1(h * .045)}" stroke-linejoin="miter"/>')
 
 
-def il_emb(cx, cy, r, col, sw):
-    """Étoile à six branches (deux triangles entrelacés), contour seulement."""
-    a = [(cx, cy - r), (cx + r * .866, cy + r / 2), (cx - r * .866, cy + r / 2)]
-    b = [(cx, cy + r), (cx + r * .866, cy - r / 2), (cx - r * .866, cy - r / 2)]
-    d = "".join("M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in t) + "Z" for t in (a, b))
-    return f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{sw:.2f}" stroke-linejoin="miter"/>'
-
-
-# ───────── moteur commun
-def build_flag_pack(c):
-    """c : id, pre, flag(w,h), emb(cx,cy,r,col,sw), ratio, c1, c2, light, glow, ol, leaf, sky[3], fw (couleurs feux), noms, textes."""
-    global OL, GD
-    OL = c["ol"]
-    GD = gd()
-    FL, EMB, C1, LT, GL = c["flag"], c["emb"], c["c1"], c["light"], c["glow"]
-    RY = c.get("ray", LT)
-    LEAF = c["leaf"]
-    R = c["ratio"]
-    PEN = [C1, "#ffffff", c.get("pen", C1)]
-
-    def medal(cx, cy, r):
-        """Médaillon doré avec l'emblème du drapeau sur émail."""
-        return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#gb)" stroke="{OL}" stroke-width="{r * .16:.1f}"/>'
-                f'<circle cx="{cx}" cy="{cy}" r="{r * .72:.1f}" fill="{c["enamel"]}" stroke="{OL}" stroke-width="{r * .08:.1f}"/>'
-                f'<path d="M{cx - r * .5:.1f} {cy - r * .3:.1f}A{r * .6:.1f} {r * .6:.1f} 0 0 1 {cx + r * .1:.1f} {cy - r * .58:.1f}" stroke="#fff" stroke-width="{r * .1:.1f}" fill="none" opacity=".45" stroke-linecap="round"/>'
-                + EMB(cx, cy, r * .46, "#fff", max(r * .1, .9)))
-
-    def flagpole(x, y, L, fw, rot=0, amp=1.4, n=7, dur=2.4, ol=1.6, r=1.4):
-        fh = round(fw / R, 1)
-        return (f'<g transform="translate({r1(x)} {r1(y)}) rotate({rot})">' + gpole(0, -L, 0, r) + cloth(r * .9, -L + 1.6, fw, fh, FL, n=n, amp=amp, dur=dur, ol=ol) + "</g>")
-
-    # ── décoration d'avatar : grand drapeau sur mât doré en haut à gauche, couronne de lauriers à droite, ruban en bas
-    s = WV + GD
-    s += branch(50, 50, 30, -84, 9, 53, 14, LEAF, 1.5) + branch(50, 50, 135, 168, 4, 53, 12, LEAF, 1.4)
-    s += bow(40, 106, .7, C1, "#ffffff")
-    s += f'<g {A("bob", 2.6)}>' + medal(103, 96, 9) + "</g>"
-    s += gpole(5, -12, 52, 2.1) + cloth(7.6, -9.5, 46, round(46 / R, 1), FL, n=7, amp=1.7, dur=2.4, ol=2.2)
-    s += star(62, -12, 4.4, "#fff", .4) + star(108, 70, 3.6, "#fff", 1.3) + star(-14, 62, 3.4, LT, .8)
-    FRAME = s
-
-    # ── cadre de profil : cordon doré torsadé tout autour, blason (médaillon + deux drapeaux croisés) en haut à gauche, petit blason en bas à droite
-    def crest():
-        t = WV + GD + flagpole(10, 84, 70, 46, -3, 1.5, 5, 2.5, 1.8, 1.5)
-        t += swag(10, 15, 82, 12, 8, 3, 3.6, PEN, 0, 1.2)
-        t += branch(55, 62, 195, 110, 5, 17, 10, LEAF, 1.3) + branch(55, 62, -15, 70, 5, 17, 10, LEAF, 1.3)
-        t += medal(55, 60, 14)
-        return svg(t, "0 0 90 90")
-
-    def crest_small():
-        t = WV + GD + flagpole(27, 60, 42, 26, -8, 1.1, 5, 2.2, 1.3, 1.1) + branch(40, 48, 195, 120, 4, 13, 7, LEAF, 1.1) + branch(40, 48, -15, 60, 4, 13, 7, LEAF, 1.1)
-        t += medal(40, 46, 11) + star(70, 20, 3.4, "#fff", .5) + star(8, 40, 2.8, LT, 1.2)
-        return svg(t, "0 0 80 70")
-
-    # ── effet de profil en trois temps : arrivée des fanions, feux d'artifice peints et drapeaux qui montent, état calme
-    S = WV + GD + (f'<defs><radialGradient id="wash" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="{C1}" stop-opacity=".75"/><stop offset=".5" stop-color="{GL}" stop-opacity=".25"/>'
-                   f'<stop offset="1" stop-color="{GL}" stop-opacity="0"/></radialGradient></defs>')
-    S += '<g style="animation:off4 4s ease-out forwards"><rect width="300" height="300" fill="url(#wash)" style="animation:lightson 1.2s ease-out both"/></g>'
-    S += f'<g style="transform-origin:150px 330px;animation:spinr 90s linear infinite,off4 4s ease-out forwards">{rays(150, 330, 12, 420, RY, .16)}</g>'
-    S += '<g style="animation:off4 4s ease-out forwards">'
-    for (bx, by, br, t) in ((62, 168, 44, .9), (226, 150, 48, 1.5), (140, 216, 36, 2.1)):
-        S += burst(bx, by, br, c["fw"], t, 1.8)
-    S += "</g>"
-    S += (f'<g style="animation:rise 1.6s cubic-bezier(.2,.9,.3,1) .3s both"><g style="animation:calm2 6s ease-out forwards">'
-          + gpole(238, 140, 330, 3) + cloth(241.5, 144, 52, round(52 / R, 1), FL, n=6, amp=2, dur=2.6, ol=2.4) + "</g></g>")
-    EFFECT = S
-
-    # ── bandeau : grand drapeau qui flotte devant un soleil de rayons, lauriers en pied, guirlandes, mâts de chaque côté, feux d'artifice peints
-    w = round(165 * R)
-    fx = 400 - w / 2 + 3
-    B = WV + GD + (f'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c["sky"][0]}"/><stop offset=".6" stop-color="{c["sky"][1]}"/><stop offset="1" stop-color="{c["sky"][2]}"/></linearGradient>'
-                   f'<radialGradient id="halo"><stop offset="0" stop-color="{RY}" stop-opacity=".6"/><stop offset="1" stop-color="{RY}" stop-opacity="0"/></radialGradient></defs>')
-    B += '<rect width="800" height="240" fill="url(#sky)"/><circle cx="400" cy="118" r="190" fill="url(#halo)"/>'
-    B += f'<g style="transform-origin:400px 118px;animation:spinr 120s linear infinite">{rays(400, 118, 14, 440, RY, .17)}</g>'
-    for (bx, by, br, t, cc) in ((120, 78, 62, 0, 0), (690, 70, 58, 0, 1), (225, 150, 36, 0, 1), (585, 156, 38, 0, 0)):
-        cols = c["fw"][cc:] + c["fw"][:cc]
-        B += burst(bx, by, br, cols, 0, anim=f"glow {3 + cc}s ease-in-out infinite")
-    B += "".join(star(x, y, s_, "#fff", i * .5, 3) for i, (x, y, s_) in enumerate(((60, 150, 3.4), (330, 34, 3), (470, 26, 3.4), (770, 130, 3.4), (30, 40, 2.6), (760, 30, 3))))
-    B += swag(-10, 4, 400, 6, 30, 8, 9, PEN, 0, 2) + swag(400, 6, 810, 4, 30, 8, 9, PEN, 1.3, 2)
-    B += branch(400, 214, 160, 255, 8, 104, 24, LEAF, 2) + branch(400, 214, 20, -75, 8, 104, 24, LEAF, 2)
-    B += gpole(fx - 4, 38, 236, 3.4) + cloth(fx, 44, w, 165, FL, n=8, amp=3.2, dur=3, ol=3.2)
-    B += gpole(110, 96, 236, 2.4) + cloth(113.5, 100, 84, round(84 / R), FL, n=4, amp=2, dur=2.5, ol=2.4)
-    B += gpole(690, 96, 236, 2.4) + cloth(693.5, 100, 84, round(84 / R), FL, n=4, amp=2, dur=2.7, ol=2.4)
-    B += f'<path d="M0 232Q200 218 400 228T800 224V240H0Z" fill="#050b1a" stroke="{OL}" stroke-width="2"/><path d="M0 232Q200 218 400 228T800 224" fill="none" stroke="#f4bd34" stroke-width="1.4" opacity=".7"/>'
-    BANNER = B
-
-    # ── curseur et traînée
-    cl = '<path d="M8 4Q13 1 17 4T26 4V15Q21 18 17 15T8 15Z"/>'
-    CUR = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">' + GD
-           + f'<defs><clipPath id="k">{cl}</clipPath></defs>'
-           f'<rect x="5.2" y="3" width="3" height="23" rx="1.5" fill="url(#gp)" stroke="{OL}" stroke-width="1.2"/>'
-           f'<circle cx="6.7" cy="2.6" r="2.7" fill="url(#gb)" stroke="{OL}" stroke-width="1.2"/><circle cx="5.9" cy="1.8" r=".8" fill="#fff"/>'
-           f'<g clip-path="url(#k)"><g transform="translate(8 2) scale({18 / 100:.4f})">{FL(100, 100 / R)}</g>'
-           '<rect x="8" y="2" width="18" height="16" fill="#000" opacity=".12"/><path d="M12 2V18M18 2V18" stroke="#000" stroke-width="1" opacity=".18"/></g>'
-           f'<path d="{cl[9:-3]}" fill="none" stroke="{OL}" stroke-width="1.5" stroke-linejoin="round"/></svg>')
-
-    def spr(inner):
-        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{GD}{inner}</svg>'
-    k = uid("s")
-    sp_flag = spr(f'<defs><clipPath id="{k}"><path d="M2 6Q7 3 12 6T22 6V17Q17 20 12 17T2 17Z"/></clipPath></defs><g clip-path="url(#{k})"><g transform="translate(2 3) scale(.2)">{FL(100, 100 / R)}</g></g>'
-                  f'<path d="M2 6Q7 3 12 6T22 6V17Q17 20 12 17T2 17Z" fill="none" stroke="{OL}" stroke-width="1.6" stroke-linejoin="round"/>')
-    sp_emb = spr(f'<circle cx="12" cy="12" r="10.5" fill="url(#gb)" stroke="{OL}" stroke-width="1.6"/><circle cx="12" cy="12" r="7.4" fill="{c["enamel"]}"/>' + EMB(12, 12, 4.8, "#fff", 1.3))
-    sp_dot = spr(f'<defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="{LT}"/><stop offset="1" stop-color="{LT}" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#g)"/>')
-
-    P = c["pre"]
-    SLICE = "preserveAspectRatio='xMidYMid slice'"
-    glow = c["name_glow"]
-    ropeH, ropeV = rope_tile(False, C1), rope_tile(True, C1)
-    ball = svg(GD + f'<circle cx="8" cy="8" r="6.4" fill="url(#gb)" stroke="{OL}" stroke-width="1.4"/><circle cx="6" cy="6" r="1.6" fill="#fff"/>', "0 0 16 16")
-    css = [
-        f'.av.fr-{P}drapeau::before{{inset:-20%;border-radius:0;border:0;background:{svg(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;'
-        f'-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 4px {GL}aa) drop-shadow(0 2px 2px #0009)}}.av.fr-{P}drapeau::after{{content:none}}',
-        f'.pfr.pf-{P}fanions{{--rh:{ropeH};--rv:{ropeV};--bl:{ball};background:var(--rh) top left/16px 9px repeat-x,var(--rh) bottom left/16px 9px repeat-x,var(--rv) left top/9px 16px repeat-y,var(--rv) right top/9px 16px repeat-y,'
-        'var(--bl) top left/16px 16px no-repeat,var(--bl) top right/16px 16px no-repeat,var(--bl) bottom left/16px 16px no-repeat,var(--bl) bottom right/16px 16px no-repeat;'
-        f'box-shadow:inset 0 0 22px -6px {GL}88;filter:drop-shadow(0 0 4px {GL}88)}}'
-        f'.pfr.pf-{P}fanions::before{{inset:auto;top:4px;left:4px;width:112px;height:112px;background:{crest()} top left/100% 100% no-repeat}}'
-        f'.pfr.pf-{P}fanions::after{{inset:auto;right:-10px;bottom:-14px;width:76px;height:66px;background:{crest_small()} center/100% 100% no-repeat}}',
-        f'.pfx-{P}feux::before{{background:{svg(EFFECT, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-{P}feux::after{{display:none}}',
-        f'.banner.bn-{P}defile{{background:{svg(BANNER, "0 0 800 240", SLICE)} center/cover no-repeat}}',
-        f'.nf-{P}eclat{{color:{c["name_col"]};text-shadow:0 0 3px {glow},0 0 10px {glow},0 0 20px {glow}99;animation:{P}pulse 5s ease-in-out infinite}}'
-        f'@keyframes {P}pulse{{0%,100%{{opacity:1}}50%{{opacity:.8}}}}@media (prefers-reduced-motion:reduce){{.nf-{P}eclat{{animation:none}}}}',
-    ]
-    n = c["names"]
-    return {
-        "css": "\n".join(css),
-        "curs": {f"{P}drapeau": [CUR, 6, 26]},
-        "trails": {f"{P}fete": {"sprites": [sp_flag, sp_emb, sp_dot], "size": [8, 14], "vx": [-.25, .25], "vy": [-.2, .05], "life": [450, 800]}},
-        "labels": {"frame": [[f"{P}drapeau", n[0]]], "pframe": [[f"{P}fanions", n[1]]], "effect": [[f"{P}feux", n[2]]], "banner": [[f"{P}defile", n[3]]],
-                   "name": [[f"{P}eclat", n[4]]], "cur": [[f"{P}drapeau", n[5]]], "trail": [[f"{P}fete", n[6]]]},
-        "packs": {c["id"]: [c["title"], c["desc"]]},
-        "hero": {c["coll"]: [f"bn-{P}defile", "Nouveau"]},
-        "en": {**c["en"], "Nouveau": "New"},
-    }
-
-
-CFG = dict(
-    id="israel", pre="il-", coll="israel", title="Israël", desc="Drapeau bleu et blanc qui flotte, étoile et feux d'artifice.",
-    flag=il_flag, emb=il_emb, ratio=1.375, c1="#2f6bff", c2="#ffffff", light="#cfe0ff", glow="#1f5cff", ol="#0b1a45",
-    enamel="#1d4fd8", leaf=(("#e9b73a", "#f6d46a", "#c98f1d"), "#fff0a8"), pen="#9bbcff",
-    sky=("#04123a", "#0b2f86", "#3a78e8"), fw=("#ffffff", "#4f86ff", "#ffd96a"),
-    name_col="#eef4ff", name_glow="#2f6bff",
-    names=("Drapeau flottant", "Fanions bleu et blanc", "Feux d'artifice", "Drapeau au vent", "Bleu lumineux", "Drapeau sur mât", "Fête bleu et blanc"),
-    en={"Drapeau flottant": "Waving flag", "Fanions bleu et blanc": "Blue and white bunting", "Feux d'artifice": "Fireworks", "Drapeau au vent": "Flag in the wind",
-        "Bleu lumineux": "Glowing blue", "Drapeau sur mât": "Flag on a pole", "Fête bleu et blanc": "Blue and white party",
-        "Israël": "Israel", "Drapeau bleu et blanc qui flotte, étoile et feux d'artifice.": "Waving blue and white flag, star and fireworks."},
+DEFS = dd(
+    f'<pattern id="ilp" patternUnits="userSpaceOnUse" width="{FW}" height="{FH}">{il_flag(FW, FH)}</pattern>',
+    lg("pole", "#fff3c0", "#e2b04a", "#8a5a12", x1=0, y1=0, x2=1, y2=0),
+    lg("rb", "#cfe4ff", "#3b82f6", "#1e4fb8", "#0a2a6e"), lg("rw", "#ffffff", "#eef4ff", "#b8c8e6"),
+    rg("pg", "#ff8a7a", "#e0303a", "#9a1020", "#4a0610", cx=.38, cy=.35, r=.75),
+    lg("lfg", "#9ad06a", "#4a9a3a", "#1e5a24"),
+    lg("vei", ("#06102e", .7), ("#06102e", .3), ("#06102e", 0), x1=1, y1=0, x2=.1, y2=.9),
+    rg("dot", "#ffffff", ("#9cc8ff", .8), ("#3b82f6", 0)), rg("dotw", "#ffffff", ("#ffffff", .7), ("#cfe4ff", 0)),
+    lg("sky", "#1a2a6e", "#5a5aa8", "#e88a8a", "#ffc48a", "#ffe8b0"),
+    lg("sea", "#f0a07a", "#3a6ab8", "#0e2a6a"), lg("sand", "#f2d2a0", "#c89a66"),
+    rg("sun", "#fffbe6", ("#ffd27a", .85), ("#ff9a5a", 0)),
+    lg("city", "#4a4a7a", "#2a2a54"),
+    lg("bl1", "#ffffff", "#dfe9ff", "#9ab4e6", x1=0, y1=0, x2=1, y2=0), lg("bl2", "#7ab0ff", "#1f5fd6", "#0a2a6e", x1=0, y1=0, x2=1, y2=0),
+    blur("b1", 1.2), blur("b3", 3), blur("b8", 8),
+    # grenade : fruit rond, couronne, reflet
+    '<g id="pm"><circle r="9" fill="url(#pg)" stroke="#5a0a14" stroke-width=".7"/><path d="M-3 -8L-4 -12L-1.5 -10L0 -13L1.5 -10L4 -12L3 -8Z" fill="#c8303a" stroke="#5a0a14" stroke-width=".6"/>'
+    '<ellipse cx="-3.4" cy="-3.4" rx="2.6" ry="1.8" fill="#fff" opacity=".45"/><path d="M5 2A7 7 0 0 1 0 8" stroke="#ff9a8a" stroke-width="1" fill="none" opacity=".6"/></g>',
+    '<g id="pfl"><path d="M0 0L-4 -9L0 -6L4 -9Z" fill="#ff5a3a" stroke="#8a1a10" stroke-width=".5"/><path d="M-3 -7C-6 -13 6 -13 3 -7" fill="#ff7a4a"/><circle cy="-1" r="1.6" fill="#a8301a"/></g>',
+    '<g id="lv"><path d="M0 0C4 -3 11 -3 15 0C11 3 4 3 0 0Z" fill="url(#lfg)" stroke="#1a4a1e" stroke-width=".45"/><path d="M1 0H13" stroke="#1a4a1e" stroke-width=".35" opacity=".6"/></g>',
+    '<g id="ilf">' + flag_on_pole("ilp", FW, FH, 50) + "</g>",
+    '<g id="dr"><circle r="5" fill="url(#dot)"/><circle r="1.3" fill="#fff"/></g>',
+    '<g id="drw"><circle r="5" fill="url(#dotw)"/><circle r="1.3" fill="#fff"/></g>',
+    # montgolfière bleu et blanc
+    '<g id="bal"><path d="M0 -24C14 -24 20 -12 18 -2C16 8 6 14 3 18H-3C-6 14 -16 8 -18 -2C-20 -12 -14 -24 0 -24Z" fill="url(#bl1)" stroke="#6a7aa8" stroke-width=".5"/>'
+    '<path d="M0 -24C6 -24 8 -12 7 -2C6 8 2 14 1 18H-1C-2 14 -6 8 -7 -2C-8 -12 -6 -24 0 -24Z" fill="url(#bl2)"/>'
+    '<path d="M-3 18L-2.4 23M3 18L2.4 23" stroke="#5a3a2a" stroke-width=".5"/><rect x="-2.6" y="23" width="5.2" height="3.6" rx=".6" fill="#8a5a3a"/></g>',
 )
-PACK = build_flag_pack(CFG)
+STYLE = FX_STYLE + ("@keyframes dr{from{transform:translate(var(--x),var(--y));opacity:0}to{transform:none;opacity:1}}"
+                    "@keyframes scat{0%{transform:none;opacity:1}100%{transform:translate(var(--x),var(--y));opacity:0}}"
+                    "@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}"
+                    "@keyframes rib{0%{transform:rotate(-4deg) translateY(0)}100%{transform:rotate(4deg) translateY(1px)}}"
+                    "@keyframes float{0%{transform:translate(0,0)}100%{transform:translate(8px,-10px)}}")
+
+
+def S(inner, vb, extra=""):
+    return sv(inner, vb, DEFS, STYLE, extra)
+
+
+def ribbon(d, w=4, col="url(#rb)", hi="#cfe4ff"):
+    """Ruban de soie : trait épais dégradé + liseré clair (lumière de bord)."""
+    return (f'<path d="{d}" fill="none" stroke="#0a1a4a" stroke-width="{f1(w + 1.2)}" stroke-linecap="round" opacity=".35" transform="translate(0 1.2)"/>'
+            f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w}" stroke-linecap="round"/>'
+            f'<path d="{d}" fill="none" stroke="{hi}" stroke-width="{f1(w * .25)}" stroke-linecap="round" opacity=".8" transform="translate(-.4 -{f1(w * .3)})"/>')
+
+
+def ribbons(d1, d2, w=4, delay=0, origin="0 0"):
+    return f'<g {an("rib", 3.4, -delay, origin, "infinite alternate")}>' + ribbon(d1, w) + ribbon(d2, w * .85, "url(#rw)", "#ffffff") + "</g>"
+
+
+def pom_branch(x, y, rot, s, fruits, flowers, leaves=7):
+    g = f'<g transform="translate({f1(x)} {f1(y)}) rotate({rot}) scale({s:.2f})">'
+    g += '<path d="M0 0C20 -4 40 4 64 0" fill="none" stroke="#5a3a24" stroke-width="2.2" stroke-linecap="round"/>'
+    g += "".join(use("lv", 6 + i * 8.5, (-1 if i % 2 else 1), .9 - i * .04, -38 if i % 2 else 36) for i in range(leaves))
+    g += "".join(use("pm", fx, fy, fs) for fx, fy, fs in fruits)
+    g += "".join(use("pfl", fx, fy, fs, fr) for fx, fy, fs, fr in flowers)
+    return g + "</g>"
+
+
+# ── Avatar : petit drapeau qui flotte sur un mât doré planté en haut à gauche, rubans bleu et blanc qui ondulent à droite
+FRAME = (use("ilf", 2, 22, .95)
+         + ribbons("M70 -10C96 -12 112 4 106 22S118 50 122 58", "M78 -4C100 0 108 14 102 30S110 54 112 64", 3.6, 0, "70px -10px")
+         + use("pm", 112, 6, .65) + use("pfl", 96, -12, .7, 20)
+         + twinkle(40, -14, 2.6, "#fff", 2.4) + twinkle(-12, 48, 2.2, LBLUE, 2.8, 1))
+FRAME_CSS = "-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 4px #8fc0ff77) drop-shadow(0 2px 2px #06103088)"
+
+
+# ── Cadre de profil : branche de grenadier chargée de fruits et de fleurs, rubans de soie qui s'y entrelacent, petit drapeau à droite
+def top_svg():
+    g = '<path d="M0 0H560V34Q420 60 280 42T0 40Z" fill="#06102e" opacity=".5" filter="url(#b3)"/>'
+
+    g += ribbons("M-10 10C60 40 120 6 190 24S300 50 380 22S500 4 570 30", "M-10 20C70 46 130 18 200 34S310 56 390 32S510 14 570 42", 5, 0, "280px 20px")
+    g += pom_branch(-6, 12, 8, 1.7, ((22, 10, 1.2), (52, 8, .8)), ((36, -4, 1, -20), (60, -2, .8, 30)))
+    g += pom_branch(120, 18, -6, 1.5, ((30, 10, 1), (58, 6, 1.25)), ((12, -4, .9, -30), (46, -6, .8, 10)))
+    g += pom_branch(250, 26, 12, 1.4, ((24, 12, .9),), ((40, -4, 1, 20), (10, 6, .7, 160)), 6)
+    g += pom_branch(330, 20, -10, 1.6, ((34, 10, 1.3), (12, 12, .8)), ((54, -4, .9, 30),))
+    g += pom_branch(566, 14, 186, 1.6, ((26, -10, 1.1), (52, -8, .85)), ((40, 4, .9, 200),))
+    g += use("ilf", 470, 74, 1.05)
+    g += "".join(twinkle(x, y, s, "#fff", 2.2 + i % 3 * .5, i * .4) for i, (x, y, s) in enumerate(((90, 70, 2.6), (220, 76, 2.2), (310, 84, 3), (420, 70, 2.4), (546, 80, 2.2))))
+    return g
+
+
+def side_svg():
+    return (ribbons("M20 0C12 30 28 56 18 90S24 136 20 164", "M24 0C30 26 14 60 24 92S18 132 22 158", 3.4, 0, "20px 0px")
+            + use("pfl", 18, 4, 1.1, 10))
+
+
+def bottom_svg():
+    half = ('<g transform="translate(58 46)"><path d="M-14 0A14 14 0 0 0 14 0Z" fill="url(#pg)" stroke="#5a0a14" stroke-width=".8"/>'
+            '<ellipse rx="14" ry="4" fill="#f8e0d0" stroke="#5a0a14" stroke-width=".6"/>'
+            + "".join(f'<ellipse cx="{f1(x)}" cy="{f1(y)}" rx="1.6" ry="1.2" fill="#d8202e"/><circle cx="{f1(x - .5)}" cy="{f1(y - .4)}" r=".4" fill="#fff"/>'
+                      for x, y in ((-9, 0), (-5, -1.6), (-1, 1.2), (3, -1.4), (7, .6), (10, -1), (-6, 1.8), (1, -2.4), (5, 2)))
+            + "</g>")
+    return use("lv", 30, 50, 1.4, -160) + use("pm", 34, 34, 1.15) + half + twinkle(86, 18, 2.6, "#fff", 2.6) + twinkle(18, 16, 2, LBLUE, 3, 1)
+
+
+# ── Effet de profil : la nuit tombe en haut à droite, une nuée de drones lumineux arrive de partout et dessine un cœur qui bat,
+#    puis éclate en confettis bleu et blanc ; il reste un tout petit cœur de lumières dans le coin
+def scene():
+    rnd = random.Random(3)
+    g = '<g style="animation:gone 4.8s ease-in forwards">'
+    g += '<rect width="300" height="300" fill="url(#vei)" style="animation:inn 1s ease-out both"/>'
+    pts = heart_pts(28, 3.6, 214, 86)
+    g += f'<g {an("beat", .9, -1, "214px 86px", "infinite")}>'
+    for k, (x, y) in enumerate(pts):
+        a = rnd.uniform(0, 2 * math.pi)
+        L = rnd.uniform(120, 220)
+        sx, sy = (x - 214) * 1.6 + rnd.uniform(-20, 20), (y - 86) * 1.6 + rnd.uniform(-20, 20)
+        g += (f'<g transform="translate({f1(x)} {f1(y)})"><g style="--x:{f1(sx)}px;--y:{f1(sy)}px;animation:scat 1s cubic-bezier(.2,.7,.3,1) {f1(3.1 + rnd.uniform(0, .2))}s both">'
+              f'<g style="--x:{f1(L * math.cos(a))}px;--y:{f1(L * math.sin(a))}px;animation:dr 1.5s cubic-bezier(.3,.8,.25,1) {f1(.2 + k * .025)}s both">'
+              + use("dr" if k % 3 else "drw") + "</g></g></g>")
+    g += "</g>"
+    for k in range(16):
+        x, y = rnd.uniform(150, 290), rnd.uniform(30, 150)
+        col = BLUE if k % 2 else "#ffffff"
+        g += (f'<g transform="translate({f1(x)} {f1(y)})"><g style="--x:{f1(rnd.uniform(-30, 30))}px;--y:{f1(rnd.uniform(60, 130))}px;opacity:0;animation:scat 1.6s ease-in {f1(3.2 + rnd.uniform(0, .4))}s both">'
+              f'<rect x="-2" y="-1" width="4" height="2.2" rx=".4" fill="{col}" transform="rotate({rnd.randint(0, 180)})" style="opacity:1"/></g></g>')
+    g += "".join(f'<g transform="translate({x} {y})"><g style="opacity:0;animation:fwo 1.4s ease-out {f1(dl)}s both"><g style="animation:fws 1.4s ease-out {f1(dl)}s both">'
+                 + "".join(spark(12 * math.cos(math.radians(a)), 12 * math.sin(math.radians(a)), 2.6, "#fff" if a % 90 else LBLUE) for a in range(0, 360, 45)) + "</g></g></g>"
+                 for x, y, dl in ((214, 86, 3.05), (176, 60, 3.3), (256, 60, 3.4)))
+    g += "</g>"
+    small = "".join(use("dr" if k % 2 else "drw", x, y, .45) for k, (x, y) in enumerate(heart_pts(12, .9, 270, 30)))
+    g += f'<g style="opacity:0;animation:calm 5.2s ease-out forwards"><g opacity=".3"><g {an("beat", 1.2, 0, "270px 30px")}>{small}</g></g></g>'
+    return g
+
+
+# ── Bandeau : plage de la Méditerranée au coucher du soleil, ville basse aux fenêtres allumées, montgolfières bleu et blanc,
+#    grand drapeau qui flotte au centre sur la plage
+def banner():
+    rnd = random.Random(5)
+    g = '<rect width="800" height="240" fill="url(#sky)"/>'
+    g += f'<circle cx="560" cy="150" r="110" fill="url(#sun)" {an("glow", 6)}/><circle cx="560" cy="150" r="26" fill="#fff4d6"/>'
+    g += '<g opacity=".55" filter="url(#b3)">' + cloud([(100, 50, 16), (130, 44, 20), (162, 52, 14), (650, 40, 14), (676, 34, 18), (706, 42, 12)], "#f0b0b8", "#ffe4c8", None, 1.4) + "</g>"
+    city = ""
+    x = 0
+    while x < 330:
+        w, h = rnd.uniform(12, 26), rnd.uniform(18, 52)
+        city += f'<rect x="{f1(x)}" y="{f1(162 - h)}" width="{f1(w)}" height="{f1(h)}"/>'
+        x += w + rnd.uniform(0, 3)
+    win = "".join(f'<rect x="{f1(rnd.uniform(4, 320))}" y="{f1(rnd.uniform(118, 158))}" width="1.6" height="2" fill="#ffd88a" {an("glow", rnd.uniform(2, 4), -rnd.uniform(0, 3))}/>' for _ in range(40))
+    g += f'<g fill="url(#city)" opacity=".9">{city}</g>{win}'
+    g += '<rect y="160" width="800" height="50" fill="url(#sea)"/>'
+    g += "".join(f'<path d="M{560 - w} {y}H{560 + w}" stroke="#ffe0b0" stroke-width="1.6" stroke-linecap="round" {an("glow", 2 + i * .4, -i * .3)}/>'
+                 for i, (w, y) in enumerate(((44, 166), (34, 176), (56, 186), (26, 196))))
+    g += '<path d="M0 206C140 196 300 200 420 204S680 198 800 202V240H0Z" fill="url(#sand)"/>'
+    g += '<path d="M0 204C140 194 300 198 420 202S680 196 800 200" fill="none" stroke="#fff" stroke-width="1.6" opacity=".7" ' + an("glow", 3) + "/>"
+    for x, y, s, dl in ((180, 70, 1.1, 0), (300, 40, .7, 2), (680, 84, .9, 1), (740, 50, .6, 3)):
+        g += f'<g transform="translate({x} {y})"><g {an("float", 7 + dl, -dl, None, "infinite alternate")}>' + use("bal", 0, 0, s) + "</g></g>"
+    g += f'<g transform="translate(400 224) scale(2.6)">' + use("ilf") + "</g>"
+    palm = lambda x, y, s, fl: (f'<g transform="translate({x} {y}) scale({fl * s} {s})"><path d="M0 0C2 -20 -2 -40 4 -60" stroke="#1a1a2a" stroke-width="3.4" fill="none"/>'
+                                + "".join(f'<path d="M4 -60C{f1(4 + 26 * math.cos(math.radians(a)))} {f1(-64 + 20 * math.sin(math.radians(a)))} {f1(4 + 34 * math.cos(math.radians(a)))} {f1(-56 + 26 * math.sin(math.radians(a)))} {f1(4 + 38 * math.cos(math.radians(a)))} {f1(-48 + 30 * math.sin(math.radians(a)))}" stroke="#1a1a2a" stroke-width="3" fill="none"/>' for a in (200, 230, 260, 290, 320, 345))
+                                + "</g>")
+    g += f'<g {an("sway", 5, 0, "60px 240px", "infinite alternate")}>' + palm(60, 240, 1.4, 1) + "</g>" + palm(130, 240, 1, -1) + f'<g {an("sway", 6, -2, "740px 240px", "infinite alternate")}>' + palm(740, 240, 1.5, -1) + "</g>"
+    return g
+
+
+def cursor():
+    """Drapeau plissé sur mât doré, hotspot en haut du mât (en haut à gauche)."""
+    return '<defs><linearGradient id="flp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a10"/><stop offset="0.4" stop-color="#ffe08a"/><stop offset="0.7" stop-color="#fff6d0"/><stop offset="1" stop-color="#b07a1a"/></linearGradient><linearGradient id="flf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.12"/><stop offset="0.22" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.45" stop-color="#000" stop-opacity="0.2"/><stop offset="0.68" stop-color="#fff" stop-opacity="0.18"/><stop offset="0.86" stop-color="#000" stop-opacity="0.14"/><stop offset="1" stop-color="#000" stop-opacity="0.04"/></linearGradient></defs><path d="M5 3.6C10 2 15 5.6 20 4.1 22.6 3.3 24.6 3.1 26.6 3.6V16.6C24.6 16.1 22.6 16.3 20 17.1 15 18.6 10 15 5 16.6Z" fill="#000" opacity=".28" stroke="none" transform="translate(.7 .9)"/><rect x="2.8" y="2" width="2.4" height="25" rx="1.1" fill="url(#flp)" stroke="#5a3a0a" stroke-width=".6"/><path d="M5 3.6C10 2 15 5.6 20 4.1 22.6 3.3 24.6 3.1 26.6 3.6V16.6C24.6 16.1 22.6 16.3 20 17.1 15 18.6 10 15 5 16.6Z" fill="#f7f9ff" stroke="none"/><g fill="#1f4fc8" stroke="none"><path d="M5 5.4C10 3.8 15 7.4 20 5.9 22.6 5.1 24.6 4.9 26.6 5.4V7.4C24.6 6.9 22.6 7.1 20 7.9 15 9.4 10 5.8 5 7.4Z"/><path d="M5 12.8C10 11.2 15 14.8 20 13.3 22.6 12.5 24.6 12.3 26.6 12.8V14.8C24.6 14.3 22.6 14.5 20 15.3 15 16.8 10 13.2 5 14.8Z"/></g><path d="M15.6 8.1 17.8 11.8 13.4 11.8ZM15.6 13.1 13.4 9.3 17.8 9.3Z" fill="none" stroke="#1f4fc8" stroke-width=".8" stroke-linejoin="round"/><path d="M5 3.6C10 2 15 5.6 20 4.1 22.6 3.3 24.6 3.1 26.6 3.6V16.6C24.6 16.1 22.6 16.3 20 17.1 15 18.6 10 15 5 16.6Z" fill="url(#flf)" stroke="none"/><path d="M5 3.6C10 2 15 5.6 20 4.1 22.6 3.3 24.6 3.1 26.6 3.6V16.6C24.6 16.1 22.6 16.3 20 17.1 15 18.6 10 15 5 16.6Z" fill="none" stroke="#1a3a8a" stroke-width=".7"/><path d="M6 4.6C9.6 3.4 13 4.8 16.4 5" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="2.2" r="1.9" fill="url(#flp)" stroke="#5a3a0a" stroke-width=".6"/><circle cx="3.4" cy="1.6" r=".6" fill="#fff" stroke="none"/>'
+
+
+def sprite(col, hi):
+    """Morceau de ruban orienté vers la droite : les morceaux successifs forment un ruban continu."""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 24 24">'
+            f'<path d="M-12 0C-6 -5 0 -5 6 0S12 2 12 2" fill="none" stroke="{col}" stroke-width="5" stroke-linecap="round"/>'
+            f'<path d="M-11 -1.4C-6 -5.4 0 -5.4 5 -1.6" fill="none" stroke="{hi}" stroke-width="1.2" stroke-linecap="round" opacity=".9"/></svg>')
+
+
+SL = "preserveAspectRatio='xMidYMin slice'"
+CSS = [
+    f'.av.fr-il-drapeau::before{{inset:-20%;border-radius:0;border:0;background:{S(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-il-drapeau::after{{content:none}}',
+    '.pfr.pf-il-fanions{background:none;box-shadow:inset 0 0 0 1px #8fc0ff33,inset 0 0 30px #1f5fd61c}'
+    f'.pfr.pf-il-fanions::before{{background:{S(top_svg(), "0 0 560 120", SL)} top center/100% 88px no-repeat;filter:drop-shadow(0 3px 3px #06102eaa)}}'
+    f'.pfr.pf-il-fanions::after{{background:{S(side_svg(), "0 0 40 170")} top 66px right 0/30px 128px no-repeat,{S(bottom_svg(), "0 0 100 70")} bottom 2px right 4px/96px 67px no-repeat;'
+    'filter:drop-shadow(0 2px 2px #06102eaa)}',
+    f'.pfx-il-feux::before{{background:{S(scene(), "0 0 300 300", "preserveAspectRatio=\'xMaxYMin slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-il-feux::after{{display:none}}',
+    f'.banner.bn-il-defile{{background:{S(banner(), "0 0 800 240", "preserveAspectRatio=\'xMidYMid slice\'")} center/cover no-repeat}}',
+    '.nf-il-eclat{color:#eaf3ff;text-shadow:0 0 3px #3b82f6,0 0 10px #3b82f6,0 0 20px #8fc0ffaa;animation:il-glow 3.4s ease-in-out infinite}'
+    '@keyframes il-glow{0%,100%{opacity:1}50%{opacity:.85}}@media (prefers-reduced-motion:reduce){.nf-il-eclat{animation:none}}',
+]
+PACK = {
+    "css": "\n".join(CSS),
+    "curs": {"il-drapeau": [cursor(), 4, 1]},
+    "trails": {"il-fete": {"sprites": [sprite("#2f6fe0", "#cfe4ff"), sprite("#ffffff", "#ffffff"), sprite("#2f6fe0", "#cfe4ff"), sprite("#ffffff", "#ffffff")],
+                           "size": [9, 12], "vx": [-.05, .05], "vy": [-.05, .05], "life": [500, 800], "orient": True, "seq": True, "blend": "source-over", "shrink": 0, "alpha": .95}},
+    "labels": {"frame": [["il-drapeau", "Drapeau et rubans"]], "pframe": [["il-fanions", "Grenadier en fête"]],
+               "effect": [["il-feux", "Cœur de lumières"]], "banner": [["il-defile", "Plage au coucher du soleil"]],
+               "name": [["il-eclat", "Bleu lumineux"]], "cur": [["il-drapeau", "Drapeau sur mât"]], "trail": [["il-fete", "Ruban bleu et blanc"]]},
+    "packs": {"israel": ["Israël", "Drapeau qui flotte, rubans bleu et blanc, grenades et cœur de lumières."]},
+    "hero": {"israel": ["bn-il-defile", "Nouveau"]},
+    "en": {"Drapeau et rubans": "Flag and ribbons", "Grenadier en fête": "Festive pomegranate branch", "Cœur de lumières": "Heart of lights",
+           "Plage au coucher du soleil": "Sunset beach", "Bleu lumineux": "Bright blue", "Drapeau sur mât": "Flag on a pole",
+           "Ruban bleu et blanc": "Blue and white ribbon", "Israël": "Israel", "Nouveau": "New",
+           "Drapeau qui flotte, rubans bleu et blanc, grenades et cœur de lumières.": "Waving flag, blue and white ribbons, pomegranates and a heart of lights."},
+}
 
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", "israel.js")
-    with open(out, "w", encoding="utf-8") as f:
-        f.write("// Généré par tools/pack_israel.py : ne pas modifier à la main.\nxmAdd(" + json.dumps(PACK, ensure_ascii=False) + ");\n")
-    print(out, os.path.getsize(out), "octets")
+    write(PACK, "israel")

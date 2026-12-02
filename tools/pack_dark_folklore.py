@@ -1,231 +1,322 @@
-"""Pack « Folklore sombre » v2 (collection Folklore) : ailes de phalène en dentelle, couronne de fleurs de lune, forêt hantée, feux follets.
-Écrit packs/dark-folklore.js. Créations originales. Lancer : .venv/Scripts/python.exe tools/pack_dark_folklore.py
+"""Pack « Folklore sombre » v3 : ramure de cerf en os (feux follets dans la couronne), sous-bois de nuit (branche moussue,
+champignons lumineux, fleurs de lune, phalène, lanterne), brume des feux follets, clairière sous la lune. Créations originales.
+Écrit packs/dark-folklore.js. Lancer : .venv/Scripts/python.exe tools/pack_dark_folklore.py
 """
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from v2kit_p4 import A, P, dd, hi, lg, mir, rg, sv as _sv, use, write  # noqa: E402
-from decorations import star  # noqa: E402
+from v3kit_c import (L, P, an, banner_css, bez, blur, dd, frame_css, g, lg, mir, name_css, offset, once, pfx_css,  # noqa: E402
+                     pframe_css, rg, smooth, spark, sprite, sv, taper, use, write, cursor)
 
-OL, TEAL = "#122431", "#4df5d8"
-STYLE = ('@keyframes gone{0%,55%{opacity:1}100%{opacity:0}}@keyframes wf{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}'
-         '@keyframes rise{from{transform:translateY(120px)}to{transform:none}}'
-         '@keyframes calm{0%,60%{opacity:1}100%{opacity:.3}}'
-         '@keyframes pop{from{transform:scale(0);opacity:0}60%{opacity:1}to{transform:scale(1);opacity:1}}'
-         '@keyframes orbit{from{transform:rotate(0)}to{transform:rotate(540deg)}}'
-         '@keyframes cross{0%{transform:translateX(-90px)}100%{transform:translateX(400px)}}'
-         '@keyframes mbob{0%{transform:translateY(0)}100%{transform:translateY(-60px)}}'
-         '@keyframes lightson{from{opacity:0}to{opacity:1}}'
-         '@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}'
-         '@keyframes slide{from{transform:translateX(-50px)}to{transform:translateX(50px)}}'
-         '@keyframes fl{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.55)}}')
+OL = "#16201d"       # contour teinté (vert nuit)
+TEAL, PALE = "#4df5d8", "#c9fff6"
+FLICK = "transform-box:fill-box;transform-origin:50% 85%;animation:fl {d}s ease-in-out -{o}s infinite"
 
-
-def sv(inner, vb, extra=""):
-    return _sv(inner, vb, DEFS, STYLE, extra)
-
-
-def pol(a, r, cx=50, cy=50):
-    t = math.radians(a)
-    return cx + r * math.sin(t), cy - r * math.cos(t)
-
-
-def _wisp(x, y, r=3.2, d=0, dur=3.2):
-    """Feu follet : halo, goutte turquoise épaisse à contour sombre, cœur blanc, queue de lueurs."""
-    f = f"M0 {-1.9*r:.1f}C{.8*r:.1f} {-.9*r:.1f} {1.15*r:.1f} {.3*r:.1f} 0 {1.15*r:.1f}C{-1.15*r:.1f} {.3*r:.1f} {-.8*r:.1f} {-.9*r:.1f} 0 {-1.9*r:.1f}Z"
-    return (f'<g transform="translate({x:.1f} {y:.1f})"><g {A("bob", dur, delay=d)}><circle r="{r*3.4:.1f}" fill="url(#wg)" {A("glow", dur*.7, delay=d)}/>'
-            + P(f, "url(#wfg)", "#0a3d44", max(r * .42, 1)) + f'<ellipse cx="{-r*.2:.1f}" cy="{r*.05:.1f}" rx="{r*.32:.1f}" ry="{r*.6:.1f}" fill="#fff" opacity=".95"/>'
-            f'<circle cx="{r*.55:.1f}" cy="{r*2.3:.1f}" r="{r*.3:.1f}" fill="#9ffbee" opacity=".8"/><circle cx="{-r*.4:.1f}" cy="{r*3.1:.1f}" r="{r*.2:.1f}" fill="#9ffbee" opacity=".55"/></g></g>')
-
-
-def _lwing():
-    """Aile gauche de phalène (attache en 5,52), bord festonné, nervures, dentelle de perles, yeux turquoise."""
-    fore = "M5 44C2 28-6 16-17 8Q-19 15-21 20Q-24 27-21 32Q-25 40-20 45Q-22 53-15 57Q-7 60 4 58Z"
-    hind = "M4 57Q-7 57-14 63Q-19 70-15 76Q-17 85-9 88Q-1 92 6 86Q13 80 9 70Z"
-    return (P(hind, "url(#swg)", OL, 3) + P(fore, "url(#swg)", OL, 3)
-            + f'<g transform="translate(5 52) scale(.8) translate(-5 -52)"><path d="{fore}{hind}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray=".1 4" stroke-linecap="round" opacity=".95"/></g>'
-            + '<path d="M5 50L-12 14M5 51L-17 28M5 52L-17 42M5 54L-12 56M5 58L-12 68M5 59L-9 84" stroke="#5f7690" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".85"/>'
-            + hi("M-3 18Q-12 20-16 30", "#fff", 2) + hi("M-5 66Q-11 70-10 78", "#fff", 1.6)
-            + '<circle cx="-9" cy="30" r="5" fill="#0d2f38" stroke="#122431" stroke-width="1.8"/><circle cx="-9" cy="30" r="2.9" fill="#4df5d8"/><circle cx="-10" cy="29" r="1.1" fill="#fff"/>'
-            + '<circle cx="-5" cy="76" r="3.6" fill="#0d2f38" stroke="#122431" stroke-width="1.6"/><circle cx="-5" cy="76" r="2" fill="#4df5d8"/><circle cx="-5.8" cy="75.3" r=".8" fill="#fff"/>')
-
-
-def _leaf(x, y, a, s=1):
-    return (f'<g transform="translate({x:.1f} {y:.1f}) rotate({a}) scale({s})">' + P("M0 0C4-8 14-8 19 0C14 8 4 8 0 0Z", "url(#lfg)", OL, 2.4)
-            + hi("M3 -1Q9-4 15 -1", "#c9ffe9", 1.2, .8) + "</g>")
+DEFS = dd(
+    lg("fbo", "#fbf6ea", "#d8cdb6", "#8f826d", "#463d33", x2=1, y2=1),
+    lg("fbk", "#5a4c40", "#33291f", "#17110d"),
+    rg("fwg", (TEAL, .7), ("#2fe3c6", .28), ("#2fe3c6", 0)),
+    rg("fwh", ("#e8fffb", .5), (TEAL, .12), (TEAL, 0)),
+    lg("fwf", "#f2fffd", "#7ff7e4", "#21bfae", "#0d6e68"),
+    lg("fpe", "#ffffff", "#ebe6fb", "#aca2d8"),
+    lg("fmc", "#d9fff8", "#55e6d0", "#168a84", "#0b4a4a"),
+    lg("fms", "#f1f4ec", "#b5c1b6", "#5f6f68"),
+    lg("flf", "#8fdcae", "#3b8a68", "#1a4536"),
+    lg("fmo", "#a7c4ab", "#6b8a74", ("#3d5546", .2)),
+    lg("fwi", "#ffffff", "#e3e9f3", "#a3b1c6", x2=1, y2=.4),
+    rg("fmn", ("#f4fbff", .9), ("#cfe9f5", .35), ("#cfe9f5", 0)),
+    lg("fsk", "#030b10", "#0a2129", "#123a3d", "#1d4f4b"),
+    lg("ffg", ("#bdeee4", 0), ("#bdeee4", .4), ("#bdeee4", 0), x2=1, y2=0),
+    lg("fry", ("#e9fbff", .55), ("#e9fbff", 0)),
+    lg("fvg", ("#0a2129", 0), ("#0a2129", .5), ("#0a2129", .75), x2=1, y2=0),
+    blur("fbl", .9), blur("fbs", 2.2),
+    # feu follet : halo, flamme turquoise à 4 tons, cœur blanc (base en 0,6)
+    '<g id="fwp"><circle r="12" fill="url(#fwg)"/><path d="M0 6C-6.2 6-7.4-.6-4.4-4.8C-3-7.2-.6-9.6 0-15.6C1.4-11.4 4.6-9 5.4-4.6C7-.6 5.8 6 0 6Z" fill="url(#fwf)" stroke="#0b5650" stroke-width=".6"/>'
+    '<path d="M0 4.2C-2.8 4.2-3.4.6-1.6-2.4C-.8-4.2-.2-5.4 0-7.6C1.2-5.6 2.6-3.8 2.7-1.4C3 1.8 2.1 4.2 0 4.2Z" fill="#f4fffd"/></g>',
+    # fleur de lune : 5 pétales nervurés, cœur doré
+    '<g id="ffl"><circle r="11" fill="url(#fwh)"/>' + "".join(
+        f'<g transform="rotate({a})"><path d="M0-1C-3.4-3-3.8-7.6 0-9.2C3.8-7.6 3.4-3 0-1Z" fill="url(#fpe)" stroke="#4a4470" stroke-width=".5"/>'
+        '<path d="M0-2.4V-7.4M0-4.6L-1.4-6.2M0-4.6L1.4-6.2" stroke="#b4abdd" stroke-width=".45" fill="none"/></g>' for a in (0, 72, 144, 216, 288))
+    + '<circle r="2" fill="#ffd76a" stroke="#8a6a1a" stroke-width=".4"/><circle cx="-.6" cy="-.6" r=".7" fill="#fff"/></g>',
+    # feuille de lierre
+    '<g id="flv"><path d="M0 0C2.6-3.4 8-3.6 11.4 0C8 3.6 2.6 3.4 0 0Z" fill="url(#flf)" stroke="#0f2a22" stroke-width=".5"/>'
+    '<path d="M1 0H9" stroke="#b7f0cc" stroke-width=".45" opacity=".7"/></g>',
+    # champignon lumineux (pied en 0,0)
+    '<g id="fmu"><circle cy="-10" r="13" fill="url(#fwg)" opacity=".7"/><path d="M-1.6 0C-1.4-4-1.8-7-1-9.6H1.4C1.8-7 1.6-4 1.8 0Z" fill="url(#fms)" stroke="#2e3a35" stroke-width=".5"/>'
+    '<path d="M-7.4-8.4C-7.4-15.6 7.4-15.6 7.4-8.4C3.6-10 -3.6-10-7.4-8.4Z" fill="url(#fmc)" stroke="#0a4442" stroke-width=".6"/>'
+    '<path d="M-5.6-9.6C-3-10.4 3-10.4 5.6-9.6" stroke="#0a3d3b" stroke-width=".5" fill="none" opacity=".7"/>'
+    '<path d="M-5-11.6C-3.8-14 -.6-14.6 1.4-14.2" stroke="#efffff" stroke-width=".8" fill="none" stroke-linecap="round" opacity=".85"/>'
+    '<circle cx="3.2" cy="-12" r=".9" fill="#efffff"/><circle cx="-1.6" cy="-12.8" r=".6" fill="#efffff"/><circle cx="5" cy="-10.2" r=".5" fill="#efffff"/></g>',
+)
 
 
-def _flower(x, y, s=1, d=0, rot=0):
-    """Fleur de lune : 5 pétales épais, ombre lilas, cœur doré, lueur."""
-    pet = "".join(f'<g transform="rotate({a})">' + P("M0 -2C-6 -6-6 -14 0 -16C6 -14 6 -6 0 -2Z", "url(#flg)", OL, 2.2)
-                  + '<path d="M0-4C3-6 3-11 0-13" fill="none" stroke="#b6aee6" stroke-width="1.6" stroke-linecap="round"/></g>' for a in range(0, 360, 72))
-    return (f'<g transform="translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})"><circle r="19" fill="url(#wg)" {A("glow", 3.4, delay=d)}/>{pet}'
-            f'<circle r="4" fill="#ffd96a" stroke="{OL}" stroke-width="1.8"/><circle cx="-1.2" cy="-1.2" r="1.3" fill="#fff"/></g>')
+def wisp(x, y, s=1, d=0):
+    return (f'<g transform="translate({x:.1f} {y:.1f}) scale({s})"><g {an("bob2", 3.4 + d % 1, d)}>'
+            f'<use href="#fwp" style="{FLICK.format(d=1.3 + d % .5, o=d)}"/></g></g>')
 
 
-DEFS = dd(lg("swg", "#f8fbff", "#c5d3e2", "#8397b0", x2=1, y2=.35), lg("lfg", "#5fd1a8", "#1f6a60"), lg("flg", "#ffffff", "#d9d2f7"), lg("wfg", "#f2fffd", "#2fe3c6"),
-          lg("skg", "#04101a", "#0d2c36", "#235a58"), rg("wg", (TEAL, .7), (TEAL, .25), (TEAL, 0)), rg("mist", ("#9fe8dc", .45), ("#9fe8dc", 0)),
-          rg("moon", ("#eaf6ff", .6), ("#eaf6ff", 0)),
-          '<g id="wi">' + _wisp(0, 0, 3) + "</g>", '<g id="lw">' + _lwing() + "</g>", '<g id="lef">' + _leaf(0, 0, 0, 1) + "</g>", '<g id="fw">' + _flower(0, 0, 1, 0, 0) + "</g>")
-
-
-def wisp(x, y, r=3.2, d=0, dur=3.2):
-    return use("wi", x, y, r / 3)
-
-
-def lwing():
-    return use("lw")
+def flower(x, y, s=1, rot=0):
+    return use("ffl", x, y, s, rot)
 
 
 def leaf(x, y, a, s=1):
-    return use("lef", x, y, s, a)
+    return use("flv", x, y, s, a)
 
 
-def flower(x, y, s=1, d=0, rot=0):
-    return use("fw", x, y, s, rot)
+def mush(x, y, s=1, rot=0, d=0):
+    return f'<g transform="translate({x:.1f} {y:.1f}) rotate({rot}) scale({s})"><g {an("gl", 3.2, d)}><use href="#fmu"/></g></g>'
 
 
-
-def vine_arc(a0, a1, r=54, n=6):
-    pts = [pol(a0 + (a1 - a0) * i / n, r + (2.5 if i % 2 else -1.5)) for i in range(n + 1)]
-    d = f"M{pts[0][0]:.1f} {pts[0][1]:.1f}" + "".join(f"Q{pts[i][0]:.1f} {pts[i][1]:.1f} {(pts[i][0]+pts[i+1][0])/2:.1f} {(pts[i][1]+pts[i+1][1])/2:.1f}" for i in range(1, n)) + f"T{pts[-1][0]:.1f} {pts[-1][1]:.1f}"
-    out = f'<path d="{d}" fill="none" stroke="{OL}" stroke-width="5" stroke-linecap="round"/><path d="{d}" fill="none" stroke="#2f8a72" stroke-width="2" stroke-linecap="round"/>'
-    for i in range(1, n):
-        x, y = pts[i]
-        ang = math.degrees(math.atan2(y - 50, x - 50)) + (-50 if i % 2 else 50)
-        out += leaf(x, y, ang, .62)
-    return out, pts
+def bark(pts, w0, w1, seed=1, hl="#7a6a5a"):
+    """Branche noueuse : écorce dégradée, contour teinté, reflet du dessus, lumière turquoise dessous."""
+    return (P(taper(pts, w0, w1, .35, seed), "url(#fbk)", "#0c0907", .9)
+            + L(smooth(offset(pts, -w0 * .22)), hl, max(w0 * .12, .6), .7)
+            + L(smooth(offset(pts[2:], w0 * .3)), TEAL, .7, .35))
 
 
-# ── Avatar : grandes ailes de phalène en dentelle sur les côtés + couronne de fleurs de lune en haut + feux follets
-vines, VP = vine_arc(-62, 62, 55, 8)
-FRAME = ('<g transform="translate(5 52) scale(.88) translate(-5 -52)">' + f'<g {A("wf", 4.5, "5px 52px")}>' + lwing() + "</g></g>" + mir('<g transform="translate(5 52) scale(.88) translate(-5 -52)">' + f'<g {A("wf", 4.5, "5px 52px", 1.4)}>' + lwing() + "</g></g>")
-         + vines + flower(*VP[1], .56, 0, -40) + flower(*VP[7], .56, 1, 40) + flower(*VP[2], .5, .6, -20) + flower(*VP[6], .5, 1.6, 20) + flower(50, -4, .9, .8)
-         + wisp(-14, 12, 3.4) + wisp(114, 16, 3, 1.1) + wisp(92, 108, 3.4, .5) + wisp(4, 106, 2.4, 1.7)
-         + star(112, 52, 2.2, "#c9fff6", .3, 3) + star(-12, 56, 2, "#c9fff6", 1.3, 3))
-
-# ── Cadre de profil : bordure de lianes épineuses, de feuilles et de fleurs de lune (9 tranches), grande phalène en haut, bouquet en bas à droite
-TILE = ('<path d="M0 12Q7.5 4 15 12T30 12T45 12T60 12T75 12T90 12" fill="none" stroke="#06151b" stroke-width="6" stroke-linecap="round"/>'
-        '<path d="M0 12Q7.5 4 15 12T30 12T45 12T60 12T75 12T90 12" fill="none" stroke="#2c8a74" stroke-width="2.6" stroke-linecap="round"/>'
-        '<path d="M0 11.5Q7.5 3.5 15 11.5T30 11.5T45 11.5T60 11.5T75 11.5T90 11.5" fill="none" stroke="#7ff7e4" stroke-width=".9" stroke-linecap="round" opacity=".8"/>'
-        '<path d="M6 6L8 1M21 17L19 22M36 6L38 1M51 17L49 22M66 6L68 1M81 17L79 22" stroke="#06151b" stroke-width="2.6" stroke-linecap="round"/>')
+def moss(x, y, n, ln, seed, sway=True):
+    """Mousse pendante : brins fins de longueurs inégales (un seul tracé) qui se balancent."""
+    r = random.Random(seed)
+    d = ""
+    for i in range(n):
+        dx = (i - n / 2) * 2.2 + r.uniform(-1, 1)
+        h = ln * r.uniform(.45, 1)
+        d += smooth([(x + dx, y), (x + dx + r.uniform(-2, 2), y + h * .4), (x + dx + r.uniform(-3, 3), y + h * .75), (x + dx + r.uniform(-2, 2), y + h)])
+    out = f'<path d="{d}" fill="none" stroke="url(#fmo)" stroke-width="1.1" stroke-linecap="round"/>'
+    return f'<g {an("swl", 4 + seed % 3, seed % 2, origin=f"{x}px {y}px")}>{out}</g>' if sway else out
 
 
-def border_svg():
-    """Image 90×90 : coins 30×30 et bords qui se répètent (vignes sur les quatre côtés)."""
-    s = ""
-    for rot in (0, 90, 180, 270):
-        s += f'<g transform="rotate({rot} 45 45)">' + TILE + "".join(leaf(x, y, a, .55) for x, y, a in ((10, 5, -150), (25, 18, 40), (40, 6, -140), (55, 18, 30), (70, 6, -150), (85, 18, 50))) + "</g>"
-    return s + "".join(flower(x, y, .5, i * .6, i * 30) for i, (x, y) in enumerate(((15, 12), (75, 12), (12, 75), (78, 78))))
+def fern(x, y, a, s=1, col="#2f6f55"):
+    """Fougère : tige courbe et folioles qui raccourcissent (un seul tracé)."""
+    pts = bez((0, 0), (2, -12), (8, -24), (16, -30), 7)
+    d = taper(pts, 1.6, .3)
+    for i in range(1, 7):
+        px, py = pts[i]
+        k = (7 - i) / 7
+        d += f"M{px:.1f} {py:.1f}q{-6*k:.1f} {-1*k:.1f} {-9*k:.1f} {-5*k:.1f}q{5*k:.1f} 0 {9*k:.1f} {5*k:.1f}ZM{px:.1f} {py:.1f}q{5*k:.1f} {2*k:.1f} {9*k:.1f} {1*k:.1f}q{-4*k:.1f} {3*k:.1f} {-9*k:.1f} {-1*k:.1f}Z"
+    return f'<path transform="translate({x} {y}) rotate({a}) scale({s})" d="{d}" fill="{col}"/>'
 
 
-BORDER = sv(border_svg(), "0 0 90 90", 'width="90" height="90"')
-TOPMOTH = ('<g transform="scale(1.9 .62) translate(-5 -50)">' + f'<g {A("wf", 4, "5px 52px")}>' + lwing() + "</g>"
-           + mir(f'<g {A("wf", 4, "5px 52px", 1.4)}>' + lwing() + "</g>", 10) + "</g>"
-           + P("M0 -10C-4 0-4 16 0 30C4 16 4 0 0 -10Z", "#c9d6e4", OL, 2.4) + P("M0 -22a5.5 6 0 1 0 .1 0Z", "#f4f8fc", OL, 2.4) + '<circle cx="-2" cy="-17" r="1.3" fill="#4df5d8"/><circle cx="2" cy="-17" r="1.3" fill="#4df5d8"/>'
-           + f'<path d="M-2 -25C-6 -32-14 -33-19 -29M2 -25C6 -32 14 -33 19 -29" fill="none" stroke="{OL}" stroke-width="3.6" stroke-linecap="round"/><path d="M-2 -25C-6 -32-14 -33-19 -29M2 -25C6 -32 14 -33 19 -29" fill="none" stroke="#dbe7f2" stroke-width="1.4" stroke-linecap="round"/>')
-BOUQUET = (leaf(14, 56, -20, 1.1) + leaf(44, 60, -165, 1.1) + leaf(30, 30, -70, .9) + flower(30, 44, 1.3, 0, 10) + flower(58, 56, 1, .8, 30) + flower(12, 62, .8, 1.5, -20) + wisp(70, 24, 4, .5) + wisp(8, 30, 2.8, 1.2))
-FRAME_CSS = '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 5px #4df5d877) drop-shadow(0 3px 3px #000b)'
+# ── Avatar : ramure de cerf en os poli, lierre et fleurs de lune, un feu follet dans la couronne, deux autres sur les côtés
+def antler(tines, seed):
+    beam = bez((27, 13), (12, 4), (-8, -2), (-5, -15), 12)
+    out = P(taper(beam, 9.5, 3, .2, seed), "url(#fbo)", "#3a3128", .9)
+    for t, (ex, ey), w in tines:
+        bx, by = beam[t]
+        mx, my = (bx + ex) / 2 + (ey - by) * .12, (by + ey) / 2 - (ex - bx) * .12
+        tp = bez((bx, by), (mx, my), (mx, my), (ex, ey), 6)
+        out += P(taper(tp, w, .3, .1, seed + t), "url(#fbo)", "#3a3128", .7) + L(smooth(offset(tp, -w * .2)[:-1]), "#fffaf0", .6, .7)
+    out += L(smooth(offset(beam, -1.6)[:-2]), "#fffbf2", 1, .75) + L(smooth(offset(beam[3:], 2)), TEAL, .8, .55)
+    # meule (base bosselée) + mousse
+    out += "".join(f'<circle cx="{27 + dx}" cy="{13 + dy}" r="{r}" fill="#8f826d" stroke="#3a3128" stroke-width=".5"/>' for dx, dy, r in ((-4, 1, 2.8), (0, -.8, 3), (4, 1.6, 2.6)))
+    out += moss(25, 14, 6, 12, seed, False)
+    # lierre qui s'enroule
+    vine = [(beam[i][0] + math.sin(i * 1.7) * 2.6, beam[i][1] + math.cos(i * 1.7) * 1.4) for i in range(2, 10)]
+    out += L(smooth(vine), "#1f5a44", .9) + leaf(*vine[1], -150, .55) + leaf(*vine[4], -30, .5) + leaf(*vine[6], -170, .45)
+    return out
 
 
-# ── Effet de profil : forêt hantée (troncs épais, lune, brume), feux follets qui montent puis orbitent, phalène qui traverse
-def tree(x, h, lean, d, w=14, shade="#0b1d26"):
-    top = 304 - h
-    t = (f'<path d="M{x-w} 306Q{x-w*.35+lean*.3:.0f} {304-h*.5:.0f} {x+lean-w*.35:.0f} {top}L{x+lean+w*.35:.0f} {top}Q{x+w*.5+lean*.3:.0f} {304-h*.5:.0f} {x+w} 306Z" '
-         f'fill="{shade}" stroke="{OL}" stroke-width="3" stroke-linejoin="round"/>'
-         f'<path d="M{x-w*.55:.0f} 300Q{x-w*.1+lean*.3:.0f} {304-h*.5:.0f} {x+lean-w*.25:.0f} {top+6}" fill="none" stroke="#4df5d8" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>')
-    for k, sd in ((.5, 1), (.66, -1), (.82, 1)):
-        bx, by = x + lean * k, 304 - h * k
-        t += (f'<path d="M{bx:.0f} {by:.0f}q{sd*16} -6 {sd*30} -30" fill="none" stroke="{OL}" stroke-width="{7-k*4:.1f}" stroke-linecap="round"/>'
-              f'<path d="M{bx:.0f} {by:.0f}q{sd*16} -6 {sd*30} -30" fill="none" stroke="{shade}" stroke-width="{4-k*2:.1f}" stroke-linecap="round"/>'
-              f'<path d="M{bx+sd*22:.0f} {by-20:.0f}q{sd*3} 22 0 44" fill="none" stroke="#1f6a60" stroke-width="2" opacity=".8"/>')
-    return f'<g style="transform-origin:{x}px 304px;animation:grow 1.4s cubic-bezier(.2,.9,.3,1) {d}s both">{t}</g>'
+ANT_L = antler([(3, (26, -10), 5), (6, (8, -18), 4.6), (8, (-16, -6), 3.6), (11, (-14, -18), 2.8)], 3)
+ANT_R = antler([(2, (24, -8), 4.6), (5, (4, -18), 5), (9, (-17, -2), 3.4), (11, (0, -19), 2.6)], 7)
+FRAME = (g(ANT_L, extra=an("swl", 6, 0, origin="27px 13px")) + mir(g(ANT_R, extra=an("swl", 6, 2, origin="27px 13px")))
+         + flower(9, -1, .55, 20) + flower(93, 3, .48, -10) + flower(17, 5, .36, 50)
+         + wisp(50, -7, .95, 0) + wisp(-9, 40, .7, 1.1) + wisp(110, 30, .62, 2.3)
+         + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{PALE}" {an("up", 3.6, d, tf="linear")}/>' for x, y, r, d in ((44, 2, .9, 0), (58, -2, .7, 1.2), (-6, 50, .8, .6), (112, 40, .7, 2)))
+         + spark(78, -18, 2.4, PALE, .4) + spark(18, -20, 1.8, PALE, 1.6))
+
+# ── Cadre de profil : sous-bois au-dessus de la carte (trois amas qui se chevauchent selon la largeur), racine à gauche,
+#    mousse à droite, champignons en bas à droite
+def moth(x, y, s=1, d=0):
+    """Phalène posée, ailes ouvertes (vue de dessus), dentelle et ocelles turquoise : pas de visage."""
+    fw = "M0-1C-6-10-18-14-24-10C-26-6-22-2-16 1C-11 2.6-5 2.6 0 1Z"
+    hw = "M0 1C-5 3-12 5-14 10C-14 14-9 15-5 12C-2 9.6-.6 5 0 1Z"
+    wing = (P(hw, "url(#fwi)", "#3d4a5c", .6) + P(fw, "url(#fwi)", "#3d4a5c", .6)
+            + L("M-1 0L-20-9M-2 .4L-21-4M-3 1L-15 1M-1 2L-11 8M-1 2.6L-7 11", "#8796ad", .4, .8)
+            + f'<path d="{fw}" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray=".1 2.2" stroke-linecap="round" transform="scale(.86)" opacity=".9"/>'
+            + '<circle cx="-14" cy="-5" r="2.4" fill="#0e3a40" stroke="#3d4a5c" stroke-width=".4"/><circle cx="-14" cy="-5" r="1.4" fill="#4df5d8"/>'
+            + '<circle cx="-8" cy="9" r="1.6" fill="#0e3a40"/><circle cx="-8" cy="9" r=".9" fill="#4df5d8"/>')
+    body = ('<path d="M0-5C1.4-3 1.4 7 0 10C-1.4 7-1.4-3 0-5Z" fill="#dfe6ef" stroke="#3d4a5c" stroke-width=".5"/>'
+            '<path d="M-.5-5C-2-9-5-10-7-9.4M.5-5C2-9 5-10 7-9.4" fill="none" stroke="#c9d3e0" stroke-width=".6" stroke-linecap="round"/>')
+    return (f'<g transform="translate({x} {y}) scale({s})"><g {an("flap", 5, d, origin="0 0")}>{wing}</g>'
+            f'<g {an("flapr", 5, d, origin="0 0")}>{mir(wing, 0)}</g>{body}</g>')
 
 
-ORBIT = [(150 + 90 * math.cos(math.radians(a)), 135 + 80 * math.sin(math.radians(a)), r) for a, r in ((-90, 9), (-18, 8), (54, 9.4), (126, 7.6), (198, 8.6))]
-SCENE = ('<g style="animation:gone 4.2s ease-out forwards">'
-         '<rect width="300" height="300" fill="url(#wg)" opacity=".2" style="animation:lightson 1.6s ease-out both"/>'
-         '<g style="animation:lightson 1.4s ease-out both"><circle cx="232" cy="60" r="62" fill="url(#moon)"/><circle cx="232" cy="60" r="28" fill="#eaf4ff" stroke="#9cc3dd" stroke-width="3"/>'
-         '<circle cx="222" cy="52" r="6" fill="#c9deef"/><circle cx="240" cy="70" r="4" fill="#c9deef"/></g>'
-         + tree(150, 150, 4, .1, 8, "#0a1b24") + tree(70, 190, -6, .2, 10, "#0b1d26")
-         + tree(14, 250, 14, .3, 22) + tree(290, 270, -16, .45, 24) + tree(236, 160, -6, .7, 12)
-         + "".join(f'<g style="animation:rise {1.6+i*.4}s cubic-bezier(.2,.8,.2,1) {i*.15}s both"><g {A("slide", 7+i*2, delay=i*2, extra="infinite alternate")}>'
-                   f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#mist)"/></g></g>'
-                   for i, (cx, cy, rx, ry) in enumerate(((150, 286, 200, 48), (90, 236, 150, 30), (230, 200, 130, 26))))
-         + "".join(flower(x, y, s, i) for i, (x, y, s) in enumerate(((50, 292, 1), (96, 296, .75), (204, 294, .9), (170, 298, .65), (262, 294, .8))))
-         + '<g style="transform-origin:150px 135px;animation:orbit 3.8s cubic-bezier(.3,.6,.3,1) .8s both">'
-         + "".join(f'<g style="transform-box:fill-box;transform-origin:center;animation:pop .5s ease-out {.8+i*.45}s both">{wisp(x, y, r, i*.7)}</g>' for i, (x, y, r) in enumerate(ORBIT))
-         + '</g></g>'
-         + '<g style="animation:cross 2.8s linear 1s both"><g style="animation:mbob 2.8s ease-in-out 1s both alternate"><g transform="translate(0 235) scale(.8)">'
-         + f'<g {A("fl", .5)}>' + lwing() + mir(lwing(), 10) + "</g></g></g></g>"
-         + '<g style="animation:calm 4.2s ease-out forwards"><circle cx="262" cy="34" r="22" fill="#eaf4ff"/><circle cx="256" cy="28" r="4" fill="#c9deef"/>' + wisp(236, 62, 4) + wisp(286, 80, 3.4, .8) + "</g>")
+TOP_L = (g(fern(24, 24, -24, .75, "#1d4a3b") + fern(70, 22, 10, .7, "#1a4034") + fern(128, 22, 26, .72, "#1d4a3b"), extra='filter="url(#fbl)" opacity=".8"')
+         + bark(bez((-6, 24), (50, 10), (112, 28), (192, 14), 10), 12, 4, 3)
+         + bark(bez((34, 20), (52, 10), (64, 4), (86, 1), 6), 4, .8, 4)
+         + moss(26, 26, 7, 46, 2) + moss(104, 24, 6, 30, 5) + moss(150, 20, 5, 22, 8)
+         + mush(72, 16, 1.35, -4, 0) + mush(86, 19, .95, 8, 1) + mush(62, 19, .7, -14, 2)
+         + leaf(40, 16, -120, 1) + leaf(46, 22, 160, .9) + leaf(118, 20, -60, .9) + leaf(130, 22, 200, .8) + leaf(20, 30, 120, 1)
+         + flower(14, 14, 1.45, 10) + flower(34, 8, 1.05, -25) + flower(6, 32, .9, 40) + flower(26, 26, .7, 0)
+         + moth(152, 14, 1.1, 0) + wisp(112, 6, 1, .6) + wisp(50, 46, .7, 1.9)
+         + spark(96, 4, 2, PALE, .3) + spark(176, 30, 1.6, PALE, 1.4))
 
 
-# ── Bandeau : lune géante brumeuse, phalène devant, arbres tordus à lianes, clairière de fleurs de lune et de feux follets
-def btree(x, h, lean, s=1):
-    top = 240 - h
-    t = (f'<path d="M{x-18*s} 244Q{x-6+lean*.3:.0f} {240-h*.5:.0f} {x+lean-7:.0f} {top}L{x+lean+7:.0f} {top}Q{x+8+lean*.3:.0f} {240-h*.5:.0f} {x+18*s} 244Z" fill="#071720" stroke="{OL}" stroke-width="3.4" stroke-linejoin="round"/>'
-         f'<path d="M{x-8*s:.0f} 236Q{x-2+lean*.3:.0f} {240-h*.5:.0f} {x+lean-3:.0f} {top+8}" fill="none" stroke="#4df5d8" stroke-width="2" stroke-linecap="round" opacity=".5"/>')
-    for k, sd in ((.35, 1), (.52, -1), (.68, 1), (.84, -1)):
-        bx, by = x + lean * k, 240 - h * k
-        t += (f'<path d="M{bx:.0f} {by:.0f}q{sd*26} -10 {sd*50} -36" fill="none" stroke="{OL}" stroke-width="{9-k*5:.1f}" stroke-linecap="round"/>'
-              f'<path d="M{bx:.0f} {by:.0f}q{sd*26} -10 {sd*50} -36" fill="none" stroke="#071720" stroke-width="{5-k*3:.1f}" stroke-linecap="round"/>'
-              f'<path d="M{bx+sd*32:.0f} {by-16:.0f}q{sd*3} 30 -2 58" fill="none" stroke="#2c8a74" stroke-width="2.4" opacity=".85"/>' + leaf(bx + sd * 32, by - 16, 90, .8))
-    return t
+def bracket(x, y, s, d=0):
+    """Polypore en console sur l'écorce, bord lumineux."""
+    return (f'<g transform="translate({x} {y}) scale({s})"><path d="M0 0C-2-5 10-9 18-6C20-4 18-1 14 0C9 1.6 4 1.4 0 0Z" fill="url(#fmc)" stroke="#0a4442" stroke-width=".6"/>'
+            f'<path d="M2-3C6-6 12-7 16-5.6" stroke="#efffff" stroke-width=".7" fill="none" opacity=".7"/><ellipse cx="9" cy="-2" rx="14" ry="7" fill="url(#fwg)" {an("gl", 3, d)}/></g>')
 
 
-BANNER = ('<rect width="800" height="240" fill="url(#skg)"/>'
-          f'<g {A("glow", 6)}><circle cx="400" cy="96" r="130" fill="url(#moon)"/></g><circle cx="400" cy="96" r="54" fill="#eef7ff" stroke="#9cc3dd" stroke-width="4"/>'
-          '<circle cx="382" cy="84" r="11" fill="#c9deef"/><circle cx="418" cy="112" r="7.5" fill="#c9deef"/><circle cx="414" cy="78" r="5" fill="#d4e6f4"/>'
-          + "".join(star(x, y, s, "#d9fff8", i * .5, 3) for i, (x, y, s) in enumerate(((70, 30, 3), (170, 60, 2.2), (260, 22, 2.6), (560, 28, 2.6), (660, 56, 2.2), (740, 24, 3), (330, 160, 2), (480, 160, 2))))
-          + btree(70, 190, 12) + btree(176, 130, 14, .8) + btree(738, 200, -12) + btree(632, 140, -12, .8)
-          + "".join(f'<g transform="translate({x} {y}) scale({k})">' + lwing() + mir(lwing(), 10) + "</g>" for x, y, k in ((300, 112, .5), (560, 70, .36)))
-          + '<path d="M0 226Q120 210 230 226T440 224T640 226T800 220V240H0Z" fill="#05110f" stroke="#122431" stroke-width="3"/>'
-          + "".join(f'<g {A("slide", 11+i*3, delay=i*3, extra="infinite alternate")}><ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#mist)"/></g>'
-                    for i, (cx, cy, rx, ry) in enumerate(((220, 222, 200, 26), (560, 218, 220, 30), (400, 232, 260, 20))))
-          + "".join(flower(x, y, s, i) for i, (x, y, s) in enumerate(((300, 228, .9), (350, 232, .7), (462, 230, .8), (512, 226, 1), (140, 232, .7), (676, 230, .7))))
-          + wisp(290, 150, 8, 0) + wisp(520, 126, 7.4, 1.3) + wisp(340, 192, 6, .6) + wisp(472, 188, 6.4, 2.1) + wisp(110, 120, 5, 1.7) + wisp(700, 150, 5, .9))
+LANTERN = ('<path d="M0-26V-4" stroke="#2a2420" stroke-width=".8"/><path d="M-5-4H5L4-1H-4Z" fill="#3b332c" stroke="#120e0b" stroke-width=".5"/>'
+           '<circle cy="7" r="14" fill="url(#fwg)"/>'
+           '<path d="M-5-1H5L6 13H-6Z" fill="#a6fff0" fill-opacity=".18" stroke="#2a2420" stroke-width="1"/><path d="M-2-1V13M2-1V13" stroke="#2a2420" stroke-width=".6"/>'
+           '<g transform="translate(0 10) scale(.5)"><use href="#fwp" style="' + FLICK.format(d=1.1, o=.3) + '"/></g>'
+           '<path d="M-6.6 13H6.6L5 16H-5Z" fill="#3b332c" stroke="#120e0b" stroke-width=".5"/>')
+TOP_R = (g(fern(60, 24, -30, .72, "#1d4a3b") + fern(150, 24, 14, .76, "#1a4034"), extra='filter="url(#fbl)" opacity=".8"')
+         + bark(bez((191, 24), (140, 8), (80, 28), (-6, 14), 10), 12, 4, 21)
+         + bark(bez((140, 18), (128, 8), (118, 2), (100, 0), 6), 3.6, .8, 22)
+         + bracket(146, 22, 1.2, 0) + bracket(134, 27, .8, 1) + bracket(160, 18, .9, 2)
+         + moss(170, 24, 7, 60, 4) + moss(56, 20, 5, 24, 9)
+         + f'<g {an("swl", 3.6, 0, origin="100px 20px")}><g transform="translate(100 46)">{LANTERN}</g></g>'
+         + mush(52, 15, 1, -6, .4) + mush(64, 17, .7, 10, 1.4)
+         + leaf(120, 18, -60, 1) + leaf(108, 22, 200, .9) + leaf(178, 20, -120, .9) + leaf(160, 30, 60, .8)
+         + flower(176, 14, 1.4, 15) + flower(158, 8, 1, -15) + flower(184, 32, .85, 50) + flower(80, 12, .8, 30)
+         + wisp(26, 6, .85, 2.2) + spark(126, 4, 2, PALE, .8) + spark(14, 30, 1.4, PALE, 1.8))
+
+ROOT_L = (P(taper(bez((14, 0), (2, 40), (22, 80), (8, 150), 9), 4.6, .3, .3, 31), "url(#fbk)", "#0c0907", .6)
+          + L(smooth(bez((20, 6), (30, 40), (16, 60), (26, 92), 8)), "#2f6f55", .9)
+          + leaf(12, 36, 160, .7) + leaf(16, 62, 20, .6) + leaf(28, 50, -10, .55) + leaf(24, 84, 170, .5) + leaf(12, 104, 30, .45))
+BOT_R = (fern(40, 64, -40, 1.1, "#1f5a44") + fern(56, 64, 10, 1.25, "#2a6a52")
+         + mush(30, 62, 1.6, -8, 0) + mush(50, 64, 1.1, 6, 1) + mush(64, 64, .7, 14, 2) + mush(20, 64, .6, -18, 1.5)
+         + flower(74, 58, .8, 10) + wisp(78, 22, .7, .9) + spark(10, 30, 1.6, PALE, .5))
+
+PF_CSS = pframe_css("fo-sousbois", [
+    (sv(TOP_L, "0 -4 185 76", DEFS), "left top/auto 100%"),
+    (sv(TOP_R, "0 -4 185 76", DEFS), "right top/auto 100%"),
+], 99, 0, [
+    (sv(ROOT_L, "0 0 40 160", DEFS), "left 2px top 76px/30px 120px"),
+    (sv(BOT_R, "0 0 90 70", DEFS), "right 4px bottom 2px/96px 75px"),
+], "#4df5d855", "inset 0 0 0 1px #4df5d822")
+
+# ── Effet de profil : brume qui roule, rayons de lune entre les troncs, ronde de feux follets, phalène qui passe ; à la fin un seul
+#    feu follet discret en haut à droite
+EFX = ("@keyframes gone{0%,72%{opacity:1}100%{opacity:0}}@keyframes fin{from{opacity:0}to{opacity:1}}"
+       "@keyframes mist{from{transform:translateX(140px);opacity:0}to{transform:none;opacity:1}}"
+       "@keyframes trunk{from{transform:scaleY(0)}to{transform:scaleY(1)}}"
+       "@keyframes ray{0%{opacity:0}40%{opacity:1}100%{opacity:.6}}"
+       "@keyframes ronde{from{transform:rotate(0)}to{transform:rotate(300deg)}}@keyframes unr{from{transform:rotate(0)}to{transform:rotate(-300deg)}}"
+       "@keyframes pop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.3);opacity:1}100%{transform:scale(1);opacity:1}}"
+       "@keyframes away{0%{transform:none;opacity:1}100%{transform:translate(40px,-90px) scale(.4);opacity:0}}"
+       "@keyframes mflight{0%{transform:translate(330px,180px)}50%{transform:translate(200px,90px)}100%{transform:translate(60px,40px)}}"
+       "@keyframes spore{0%{transform:translateY(0);opacity:0}25%{opacity:1}100%{transform:translateY(-120px);opacity:0}}"
+       "@keyframes last{0%{opacity:0}100%{opacity:.28}}")
+trunks = ""
+for i, (x, w, h, sh) in enumerate(((292, 30, 300, "#06141a"), (258, 16, 300, "#0a1f26"), (226, 9, 300, "#0e2a31"), (182, 6, 300, "#12333a"))):
+    pts = [(x, 300), (x - 4, 200), (x + 3, 100), (x - 2, -10)]
+    trunks += f'<g {once("trunk", 1.1, .1 + i * .12, "cubic-bezier(.2,.9,.3,1)", origin=f"{x}px 300px")}>' + P(taper(pts, w, w * .75, .2, 40 + i), sh, OL, .8) + "</g>"
+rays = "".join(f'<path d="M{x} 0L{x + w} 0L{x - 50 + w} 190L{x - 80} 190Z" fill="url(#fry)" {once("ray", 2.2, .5 + i * .2)}/>' for i, (x, w) in enumerate(((250, 22), (204, 14), (290, 30))))
+ORB = "".join(f'<g transform="translate({200 + 62 * math.cos(math.radians(a)):.1f} {116 + 46 * math.sin(math.radians(a)):.1f})"><g {once("pop", .6, 1 + i * .22, box=True)}>'
+              f'<g {once("away", .9, 3.1 + i * .08)}><g style="animation:unr 3s cubic-bezier(.4,0,.3,1) 1s both">' + wisp(0, 0, s * .8, i * .4) + "</g></g></g></g>" for i, (a, s) in enumerate(((-90, 1.3), (-30, 1), (30, 1.2), (90, .9), (150, 1.1), (210, 1))))
+SCENE = (f'<g {once("gone", 4.5, 0, "linear")}>'
+         f'<rect x="120" width="180" height="300" fill="url(#fvg)" {once("fin", 1)}/>'
+         f'<g {once("fin", 1.4, .3)}><circle cx="258" cy="58" r="70" fill="url(#fmn)"/><circle cx="258" cy="58" r="20" fill="#eef8ff"/>'
+         '<circle cx="251" cy="52" r="4" fill="#d3e6f2"/><circle cx="265" cy="66" r="2.6" fill="#d3e6f2"/></g>'
+         + rays + trunks
+         + "".join(f'<g {once("mist", 1.6 + i * .3, i * .2, "cubic-bezier(.2,.8,.2,1)")}><g {an("dr", 6 + i * 2, i)}>'
+                   f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#fmn)" opacity=".5"/></g></g>'
+                   for i, (cx, cy, rx, ry) in enumerate(((250, 200, 90, 22), (240, 150, 100, 18), (210, 90, 90, 14))))
+         + f'<g style="transform-origin:200px 116px;animation:ronde 3s cubic-bezier(.4,0,.3,1) 1s both">{ORB}</g>'
+         + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{PALE}" {once("spore", 2.6, d, "ease-out")}/>' for x, y, r, d in
+                   ((150, 220, 1.4, .8), (190, 240, 1, 1.2), (230, 210, 1.6, 1.5), (260, 250, 1.2, 1.9), (210, 260, 1, 2.3), (170, 180, 1.2, 2.6), (280, 170, 1, 1)))
+         + f'<g {once("mflight", 3, .9, "ease-in-out")}><g transform="scale(1.1)">{moth(0, 0, 1, 0).replace("5s", ".45s")}</g></g>'
+         + "</g>"
+         + f'<g {once("last", 1, 4.3)}><g transform="translate(262 62)">{wisp(0, 0, 1.1, 0)}</g></g>')
+
+# ── Bandeau : clairière sous une lune immense, vieil arbre creux qui luit, brume, fleurs de lune, feux follets
+def pines(y, n, hmin, hmax, col, seed, w=800):
+    r = random.Random(seed)
+    d, x = f"M0 {y}", 0
+    while x < w:
+        h = r.uniform(hmin, hmax)
+        bw = r.uniform(18, 34)
+        d += f"L{x + bw * .15:.0f} {y - h * .3:.0f}L{x + bw * .3:.0f} {y - h * .28:.0f}L{x + bw * .5:.0f} {y - h:.0f}L{x + bw * .7:.0f} {y - h * .28:.0f}L{x + bw * .85:.0f} {y - h * .3:.0f}L{x + bw:.0f} {y}"
+        x += bw * r.uniform(.7, 1)
+    return f'<path d="{d}L{w} 240L0 240Z" fill="{col}"/>'
+
+
+def big_tree(x, y):
+    trunk = [(x, y), (x - 8, y - 50), (x + 10, y - 100), (x - 4, y - 150)]
+    out = P(taper(trunk, 54, 18, .25, 51), "url(#fbk)", "#090706", 1.4)
+    out += L(smooth(offset(trunk, -14)), "#6d5d4f", 2, .6) + L(smooth(offset(trunk, 16)), TEAL, 1.4, .45)
+    for i, (t, ex, ey, w) in enumerate(((1, -120, -150, 14), (1, 110, -160, 13), (2, -70, -210, 9), (2, 90, -215, 9), (3, 20, -230, 6), (2, -150, -110, 7), (1, 160, -100, 7))):
+        bx, by = trunk[t]
+        pts = bez((bx, by), (bx + ex * .3, by - 30), (bx + ex * .7, y + ey * .7), (x + ex, y + ey), 10)
+        out += P(taper(pts, w, .8, .3, 60 + i), "url(#fbk)", "#090706", 1) + L(smooth(offset(pts, -w * .25)[:-2]), "#6d5d4f", 1, .5)
+        out += moss(*pts[6], 6, 26, 70 + i)
+    roots = "".join(P(taper(bez((x + sx, y - 6), (x + sx * 1.6, y), (x + sx * 2.2, y + 4), (x + sx * 3, y + 10), 6), 12, 1, .2, 80 + k), "url(#fbk)", "#090706", 1)
+                    for k, sx in enumerate((-24, -14, 16, 26)))
+    hollow = (f'<ellipse cx="{x - 2}" cy="{y - 40}" rx="11" ry="17" fill="#04110f"/><ellipse cx="{x - 2}" cy="{y - 38}" rx="34" ry="40" fill="url(#fwg)" {an("gl", 4)}/>'
+              + f'<g transform="translate({x - 2} {y - 36}) scale(1.4)"><use href="#fwp" style="{FLICK.format(d=1.4, o=0)}"/></g>')
+    return out + roots + hollow
+
+
+BANNER = ('<rect width="800" height="240" fill="url(#fsk)"/>'
+          + "".join(spark(x, y, s, "#e6fffb", i * .6, 3.4) for i, (x, y, s) in enumerate(((60, 24, 2.4), (150, 60, 1.6), (230, 18, 2), (330, 40, 1.4), (560, 22, 2), (640, 56, 1.6), (720, 20, 2.4), (770, 70, 1.4), (500, 70, 1.2))))
+          + f'<g {an("gl", 7)}><circle cx="430" cy="78" r="150" fill="url(#fmn)"/></g><circle cx="430" cy="78" r="52" fill="#eef8ff"/>'
+          '<circle cx="412" cy="64" r="11" fill="#d3e6f2"/><circle cx="448" cy="96" r="7" fill="#d3e6f2"/><circle cx="452" cy="58" r="4.6" fill="#dbeaf5"/>'
+          + "".join(f'<path d="M{x} 40L{x + 30} 40L{x - 80} 240L{x - 140} 240Z" fill="url(#fry)" {an("gl", 6 + i, i * 2)} opacity=".5"/>' for i, x in enumerate((420, 470, 520)))
+          + pines(176, 0, 50, 90, "#1a4045", 3) + f'<rect y="130" width="800" height="50" fill="url(#ffg)" opacity=".7"/>'
+          + pines(196, 0, 70, 120, "#0f2b31", 5) + f'<g {an("dr", 12)}><rect x="-20" y="168" width="840" height="34" fill="url(#ffg)"/></g>'
+          + big_tree(400, 214)
+          + bark(bez((-10, 240), (20, 140), (10, 60), (40, -10), 12), 46, 20, 90) + bark(bez((60, 60), (90, 50), (120, 60), (170, 40), 8), 9, 1, 91)
+          + bark(bez((810, 240), (770, 140), (790, 60), (760, -10), 12), 50, 22, 92) + bark(bez((760, 70), (720, 60), (690, 72), (640, 50), 8), 9, 1, 93)
+          + moss(120, 56, 7, 40, 94) + moss(700, 66, 7, 46, 95) + moss(30, 90, 6, 36, 96)
+          + '<path d="M0 222Q120 206 240 216T480 214T700 218T800 212V240H0Z" fill="#06140f" stroke="#16201d" stroke-width="2"/>'
+          + "".join(f'<g {an("dr", 9 + i * 3, i * 2)}><ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#fmn)" opacity=".35"/></g>'
+                    for i, (cx, cy, rx, ry) in enumerate(((240, 222, 200, 22), (580, 220, 220, 24), (400, 236, 260, 16))))
+          + fern(300, 230, -30, 1.4, "#1f5a44") + fern(510, 232, 20, 1.5, "#1f5a44") + fern(150, 234, -10, 1.3, "#1a4a3a") + fern(650, 234, 30, 1.3, "#1a4a3a")
+          + "".join(flower(x, y, s, i * 37) for i, (x, y, s) in enumerate(((320, 226, 1.4), (346, 232, 1), (474, 230, 1.2), (500, 224, 1.5), (200, 230, 1), (620, 228, 1.1), (90, 232, .9), (720, 230, 1))))
+          + mush(270, 228, 1.3, -6, 0) + mush(286, 230, .9, 8, 1) + mush(540, 230, 1.2, 6, .6) + mush(556, 232, .8, -10, 2)
+          + wisp(300, 150, 1.6, 0) + wisp(520, 130, 1.4, 1.3) + wisp(340, 192, 1.1, .6) + wisp(470, 190, 1.2, 2.1) + wisp(170, 120, 1, 1.7) + wisp(660, 150, 1, .9))
 
 SLICE = "preserveAspectRatio='xMidYMid slice'"
 CSS = [
-    f'.av.fr-fo-ramure::before{{inset:-20%;border-radius:0;border:0;background:{sv(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-fo-ramure::after{{content:none}}',
-    '.pfr.pf-fo-sousbois{background:none;box-shadow:inset 0 0 26px #4df5d822}'
-    f'.pfr.pf-fo-sousbois::before{{background:{sv(TOPMOTH, "-54 -36 108 72")} 50% 2px/190px 127px no-repeat;filter:drop-shadow(0 0 6px #4df5d866) drop-shadow(0 3px 3px #000a)}}'
-    f'.pfr.pf-fo-sousbois::after{{border:16px solid transparent;border-image:{BORDER} 30/16px round;'
-    f'background:{sv(BOUQUET, "0 12 76 60")} bottom -12px right -8px/118px 94px no-repeat;filter:drop-shadow(0 0 4px #4df5d855)}}',
-    f'.pfx-fo-brume::before{{background:{sv(SCENE, "0 0 300 300", "preserveAspectRatio=\'xMidYMax slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-fo-brume::after{{display:none}}',
-    f'.banner.bn-fo-clairiere{{background:{sv(BANNER, "0 0 800 240", SLICE)} center/cover no-repeat}}',
-    '.nf-fo-feu{color:#d6fff8;text-shadow:0 0 3px #4df5d8,0 0 10px #4df5d8,0 0 22px #4df5d888;animation:fo-flick 5s linear infinite}'
-    '@keyframes fo-flick{0%,60%,100%{opacity:1}64%{opacity:.7}68%{opacity:1}}@media (prefers-reduced-motion:reduce){.nf-fo-feu{animation:none}}',
+    frame_css("fo-ramure", sv(FRAME, "-20 -20 140 140", DEFS), "#4df5d866"),
+    PF_CSS,
+    pfx_css("fo-brume", sv(SCENE, "0 0 300 300", DEFS, EFX, SLICE, prec=0)),
+    banner_css("fo-clairiere", sv(BANNER, "0 0 800 240", DEFS, "", SLICE, prec=0)),
+    name_css("fo-feu", "#dffcf6", "0 1px 0 #0008,0 0 3px #7ff7e4,0 0 9px #2fe3c6,0 0 20px #1aa89a99",
+             ("fo-flick", "{0%,100%{opacity:1}46%{opacity:1}50%{opacity:.78}54%{opacity:1}80%{opacity:.9}}", 4.5)),
 ]
-CURSOR = ('<defs><radialGradient id="g"><stop offset="0" stop-color="#eafffb"/><stop offset=".4" stop-color="#4df5d8" stop-opacity=".6"/><stop offset="1" stop-color="#4df5d8" stop-opacity="0"/></radialGradient>'
-          '<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2fffd"/><stop offset="1" stop-color="#2fe3c6"/></linearGradient></defs>'
-          '<circle cx="15" cy="15" r="13" fill="url(#g)"/><g transform="rotate(-40 14 14)"><path d="M14 2C20 8 23 14 14 24C5 14 8 8 14 2Z" fill="url(#f)" stroke="#0a3d44" stroke-width="2.4" stroke-linejoin="round"/>'
-          '<ellipse cx="12.4" cy="14" rx="2.2" ry="4.6" fill="#fff"/></g>')
+
+CD = dd(lg("fcm", "#8a7c6c", "#4a3f35", "#1e1814", x2=1, y2=0), rg("fcg", ("#7ff7e4", .85), ("#2fe3c6", .3), ("#2fe3c6", 0)),
+        lg("fcf", "#f2fffd", "#7ff7e4", "#21bfae", "#0d6e68"), lg("fcv", ("#c9fff6", .55), ("#4df5d8", .2), x2=1, y2=0))
+# Curseur : lanterne de feu follet, pointe de fer en haut à gauche (point actif), cage sombre, flamme turquoise qui éclaire le verre
+CURSOR = cursor('<circle cx="17" cy="17" r="10.5" fill="url(#fcg)"/><g transform="translate(1.6 1.6) rotate(-45)">'
+                '<path d="M0 0L1.3 4.4H-1.3Z" fill="url(#fcm)" stroke="#120e0b" stroke-width=".7"/>'
+                '<path d="M-4.6 7.6C-4.6 5.4-2.6 4.2 0 4.2S4.6 5.4 4.6 7.6Z" fill="url(#fcm)" stroke="#120e0b" stroke-width=".9"/>'
+                '<path d="M-5.4 7.6H5.4L4.8 20.6H-4.8Z" fill="url(#fcv)" stroke="#120e0b" stroke-width="1"/>'
+                '<path d="M0 19.6C-3.4 19.6-3.8 16.2-2.2 13.8C-1.2 12.2-.4 10.8 0 8.8C1 10.8 2.6 12.4 2.9 14.4C3.4 17.4 2.6 19.6 0 19.6Z" fill="url(#fcf)" stroke="#0b5650" stroke-width=".4"/>'
+                '<path d="M0 18.4C-1.4 18.4-1.6 16.6-.8 15.4C-.3 14.6 0 13.8 0 12.8C.6 14 1.4 14.8 1.4 16C1.5 17.6 1 18.4 0 18.4Z" fill="#f4fffd"/>'
+                '<path d="M-1.8 7.8V20.4M1.8 7.8V20.4" stroke="#1e1814" stroke-width=".9"/><path d="M4.2 8.4L3.8 19.8" stroke="#c9fff6" stroke-width=".7" opacity=".8"/>'
+                '<path d="M-6.2 20.4H6.2L5.2 23.6H-5.2Z" fill="url(#fcm)" stroke="#120e0b" stroke-width=".9"/><path d="M-4.6 21.2H3.6" stroke="#b9ab9a" stroke-width=".5"/>'
+                '<path d="M-3.4 5.6C-2.4 5-1 4.8.4 4.9" stroke="#d8ccbc" stroke-width=".6" fill="none"/></g>'
+                '<circle cx="24.6" cy="12" r=".9" fill="#c9fff6"/><circle cx="12" cy="25" r=".7" fill="#c9fff6"/>', CD)
 
 
-def dot(col):
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><defs><radialGradient id="g"><stop offset="0" stop-color="#fff"/>'
-            f'<stop offset=".35" stop-color="{col}"/><stop offset="1" stop-color="{col}" stop-opacity="0"/></radialGradient></defs><circle cx="10" cy="10" r="10" fill="url(#g)"/></svg>')
+def dot(col, i):
+    return sprite(f'<circle cx="10" cy="10" r="10" fill="url(#fd{i})"/>', "0 0 20 20", dd(rg(f"fd{i}", "#fff", (col, .8), (col, 0))))
 
 
-PETAL = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M10 2C16 7 16 14 10 18C4 14 4 7 10 2Z" fill="#f2eeff" stroke="#122431" stroke-width="1.8" stroke-linejoin="round"/>'
-         '<path d="M10 6V15" stroke="#b3a9e4" stroke-width="1"/></svg>')
+PETAL = sprite('<path d="M10 2C15.6 6.6 15.6 13.6 10 18C4.4 13.6 4.4 6.6 10 2Z" fill="url(#fdp)" stroke="#4a4470" stroke-width=".8"/><path d="M10 5.4V14.6" stroke="#b4abdd" stroke-width=".8"/>',
+               "0 0 20 20", dd(lg("fdp", "#ffffff", "#e8e3fa", "#aca2d8")))
 PACK = {
     "css": "\n".join(CSS),
-    "curs": {"fo-follet": [CURSOR, 6, 5]},
-    "trails": {"fo-lueurs": {"sprites": [dot("#4df5d8"), dot("#c9fff6"), PETAL], "size": [5, 10], "vx": [-.2, .2], "vy": [-.25, .05], "life": [500, 900]}},
-    "labels": {"frame": [["fo-ramure", "Ailes de phalène"]], "pframe": [["fo-sousbois", "Sous-bois hanté"]],
-               "effect": [["fo-brume", "Brume des feux follets"]], "banner": [["fo-clairiere", "Clairière sous la lune"]],
+    "curs": {"fo-follet": [CURSOR, 2, 2]},
+    "trails": {"fo-lueurs": {"sprites": [dot(TEAL, 1), dot(PALE, 2), PETAL], "size": [5, 11], "vx": [-.2, .2], "vy": [-.3, .02], "life": [550, 950]}},
+    "labels": {"frame": [["fo-ramure", "Ramure aux feux follets"]], "pframe": [["fo-sousbois", "Sous-bois de minuit"]],
+               "effect": [["fo-brume", "Ronde des feux follets"]], "banner": [["fo-clairiere", "Clairière du vieil arbre"]],
                "name": [["fo-feu", "Feu follet"]], "cur": [["fo-follet", "Feu follet"]], "trail": [["fo-lueurs", "Lueurs de la forêt"]]},
-    "packs": {"dark-folklore": ["Folklore sombre", "Forêt de nuit, phalène fantôme, feux follets et fleurs de lune."]},
+    "packs": {"dark-folklore": ["Folklore sombre", "Ramure d'os, sous-bois de minuit, feux follets et fleurs de lune."]},
     "hero": {"folklore": ["bn-fo-clairiere", "Nouveau"]},
-    "en": {"Ailes de phalène": "Moth wings", "Sous-bois hanté": "Haunted woods", "Brume des feux follets": "Mist of the wisps",
-           "Clairière sous la lune": "Clearing under the moon", "Feu follet": "Will-o'-the-wisp", "Lueurs de la forêt": "Forest glimmers", "Nouveau": "New",
-           "Forêt de nuit, phalène fantôme, feux follets et fleurs de lune.": "Night forest, ghost moth, will-o'-the-wisps and moonflowers."},
+    "en": {"Ramure aux feux follets": "Wisp-lit antlers", "Sous-bois de minuit": "Midnight undergrowth", "Ronde des feux follets": "Wisp dance",
+           "Clairière du vieil arbre": "Old tree clearing", "Feu follet": "Will-o'-the-wisp", "Lueurs de la forêt": "Forest glimmers", "Nouveau": "New",
+           "Ramure d'os, sous-bois de minuit, feux follets et fleurs de lune.": "Bone antlers, midnight undergrowth, will-o'-the-wisps and moonflowers."},
 }
 
 if __name__ == "__main__":
-    write(PACK, "dark-folklore")
+    write("dark-folklore", PACK)

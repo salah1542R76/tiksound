@@ -1,314 +1,223 @@
-"""Pack « Nouvel An lunaire » (v2) : lanternes, serpent, koï, lotus, enveloppes rouges. Écrit packs/lunar-new-year.js.
-
-Créations originales (dessins faits pour TikWave). Lancer : .venv/Scripts/python.exe tools/pack_lunar_new_year.py
+"""Pack « Nouvel An lunaire » v3 : lanternes de soie rouge qui luisent, branche de prunier en fleurs, nuages porte-bonheur dorés,
+chapelet de pétards, lanternes célestes qui s'envolent, étang aux lotus sous la lune. Écrit packs/lunar-new-year.js. Créations originales.
+Lancer : .venv/Scripts/python.exe tools/pack_lunar_new_year.py
 """
-import json
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from decorations import A, star, svg  # noqa: E402
+from v3kit_d import (FX_STYLE, an, blur, dd, f1, lg, line, raw_svg, rg, spark, sv, twinkle, use, write)  # noqa: E402
 
-# ── Boîte à outils « illustration » : contour sombre épais, ombre en aplat, lumière en dégradé (dessins originaux)
-def _h(c):
-    c = c.lstrip("#")
-    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
+RED, DRED, GOLD = "#e0242c", "#6e0b12", "#ffc94a"
 
 
-def mix(a, b, t):
-    return "#%02x%02x%02x" % tuple(round(p + (q - p) * t) for p, q in zip(_h(a), _h(b)))
+def petal5(r):
+    return "".join(f'<ellipse cx="0" cy="{f1(-r * .55)}" rx="{f1(r * .42)}" ry="{f1(r * .55)}" transform="rotate({a})"/>' for a in range(0, 360, 72))
 
 
-def f(v):
-    return ("%.1f" % v).rstrip("0").rstrip(".")
+DEFS = dd(
+    lg("lr", "#ff8a5c", "#e8262c", "#a3101a", "#5e0910", x1=0, y1=0, x2=1, y2=0),
+    rg("lgl", ("#ffd27a", .75), ("#ff6a3a", .25), ("#ff6a3a", 0)),
+    rg("lin", ("#fff2b0", .9), ("#ffb347", .0), cx=.45, cy=.5, r=.5),
+    lg("gd", "#fff4c2", "#ffd15a", "#d18a1c", "#7a4a0c"),
+    lg("wood", "#5a3a2c", "#2e1a14"),
+    lg("pk", "#ffffff", "#ffd6e2", "#f58cab"),
+    lg("sky", "#06091f", "#14123d", "#3a1d4f", "#7a2c45"),
+    lg("pond", "#141433", "#0a0b22"),
+    lg("pv", "#2a1730", "#120a1a"),
+    lg("sl", "#fff3c4", "#ffb44d", "#e0602a", x1=0, y1=0, x2=0, y2=1),
+    lg("vei", ("#1a0510", .7), ("#1a0510", .25), ("#1a0510", 0), x1=1, y1=0, x2=.1, y2=.9),
+    lg("cr", "#ff5a4a", "#c8141e", "#6e0b12", x1=0, y1=0, x2=1, y2=0),
+    lg("rib", "#ffe28a", "#e8a42a", x1=0, y1=0, x2=1, y2=0),
+    blur("b1", 1.2), blur("b3", 3), blur("b8", 8),
+    # lanterne de soie : halo, côtes, chapeau et pied dorés, pompon
+    '<g id="lan"><circle r="26" fill="url(#lgl)"/><path d="M0 -14C14 -14 17 -6 17 0S14 14 0 14S-17 6 -17 0S-14 -14 0 -14Z" fill="url(#lr)" stroke="' + DRED + '" stroke-width=".9"/>'
+    '<path d="M0 -14C7 -12 8 -5 8 0S7 12 0 14M0 -14C-7 -12 -8 -5 -8 0S-7 12 0 14M0 -14V14" fill="none" stroke="#7a0e16" stroke-width=".7" opacity=".7"/>'
+    '<ellipse cx="-3" cy="-2" rx="7" ry="9" fill="url(#lin)"/>'
+    '<path d="M-11 -10C-10 -6 -10 4 -11 9" stroke="#ffb08a" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".7"/>'
+    '<rect x="-8" y="-17.5" width="16" height="4.5" rx="1.2" fill="url(#gd)" stroke="#7a4a0c" stroke-width=".6"/>'
+    '<rect x="-7" y="13" width="14" height="4" rx="1.2" fill="url(#gd)" stroke="#7a4a0c" stroke-width=".6"/>'
+    '<path d="M0 17V21" stroke="#d18a1c" stroke-width="1.4"/><circle cy="21.5" r="1.8" fill="url(#gd)"/>'
+    '<path d="M-2 23L-2.6 33M0 23V34M2 23L2.6 33" stroke="' + RED + '" stroke-width="1.1" stroke-linecap="round"/></g>',
+    # fleur de prunier
+    '<g id="pf"><g fill="url(#pk)" stroke="#c75a7c" stroke-width=".35">' + petal5(6) + '</g><circle r="1.6" fill="#ffd45e"/>'
+    + "".join(f'<circle cx="{f1(2.6 * math.cos(math.radians(a)))}" cy="{f1(2.6 * math.sin(math.radians(a)))}" r=".45" fill="#c2410c"/>' for a in range(0, 360, 45)) + "</g>",
+    '<g id="pb"><ellipse rx="2.2" ry="2.8" fill="#f7a1bb" stroke="#c75a7c" stroke-width=".35"/><path d="M0 2.6L0 4" stroke="#4a2a20" stroke-width=".8"/></g>',
+    # nuage porte-bonheur : volutes dorées
+    '<g id="xy"><path d="M-22 4C-30 4 -30 -8 -21 -8C-20 -16 -6 -17 -4 -9C0 -18 16 -16 16 -6C26 -8 28 6 18 6Z" fill="url(#gd)" stroke="#8a5410" stroke-width=".8"/>'
+    '<path d="M-21 -2C-17 -6 -13 -2 -16 1M-4 -9C-2 -4 4 -4 5 -8M16 -6C13 -2 16 2 20 0" fill="none" stroke="#8a5410" stroke-width=".8" stroke-linecap="round"/>'
+    '<path d="M-24 -1C-22 -5 -18 -6 -16 -5" stroke="#fffbe0" stroke-width="1" fill="none" stroke-linecap="round" opacity=".8"/></g>',
+    # pétard
+    '<g id="pt"><rect x="-2.6" y="-6" width="5.2" height="12" rx="1" fill="url(#cr)" stroke="' + DRED + '" stroke-width=".5"/>'
+    '<rect x="-2.6" y="-1" width="5.2" height="2" fill="url(#gd)"/></g>',
+    # lanterne céleste (papier)
+    '<g id="sk"><circle r="20" fill="url(#lgl)"/><path d="M-8 -11H8L10 10H-10Z" fill="url(#sl)" stroke="#a8461a" stroke-width=".6"/>'
+    '<path d="M-3 -11L-3.6 10M3 -11L3.6 10" stroke="#c8622a" stroke-width=".5" opacity=".7"/><ellipse cy="9" rx="4" ry="2" fill="#fff6c8"/></g>',
+    # lotus
+    '<g id="lo"><path d="M0 0C-4 -8 -2 -16 0 -20C2 -16 4 -8 0 0Z" fill="url(#pk)" stroke="#c75a7c" stroke-width=".5"/>'
+    '<path d="M0 0C-8 -4 -12 -12 -11 -16C-6 -13 -2 -8 0 0ZM0 0C8 -4 12 -12 11 -16C6 -13 2 -8 0 0Z" fill="url(#pk)" stroke="#c75a7c" stroke-width=".5"/>'
+    '<path d="M0 0C-12 0 -18 -6 -19 -9C-12 -8 -5 -5 0 0ZM0 0C12 0 18 -6 19 -9C12 -8 5 -5 0 0Z" fill="#f2a0b8" stroke="#c75a7c" stroke-width=".5"/></g>',
+    '<g id="pad"><ellipse rx="22" ry="6" fill="#1f5a3a"/><path d="M0 0L18 -3" stroke="#0f3a24" stroke-width="1"/><ellipse rx="22" ry="6" fill="none" stroke="#3f8a5a" stroke-width=".6"/></g>',
+    '<g id="koi"><path d="M0 0C6 -5 16 -5 22 0C16 5 6 5 0 0ZM22 0L30 -5L28 0L30 5Z" fill="#ff7a3a"/><path d="M6 -2C9 -4 13 -3 14 0C11 2 8 2 6 -2Z" fill="#fff" opacity=".8"/></g>',
+)
+STYLE = FX_STYLE + ("@keyframes swing{0%{transform:rotate(-5deg)}100%{transform:rotate(5deg)}}"
+                    "@keyframes up{0%{transform:translateY(0) translateX(0);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateY(-230px) translateX(20px);opacity:0}}"
+                    "@keyframes pop{0%{opacity:0;transform:scale(.2)}30%{opacity:1}100%{opacity:0;transform:scale(1.4)}}"
+                    "@keyframes fall2{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(120px) rotate(260deg);opacity:0}}"
+                    "@keyframes swim{0%{transform:translateX(0)}100%{transform:translateX(-90px)}}")
 
 
-def crm(pts, closed=True, k=1 / 6):
-    """Courbe lisse passant par les points (Catmull-Rom → Bézier). Un point doublé donne un angle vif."""
-    n = len(pts)
-    P = (lambda i: pts[i % n]) if closed else (lambda i: pts[max(0, min(n - 1, i))])
-    d = f"M{f(pts[0][0])} {f(pts[0][1])}"
-    for i in range(n if closed else n - 1):
-        p0, p1, p2, p3 = P(i - 1), P(i), P(i + 1), P(i + 2)
-        d += (f"C{f(p1[0] + (p2[0] - p0[0]) * k)} {f(p1[1] + (p2[1] - p0[1]) * k)} "
-              f"{f(p2[0] - (p3[0] - p1[0]) * k)} {f(p2[1] - (p3[1] - p1[1]) * k)} {f(p2[0])} {f(p2[1])}")
-    return d + ("Z" if closed else "")
+def S(inner, vb, extra=""):
+    return sv(inner, vb, DEFS, STYLE, extra)
 
 
-def poly(pts):
-    return "M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z"
+def hang(x, y, L, s, d, dim=False):
+    g = (f'<g transform="translate({f1(x)} {f1(y)})"><g {an("swing", 2.8 + d % 1.3, -d, "0 0", "infinite alternate")}>'
+         f'<path d="M0 0V{f1(L)}" stroke="#3a1a10" stroke-width=".8"/>' + use("lan", 0, L + 17 * s, s) + "</g></g>")
+    return f'<g opacity=".6" filter="url(#b1)">{g}</g>' if dim else g
 
 
-def sym(half, cx=50):
-    """Contour symétrique : moitié gauche (de haut en bas) + son miroir."""
-    return half + [(2 * cx - x, y) for x, y in reversed(half)]
+def branch(d, w=3.2):
+    return (f'<path d="{d}" fill="none" stroke="url(#wood)" stroke-width="{w}" stroke-linecap="round"/>'
+            f'<path d="{d}" fill="none" stroke="#8a5a44" stroke-width="{f1(w * .25)}" stroke-linecap="round" opacity=".6" transform="translate(-.5 -.8)"/>')
 
 
-class Cv:
-    """Un dessin SVG : les formes ombrées partagent leurs dégradés et leurs tracés (<use>) pour rester légères."""
-
-    def __init__(s, p="a", ol="#2a0f08"):
-        s.p, s.n, s.defs, s.ol, s.gr = p, 0, "", ol, {}
-
-    def grad(s, base):
-        if base not in s.gr:
-            s.gr[base] = f"{s.p}g{len(s.gr)}"
-            s.defs += (f'<linearGradient id="{s.gr[base]}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{mix(base, "#ffffff", .42)}"/>'
-                       f'<stop offset=".62" stop-color="{base}"/></linearGradient>')
-        return s.gr[base]
-
-    def shape(s, d, base, sw=3, ol=None, dx=-2.4, dy=-2.4, extra=""):
-        s.n += 1
-        i = f"{s.p}{s.n}"
-        s.last = i
-        ol = ol or s.ol
-        s.defs += f'<path id="p{i}" d="{d}"/><clipPath id="c{i}"><use href="#p{i}"/></clipPath>'
-        return (f'<use href="#p{i}" fill="{mix(base, ol, .5)}" stroke="{ol}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
-                f'<g clip-path="url(#c{i})"><use href="#p{i}" transform="translate({dx} {dy})" fill="url(#{s.grad(base)})" stroke="none"/></g>')
-
-    def sym(s, name, inner):
-        s.defs += f'<g id="{s.p}{name}">{inner}</g>'
-
-    def use(s, name, x=0, y=0, sc=1, rot=0, extra=""):
-        return f'<use href="#{s.p}{name}" transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(sc)})" {extra}/>'
-
-    def out(s, inner, vb, extra=""):
-        return svg((f"<defs>{s.defs}</defs>" + inner).replace('"', "'"), vb, extra)
+def blooms(pts, sc=1):
+    return "".join(use("pf" if k % 3 else "pb", x, y, s * sc, k * 37) for k, (x, y, s) in enumerate(pts))
 
 
-def hi(d, c="#fff", w=1.6, o=.8):
-    """Reflet : trait blanc arrondi."""
-    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" opacity="{o}"/>'
+# ── Avatar : branche de prunier qui passe au-dessus, deux lanternes qui pendent à droite, une à gauche plus petite
+FRAME = (branch("M-18 30C0 6 22 -8 52 -10S96 2 118 18", 3.4) + branch("M70 -8C78 -18 88 -20 96 -16", 1.6)
+         + blooms(((-8, 18, 1), (6, 4, .8), (24, -6, 1.1), (40, -12, .7), (62, -12, 1), (84, -14, .8), (100, 4, 1.1), (112, 14, .7), (94, -18, .6)))
+         + hang(104, 8, 6, .62, 0) + hang(88, -6, 26, .48, 1.2) + hang(-6, 26, 4, .44, .6)
+         + twinkle(52, -18, 2.6, "#ffe9a8", 2.4) + twinkle(118, 58, 2.2, "#ffe9a8", 2.8, 1))
+FRAME_CSS = "-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 4px #ff6a3a77) drop-shadow(0 2px 2px #2a050888)"
 
 
-def ln(d, c, w, extra=""):
-    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" {extra}/>'
-
-
-import math, json, os
-
-RED, DRED, GOLD, OL = "#e0272d", "#a3141c", "#f7c948", "#4a0a10"
-
-
-def ell(cx, cy, rx, ry):
-    return f"M{f(cx - rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx + rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx - rx)} {f(cy)}Z"
-
-
-def rrect(x, y, w, h, r):
-    return f"M{f(x + r)} {f(y)}H{f(x + w - r)}Q{f(x + w)} {f(y)} {f(x + w)} {f(y + r)}V{f(y + h - r)}Q{f(x + w)} {f(y + h)} {f(x + w - r)} {f(y + h)}H{f(x + r)}Q{f(x)} {f(y + h)} {f(x)} {f(y + h - r)}V{f(y + r)}Q{f(x)} {f(y)} {f(x + r)} {f(y)}Z"
-
-
-def lantern_g(cv, tassel=True):
-    """Lanterne rouge et or, centrée sur (0,0), hauteur ~46 + houppe."""
-    g = ln("M0-30V-23", OL, 3.4) + ln("M0-30V-23", GOLD, 1.4)
-    g += cv.shape(ell(0, 0, 17, 20), RED, 3, OL)
-    g += "".join(ln(f"M{f(k * .35)} -19Q{f(k)} 0 {f(k * .35)} 19", DRED, 1.3, 'opacity=".7"') for k in (-12, -6, 6, 12))
-    g += hi("M-11-10Q-14 0-10 10", "#fff", 2, .45)
-    g += cv.shape(rrect(-9, -26, 18, 8, 2.6), GOLD, 2.6, OL) + cv.shape(rrect(-9, 18, 18, 7, 2.6), GOLD, 2.6, OL)
-    g += cv.shape(ell(0, 0, 6, 6), GOLD, 2.2, OL) + f'<path d="M-2.2-2.2H2.2V2.2H-2.2Z" fill="{DRED}" stroke="{OL}" stroke-width="1"/>'
-    if tassel:
-        g += "".join(ln(f"M{k} 25L{k * 1.5} 42", OL, 4) + ln(f"M{k} 25L{k * 1.5} 41", RED, 2.2) for k in (-4, 0, 4))
-        g += cv.shape(ell(0, 28, 3.2, 3.2), GOLD, 2, OL)
+# ── Cadre de profil : branche de prunier noueuse en haut, lanternes de tailles et profondeurs différentes, nuages dorés ; pétards à droite
+def top_svg():
+    g = '<path d="M0 0H560V30Q420 52 280 36T0 34Z" fill="#2a0508" opacity=".55" filter="url(#b3)"/>'
+    g += hang(250, 0, 30, .9, 2.1, True) + hang(420, 0, 44, .8, .7, True) + hang(70, 0, 50, .7, 1.4, True)
+    g += f'<g {an("drift", 10, 0, None, "infinite alternate")}>' + use("xy", 330, 18, 1.6) + use("xy", 40, 12, 1.2, 0, -1.2) + "</g>"
+    g += branch("M-10 14C60 34 120 8 190 20S300 44 360 22S470 6 570 30", 5) + branch("M120 14C140 -2 160 -4 176 4", 2.2) + branch("M300 34C320 52 340 56 352 50", 2.2)
+    g += branch("M440 14C452 0 470 -2 486 2", 2) + branch("M30 26C40 44 56 50 70 48", 2)
+    g += blooms(((8, 18, 1.2), (34, 28, 1), (58, 24, 1.4), (70, 48, .9), (96, 22, 1.1), (130, 10, 1), (152, 0, .8), (176, 6, 1.3), (204, 22, 1), (232, 30, 1.2),
+                 (268, 36, .9), (300, 36, 1.3), (326, 50, 1), (350, 48, .8), (370, 22, 1.2), (400, 14, 1), (432, 12, 1.3), (462, 0, .9), (486, 4, 1.1),
+                 (510, 14, 1), (540, 24, 1.3), (556, 30, .8), (112, 30, .7), (390, 26, .7), (250, 34, .7)))
+    g += hang(150, 10, 18, 1.15, .2) + hang(214, 24, 34, .75, 1.6) + hang(352, 40, 10, 1.3, .9) + hang(480, 8, 30, 1, 1.1) + hang(530, 24, 8, .7, 2.3) + hang(96, 22, 8, .8, 0)
+    g += f'<g {an("drift", 8, -3, None, "infinite alternate")}>' + use("xy", 500, 52, .9) + use("xy", 190, 58, .7, 0, -.7) + "</g>"
+    g += "".join(twinkle(x, y, s, "#ffe9a8", 2.2 + i % 3 * .5, i * .4) for i, (x, y, s) in enumerate(((60, 74, 2.6), (280, 80, 2.2), (404, 72, 3), (556, 78, 2.2), (186, 90, 2))))
     return g
 
 
-def L(cv, x, y, s=1, rot=0, anim=""):
-    g = f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{cv.use("lan")}</g>'
+def side_svg():
+    """Chapelet de pétards qui pend en s'amenuisant, irrégulier, avec un nœud rouge en haut."""
+    g = line("M20 0C18 30 24 60 20 96S22 140 21 170", "#7a0e16", 1)
+    for k in range(13):
+        t = k / 12
+        y = 10 + k * 12
+        x = 20 + 2.5 * math.sin(k * 1.3) * (1 - t * .5)
+        g += use("pt", x - 4, y, 1 - t * .55, 70) + use("pt", x + 4, y + 5, 1 - t * .55, -70)
+    g += '<path d="M14 2C8 -4 6 8 14 6M26 2C32 -4 34 8 26 6" fill="none" stroke="' + RED + '" stroke-width="2"/><circle cx="20" cy="4" r="3" fill="url(#gd)"/>'
+    return f'<g {an("swing", 3.6, 0, "20px 0px", "infinite alternate")}>{g}</g>'
+
+
+def bottom_svg():
+    g = use("pad", 40, 54, 1.2) + use("lo", 50, 52, 1.2) + use("lo", 24, 54, .7) + spark(78, 22, 3, "#ffe9a8")
+    g += f'<g {an("bob", 4)}>' + use("xy", 70, 40, .7) + "</g>"
     return g
 
 
-def snake(cv):
-    body = "M3 36C-6 84 30 108 54 104C82 100 100 78 96 52"
-    body2 = "M8 66C26 98 74 110 94 70"
-    g = ""
-    for p, w in ((body2, 12.5), (body, 13.5)):
-        g += ln(p, OL, w + 5) + ln(p, RED, w) + ln(p, "#ff6b57", w * .3, 'transform="translate(-1 -2.6)" opacity=".8"')
-        g += ln(p, "#7a0f18", w * .8, 'stroke-dasharray="1.6 5.4" opacity=".55"')
-        g += ln(p, GOLD, 2, 'transform="translate(1.6 4.4)" opacity=".9" stroke-dasharray="4 3.6"')
-    h = cv.shape(crm([(86, 40), (92, 24), (106, 20), (116, 30), (112, 44), (98, 52)], True, 1 / 6), RED, 3, OL)
-    h += (cv.shape(ell(100, 33, 5.2, 5.2), "#fff5d6", 1.8, OL) + f'<ellipse cx="101.6" cy="33.4" rx="1.6" ry="3.6" fill="{OL}"/>'
-          + ln("M113 37Q120 38 124 34M121 36L125 39M121 36L125 32", "#ff3b4d", 1.8) + hi("M92 32Q96 24 104 23", "#fff", 1.8, .6))
-    h += cv.shape(poly([(94, 22), (96, 14), (102, 21)]), GOLD, 2, OL)
-    return g + h
-
-
-def frame():
-    cv = Cv("fr", OL)
-    cv.sym("lan", lantern_g(cv))
-    i = snake(cv) + L(cv, 14, 14, 1.1, -6) + L(cv, 90, -2, .6, 8) + star(112, 14, 4, "#fff3d0", .5) + star(8, 70, 3, "#ffe8b0", 1.3)
-    return cv.out(i, "-20 -20 140 140")
-
-
-def fret(x0=-30, x1=125):
-    d = "".join(f"M{x}7H{x + 7}V2.6H{x + 15}V11.4H{x + 23}V7H{x + 30}" for x in range(x0, x1, 30))
-    return d
-
-
-def border_img():
-    cv = Cv("bd", OL)
-    strip = (f'<rect x="-5" y="-3" width="100" height="19" fill="{RED}" stroke="{OL}" stroke-width="2"/><rect x="-5" y="-3" width="100" height="4" fill="#ff6b57" opacity=".7"/>'
-             + ln(fret(), OL, 4.2) + ln(fret(), GOLD, 2.2) + ln("M-5 14H95", GOLD, 1.6))
-    cv.sym("st", strip)
-    corner = (cv.shape(rrect(-3, -3, 31, 31, 3), DRED, 2.4, OL)
-              + cv.shape(ell(13, 13, 9, 9), GOLD, 2.4, OL) + cv.shape(ell(13, 13, 4.6, 4.6), RED, 2, OL) + hi("M7 10Q9 6 13 5", "#fff", 1.6, .7)
-              + ln("M3 3L8 8M23 3L18 8M3 23L8 18M23 23L18 18", GOLD, 1.8))
-    cv.sym("co", corner)
-    body = "".join(f'<use href="#bd{n}" transform="rotate({r} 45 45)"/>' for r in (0, 90, 180, 270) for n in ("st", "co"))
-    return cv.out(body, "0 0 90 90", "width='90' height='90'")
-
-
-def top_piece():
-    cv = Cv("tp", OL)
-    cv.sym("lan", lantern_g(cv))
-    roof = cv.shape("M4 16Q60 -2 116 16L108 24H12Z", "#2c63c4", 3, OL) + ln("M14 22Q60 6 106 22", "#9fd0ff", 1.4, 'opacity=".8"')
-    roof += "".join(ln(f"M{x} 8Q{x} 16 {x - 4} 22", "#1a3f8a", 1.4, 'opacity=".8"') for x in (30, 45, 60, 75, 90))
-    roof += cv.shape(rrect(8, 22, 104, 5, 2), GOLD, 2.4, OL)
-    ls = L(cv, 30, 54, .8, 0) + L(cv, 90, 54, .8, 0) + L(cv, 60, 58, 1.05, 0)
-    return cv.out(ln("M30 28V36M60 28V36M90 28V36", OL, 2) + ls + roof, "0 0 120 110")
-
-
-def envelope(cv, x, y, s, rot):
-    g = (cv.shape(rrect(-10, -14, 20, 28, 2.4), RED, 2.8, OL) + cv.shape("M-10-14H10L0 -2Z", "#ff5a45", 2.2, OL)
-         + cv.shape(ell(0, 0, 4.6, 4.6), GOLD, 2, OL) + hi("M-7 -10V10", "#fff", 1.4, .35))
-    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{g}</g>'
-
-
-def coin(cv, x, y, s):
-    g = cv.shape(ell(0, 0, 8, 8), GOLD, 2.4, OL) + f'<path d="M-2.6-2.6H2.6V2.6H-2.6Z" fill="#b88a10" stroke="{OL}" stroke-width="1.2"/>' + hi("M-5 -3Q-3 -6 0 -6.5", "#fff", 1.4, .8)
-    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{g}</g>'
-
-
-def bottom_piece():
-    cv = Cv("bp", OL)
-    i = envelope(cv, 22, 36, 1.05, -14) + envelope(cv, 44, 38, 1.05, 10) + coin(cv, 62, 52, 1.2) + coin(cv, 30, 56, 1) + coin(cv, 52, 56, .9)
-    return cv.out(i, "0 0 76 66")
-
-
-SCENE_KF = ("<style>@keyframes calm{0%,55%{opacity:1}100%{opacity:0}}@keyframes fadein{from{opacity:0}to{opacity:1}}"
-            "@keyframes boom{0%{transform:scale(.1);opacity:0}15%{opacity:1}100%{transform:scale(1.15);opacity:0}}"
-            "@keyframes rise{0%{transform:translateY(60px);opacity:0}100%{transform:none;opacity:1}}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}"
-            "@keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-
-
-def burst(cx, cy, r, c1, c2, delay, dur=1.6):
-    rays = "".join(f'<path d="M{f(cx + r * .25 * math.sin(a))} {f(cy - r * .25 * math.cos(a))}L{f(cx + r * math.sin(a))} {f(cy - r * math.cos(a))}" stroke="{c1 if k % 2 else c2}" stroke-width="{5 if k % 2 else 3.4}" stroke-linecap="round"/>'
-                   + f'<circle cx="{f(cx + r * 1.12 * math.sin(a))}" cy="{f(cy - r * 1.12 * math.cos(a))}" r="3.4" fill="{c2}"/>'
-                   for k, a in enumerate(math.radians(i * 22.5) for i in range(16)))
-    return f'<g style="transform-origin:{cx}px {cy}px;animation:boom {dur}s ease-out {delay}s both">{rays}</g>'
-
-
+# ── Effet de profil : la nuit rougit en haut à droite, des lanternes célestes montent par vagues, pétards qui éclatent
+#    en confettis rouges et or, puis il ne reste qu'une lanterne lointaine
 def scene():
-    cv = Cv("sc", OL)
-    cv.sym("lan", lantern_g(cv))
-    cv.defs += '<radialGradient id="gl" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#ff6b3a" stop-opacity=".5"/><stop offset="1" stop-color="#7a0a14" stop-opacity="0"/></radialGradient>'
-    g = SCENE_KF + '<g style="animation:calm 4.8s ease-out forwards"><rect width="300" height="300" fill="url(#gl)" style="animation:fadein 1s both"/>'
-    g += burst(80, 90, 60, GOLD, "#ff5a3a", .5) + burst(220, 70, 70, "#ffe58a", "#ff3b4d", 1.1) + burst(150, 120, 54, "#ff5a3a", GOLD, 1.7) + burst(250, 150, 40, GOLD, "#fff", 2.3)
-    fin = [(26, 128, 1.0), (276, 138, 1.1), (270, 232, .9), (30, 40, .8)]
-    for j, (x, y, s) in enumerate(fin):
-        g += f'<g style="animation:rise 1.4s cubic-bezier(.2,1,.3,1) {1 + j * .25:.2f}s both"><g style="animation:bob {4 + j}s ease-in-out infinite">{L(cv, x, y, s)}</g></g>'
-    for j, (x, y) in enumerate(((60, 20), (240, 12), (150, 40), (286, 94), (12, 210))):
-        g += f'<g style="animation:tw {2 + j * .4}s ease-in-out {j * .3}s infinite">{star(x, y, 5, "#ffe58a")}</g>'
-    g += "</g>" + '<g style="animation:fadein 1s ease-out 3.6s both" opacity=".3">' + L(cv, 272, 120, .7) + "</g>"
-    return cv.out(g, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")
-
-
-def lotus(cv, x, y, s=1):
-    g = ""
-    for row, (angs, col, sc) in enumerate((([-62, -31, 0, 31, 62], "#e8789a", 1.0), ([-46, -15, 15, 46], "#ff9fba", .9), ([-26, 0, 26], "#ffd0de", .78))):
-        for a in angs:
-            g += f'<g transform="rotate({a}) scale({sc})">' + cv.shape(crm([(0, 0), (-8, -9), (-8, -22), (0, -32), (8, -22), (8, -9)], True, 1 / 6), col, 2.8, "#6a1a34") + hi("M-3 -10Q-4 -18 -1 -25", "#fff", 1.5, .6) + "</g>"
-    return f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})">{g}</g>'
-
-
-def pad(cv, x, y, s, rot=0):
-    g = cv.shape(ell(0, 0, 22, 9), "#2e9b5a", 2.6, "#0f3d2a") + f'<path d="M0 0L22-2L20 3Z" fill="#1d5f78"/>' + ln("M0 0L-14-3M0 0L-8 6M0 0L10 6", "#7fe0a0", 1, 'opacity=".6"')
-    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{g}</g>'
-
-
-def koi_g(cv):
-    g = cv.shape(crm([(-18, 0), (-30, -10), (-26, 0), (-30, 10)], True, 1 / 6), "#ff9a52", 2.4, "#6a2a10")
-    g += cv.shape(crm([(-6, -6), (0, -15), (8, -7)], True, 1 / 6), "#ff7a3a", 2.2, "#6a2a10") + cv.shape(crm([(0, 6), (6, 14), (12, 6)], True, 1 / 6), "#ff7a3a", 2.2, "#6a2a10")
-    g += cv.shape(crm([(-20, 0), (-12, -6.5), (2, -8), (14, -5.5), (23, 0), (14, 5.5), (2, 8), (-12, 6.5)], True, 1 / 6), "#fff4e4", 2.8, "#6a2a10")
-    g += (f'<ellipse cx="-4" cy="-2" rx="6" ry="3.6" fill="#ff5a2f"/><ellipse cx="9" cy="2.4" rx="4.4" ry="2.8" fill="#ff7a3a"/>'
-          f'<circle cx="17" cy="-1.6" r="1.8" fill="#222"/>' + hi("M-12-4Q0-7 10-5", "#fff", 1.2, .7))
+    g = '<g style="animation:gone 4.6s ease-in forwards">'
+    g += '<rect width="300" height="300" fill="url(#vei)" style="animation:inn 1s ease-out both"/>'
+    for i, (x, s, dl, dur) in enumerate(((150, .9, .2, 3.6), (196, 1.3, .5, 3.2), (240, 1, .9, 3.4), (276, .7, .4, 3.8), (220, .6, 1.3, 3.5), (170, .55, 1.6, 3.6), (262, 1.15, 1.8, 3.1), (120, .5, 2, 3.4))):
+        g += f'<g transform="translate({x} 240)"><g style="opacity:0;animation:up {dur}s cubic-bezier(.3,.1,.5,1) {f1(dl)}s both">' + use("sk", 0, 0, s) + "</g></g>"
+    for k, (x, y, dl) in enumerate(((200, 60, 1.1), (262, 110, 1.6), (160, 40, 2.1), (240, 30, 2.6), (280, 70, 3))):
+        g += (f'<g transform="translate({x} {y})"><g style="opacity:0;animation:pop .9s ease-out {f1(dl)}s both">'
+              + "".join(spark(14 * math.cos(math.radians(a)), 14 * math.sin(math.radians(a)), 3.4 if a % 60 else 4.4, GOLD if a % 60 else "#ff5a4a", a) for a in range(0, 360, 30))
+              + '<circle r="6" fill="#fff6d0" opacity=".8"/></g></g>')
+        g += "".join(f'<g transform="translate({f1(x + 10 * math.cos(j * 1.7))} {y})"><g style="opacity:0;animation:fall2 1.6s ease-in {f1(dl + .3 + j * .08)}s both">'
+                     f'<rect x="-1.6" y="-2.4" width="3.2" height="4.8" fill="{RED if j % 2 else GOLD}" transform="rotate({j * 40})"/></g></g>' for j in range(6))
+    g += "</g>"
+    g += ('<g style="opacity:0;animation:calm 5s ease-out forwards"><g opacity=".3">' + f'<g {an("bob", 5)}>' + use("sk", 272, 34, .6) + "</g>"
+          + twinkle(246, 22, 2.2, "#ffe9a8", 3) + "</g></g>")
     return g
 
 
-def koi(cv, x, y, s, rot, dur, d, swing=14):
-    return (f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)})"><g style="animation:swim {dur}s ease-in-out {-d}s infinite alternate">'
-            f'<g transform="scale({f(s)})">{cv.use("koi")}</g></g></g>')
-
-
+# ── Bandeau : étang aux lotus la nuit, pont en arc bordé de lanternes au centre, reflet tremblant, carpes, pavillons lointains
 def banner():
-    cv = Cv("bn", OL)
-    cv.sym("lan", lantern_g(cv))
-    cv.sym("koi", koi_g(cv))
-    cv.defs += ('<linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8a96"/><stop offset=".6" stop-color="#1c5f7a"/><stop offset="1" stop-color="#123a5a"/></linearGradient>'
-                '<radialGradient id="hl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>')
-    g = ("<style>@keyframes swim{0%{transform:translate(-26px,-5px) rotate(-5deg)}100%{transform:translate(26px,6px) rotate(6deg)}}@keyframes sw{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}"
-         "@keyframes rip{0%{transform:scale(.4);opacity:.7}100%{transform:scale(1.4);opacity:0}}@keyframes fl{0%{transform:translate(0,-30px) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(30px,260px) rotate(320deg);opacity:0}}"
-         "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-    g += '<rect width="800" height="240" fill="url(#wt)"/><ellipse cx="400" cy="150" rx="300" ry="90" fill="url(#hl)"/>'
-    for i, (x, y, r) in enumerate(((150, 170, 40), (620, 180, 46), (440, 200, 36))):
-        g += f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r * .3:.0f}" fill="none" stroke="#bfeaf0" stroke-width="2" style="transform-origin:{x}px {y}px;animation:rip {4 + i}s ease-out {-i * 1.3}s infinite"/>'
-    g += koi(cv, 200, 150, 1.5, 12, 6, 0) + koi(cv, 600, 190, 1.8, 176, 7, 2) + koi(cv, 480, 120, 1.1, -30, 5, 1)
-    for x, y, s, r in ((70, 70, 1.5, 10), (300, 200, 1.7, -10), (720, 90, 1.6, 20), (560, 214, 1.5, 5), (110, 210, 1.4, 0), (330, 90, 1.1, 15), (80, 150, 1.0, 0), (730, 170, 1.2, 0)):
-        g += pad(cv, x, y, s, r)
-    g += pad(cv, 400, 204, 2.0, 0) + lotus(cv, 400, 196, 2.1) + pad(cv, 340, 214, 1.3, 8) + lotus(cv, 262, 160, .9) + lotus(cv, 540, 168, 1.0)
-    for x, s, d in ((40, 1.0, 0), (130, .8, .7), (672, .85, .4), (760, 1.05, .2)):
-        g += f'<g transform="translate({x} -6)"><g style="transform-origin:0 -6px;animation:sw {4 + d}s ease-in-out {-d * 3}s infinite">{cv.use("lan", 0, 36, s)}</g></g>'
-    for i, (x, d) in enumerate(((120, 0), (300, 4), (500, 8), (700, 2))):
-        g += f'<g transform="translate({x} 0)"><g style="animation:fl {10 + i}s linear {-d}s infinite">{star(0, 0, 5, "#ffe58a")}</g></g>'
-    return cv.out(g, "0 0 800 240", "preserveAspectRatio='xMidYMid slice'")
+    g = '<rect width="800" height="240" fill="url(#sky)"/>'
+    g += "".join(twinkle(x, y, s, "#fff", 2.4 + i % 4 * .5, i * .37) for i, (x, y, s) in enumerate(((40, 26, 2), (130, 50, 1.4), (220, 20, 1.8), (560, 30, 1.6), (650, 54, 1.4), (760, 24, 2), (480, 18, 1.4))))
+    g += '<circle cx="610" cy="56" r="60" fill="url(#lgl)" opacity=".5" filter="url(#b8)"/><circle cx="610" cy="56" r="24" fill="#fff4d0"/><circle cx="604" cy="50" r="24" fill="#ffe7a6" opacity=".4"/>'
+    # pavillons lointains
+    g += '<g fill="url(#pv)" opacity=".85" filter="url(#b1)"><path d="M60 150L80 128L70 128L96 112L122 128L112 128L132 150Z"/><rect x="74" y="150" width="44" height="14"/>'
+    g += '<path d="M660 154L676 136L668 136L690 122L712 136L704 136L720 154Z"/><rect x="670" y="154" width="40" height="12"/></g>'
+    g += '<path d="M0 166C120 150 200 160 300 156S520 150 800 162V240H0Z" fill="#1a1238"/>'
+    g += '<rect y="168" width="800" height="72" fill="url(#pond)"/>'
+    # pont en arc et son reflet
+    br = '<path d="M250 168C300 92 500 92 550 168H530C490 116 310 116 270 168Z" fill="#7a1a20" stroke="#3a0a10" stroke-width="1.2"/><path d="M262 154C320 90 480 90 538 154" fill="none" stroke="url(#gd)" stroke-width="2.6"/>'
+    br += "".join(f'<path d="M{f1(x)} {f1(y)}V{f1(y - 10)}" stroke="#3a0a10" stroke-width="1.6"/>' for x, y in ((290 + i * 44, 168 - 95 * math.sin(math.pi * (i * 44 + 40) / 300) * .62) for i in range(6)))
+    g += br + f'<g transform="translate(0 336) scale(1 -1)" opacity=".28" filter="url(#b1)">{br}</g>'
+    for i in range(6):
+        x = 290 + i * 44
+        y = 168 - 95 * math.sin(math.pi * (i * 44 + 40) / 300) * .62 - 10
+        g += hang(x, y, 4, .55 if i % 2 else .65, i * .5)
+        g += f'<ellipse cx="{x}" cy="{f1(336 - y - 8)}" rx="6" ry="2" fill="#ff8a4a" opacity=".5" {an("glow", 2 + i % 3 * .4, -i * .3)}/>'
+    g += '<path d="M330 200H470M350 212H450M372 224H428" stroke="#ffd27a" stroke-width="1.6" stroke-linecap="round" opacity=".35" ' + an("glow", 3) + "/>"
+    g += f'<g {an("swim", 14, 0, None, "infinite alternate")} opacity=".7">' + use("koi", 560, 214, 1) + use("koi", 600, 226, .7) + "</g>"
+    g += f'<g {an("swim", 18, -6, None, "infinite alternate")} opacity=".6">' + use("koi", 220, 222, .8, 0, -.8) + "</g>"
+    g += "".join(use("pad", x, y, s) for x, y, s in ((60, 200, 1.2), (130, 222, .9), (210, 196, .8), (600, 196, 1), (700, 220, 1.3), (760, 196, .8)))
+    g += use("lo", 66, 198, 1.3) + use("lo", 700, 218, 1.5) + use("lo", 132, 220, .8) + use("lo", 764, 194, .8)
+    g += f'<g {an("drift", 9, 0, None, "infinite alternate")}>' + use("sk", 160, 70, .8) + use("sk", 470, 40, .55) + use("sk", 720, 100, .7) + "</g>"
+    return g
 
 
-def cursor_():
-    cv = Cv("cu", OL)
-    cv.sym("lan", lantern_g(cv, False))
-    return f"<defs>{cv.defs}</defs>" + f'<g transform="translate(14 13) rotate(-14) scale(.4)">{cv.use("lan")}</g>'
+def cursor():
+    """Lanterne rouge suspendue (dégradés 3 tons, reflets), hotspot en haut du fil."""
+    return '<defs><radialGradient id="nlr" cx="0.38" cy="0.38" r="0.7"><stop offset="0" stop-color="#ffb07a"/><stop offset="0.45" stop-color="#ec2a2a"/><stop offset="1" stop-color="#6e0a12"/></radialGradient><linearGradient id="nlg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff2b0"/><stop offset="0.45" stop-color="#ffc93a"/><stop offset="1" stop-color="#9a5a06"/></linearGradient></defs><path d="M14 .6V4.4" stroke="#3a1a10" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="14.6" cy="14.9" rx="9.2" ry="8" fill="#000" opacity=".3" stroke="none"/><ellipse cx="14" cy="14" rx="9.2" ry="8" fill="url(#nlr)" stroke="#4a0a0e" stroke-width=".9"/><path d="M14 6V22M10 6.6C7.6 9.6 7.6 18.4 10 21.4M18 6.6C20.4 9.6 20.4 18.4 18 21.4M6.4 9.4C5 12 5 16 6.4 18.6M21.6 9.4C23 12 23 16 21.6 18.6" fill="none" stroke="#7a0a12" stroke-opacity=".6" stroke-width=".6"/><ellipse cx="11.4" cy="11.4" rx="2.6" ry="3.4" fill="#ffe0a0" opacity=".35" stroke="none"/><path d="M6.6 11.6C7.4 9.4 9 8 10.6 7.4" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#6a3a04" stroke-width=".6"><rect x="9.6" y="4" width="8.8" height="2.8" rx="1" fill="url(#nlg)"/><rect x="10.2" y="21.2" width="7.6" height="2.6" rx="1" fill="url(#nlg)"/></g><path d="M12.4 24V27.4M14 24V27.8M15.6 24V27.4" stroke="#ffc93a" stroke-width=".9" stroke-linecap="round"/><path d="M10.6 4.8H17.4M11.2 22H16.8" stroke="#fff8d0" stroke-opacity=".8" stroke-width=".5"/>'
 
 
 def sprite(kind):
-    cv = Cv("sp", OL)
-    if kind == "star":
-        inner = cv.shape("M0-10Q1.5-1.5 10 0Q1.5 1.5 0 10Q-1.5 1.5-10 0Q-1.5-1.5 0-10Z", GOLD, 1.4, OL)
-    elif kind == "spark":
-        inner = cv.shape("M0-10Q1.5-1.5 10 0Q1.5 1.5 0 10Q-1.5 1.5-10 0Q-1.5-1.5 0-10Z", "#ff5a3a", 1.4, OL)
-    else:
-        inner = cv.shape(crm([(0, 10), (-6, 2), (-5, -6), (0, -11), (5, -6), (6, 2)], True, 1 / 6), "#ff9fba", 1.4, "#6a1a34")
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -14 26 28"><defs>{cv.defs}</defs>{inner}</svg>'
+    if kind == 0:     # enveloppe / papier rouge qui virevolte
+        inner = '<rect x="-6" y="-8" width="12" height="16" rx="1.4" fill="url(#cr)" stroke="#6e0b12" stroke-width=".6"/><path d="M-6 -4L0 0L6 -4" fill="none" stroke="#ffc94a" stroke-width="1"/><circle r="1.8" fill="#ffc94a"/>'
+    elif kind == 1:   # pièce d'or trouée
+        inner = '<circle r="7" fill="url(#gd)" stroke="#7a4a0c" stroke-width=".7"/><rect x="-2" y="-2" width="4" height="4" fill="#6e0b12"/><path d="M-4 -4A6 6 0 0 1 3 -5" stroke="#fffbe0" fill="none" stroke-width="1"/>'
+    else:             # fleur de prunier
+        inner = '<g transform="scale(1.2)">' + DEFS["pf"].replace('<g id="pf">', "<g>") + "</g>"
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 20 20">' + raw_svg(inner, "", DEFS) + "</svg>"
 
 
-def build():
-    B = border_img()
-    css = [
-        f'.av.fr-nl-lanterne::before{{inset:-20%;border-radius:0;border:0;background:{frame()} center/100% 100% no-repeat;'
-        '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 5px #ffb34777) drop-shadow(0 2px 3px #0008)}.fr-nl-lanterne::after{content:none}',
-        f'.pfr.pf-nl-fete{{background:none;box-shadow:none;border:20px solid transparent;border-image:{B} 30 round;filter:drop-shadow(0 2px 2px #0006)}}'
-        f'.pfr.pf-nl-fete::before{{inset:-20px;background:{top_piece()} top center/150px 138px no-repeat}}'
-        f'.pfr.pf-nl-fete::after{{inset:-20px;background:{bottom_piece()} bottom right/92px 80px no-repeat}}',
-        f'.pfx-nl-veillee::before{{background:{scene()} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-nl-veillee::after{{display:none}}',
-        f'.banner.bn-nl-etang{{background:{banner()} center/cover no-repeat}}',
-        '.nf-nl-or{color:#ffe58a;text-shadow:0 0 3px #d7191f,0 0 10px #d7191f,0 0 20px #f7c94888}',
-    ]
-    return {
-        "css": "\n".join(css),
-        "curs": {"nl-lanterne": [cursor_(), 14, 2]},
-        "trails": {"nl-etincelles": {"sprites": [sprite("star"), sprite("spark"), sprite("petal")], "size": [9, 16], "vx": [-.25, .25], "vy": [-.1, .25], "life": [550, 1000]}},
-        "labels": {"frame": [["nl-lanterne", "Lanternes et koï"]], "pframe": [["nl-fete", "Guirlande de fête"]],
-                   "effect": [["nl-veillee", "Veillée des lanternes"]], "banner": [["nl-etang", "Étang aux lotus"]],
-                   "name": [["nl-or", "Or du Nouvel An"]], "cur": [["nl-lanterne", "Lanterne rouge"]], "trail": [["nl-etincelles", "Étincelles de fête"]]},
-        "packs": {"lunar-new-year": ["Nouvel An lunaire", "Lanternes rouges et or, pétards, carpes koï, enveloppes rouges et lotus."]},
-        "hero": {"lunaire": ["bn-nl-etang", "Nouveau"]},
-        "en": {"Lanternes et koï": "Lanterns and koi", "Guirlande de fête": "Festival garland", "Veillée des lanternes": "Lantern night", "Étang aux lotus": "Lotus pond",
-               "Or du Nouvel An": "New Year gold", "Lanterne rouge": "Red lantern", "Étincelles de fête": "Festival sparks", "Nouveau": "New",
-               "Lanternes rouges et or, pétards, carpes koï, enveloppes rouges et lotus.": "Red and gold lanterns, firecrackers, koi carp, red envelopes and lotus flowers."},
-    }
-
+SL = "preserveAspectRatio='xMidYMin slice'"
+CSS = [
+    f'.av.fr-nl-lanterne::before{{inset:-20%;border-radius:0;border:0;background:{S(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-nl-lanterne::after{{content:none}}',
+    '.pfr.pf-nl-fete{background:none;box-shadow:inset 0 0 0 1px #ffc94a33,inset 0 0 30px #e0242c1c}'
+    f'.pfr.pf-nl-fete::before{{background:{S(top_svg(), "0 0 560 120", SL)} top center/100% 88px no-repeat;filter:drop-shadow(0 3px 3px #2a0508aa)}}'
+    f'.pfr.pf-nl-fete::after{{background:{S(side_svg(), "0 -4 40 180")} top 64px right 0/30px 136px no-repeat,{S(bottom_svg(), "0 0 100 70")} bottom 2px right 4px/96px 67px no-repeat;'
+    'filter:drop-shadow(0 2px 2px #2a0508aa)}',
+    f'.pfx-nl-veillee::before{{background:{S(scene(), "0 0 300 300", "preserveAspectRatio=\'xMaxYMin slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-nl-veillee::after{{display:none}}',
+    f'.banner.bn-nl-etang{{background:{S(banner(), "0 0 800 240", "preserveAspectRatio=\'xMidYMid slice\'")} center/cover no-repeat}}',
+    f'.nf-nl-or{{color:#ffe08a;text-shadow:0 1px 0 #8a4a0c,0 0 8px #ff8a3a,0 0 18px #e0242c99;animation:nl-glow 3s ease-in-out infinite}}'
+    '@keyframes nl-glow{0%,100%{opacity:1}50%{opacity:.85}}@media (prefers-reduced-motion:reduce){.nf-nl-or{animation:none}}',
+]
+PACK = {
+    "css": "\n".join(CSS),
+    "curs": {"nl-lanterne": [cursor(), 14, 1]},
+    "trails": {"nl-etincelles": {"sprites": [sprite(0), sprite(1), sprite(2)], "size": [9, 15], "vx": [-.3, .3], "vy": [.05, .35], "life": [600, 1100],
+                                 "blend": "source-over", "shrink": .15, "alpha": .95}},
+    "labels": {"frame": [["nl-lanterne", "Lanternes et prunier"]], "pframe": [["nl-fete", "Branche aux lanternes"]],
+               "effect": [["nl-veillee", "Lanternes célestes"]], "banner": [["nl-etang", "Pont aux lanternes"]],
+               "name": [["nl-or", "Or du Nouvel An"]], "cur": [["nl-lanterne", "Lanterne de soie"]], "trail": [["nl-etincelles", "Enveloppes et pièces d'or"]]},
+    "packs": {"lunar-new-year": ["Nouvel An lunaire", "Lanternes de soie, prunier en fleurs, pétards et lanternes célestes."]},
+    "hero": {"lunaire": ["bn-nl-etang", "Nouveau"]},
+    "en": {"Lanternes et prunier": "Lanterns and plum blossom", "Branche aux lanternes": "Lantern branch", "Lanternes célestes": "Sky lanterns",
+           "Pont aux lanternes": "Lantern bridge", "Or du Nouvel An": "New Year gold", "Lanterne de soie": "Silk lantern",
+           "Enveloppes et pièces d'or": "Red envelopes and gold coins", "Nouvel An lunaire": "Lunar New Year", "Nouveau": "New",
+           "Lanternes de soie, prunier en fleurs, pétards et lanternes célestes.": "Silk lanterns, plum blossom, firecrackers and sky lanterns."},
+}
 
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", "lunar-new-year.js")
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write("// Généré par tools/pack_lunar_new_year.py : ne pas modifier à la main.\nxmAdd(" + json.dumps(build(), ensure_ascii=False) + ");\n")
-    print(out, os.path.getsize(out), "octets")
+    write(PACK, "lunar-new-year")

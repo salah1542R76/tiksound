@@ -121,4 +121,4 @@ def test_every_pack_is_on_sale_and_has_its_drawings(app, make_client):
     shop = make_client().get("/api/shop/christmas").get_json()
     assert set(shop["packs"]) == set(christmas_shop.PACKS)
     weekly = {p for p in christmas_shop.PACKS if (christmas_shop.os.path.isfile(christmas_shop.os.path.join(christmas_shop.ASSETS, p + ".js")))}
-    assert len(weekly) == 16 and set(shop["assets"]) == weekly
+    assert len(weekly) == 22 and set(shop["assets"]) == weekly

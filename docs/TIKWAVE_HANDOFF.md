@@ -66,6 +66,7 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1
 - Le propriétaire a demandé (1er déc.) des packs d'après ses captures Discord : liste et limites dans `docs/RELEASE_CALENDAR.md`.
 
 ## Fait le 2 décembre
+- Refonte v3 (2/12/2026) : les 16 packs refaits encore, 6 nouveaux (rl-drop, frog-pond, retro-future, crystal-cavern, jade-dragon, neon-chaos), 26 curseurs redessinés, traînées orientées et gerbe au clic, badges en emblèmes couleur, boutique (barre des collections, éventail, allègement mobile). Brief : docs/PACK_QUALITY_BRIEF.md. Limite connue : la carte de profil coupe ce qui dépasse (`.pbox{overflow:hidden}`), donc les cadres ne débordent pas au-dessus comme chez Discord.
 - Refonte v2 des 15 packs au niveau Discord (gros motif principal, contours épais, ombrage, cadres illustrés sur tout le tour),
   brief dans `docs/PACK_QUALITY_BRIEF.md`. Effets de profil : la scène disparaît vers 4–5 s, il reste un motif discret en haut à droite.
 - Pack **Grèce antique** (`ancient-greece`, préfixe `gr-`, 8 objets dont le thème d'appli `grece` : `theme_shop.BOUGHT`,

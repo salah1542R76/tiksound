@@ -1,379 +1,296 @@
-"""Pack « Feuillage d'automne » (v2) : renard, érables, glands, citrouille. Écrit packs/autumn-leaves.js.
+"""Pack « Feuillage d'automne » (v3) : couronne d'érables, voûte de feuillage et lanterne, coup de vent doré, forêt au couchant.
 
 Créations originales (dessins faits pour TikWave). Lancer : .venv/Scripts/python.exe tools/pack_autumn_leaves.py
 """
-import json
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from decorations import A, star, svg  # noqa: E402
+from v3kit_a import (G, P, REDUCE, acorn_defs, anim, banner_css, berries, berry_defs, branch, canopy, crm, f, frame_css,  # noqa: E402
+                     leaf_defs, lg, name_css, pfx_css, pframe_css, pol, raw, rg, sparkle, svg, use, write)
 
-# ── Boîte à outils « illustration » : contour sombre épais, ombre en aplat, lumière en dégradé (dessins originaux)
-def _h(c):
-    c = c.lstrip("#")
-    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
-
-
-def mix(a, b, t):
-    return "#%02x%02x%02x" % tuple(round(p + (q - p) * t) for p, q in zip(_h(a), _h(b)))
+PALS = ("rouge", "ambre", "or", "pourpre")
+FLUTTER = ("@keyframes flut{0%,100%{transform:rotate(-14deg) scaleX(1)}50%{transform:rotate(16deg) scaleX(.45)}}"
+           "@keyframes lsw{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}")
 
 
-def f(v):
-    return ("%.1f" % v).rstrip("0").rstrip(".")
+def st(css):
+    return f"<style>{css}</style>"
 
 
-def crm(pts, closed=True, k=1 / 6):
-    """Courbe lisse passant par les points (Catmull-Rom → Bézier). Un point doublé donne un angle vif."""
-    n = len(pts)
-    P = (lambda i: pts[i % n]) if closed else (lambda i: pts[max(0, min(n - 1, i))])
-    d = f"M{f(pts[0][0])} {f(pts[0][1])}"
-    for i in range(n if closed else n - 1):
-        p0, p1, p2, p3 = P(i - 1), P(i), P(i + 1), P(i + 2)
-        d += (f"C{f(p1[0] + (p2[0] - p0[0]) * k)} {f(p1[1] + (p2[1] - p0[1]) * k)} "
-              f"{f(p2[0] - (p3[0] - p1[0]) * k)} {f(p2[1] - (p3[1] - p1[1]) * k)} {f(p2[0])} {f(p2[1])}")
-    return d + ("Z" if closed else "")
+def L(p, k, pal, x, y, s, r, extra=""):
+    return use(f"{p}{k}_{pal}", x, y, s, r, extra=extra)
 
 
-def poly(pts):
-    return "M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z"
-
-
-def sym(half, cx=50):
-    """Contour symétrique : moitié gauche (de haut en bas) + son miroir."""
-    return half + [(2 * cx - x, y) for x, y in reversed(half)]
-
-
-class Cv:
-    """Un dessin SVG : les formes ombrées partagent leurs dégradés et leurs tracés (<use>) pour rester légères."""
-
-    def __init__(s, p="a", ol="#2a0f08"):
-        s.p, s.n, s.defs, s.ol, s.gr = p, 0, "", ol, {}
-
-    def grad(s, base):
-        if base not in s.gr:
-            s.gr[base] = f"{s.p}g{len(s.gr)}"
-            s.defs += (f'<linearGradient id="{s.gr[base]}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{mix(base, "#ffffff", .42)}"/>'
-                       f'<stop offset=".62" stop-color="{base}"/></linearGradient>')
-        return s.gr[base]
-
-    def shape(s, d, base, sw=3, ol=None, dx=-2.4, dy=-2.4, extra=""):
-        s.n += 1
-        i = f"{s.p}{s.n}"
-        s.last = i
-        ol = ol or s.ol
-        s.defs += f'<path id="p{i}" d="{d}"/><clipPath id="c{i}"><use href="#p{i}"/></clipPath>'
-        return (f'<use href="#p{i}" fill="{mix(base, ol, .5)}" stroke="{ol}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
-                f'<g clip-path="url(#c{i})"><use href="#p{i}" transform="translate({dx} {dy})" fill="url(#{s.grad(base)})" stroke="none"/></g>')
-
-    def sym(s, name, inner):
-        s.defs += f'<g id="{s.p}{name}">{inner}</g>'
-
-    def use(s, name, x=0, y=0, sc=1, rot=0, extra=""):
-        return f'<use href="#{s.p}{name}" transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(sc)})" {extra}/>'
-
-    def out(s, inner, vb, extra=""):
-        return svg((f"<defs>{s.defs}</defs>" + inner).replace('"', "'"), vb, extra)
-
-
-def hi(d, c="#fff", w=1.6, o=.8):
-    """Reflet : trait blanc arrondi."""
-    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" opacity="{o}"/>'
-
-
-def ln(d, c, w, extra=""):
-    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" {extra}/>'
-
-
-ORANGE, RUST, GOLD, BROWN, CREAM, RED = "#ee7d1c", "#a8321a", "#f4b32c", "#6b3414", "#fff1d6", "#d23a1e"
-OL = "#4a1a0c"
-
-
-def maple_d():
-    lobes = [(0, 1.0), (58, .9), (122, .64), (-122, .64), (-58, .9)]
-    pts = []
-    def pol(a, r):
-        t = math.radians(a)
-        return (r * math.sin(t), -r * math.cos(t))
-    seq = []
-    order = sorted(lobes, key=lambda l: l[0] if l[0] >= 0 else l[0] + 360)
-    # parcours horaire depuis le haut : 0, 58, 122, 238(-122), 302(-58)
-    angs = [(0, 1.0), (58, .9), (122, .64), (238, .64), (302, .9)]
-    notch = [(31, .56), (90, .5), (180, .3), (270, .5), (329, .56)]
-    for i, (a, r) in enumerate(angs):
-        seq.append(pol(a - 17, r * .74))
-        seq.append(pol(a, r))
-        seq.append(pol(a + 17, r * .74))
-        seq.append(pol(*notch[i]))
-    return poly(seq)
-
-
-MAPLE = maple_d()
-
-
-def oak_d():
-    half = []
-    n = 13
-    for i in range(n):
-        u = i / (n - 1)
-        y = -1 + 1.95 * u
-        w = .5 * math.sin(math.pi * (.04 + .92 * u)) ** .75 * (1.0 if i % 2 else .66)
-        half.append((-w, y))
-    right = [(-x, y) for x, y in reversed(half[1:-1])]
-    return crm([(0, -1.04)] + half[1:-1] + [(0, .98)] + right)
-
-
-OAK = oak_d()
-
-
-def leaf(cv, kind, base, ol=OL):
-    d = MAPLE if kind == "m" else OAK
-    body = ln("M0 .1V1.25", BROWN, .16) if False else ""
-    veins = ("M0 .2L0 -.78M0 .1L.5-.45M0 .1L-.5-.45M0 .25L.55 .15M0 .25L-.55 .15" if kind == "m" else "M0 .9V-.8M0 .4L.3 .2M0 .4L-.3 .2M0 -.1L.3-.3M0 -.1L-.3-.3")
-    return (ln("M0 .2V.9", ol, .2) + ln("M0 .2V.9", BROWN, .09)
-            + cv.shape(d, base, sw=.14 * 1, ol=ol, dx=-.07, dy=-.07)
-            + ln(veins, mix(base, ol, .55), .05, 'opacity=".75"'))
-
-
-def acorn(cv, x, y, s, rot=0):
-    nut = "M-6 -3C-7 7-2 14 0 16C2 14 7 7 6 -3Z"
-    cap = "M-8 -2C-9-10-3-12 0-12C3-12 9-10 8-2C4 0-4 0-8-2Z"
-    g = (cv.shape(nut, "#d99a3c", 3, OL) + cv.shape(cap, "#7a4018", 3, OL)
-         + ln("M-5-6L-1-2M0-8L4-3M-5-2L-3 0", "#4a1a0c", 1.1, 'opacity=".6"') + ln("M0-12V-16", OL, 3.2) + ln("M0-12V-15.5", BROWN, 1.4)
-         + hi("M-3 5Q-3 9-1 12", "#fff0c0", 1.4, .7))
-    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{g}</g>'
-
-
-def L(cv, x, y, R, rot, base, kind="m"):
-    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(R)})">{leaf(cv, kind, base)}</g>'
-
-
-def fox(cv):
-    head_half = [(50, 1), (36, 2), (22, 7), (11, 16), (4, 28), (1, 38), (1, 38), (9, 35), (16, 39), (16, 39), (22, 31), (31, 26), (40, 24.5), (50, 25)]
-    head = crm(sym(head_half))
-    ear = lambda s: (f'<g transform="translate(100 0) scale(-1 1)">' if s else "<g>")
-    out = ""
-    for m in (0, 1):
-        e = ear(m)
-        e += cv.shape(crm([(11, 22), (12, 6), (15, -17), (15, -17), (25, -9), (42, 5), (42, 5), (30, 14)], True, 1 / 8), ORANGE, 3, OL)
-        e += cv.shape(crm([(19, 14), (19.5, 1), (20, -8), (20, -8), (27, -1), (34, 7), (34, 7), (27, 12)], True, 1 / 8), "#7a2418", 0.1, "#7a2418", -1, -1)
-        e += cv.shape(crm([(15, -17), (15, -17), (16.5, -9), (22, -10)], True, 1 / 8), "#2a0f08", .1, "#2a0f08", 0, 0)
-        out += e + "</g>"
-    out += cv.shape(head, ORANGE, 3.2, OL)
-    hid = cv.last
-    out += (f'<g clip-path="url(#c{hid})">'
-            + f'<path d="M-5 27C15 21 31 32 50 29C69 32 85 21 105 27V48H-5Z" fill="#fff6e6"/>'
-            + f'<path d="M-5 31C12 27 28 36 50 33C72 36 88 27 105 31V48H-5Z" fill="#f1dfc8" opacity=".9"/>'
-            + f'<path d="M30 4Q50 -2 70 4Q60 9 50 8Q40 9 30 4Z" fill="#ffa447" opacity=".9"/></g>')
-    out += (ln(head, OL, 3.2) .replace('fill="none"', 'fill="none"'))
-    out += ln("M29 14Q34 7 40 14", OL, 2.8) + ln("M60 14Q66 7 71 14", OL, 2.8)
-    out += f'<ellipse cx="26" cy="19" rx="4" ry="2.6" fill="#ff7a6a" opacity=".55"/><ellipse cx="74" cy="19" rx="4" ry="2.6" fill="#ff7a6a" opacity=".55"/>'
-    out += cv.shape("M44 19.5C44 17.5 56 17.5 56 19.5C56 22.5 52 25 50 25C48 25 44 22.5 44 19.5Z", "#3a1a14", 2, OL) + hi("M47 19.3H51", "#fff", 1.4, .7)
-    out += hi("M20 8Q27 3 34 3", "#fff", 2.2, .6)
-    return out
-
-
+# ── Décoration d'avatar : branche torse d'érable sur le haut droit, petit bouquet en bas à gauche, une feuille qui tombe
 def frame():
-    cv = Cv("fr", OL)
-    inner = fox(cv)
-    inner += (L(cv, 6, 96, 19, -75, ORANGE, "o") + L(cv, 20, 84, 23, -28, RED) + L(cv, 42, 98, 19, 28, GOLD)
-              + L(cv, 30, 73, 14, -52, ORANGE) + acorn(cv, 52, 93, .8, 30)
-              + L(cv, 92, 92, 17, 38, ORANGE) + acorn(cv, 72, 101, .7, -25)
-              + star(112, 28, 4, "#fff3d0", .5) + star(-10, 50, 3, "#ffe8b0", 1.4))
-    return cv.out(inner, "-20 -20 140 140")
+    R = random.Random(7)
+    d = leaf_defs("f", ("m", "o"), PALS + ("brun",)) + acorn_defs("f") + berry_defs("f")
+    css = (FLUTTER + "@keyframes drop{0%{transform:translate(0,0);opacity:0}10%{opacity:1}75%{opacity:1}100%{transform:translate(16px,74px);opacity:0}}"
+           "@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}")
+    arc = [pol(a, 57 + R.uniform(-2.5, 2.5), 50, 50) for a in range(-44, 92, 12)]
+    br = branch(crm(arc, False), 3.6)
+    br += branch(crm([pol(4, 57, 50, 50), pol(-2, 66, 50, 50), pol(6, 74, 50, 50)], False), 1.6, tex=False)
+    br += branch(crm([pol(52, 57, 50, 50), pol(60, 67, 50, 50), pol(54, 73, 50, 50)], False), 1.4, tex=False)
+    back = "".join(L("f", "m" if i % 3 else "o", PALS[i % 4], *pol(a, 61 + R.uniform(-3, 4), 50, 50), R.uniform(9, 12), a + R.uniform(-40, 40))
+                   for i, a in enumerate(range(-40, 90, 11)))
+    mid = ""
+    for i, a in enumerate(range(-46, 92, 13)):
+        x, y = pol(a + R.uniform(-4, 4), 63 + R.uniform(-2, 6), 50, 50)
+        mid += L("f", "m", ("rouge", "ambre", "or", "rouge", "pourpre")[i % 5], x, y, R.uniform(11, 15), a + R.uniform(-35, 35))
+    front = (G(L("f", "m", "rouge", 0, 0, 19, 0), *pol(-14, 66, 50, 50), 1, -18, style=anim("lsw", 4.6, 0, origin="0 12px"))
+             + G(L("f", "m", "ambre", 0, 0, 21, 0), *pol(30, 68, 50, 50), 1, 30, style=anim("lsw", 5.2, -1.4, origin="0 12px"))
+             + L("f", "m", "or", *pol(72, 66, 50, 50), 15, 80) + L("f", "o", "ambre", *pol(-40, 64, 50, 50), 13, -60))
+    acorns = G(use("facorn", -3.2, 0, 5.4, 14) + use("facorn", 4, 1.5, 5, -18), *pol(2, 74, 50, 50))
+    ber = G(berries("f", [(-4, 6, 2.5), (2, 8, 2.8), (6, 4, 2.3), (-1, 11, 2.2)]), *pol(56, 72, 50, 50))
+    bl = (branch(crm([pol(196, 56, 50, 50), pol(214, 58, 50, 50), pol(236, 56, 50, 50)], False), 2.4)
+          + L("f", "o", "brun", *pol(200, 62, 50, 50), 12, 170) + L("f", "m", "or", *pol(236, 62, 50, 50), 12, 250)
+          + L("f", "m", "rouge", *pol(218, 64, 50, 50), 15, 205) + use("facorn", *pol(226, 58, 50, 50), 4.6, 40))
+    fall = G(G(G(L("f", "m", "ambre", 0, 0, 9, 0), style=anim("flut", 1.3, 0, box=True, origin="center")),
+               style=anim("drop", 5.5, 0, timing="linear")), *pol(96, 62, 50, 50))
+    glints = sparkle(82, -2, 3.2, "#fff6d0", 0, 2.6) + sparkle(112, 34, 2.4, "#ffe9a8", 1.1, 3) + sparkle(-4, 92, 2.2, "#fff2c0", 1.8, 2.8)
+    top = G(f'<g style="filter:brightness(.55)">{back}</g>' + br + mid + acorns + ber + front, style=anim("sway", 6, 0, origin="50px 50px"))
+    return st(css) + f"<defs>{d}</defs>" + top + bl + fall + glints
 
 
-def ell(cx, cy, rx, ry):
-    return f"M{f(cx - rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx + rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx - rx)} {f(cy)}Z"
-
-
-def blob(cx, cy, r, n=9, seed=0, sq=.92):
-    return crm([(cx + r * (1 + .13 * math.sin(i * 2.3 + seed)) * math.cos(2 * math.pi * i / n),
-                 cy + r * (sq + .12 * math.cos(i * 1.7 + seed)) * math.sin(2 * math.pi * i / n)) for i in range(n)])
-
-
-def tree(cv, x, y, h, r, col, seed=0, ol=OL, sw=3):
-    k = h / 60
-    t = crm([(x - 6 * k, y), (x - 3.2 * k, y - h * .5), (x - 3 * k, y - h), (x + 3 * k, y - h), (x + 3.4 * k, y - h * .5), (x + 6 * k, y)], True, 1 / 7)
-    out = cv.shape(t, "#7a4220", sw, ol)
-    cy = y - h - r * .25
-    for dx, dy, rr, sh in ((-.8, .25, .62, 1), (.82, .3, .6, 1), (0, -.05, 1, 0)):
-        c = mix(col, "#2a0a04", .16) if sh else col
-        out += cv.shape(blob(x + dx * r, cy + dy * r, r * rr, 9, seed + dx), c, sw, ol)
-    return out
-
-
-def pumpkin(cv, x, y, s=1, rot=0):
-    g = ""
-    for dx, rx, c in ((-10, 9, "#d9631a"), (10, 9, "#d9631a"), (-5.5, 9.5, "#ee7d1c"), (5.5, 9.5, "#ee7d1c"), (0, 9.5, "#f59a2c")):
-        g += cv.shape(ell(dx, 0, rx, 12), c, 2.6, OL)
-    g += (hi("M-14-5Q-14 0-12 5", "#fff", 1.5, .6) + cv.shape("M-3-12Q-4-19-1-21L3-21Q4-18 3-12Z", "#6b8f2a", 2.4, OL)
-          + ln("M3-20Q9-22 9-17Q7-15 5-17", "#3f6a1a", 1.6))
-    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{g}</g>'
-
-
-# ── Cadre de profil : bordure de sous-bois (vigne + feuilles) en 9 tranches, grappe en haut, citrouille en bas à droite
-def border_img():
-    cv = Cv("bd", OL)
-    cv.sym("mr", leaf(cv, "m", RED))
-    cv.sym("mg", leaf(cv, "m", GOLD))
-    cv.sym("oo", leaf(cv, "o", ORANGE))
-    vp = "M-5 9Q10 5 22 10T50 9T80 10T96 8"
-    vine = ln(vp, OL, 9.4) + ln(vp, "#8a4a22", 6.4) + ln("M-5 7Q10 3 22 8T50 7T80 8T96 6", "#c47a3e", 1.6, 'opacity=".8"')
-    strip = vine + cv.use("mg", 45, 19, 8.5, 160)
-    cv.sym("strip", strip)
-    corner = (cv.use("oo", 21, 22, 13, 150) + cv.use("mr", 15, 14, 17, 120) + cv.use("mg", 25, 10, 9, 90))
-    cv.sym("corner", corner)
-    body = "".join(f'<use href="#bd{n}" transform="rotate({r} 45 45)"/>' for r in (0, 90, 180, 270) for n in ("strip", "corner"))
-    return cv.out(body, "0 0 90 90", 'width="90" height="90"')
+# ── Cadre de profil : voûte de feuillage dense en haut (branche, champignons, lanterne), liane à droite, tas de feuilles en bas à droite
+W, H = 440, 96
 
 
 def top_piece():
-    cv = Cv("tp", OL)
-    i = ln("M4 40Q60 22 116 40", OL, 6) + ln("M4 40Q60 22 116 40", "#8a4a22", 3.6)
-    i += (L(cv, 22, 34, 17, -70, ORANGE, "o") + L(cv, 98, 34, 17, 70, GOLD, "o") + L(cv, 36, 30, 21, -34, GOLD) + L(cv, 84, 30, 21, 34, ORANGE)
-          + L(cv, 60, 26, 25, 0, RED) + acorn(cv, 44, 44, .8, 12) + acorn(cv, 76, 45, .8, -12) + L(cv, 60, 40, 13, 180, GOLD)
-          + star(60, 4, 3.5, "#fff3d0", .2))
-    return cv.out(i, "0 0 120 62")
+    R = random.Random(11)
+    d = (leaf_defs("t", ("m", "o"), PALS + ("brun",)) + acorn_defs("t") + berry_defs("t")
+         + rg("tglow", [(0, "#ffd88a", .85), (.35, "#ffb04a", .35), (1, "#ff8a2a", 0)])
+         + rg("tglass", [(0, "#fff6d0"), (.45, "#ffc45a"), (1, "#c8641a")], .5, .55, .6)
+         + lg("tfun", [(0, "#fbe4b8"), (.5, "#d9a060"), (1, "#7a4418")]))
+    css = (FLUTTER + "@keyframes swing{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}"
+           "@keyframes flame{0%,100%{transform:scale(1,1);opacity:1}40%{transform:scale(.86,1.12);opacity:.85}70%{transform:scale(1.08,.92)}}"
+           "@keyframes halo{0%,100%{opacity:.75}50%{opacity:1}}")
+    bpts = [(-12, 16), (50, 25), (110, 14), (170, 23), (230, 13), (290, 21), (350, 13), (410, 22), (452, 15)]
+    by = lambda x: next(y0 + (y1 - y0) * (x - x0) / (x1 - x0) for (x0, y0), (x1, y1) in zip(bpts, bpts[1:]) if x0 <= x <= x1)
+    depth = lambda x: 30 + 30 * (max(0, 1 - x / 120) + max(0, (x - 330) / 110)) ** 1.2   # plus profond dans les coins
+    back = ""
+    for i in range(36):
+        x = -10 + i * 13 + R.uniform(-4, 4)
+        back += L("t", "mo"[i % 2], PALS[(i * 7) % 4], x, R.uniform(-4, 18), R.uniform(10, 15), R.uniform(-70, 70) + (180 if i % 2 else 0))
+    mid = ""
+    for i in range(40):
+        x = -6 + i * 11.4 + R.uniform(-4, 4)
+        y = by(min(450, max(-12, x))) + R.uniform(-6, depth(x) - 22)
+        mid += L("t", "m" if i % 4 else "o", ("rouge", "ambre", "or", "rouge", "pourpre", "ambre")[i % 6], x, y, R.uniform(12, 18), 180 + R.uniform(-65, 65))
+    br = branch(crm(bpts, False), 5.2)
+    br += branch(crm([(48, 24), (36, 40), (20, 52), (8, 64)], False), 2.2, tex=False)
+    br += branch(crm([(352, 14), (372, 30), (396, 44), (420, 58)], False), 2.2, tex=False)
+    hang = ""
+    for x, y, s, r, pal in ((6, 70, 17, 200, "rouge"), (24, 58, 15, 160, "or"), (-2, 50, 14, 230, "ambre"), (40, 44, 13, 190, "pourpre"),
+                            (418, 64, 17, 170, "ambre"), (432, 50, 15, 200, "rouge"), (398, 52, 14, 150, "or"), (440, 76, 13, 185, "pourpre"),
+                            (120, 36, 15, 175, "or"), (236, 32, 16, 190, "rouge"), (262, 30, 13, 160, "ambre"), (186, 36, 14, 200, "ambre")):
+        hang += G(L("t", "m", pal, 0, 0, s, 0), x, y, 1, r, style=anim("lsw", 4 + (x % 5) * .5, -(x % 3), origin="0 -10px"))
+    fungi = ""
+    for dx, dy, rx, ry in ((0, 0, 13, 6), (-9, 9, 10, 5), (7, 15, 8, 4)):
+        fungi += (f'<path d="M{P(-rx + dx, dy)}Q{P(dx, dy - ry * 1.8)} {P(rx + dx, dy)}Q{P(dx, dy + ry * .7)} {P(-rx + dx, dy)}Z" fill="url(#tfun)" stroke="#5a2e10" stroke-width=".9"/>'
+                  f'<path d="M{P(-rx * .7 + dx, dy - ry * .3)}Q{P(dx, dy - ry * 1.3)} {P(rx * .7 + dx, dy - ry * .3)}" fill="none" stroke="#fff3d8" stroke-width="1" opacity=".7"/>'
+                  f'<path d="M{P(-rx * .8 + dx, dy + 1)}Q{P(dx, dy + ry * .3)} {P(rx * .8 + dx, dy + 1)}" fill="none" stroke="#8a4a1e" stroke-width=".7" opacity=".7"/>')
+    fungi = G(fungi, 150, 26)
+    lantern = (f'<circle cx="0" cy="40" r="34" fill="url(#tglow)" style="{anim("halo", 2.6)}"/>'
+               '<path d="M0 0V24" stroke="#2c1608" stroke-width="1.1"/><circle cy="24.5" r="1.8" fill="none" stroke="#3a2412" stroke-width="1"/>'
+               '<path d="M-6 30L-4 26H4L6 30Z" fill="#3a2412" stroke="#1e1006" stroke-width=".6"/>'
+               '<path d="M-7 30H7L6 50H-6Z" fill="url(#tglass)" stroke="#2a160a" stroke-width="1"/>'
+               f'<path d="M0 46C-2.6 43-1.6 39.5 0 36.5C1.6 39.5 2.6 43 0 46Z" fill="#fff8e0" style="{anim("flame", 1.4, 0, origin="0 46px")}"/>'
+               '<path d="M-7 30L-6 50M7 30L6 50M0 30V50" stroke="#2a160a" stroke-width=".9"/><path d="M-8 50H8L6 53H-6Z" fill="#3a2412" stroke="#1e1006" stroke-width=".6"/>'
+               '<path d="M-5 32L-4.4 47" stroke="#fff" stroke-width="1" opacity=".55"/>')
+    lantern = G(f'<g style="{anim("swing", 4.4, 0, origin="0 0")}">{lantern}</g>', 312, by(312) + 1)
+    acorns = G(use("tacorn", 0, 0, 5.2, 12) + use("tacorn", 8, 2, 4.8, -16), 212, 30)
+    ber = G(berries("t", [(-4, 6, 2.6), (2, 9, 3), (7, 5, 2.4), (-1, 13, 2.3)]), 74, 26) + G(berries("t", [(-3, 7, 2.6), (3, 10, 2.8), (8, 6, 2.2)]), 384, 22)
+    glints = "".join(sparkle(x, y, s, "#fff3c8", d_, 2.8) for x, y, s, d_ in ((60, 10, 3, 0), (196, 8, 2.6, 1.2), (278, 14, 2.4, .6), (404, 8, 3, 1.8)))
+    inner = (st(css) + f"<defs>{d}</defs>" + f'<g style="filter:brightness(.5) saturate(.9)">{back}</g>' + br + fungi + mid + lantern + acorns + ber + hang + glints)
+    return inner
+
+
+def side_twig():
+    d = leaf_defs("s", ("m", "e"), ("rouge", "ambre", "or"), True)
+    pts = [(40, 0), (31, 24), (35, 52), (26, 84), (29, 112), (21, 138)]
+    tw = "".join(branch(crm(pts[i:i + 3], False), w, tex=False) for i, w in ((0, 2.6), (2, 1.8), (3, 1.2)))
+    leaves = L("s", "e", "or", 33, 30, 9, 220) + L("s", "m", "ambre", 30, 70, 10, 140) + L("s", "e", "rouge", 27, 106, 8, 210)
+    dangle = G('<path d="M0 0Q-1 9 1 16" fill="none" stroke="#c89a6a" stroke-width=".5" opacity=".8"/>' + L("s", "m", "rouge", 1, 26, 10, 180),
+               21, 138, style=anim("lsw", 3.6, 0, origin="0 0"))
+    return st(FLUTTER) + f"<defs>{d}</defs>" + tw + leaves + dangle
 
 
 def bottom_piece():
-    cv = Cv("bp", OL)
-    i = (L(cv, 20, 40, 18, -60, GOLD) + L(cv, 56, 36, 16, 60, RED) + pumpkin(cv, 40, 44, 1.2) + L(cv, 26, 50, 12, -110, ORANGE) + acorn(cv, 62, 52, .85, 20)
-         + L(cv, 52, 56, 12, 100, GOLD, "o"))
-    return cv.out(i, "0 0 76 66")
+    d = leaf_defs("b", ("m", "o"), ("rouge", "ambre", "or", "brun"), True) + acorn_defs("b") + lg("bcap", [(0, "#e8a464"), (.5, "#a8521e"), (1, "#5a2410")]) + lg("bstem", [(0, "#fff4e0"), (1, "#c8a47a")], 0, 0, 1, 0)
+
+    def shroom(x, y, s, r=0):
+        g = ('<path d="M-3 0C-3.4-7-2.4-12-1.8-14H1.8C2.4-12 3.4-7 3 0Z" fill="url(#bstem)" stroke="#7a5a3a" stroke-width=".6"/>'
+             '<path d="M-10-12C-10-22 10-22 10-12C6-10.6-6-10.6-10-12Z" fill="url(#bcap)" stroke="#4a1e0a" stroke-width=".8"/>'
+             '<path d="M-6.5-17Q-2-21 3-19.6" fill="none" stroke="#ffe0b0" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>'
+             '<path d="M-9-11.8Q0-10 9-11.8" fill="none" stroke="#f4dcb8" stroke-width=".8" opacity=".8"/>')
+        return G(g, x, y, s, r)
+    pile = (L("b", "o", "brun", 30, 52, 13, -70) + L("b", "m", "or", 58, 54, 12, 60) + L("b", "m", "rouge", 82, 50, 14, 100)
+            + L("b", "m", "ambre", 46, 58, 13, -20) + L("b", "o", "ambre", 96, 58, 11, 80))
+    return (f"<defs>{d}</defs>" + f'<ellipse cx="66" cy="60" rx="44" ry="5" fill="#000" opacity=".35"/>' + pile
+            + shroom(64, 52, 1.25, -4) + shroom(80, 55, .8, 8) + use("bacorn", 40, 50, 4.6, 70) + sparkle(96, 26, 2.4, "#fff3c8", .4))
 
 
-# ── Effet de profil : bourrasque de feuilles qui se posent
-SCENE_KF = ("<style>@keyframes calm{0%,55%{opacity:1}100%{opacity:0}}@keyframes glowin{from{opacity:0}to{opacity:1}}"
-            "@keyframes spin2{to{transform:rotate(1turn)}}"
-            "@keyframes gust{0%{transform:translate(var(--x0),var(--y0)) rotate(0);opacity:0}8%{opacity:1}"
-            "45%{transform:translate(var(--x1),var(--y1)) rotate(260deg);opacity:1}100%{transform:translate(var(--x2),var(--y2)) rotate(560deg);opacity:0}}"
-            "@keyframes land{0%{transform:translateY(-40px) scale(.4);opacity:0}100%{transform:none;opacity:1}}"
-            "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-
-
+# ── Effet de profil : rayon doré, bourrasque de feuilles qui tourbillonnent, puis calme (petite branche en haut à droite)
 def scene():
-    cv = Cv("sc", OL)
-    for k, c in (("R", RED), ("G", GOLD), ("O", ORANGE)):
-        cv.sym("m" + k, leaf(cv, "m", c))
-    cv.sym("oO", leaf(cv, "o", ORANGE))
-    cv.sym("oG", leaf(cv, "o", GOLD))
-    cv.sym("oR", leaf(cv, "o", RED))
-    rays = "".join(f'<path d="M150 150L{150 + 400 * math.sin(math.radians(a - 7)):.0f} {150 - 400 * math.cos(math.radians(a - 7)):.0f}L{150 + 400 * math.sin(math.radians(a + 7)):.0f} {150 - 400 * math.cos(math.radians(a + 7)):.0f}Z" fill="url(#rg)"/>'
-                   for a in range(0, 360, 60))
-    cv.defs += '<radialGradient id="rg" gradientUnits="userSpaceOnUse" cx="150" cy="150" r="320"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".28"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>'
-    cv.defs += '<radialGradient id="wg" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#b8321e" stop-opacity="0"/></radialGradient>'
-    g = SCENE_KF + '<g style="animation:calm 4.8s ease-out forwards">'
-    g += '<rect width="300" height="300" fill="url(#wg)" style="animation:glowin 1.2s ease-out both"/>'
-    g += f'<g style="transform-origin:150px 150px;animation:spin2 90s linear infinite"><g style="animation:glowin 2s ease-out both">{rays}</g></g>'
-    gust = [("mR", 26), ("mG", 22), ("oO", 24), ("mO", 20), ("oR", 22), ("mG", 26), ("oG", 20), ("mR", 22), ("mO", 24)]
-    for i, (nm, R) in enumerate(gust):
-        y0 = 40 + (i * 53) % 190
-        st = (f"--x0:340px;--y0:{y0}px;--x1:{150 - (i % 3) * 50}px;--y1:{y0 + 40 - (i * 37) % 90}px;--x2:-60px;--y2:{y0 + 80 + (i * 29) % 60}px;"
-              f"animation:gust {3.2 + (i % 3) * .5}s ease-in-out {.5 + i * .22}s both")
-        g += f'<g style="{st}">{cv.use(nm, 0, 0, R, 0)}</g>'
-    fin = [("mR", 276, 272, 30, -20), ("oO", 244, 284, 26, 60), ("mG", 280, 236, 24, 40), ("mO", 256, 262, 22, 110),
-           ("mG", 14, 118, 22, 30), ("oR", 8, 146, 20, -50), ("mO", 292, 150, 22, -30), ("mR", 290, 190, 20, 70),
-           ("mO", 16, 22, 26, 20), ("mR", 40, 8, 22, 70), ("mG", 284, 18, 24, -40)]
-    for j, (nm, x, y, R, r) in enumerate(fin):
-        g += f'<g style="animation:land .9s cubic-bezier(.2,1.3,.4,1) {3.6 + j * .14:.2f}s both">{cv.use(nm, x, y, R, r)}</g>'
-    g += "</g>" + '<g style="animation:glowin 1s ease-out 3.6s both" opacity=".3">' + cv.use("mG", 272, 112, 22, -30) + "</g>"
-    return cv.out(g, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")
+    R = random.Random(5)
+    d = (leaf_defs("e", ("m", "o", "e"), PALS)
+         + lg("ebeam", [(0, "#fff2c0", .55), (.6, "#ffcf6a", .16), (1, "#ffb040", 0)], 1, 0, 0, 1)
+         + rg("ehaze", [(0, "#ffd27a", .55), (.5, "#ff9a3a", .18), (1, "#ff7a2a", 0)])
+         + rg("emote", [(0, "#fff8dc"), (1, "#ffd27a", 0)]))
+    css = (FLUTTER
+           + "@keyframes beams{0%{opacity:0}18%{opacity:1}60%{opacity:.85}92%,100%{opacity:0}}"
+           + "@keyframes shim{0%,100%{opacity:.6}50%{opacity:1}}"
+           + "@keyframes flash{0%{transform:scale(.2);opacity:0}25%{opacity:1}100%{transform:scale(1.6);opacity:0}}"
+           + "@keyframes gust{0%{transform:translate(var(--a));opacity:0}6%{opacity:1}20%{transform:translate(var(--b))}38%{transform:translate(var(--c))}"
+           + "56%{transform:translate(var(--d))}74%{transform:translate(var(--e))}88%{opacity:1}100%{transform:translate(var(--g));opacity:0}}"
+           + "@keyframes mote{0%{transform:translate(0,0);opacity:0}20%{opacity:1}80%{opacity:.8}100%{transform:translate(-30px,40px);opacity:0}}"
+           + "@keyframes corner{from{opacity:0}to{opacity:.28}}"
+           + ".u0,.u1,.u2{transform-box:fill-box;transform-origin:center;animation:flut .7s ease-in-out infinite}.u1{animation-duration:.95s;animation-delay:-.4s}"
+           + ".u2{animation-duration:1.2s;animation-delay:-.8s}")
+    g = st(css) + f"<defs>{d}</defs>"
+    g += f'<circle cx="300" cy="40" r="260" fill="url(#ehaze)" style="{anim("beams", 4.8, 0, "1", "ease-out", more=" both")}"/>'
+    beams = ""
+    for i, (a, w, o) in enumerate(((208, 9, 1), (222, 6, .7), (236, 11, .9), (252, 5, .6), (264, 8, .8))):
+        p1, p2 = pol(a - w / 2, 520, 330, -30), pol(a + w / 2, 520, 330, -30)
+        beams += f'<path d="M330 -30L{P(*p1)}L{P(*p2)}Z" fill="url(#ebeam)" opacity="{o}" style="{anim("shim", 1.6 + i * .3, -i * .4)}"/>'
+    g += f'<g style="{anim("beams", 4.8, .1, "1", "ease-out", more=" both")}">{beams}</g>'
+    g += f'<circle cx="300" cy="20" r="90" fill="url(#ehaze)" style="{anim("flash", 1.4, .9, "1", "ease-out", origin="300px 20px", more=" both")}"/>'
+    motes = ""
+    for i in range(16):
+        x, y = R.uniform(150, 300), R.uniform(60, 230)
+        motes += (f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(R.uniform(1, 2.4))}" fill="url(#emote)" '
+                  f'style="{anim("mote", R.uniform(2.4, 3.4), R.uniform(.3, 1.6), "1", "ease-in-out", more=" both")}"/>')
+    g += motes
+    leaves = ""
+    for i in range(34):
+        cx, cy, r = 175 + R.uniform(-25, 25), 150 + R.uniform(-30, 25), R.uniform(45, 95)
+        y0 = cy + R.uniform(-70, 40)
+        a0 = R.uniform(-20, 20)
+        way = [(340 + R.uniform(0, 40), y0)] + [pol(90 + a0 - k * 62, r * (1 - k * .05), cx, cy) for k in (1, 2, 3, 4)]
+        way.append((R.uniform(-60, 40), 330 + R.uniform(0, 40)) if i % 3 else (R.uniform(-80, -40), R.uniform(140, 240)))
+        vars_ = ";".join(f"--{n}:{x:.0f}px,{y:.0f}px" for n, (x, y) in zip("abcdeg", way))
+        dur, dl = R.uniform(2.5, 3.2), .5 + i * .035 + R.uniform(0, .4)
+        k = "meo"[i % 3] if i % 5 else "o"
+        s = R.uniform(7, 14) * (1.25 if i % 7 == 0 else 1)
+        inner = G(L("e", k, PALS[i % 4], 0, 0, s, 0), extra=f'class="u{i % 3}"')
+        blur = ";filter:blur(1.2px)" if i % 6 == 0 else ""
+        leaves += f'<g style="{vars_};animation:gust {dur:.1f}s ease-in-out {dl:.2f}s both{blur}">{inner}</g>'
+    g += leaves
+    corner = (branch(crm([(300, 84), (280, 92), (262, 104), (248, 112)], False), 2, tex=False)
+              + L("e", "m", "or", 266, 112, 11, 200) + L("e", "m", "rouge", 282, 104, 13, 160) + L("e", "e", "ambre", 252, 120, 8, 210))
+    g += f'<g style="{anim("corner", 1, 4.2, "1", "ease-out", more=" both")}"><g style="{anim("lsw", 5, 0, origin="300px 84px")}">{corner}</g></g>'
+    return g
+
+
+# ── Bandeau : forêt d'automne au couchant, brume, sentier vers le soleil
+def banner():
+    R = random.Random(3)
+    d = (leaf_defs("n", ("m",), ("rouge", "ambre", "or"))
+         + lg("nsky", [(0, "#2a1640"), (.32, "#7a2a44"), (.6, "#d4562a"), (.82, "#f8a040"), (1, "#ffd98a")])
+         + rg("nsun", [(0, "#fffbe6", 1), (.12, "#fff0b0", 1), (.3, "#ffc860", .55), (1, "#ff8a3a", 0)])
+         + lg("nmist", [(0, "#ffd9a0", 0), (.5, "#ffe2b8", .55), (1, "#ffd9a0", 0)], 0, 0, 1, 0)
+         + lg("npath", [(0, "#ffe0a0"), (.4, "#e89a52"), (1, "#7a3a1a")])
+         + lg("nground", [(0, "#5a1e14"), (1, "#1e0a08")])
+         + lg("ntrunk", [(0, "#140806"), (.7, "#2e140c"), (1, "#7a3a1a")], 0, 0, 1, 0)
+         + lg("ntrunkr", [(0, "#7a3a1a"), (.3, "#2e140c"), (1, "#140806")], 0, 0, 1, 0)
+         + rg("nmote", [(0, "#fff8dc"), (1, "#ffd27a", 0)]))
+    css = ("@keyframes drift{0%,100%{transform:translateX(-18px)}50%{transform:translateX(18px)}}"
+           "@keyframes pulse{0%,100%{opacity:.85}50%{opacity:1}}@keyframes spin2{to{transform:rotate(1turn)}}"
+           "@keyframes fl{0%{transform:translate(0,-20px) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(60px,250px) rotate(380deg);opacity:0}}"
+           "@keyframes mote{0%,100%{opacity:.1}50%{opacity:1}}")
+    g = st(css) + f"<defs>{d}</defs>" + '<rect width="800" height="240" fill="url(#nsky)"/>'
+    rays = "".join(f'<path d="M400 150L{P(*pol(a - 3, 620, 400, 150))}L{P(*pol(a + 3, 620, 400, 150))}Z" fill="#ffe8b0" opacity=".1"/>' for a in range(0, 360, 24))
+    g += f'<g style="transform-origin:400px 150px;{anim("spin2", 200, 0, timing="linear")}">{rays}</g>'
+    g += f'<circle cx="400" cy="150" r="230" fill="url(#nsun)" style="{anim("pulse", 6)}"/><circle cx="400" cy="150" r="26" fill="#fffbe8"/>'
+    # lointain : crête violette avec cimes
+    far = "M0 150" + "".join(f"Q{P(x - 25, 140 + R.uniform(-10, 6))} {P(x, 146 + R.uniform(-8, 6))}" for x in range(50, 851, 50)) + "V240H0Z"
+    g += f'<path d="{far}" fill="#7a3a58" opacity=".7"/>'
+    g += canopy(400, 150, 420, 12, ("#6a2e4e", "#7e3a56", "#8e4a5e", "#b06a6a"), 26, 2, .3, .55)
+    g += f'<rect x="-40" y="140" width="880" height="34" fill="url(#nmist)" style="{anim("drift", 18)}"/>'
+    # plan moyen : rangée d'arbres roux éclairés par le soleil
+    for cx, lx in ((170, 1), (630, -1)):
+        g += canopy(cx, 176, 200, 22, ("#5e1a1c", "#9a2e1e", "#d0582a", "#ffb060"), 54, cx, .3, .5, light=(lx, -1))
+    g += f'<rect x="-60" y="176" width="920" height="26" fill="url(#nmist)" opacity=".8" style="{anim("drift", 14, -5)}"/>'
+    # sol et sentier lumineux vers le soleil
+    g += '<path d="M0 196Q200 186 400 192T800 194V240H0Z" fill="url(#nground)"/>'
+    g += '<path d="M386 192Q392 191 412 192Q440 206 520 240H290Q350 208 386 192Z" fill="url(#npath)" opacity=".95"/>'
+    g += '<path d="M392 193Q398 192 408 193Q426 206 470 240H350Q380 210 392 193Z" fill="#fff0c0" opacity=".35"/>'
+    for i in range(26):
+        x = R.uniform(300, 520)
+        y = R.uniform(198, 238)
+        if abs(x - 400) < (y - 190) * 2.2:
+            g += use(f"nm_{('rouge', 'ambre', 'or')[i % 3]}", x, y, 2 + (y - 190) * .09, R.uniform(0, 360), sy=(1 + (y - 190) * .09) * .55)
+    # proche : grands troncs qui encadrent, houppiers en haut des coins
+    g += '<path d="M60 240C70 170 72 90 64 0H118C112 90 112 170 126 240Z" fill="url(#ntrunk)"/>'
+    g += '<path d="M118 0C112 90 112 170 126 240" fill="none" stroke="#ff9a4a" stroke-width="2" opacity=".55"/>'
+    g += '<path d="M744 240C730 170 728 90 736 0H690C694 90 694 170 678 240Z" fill="url(#ntrunkr)"/>'
+    g += '<path d="M690 0C694 90 694 170 678 240" fill="none" stroke="#ff9a4a" stroke-width="2" opacity=".55"/>'
+    g += branch("M110 70Q170 56 230 30T300 8", 5, "#140806", "#2e140c", "#ff9a4a") + branch("M694 60Q630 50 580 26T500 6", 5, "#140806", "#2e140c", "#ff9a4a")
+    g += canopy(110, 10, 170, 60, ("#4a0e10", "#8a1e18", "#c8401e", "#ffa050"), 34, 9, .16, .32, light=(1, .5))
+    g += canopy(690, 8, 170, 56, ("#4a0e10", "#8a1e18", "#c8401e", "#ffa050"), 34, 13, .16, .32, light=(-1, .5))
+    for i in range(18):
+        x = R.uniform(-10, 300) if i % 2 else R.uniform(500, 810)
+        g += use(f"nm_{('rouge', 'ambre', 'or')[i % 3]}", x, R.uniform(30, 74), R.uniform(10, 16), R.uniform(140, 220))
+    g += '<path d="M0 240V214Q30 204 60 214T130 222L150 240Z" fill="#140806"/><path d="M800 240V210Q770 202 740 212T670 224L650 240Z" fill="#140806"/>'
+    for i in range(8):
+        x, y = R.uniform(320, 480), R.uniform(110, 190)
+        g += f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(R.uniform(1.2, 2.4))}" fill="url(#nmote)" style="{anim("mote", R.uniform(2, 4), -R.uniform(0, 3))}"/>'
+    for i, (x, k, s, dl) in enumerate(((180, "rouge", 9, 0), (300, "or", 8, 4), (520, "ambre", 9, 2), (640, "rouge", 8, 6), (420, "or", 7, 8))):
+        g += G(f'<g style="{anim("fl", 11 + i, -dl, timing="linear")}">{use("nm_" + k, 0, 0, s, 0)}</g>', x, 0)
+    return g
 
 
 def cursor():
-    cv = Cv("cu", OL)
-    inner = f'<g transform="translate(14.5 14.8) rotate(-40) scale(11.6)">{leaf(cv, "m", ORANGE)}</g>'
-    return f"<defs>{cv.defs}</defs>" + inner
+    """Feuille d'érable : 3 tons (or → orange → rouge), lumière de bord en haut à gauche, nervures, contour fin brun-rouge, pointe = lobe du haut."""
+    from v3kit_a import cur_tip, maple_d
+    d = maple_d(3, 1.22, 10.4)
+    defs = ('<defs><radialGradient id="aucg" gradientUnits="userSpaceOnUse" cx="0" cy="1" r="13"><stop offset="0" stop-color="#ffe27a"/>'
+            '<stop offset=".45" stop-color="#f7861e"/><stop offset=".85" stop-color="#cf2f18"/><stop offset="1" stop-color="#8a1410"/></radialGradient>'
+            f'<clipPath id="aucc"><path d="{d}"/></clipPath><linearGradient id="aucl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8" stop-opacity=".55"/>'
+            '<stop offset=".45" stop-color="#fff6c8" stop-opacity="0"/></linearGradient></defs>')
+    leaf = (f'<path d="M0 1Q.6 6-1.4 11" fill="none" stroke="#4a1606" stroke-width="1.6" stroke-linecap="round"/>'
+            f'<path d="{d}" fill="url(#aucg)" stroke="#4a0e06" stroke-width="1" stroke-linejoin="round"/>'
+            f'<g clip-path="url(#aucc)"><path d="{d}" fill="url(#aucl)"/>'
+            '<path d="M0 12H13V-13H0Z" fill="#5a0a00" opacity=".18"/>'
+            '<path d="M0 1V-10.6M0 1L7.6-6.2M0 1L-7.6-6.2M0 1.6L6.4 2.6M0 1.6L-6.4 2.6" fill="none" stroke="#7a1a0a" stroke-width=".7" opacity=".7"/>'
+            '<path d="M-.5 1V-10.6M-.5 1L-8-6.6" fill="none" stroke="#fff0c0" stroke-width=".45" opacity=".7"/></g>')
+    return defs + f'<g stroke="none" transform="translate(11.5 11.5) rotate(-40)">{leaf}</g>'
 
 
-def sprite(base, kind):
-    cv = Cv("sp", OL)
-    inner = f'<g transform="scale(11)">{leaf(cv, kind, base)}</g>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -14 26 28"><defs>{cv.defs}</defs>{inner}</svg>'
-
-
-def fox_full(cv):
-    """Renard assis de face, plancher en y=0, centré en x=0 (hauteur ~72)."""
-    cv.sym("fh", fox(cv))
-    tail = crm([(12, -6), (32, -10), (50, -28), (50, -50), (42, -60), (36, -44), (30, -28), (16, -16)], True, 1 / 7)
-    out = cv.shape(tail, ORANGE, 3, OL) + cv.shape(crm([(50, -50), (42, -60), (36, -46), (46, -42)], True, 1 / 7), "#fff6e6", 2.4, OL)
-    out += cv.shape(crm([(-16, -6), (-22, -26), (-14, -48), (0, -54), (14, -48), (22, -26), (16, -6), (0, -1)], True, 1 / 7), ORANGE, 3, OL)
-    out += cv.shape(crm([(-9, -8), (-11, -28), (0, -46), (11, -28), (9, -8), (0, -4)], True, 1 / 7), "#fff1dc", 2, OL)
-    out += cv.shape(ell(-9, -3, 8, 4.6), "#3a1a14", 2.4, OL) + cv.shape(ell(9, -3, 8, 4.6), "#3a1a14", 2.4, OL)
-    out += '<g transform="translate(-25 -62.5) scale(.5)">' + cv.use("fh") + "</g>"
-    return out
-
-
-def banner():
-    cv = Cv("bn", OL)
-    cv.sym("mR", leaf(cv, "m", RED)); cv.sym("mG", leaf(cv, "m", GOLD)); cv.sym("mO", leaf(cv, "m", ORANGE)); cv.sym("oO", leaf(cv, "o", ORANGE)); cv.sym("oR", leaf(cv, "o", RED))
-    cv.defs += ('<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8501f"/><stop offset=".5" stop-color="#f59a3c"/><stop offset="1" stop-color="#ffd27a"/></linearGradient>'
-                '<radialGradient id="sg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffe08a" stop-opacity=".6"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>'
-                '<linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a3a16"/><stop offset="1" stop-color="#3f1a0a"/></linearGradient>')
-    g = ("<style>@keyframes spin2{to{transform:rotate(1turn)}}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}"
-         "@keyframes fl{0%{transform:translate(0,-30px) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(40px,260px) rotate(400deg);opacity:0}}"
-         "@keyframes tw2{0%{transform:rotate(-5deg)}100%{transform:rotate(6deg)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-    g += '<rect width="800" height="240" fill="url(#sky)"/>'
-    rays = "".join(f'<path d="M400 120L{400 + 700 * math.sin(math.radians(a - 5)):.0f} {120 - 700 * math.cos(math.radians(a - 5)):.0f}L{400 + 700 * math.sin(math.radians(a + 5)):.0f} {120 - 700 * math.cos(math.radians(a + 5)):.0f}Z" fill="#fff3c0" opacity=".16"/>' for a in range(0, 360, 40))
-    g += f'<g style="transform-origin:400px 120px;animation:spin2 160s linear infinite">{rays}</g>'
-    g += '<g style="transform-origin:400px 120px;animation:pulse 6s ease-in-out infinite"><circle cx="400" cy="120" r="96" fill="url(#sg)"/><circle cx="400" cy="120" r="46" fill="#fff0b0" stroke="#ffd06a" stroke-width="3"/></g>'
-    # collines lointaines
-    far = "#b4532a"
-    g += f'<path d="M0 150Q100 112 220 142T440 138T640 144T800 128V240H0Z" fill="{far}" opacity=".75"/>'
-    for x, h, r, c in ((60, 30, 24, "#c8602a"), (740, 28, 22, "#d27a2e")):
-        g += tree(cv, x, 150, h, r, c, x, mix(OL, "#d9892f", .4), 2)
-    g += f'<path d="M0 176Q140 140 300 172T560 166T800 160V240H0Z" fill="#7b3716" stroke="{OL}" stroke-width="3"/>'
-    g += tree(cv, 110, 190, 46, 44, "#e0561d", 1) + tree(cv, 700, 192, 48, 46, "#d8452a", 2)
-    # héros : grand érable à gauche, renard assis à droite
-    g += tree(cv, 318, 214, 92, 64, "#e8501f", 3, OL, 3.4)
-    g += '<g transform="translate(470 218) scale(1.75)">' + fox_full(cv) + "</g>"
-    g += f'<path d="M0 206Q200 190 420 208T800 200V240H0Z" fill="url(#gr)" stroke="{OL}" stroke-width="3"/>'
-    for x, y, nm, R, r in ((60, 224, "mR", 22, 20), (180, 226, "mG", 20, 70), (760, 230, "mR", 24, 30), (520, 236, "mO", 18, 130)):
-        g += cv.use(nm, x, y, R, r)
-    g += pumpkin(cv, 566, 214, 1.1) 
-    for i, (x, nm, R, d) in enumerate(((90, "mR", 12, 0), (250, "mG", 14, 5), (520, "mO", 13, 3), (730, "mG", 14, 1))):
-        g += f'<g transform="translate({x} 0)"><g style="animation:fl {10 + i}s linear {-d}s infinite">{cv.use(nm, 0, 0, R, 0)}</g></g>'
-    return cv.out(g, "0 0 800 240", "preserveAspectRatio='xMidYMid slice'")
-
-
-CSS_PARTS = None
+def sprite(k, pal):
+    return raw(f"<defs>{leaf_defs('p', (k,), (pal,), True)}</defs>" + use(f"p{k}_{pal}", 0, 0, 1, 0), "-1.1 -1.1 2.2 2.4")
 
 
 def build():
-    import urllib.parse as up
-    SL = "preserveAspectRatio='xMidYMid slice'"
-    B = border_img()
+    side = svg(side_twig(), "0 0 44 170")
+    bot = svg(bottom_piece(), "0 0 116 66")
     css = [
-        f'.av.fr-au-renard::before{{inset:-20%;border-radius:0;border:0;background:{frame()} center/100% 100% no-repeat;'
-        '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 4px #f2b13466) drop-shadow(0 2px 3px #0008)}.fr-au-renard::after{content:none}',
-        f'.pfr.pf-au-sous-bois{{background:none;box-shadow:none;border:20px solid transparent;border-image:{B} 30 round;filter:drop-shadow(0 2px 2px #0006)}}'
-        f'.pfr.pf-au-sous-bois::before{{inset:-20px;background:{top_piece()} top center/176px 91px no-repeat}}'
-        f'.pfr.pf-au-sous-bois::after{{inset:-20px;background:{bottom_piece()} bottom right/92px 80px no-repeat}}',
-        f'.pfx-au-rayon::before{{background:{scene()} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-au-rayon::after{{display:none}}',
-        f'.banner.bn-au-couchant{{background:{banner()} center/cover no-repeat}}',
-        '.nf-au-braise{color:#ffc777;text-shadow:0 0 3px #e8731a,0 0 10px #e8731acc,0 0 20px #b8321e88}',
+        frame_css("au-renard", frame(), "#ffb04a55"),
+        pframe_css("au-sous-bois", top_piece(), f"0 0 {W} {H}", f"{side} right -2px top 17%/12% auto,{bot} right 6px bottom 6px/27% auto",
+                   "#ff9a3a33", "#ffb04a26"),
+        pfx_css("au-rayon", scene()),
+        banner_css("au-couchant", banner()),
+        name_css("au-braise", "#ffc46a", [(3, "#ff7a1a"), (10, "#ff5a14aa"), (22, "#c2281a77")], True),
     ]
-    spr = [sprite(RED, "m"), sprite(GOLD, "o"), sprite(ORANGE, "m")]
     return {
         "css": "\n".join(css),
-        "curs": {"au-erable": [cursor(), 6, 5]},
-        "trails": {"au-feuilles": {"sprites": spr, "size": [10, 17], "vx": [-.25, .25], "vy": [.05, .3], "life": [650, 1100]}},
-        "labels": {"frame": [["au-renard", "Chapeau renard"]], "pframe": [["au-sous-bois", "Sous-bois doré"]],
-                   "effect": [["au-rayon", "Rayon d'automne"]], "banner": [["au-couchant", "Forêt au couchant"]],
+        "curs": {"au-erable": [cursor(), 5, 4]},
+        "trails": {"au-feuilles": {"sprites": [sprite("m", "rouge"), sprite("o", "ambre"), sprite("m", "or")],
+                                   "size": [10, 17], "vx": [-.3, .3], "vy": [.1, .45], "life": [800, 1300], "blend": "source-over", "shrink": .15}},
+        "labels": {"frame": [["au-renard", "Couronne d'érable"]], "pframe": [["au-sous-bois", "Voûte d'automne"]],
+                   "effect": [["au-rayon", "Coup de vent doré"]], "banner": [["au-couchant", "Forêt au couchant"]],
                    "name": [["au-braise", "Braise d'automne"]], "cur": [["au-erable", "Feuille d'érable"]], "trail": [["au-feuilles", "Feuilles qui tombent"]]},
-        "packs": {"autumn-leaves": ["Feuillage d'automne", "Feuilles d'érable et de chêne, glands, renard et lumière dorée."]},
+        "packs": {"autumn-leaves": ["Feuillage d'automne", "Érables flamboyants, glands, lanterne et coup de vent doré."]},
         "hero": {"automne": ["bn-au-couchant", "Nouveau"]},
-        "en": {"Chapeau renard": "Fox hat", "Sous-bois doré": "Golden woods", "Rayon d'automne": "Autumn sunbeam", "Forêt au couchant": "Forest at sunset",
+        "en": {"Couronne d'érable": "Maple crown", "Voûte d'automne": "Autumn canopy", "Coup de vent doré": "Golden gust", "Forêt au couchant": "Forest at sunset",
                "Braise d'automne": "Autumn ember", "Feuille d'érable": "Maple leaf", "Feuilles qui tombent": "Falling leaves", "Nouveau": "New",
-               "Feuilles d'érable et de chêne, glands, renard et lumière dorée.": "Maple and oak leaves, acorns, a fox and golden light."},
+               "Érables flamboyants, glands, lanterne et coup de vent doré.": "Blazing maples, acorns, a lantern and a golden gust."},
     }
 
 
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", "autumn-leaves.js")
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write("// Généré par tools/pack_autumn_leaves.py : ne pas modifier à la main.\nxmAdd(" + json.dumps(build(), ensure_ascii=False) + ");\n")
-    print(out, os.path.getsize(out), "octets")
+    write("autumn-leaves", "pack_autumn_leaves.py", build())

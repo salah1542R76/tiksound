@@ -1,323 +1,264 @@
-"""Pack « Encre et acier » (v2) : kabuto, masque oni, katana, cerisiers, encre de Chine. Écrit packs/ink-steel.js.
-
-Créations originales (dessins faits pour TikWave). Lancer : .venv/Scripts/python.exe tools/pack_ink_steel.py
+"""Pack « Encre et acier » v3 : kuwagata d'or et visière laquée, grand coup de pinceau d'encre avec branche de cerisier et sceau,
+coupe de lame qui fend la carte, soleil d'encre sur les montagnes. Traînée : coups de pinceau orientés (encre posée, pas lumineuse).
+Créations originales. Écrit packs/ink-steel.js. Lancer : .venv/Scripts/python.exe tools/pack_ink_steel.py
 """
-import json
 import math
 import os
+import random
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from decorations import A, star, svg  # noqa: E402
+from v3kit_c import (L, P, an, banner_css, bez, blur, dd, frame_css, g, lg, mir, name_css, offset, once, pfx_css,  # noqa: E402
+                     pframe_css, pol, rg, smooth, spark, sprite, sv, taper, use, write, cursor)
 
-# ── Boîte à outils « illustration » : contour sombre épais, ombre en aplat, lumière en dégradé (dessins originaux)
-def _h(c):
-    c = c.lstrip("#")
-    return [int(c[i:i + 2], 16) for i in (0, 2, 4)]
+RED, PINK, GOLD = "#d7263d", "#ffb3c8", "#f2c14e"
 
-
-def mix(a, b, t):
-    return "#%02x%02x%02x" % tuple(round(p + (q - p) * t) for p, q in zip(_h(a), _h(b)))
-
-
-def f(v):
-    return ("%.1f" % v).rstrip("0").rstrip(".")
-
-
-def crm(pts, closed=True, k=1 / 6):
-    """Courbe lisse passant par les points (Catmull-Rom → Bézier). Un point doublé donne un angle vif."""
-    n = len(pts)
-    P = (lambda i: pts[i % n]) if closed else (lambda i: pts[max(0, min(n - 1, i))])
-    d = f"M{f(pts[0][0])} {f(pts[0][1])}"
-    for i in range(n if closed else n - 1):
-        p0, p1, p2, p3 = P(i - 1), P(i), P(i + 1), P(i + 2)
-        d += (f"C{f(p1[0] + (p2[0] - p0[0]) * k)} {f(p1[1] + (p2[1] - p0[1]) * k)} "
-              f"{f(p2[0] - (p3[0] - p1[0]) * k)} {f(p2[1] - (p3[1] - p1[1]) * k)} {f(p2[0])} {f(p2[1])}")
-    return d + ("Z" if closed else "")
-
-
-def poly(pts):
-    return "M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z"
-
-
-def sym(half, cx=50):
-    """Contour symétrique : moitié gauche (de haut en bas) + son miroir."""
-    return half + [(2 * cx - x, y) for x, y in reversed(half)]
+DEFS = dd(
+    lg("sgd", "#fff6cf", "#f6c95a", "#b8781a", "#5e3606", x2=.6, y2=1),
+    lg("slq", "#4a1414", "#9c1f24", "#3a0a0c", "#120405"),
+    lg("sbk", "#3d261c", "#22140e", "#0e0806"),
+    lg("spe", "#fff6f8", "#ffc4d4", "#ec7499"),
+    lg("sink", "#1d1112", "#0b0607", "#2a0c10", x2=0, y2=1),
+    lg("sinr", "#ff6a74", "#d01c2c", "#8c0c18", "#4a050b"),
+    rg("ssun", ("#ff5b4f", 1), ("#e0202f", 1), ("#9e0e1c", 1)),
+    rg("sglo", ("#ff6d5e", .55), ("#ff3b3b", .15), ("#ff3b3b", 0)),
+    rg("swh", ("#fff", .9), ("#ffd9df", .3), ("#ffd9df", 0)),
+    lg("ssky", "#09070a", "#1a0d12", "#3b1218", "#6a1c1f"),
+    lg("smt1", "#4a3a3c", "#2a2023"), lg("smt2", "#2e2426", "#171113"), lg("smt3", "#171012", "#0a0607"),
+    lg("smi", ("#e8d9cf", 0), ("#e8d9cf", .32), ("#e8d9cf", 0), x2=1, y2=0),
+    lg("ssl", ("#fff", 0), ("#fff", 1), ("#ffe1e6", 1), ("#fff", 0), x2=1, y2=0),
+    rg("smr", ("#e8d9cf", .3), ("#e8d9cf", .12), ("#e8d9cf", 0)),
+    rg("sbm", ("#0b0405", .85), ("#2a0608", .55), ("#2a0608", 0)),
+    blur("sbl", 1),
+    # fleur de cerisier : 5 pétales échancrés, étamines
+    '<g id="sfl">' + "".join(f'<path transform="rotate({a})" d="M0 0C-3.8-2.6-5.2-7.6-2.4-10.2L0-8.6L2.4-10.2C5.2-7.6 3.8-2.6 0 0Z" fill="url(#spe)" stroke="#8a2445" stroke-width=".45"/>' for a in range(0, 360, 72))
+    + '<circle r="2.2" fill="#c2184f"/>' + "".join(f'<path d="M0 0L{3.6*math.sin(math.radians(a)):.1f} {-3.6*math.cos(math.radians(a)):.1f}" stroke="#7a1030" stroke-width=".4"/>'
+                                                  f'<circle cx="{3.8*math.sin(math.radians(a)):.1f}" cy="{-3.8*math.cos(math.radians(a)):.1f}" r=".55" fill="#ffd56a"/>' for a in range(18, 360, 45)) + '</g>',
+    '<g id="sbu"><path d="M0 0C-2.4-2-2.4-6 0-8C2.4-6 2.4-2 0 0Z" fill="url(#spe)" stroke="#8a2445" stroke-width=".45"/><path d="M-1.6-.6L0 1.6L1.6-.6" fill="#5b7a3a"/></g>',
+    '<g id="spt"><path d="M0-4C3-3 4 0 2.6 2.4C1.4 4-1.6 4-2.6 2.4C-4 0-3-3 0-4Z" fill="url(#spe)" stroke="#8a2445" stroke-width=".35"/><path d="M0-3.6V2" stroke="#e8879f" stroke-width=".3"/></g>',
+)
 
 
-class Cv:
-    """Un dessin SVG : les formes ombrées partagent leurs dégradés et leurs tracés (<use>) pour rester légères."""
-
-    def __init__(s, p="a", ol="#2a0f08"):
-        s.p, s.n, s.defs, s.ol, s.gr = p, 0, "", ol, {}
-
-    def grad(s, base):
-        if base not in s.gr:
-            s.gr[base] = f"{s.p}g{len(s.gr)}"
-            s.defs += (f'<linearGradient id="{s.gr[base]}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{mix(base, "#ffffff", .42)}"/>'
-                       f'<stop offset=".62" stop-color="{base}"/></linearGradient>')
-        return s.gr[base]
-
-    def shape(s, d, base, sw=3, ol=None, dx=-2.4, dy=-2.4, extra=""):
-        s.n += 1
-        i = f"{s.p}{s.n}"
-        s.last = i
-        ol = ol or s.ol
-        s.defs += f'<path id="p{i}" d="{d}"/><clipPath id="c{i}"><use href="#p{i}"/></clipPath>'
-        return (f'<use href="#p{i}" fill="{mix(base, ol, .5)}" stroke="{ol}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
-                f'<g clip-path="url(#c{i})"><use href="#p{i}" transform="translate({dx} {dy})" fill="url(#{s.grad(base)})" stroke="none"/></g>')
-
-    def sym(s, name, inner):
-        s.defs += f'<g id="{s.p}{name}">{inner}</g>'
-
-    def use(s, name, x=0, y=0, sc=1, rot=0, extra=""):
-        return f'<use href="#{s.p}{name}" transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(sc)})" {extra}/>'
-
-    def out(s, inner, vb, extra=""):
-        return svg((f"<defs>{s.defs}</defs>" + inner).replace('"', "'"), vb, extra)
+def blossom(x, y, s=1, rot=0):
+    return use("sfl", x, y, s, rot)
 
 
-def hi(d, c="#fff", w=1.6, o=.8):
-    """Reflet : trait blanc arrondi."""
-    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" opacity="{o}"/>'
+def bud(x, y, a, s=1):
+    return use("sbu", x, y, s, a)
 
 
-def ln(d, c, w, extra=""):
-    return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" {extra}/>'
-
-
-INK, PAPER, RED, DRED, PINK, GOLD = "#1a1416", "#f4efe6", "#d7263d", "#9e1428", "#ffb3c6", "#f0c24a"
-OL = "#1a1416"
-
-
-def ell(cx, cy, rx, ry):
-    return f"M{f(cx - rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx + rx)} {f(cy)}A{f(rx)} {f(ry)} 0 1 0 {f(cx - rx)} {f(cy)}Z"
-
-
-def petal_d(n=5):
-    out = ""
-    for k in range(n):
-        a = math.radians(k * 360 / n)
-        c, s = math.cos(a), math.sin(a)
-        pts = [(0, 0), (-5, -3), (-6.5, -9), (-2.6, -11.5), (0, -9.2), (2.6, -11.5), (6.5, -9), (5, -3)]
-        q = [(x * c - y * s, x * s + y * c) for x, y in pts]
-        out += (f"M{f(q[0][0])} {f(q[0][1])}C{f(q[1][0])} {f(q[1][1])} {f(q[2][0])} {f(q[2][1])} {f(q[3][0])} {f(q[3][1])}"
-                f"L{f(q[4][0])} {f(q[4][1])}L{f(q[5][0])} {f(q[5][1])}C{f(q[6][0])} {f(q[6][1])} {f(q[7][0])} {f(q[7][1])} {f(q[0][0])} {f(q[0][1])}Z")
+def branch(pts, w0, w1, seed, twigs=()):
+    out = P(taper(pts, w0, w1, .4, seed), "url(#sbk)", "#070403", .7) + L(smooth(offset(pts, -w0 * .25)[:-1]), "#8a5a44", max(w0 * .1, .5), .6)
+    for t, dx, dy, w in twigs:
+        bx, by = pts[t]
+        tp = bez((bx, by), (bx + dx * .4, by + dy * .1), (bx + dx * .7, by + dy * .7), (bx + dx, by + dy), 5)
+        out += P(taper(tp, w, .3, .3, seed + t), "url(#sbk)", "#070403", .5)
     return out
 
 
-PETALS = petal_d()
-
-
-def sakura(cv, x, y, s, rot=0, base=PINK):
-    g = (cv.shape(PETALS, base, 1.5, "#7a2a40", -1, -1)
-         + f'<circle r="2.2" fill="#ffd45e" stroke="#7a2a40" stroke-width="1"/>'
-         + "".join(f'<circle cx="{f(3.6 * math.sin(math.radians(a)))}" cy="{f(-3.6 * math.cos(math.radians(a)))}" r=".7" fill="#c93a5a"/>' for a in range(0, 360, 72)))
-    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{g}</g>'
-
-
-def kabuto(cv):
-    out = ""
-    for m in (0, 1):
-        lx = -1 if m else 1
-        g = ""
-        for i in range(4):
-            xi, xo, y = 20 - 2.5 * i, 6 - 5 * i, 17 + 8 * i
-            g += cv.shape(poly([(xi, y), (xo, y + 4), (xo - 1, y + 11), (xi, y + 9)]), RED if i % 2 == 0 else "#e23a4e", 2.6, OL, -2.4 * lx, -2.4)
-            g += ln(f"M{f(xi - 3)} {f(y + 2)}L{f(xo + 3)} {f(y + 6)}", "#fff4e6", 1.3, 'opacity=".85"')
-        out += (f'<g transform="translate(100 0) scale(-1 1)">{g}</g>' if m else g)
-    bowl = "M13 28C12 6 30-6 50-6C70-6 88 6 87 28Q50 23 13 28Z"
-    out += cv.shape(bowl, RED, 3.2, OL)
-    out += "".join(ln(f"M50-5Q{f(50 + k * .8)} 8 {f(50 + k)} 26", GOLD, 1.3, 'opacity=".9"') for k in (-30, -16, 16, 30))
-    out += hi("M24 14Q30 2 44-2", "#fff", 2.4, .55)
-    out += cv.shape("M8 27Q50 35 92 27L88 19Q50 26 12 19Z", DRED, 3, OL) + ln("M12 22Q50 29 88 22", GOLD, 1.4)
-    out += cv.shape("M50 4C38 5 27-5 29-19C33-9 41-5 50-3C59-5 67-9 71-19C73-5 62 5 50 4Z", GOLD, 3, OL)
-    out += cv.shape(ell(50, 5, 5.4, 5.4), RED, 2.4, OL) + hi("M47 3Q48 1.5 50 1.5", "#fff", 1.2, .8)
-    cord = "M8 40Q4 80 50 99Q96 80 92 40"
-    out += ln(cord, OL, 6) + ln(cord, GOLD, 3) + hi("M10 50Q8 70 28 88", "#fff6c0", 1, .6)
-    out += "".join(ln(f"M{50 + k} 100L{50 + k * 1.6} 114", OL, 4.6) + ln(f"M{50 + k} 100L{50 + k * 1.6} 113", RED, 2.4) for k in (-5, 0, 5))
-    out += cv.shape(ell(50, 99, 7, 5.5), GOLD, 2.6, OL) + hi("M46 97Q50 94 54 97", "#fff", 1.2, .8)
+def brush(pts, w0, w1, seed, streaks=6, wet="url(#sinr)"):
+    """Coup de pinceau d'encre : corps effilé irrégulier, poils secs clairs sur les bords, éclaboussures au départ."""
+    r = random.Random(seed)
+    out = P(taper(pts, w0, w1, .5, seed), wet, "#3a0408", .5)
+    for k in range(streaks):
+        o = (k / (streaks - 1) - .5) * w0 * .8
+        n0 = r.randint(1, len(pts) // 3)
+        seg = offset(pts[n0:], o)
+        dash = f'{r.uniform(30, 70):.0f} {r.uniform(2, 6):.0f} {r.uniform(10, 40):.0f} {r.uniform(3, 9):.0f}'
+        out += L(smooth(seg), r.choice(("#1a0607", "#2a0a0c", "#4a050b", "#ffb3a8")), r.uniform(.5, 1.6), r.uniform(.25, .55), f'stroke-dasharray="{dash}"')
+    x0, y0 = pts[0]
+    out += "".join(f'<circle cx="{x0 + r.uniform(-w0, w0 * .6):.1f}" cy="{y0 + r.uniform(-w0, w0):.1f}" r="{r.uniform(.5, 2.2):.1f}" fill="#0b0607" stroke="#5e070d" stroke-width=".3"/>' for _ in range(6))
     return out
 
 
-def frame():
-    cv = Cv("fr", OL)
-    inner = kabuto(cv) + sakura(cv, 84, 90, 1.1, 20) + sakura(cv, 96, 76, .8, -30) + star(110, 24, 4, "#fff3d0", .4) + star(-8, 70, 3, "#ffe0e6", 1.2)
-    return cv.out(inner, "-20 -20 140 140")
+def hanko(x, y, s=1, rot=-6):
+    """Sceau rouge à bord irrégulier, signe abstrait (lame et vague), pas d'écriture réelle."""
+    return (f'<g transform="translate({x} {y}) rotate({rot}) scale({s})">'
+            '<path d="M-9-9.4L8.6-9.8L9.4-1L9 9.2L-.4 9.6L-9.4 9Z" fill="#c4161c" stroke="#7a0a10" stroke-width=".5"/>'
+            '<path d="M-6.4-6.6H6.2V6.4H-6.4Z" fill="none" stroke="#f6e7d8" stroke-width="1.1"/>'
+            '<path d="M-4 3.6L3.8-4.4M-3.6-2.4C-1.6-1 .4-1 2.4-2.4M-1 4.6C.6 3.2 2.2 3.2 3.6 4.4" fill="none" stroke="#f6e7d8" stroke-width="1.2" stroke-linecap="round"/>'
+            '<path d="M-8-8H-4M5 8.4H8" stroke="#ff9d9d" stroke-width=".5" opacity=".6"/></g>')
 
 
-def oni(cv):
-    g = ""
-    for m in (0, 1):
-        lx = -1 if m else 1
-        h = cv.shape(crm([(36, 30), (26, 22), (20, 10), (24, 0), (29, 8), (38, 16), (44, 26)], True, 1 / 7), GOLD, 3, OL, -2.4 * lx, -2.4)
-        h += ln("M24 10Q30 16 37 20M22 5Q28 11 33 14", "#8a5a00", 1, 'opacity=".6"')
-        g += (f'<g transform="translate(120 0) scale(-1 1)">{h}</g>' if m else h)
-    face = crm(sym([(60, 6), (45, 9), (32, 17), (24, 30), (24, 44), (30, 55), (40, 63), (52, 68)], 60))
-    g += cv.shape(face, RED, 3.2, OL)
-    for m in (0, 1):
-        k = -1 if m else 1
-        x = lambda v: 60 + k * (60 - v) * -1 if False else (v if not m else 120 - v)
-        g += ln(f"M{x(30)} 28Q{x(42)} 29 {x(55)} 40", OL, 5) + ln(f"M{x(30)} 28Q{x(42)} 29 {x(55)} 40", DRED, 2.6)
-        g += cv.shape(crm([(x(34), 36), (x(42), 33), (x(50), 38), (x(42), 42)], True, 1 / 6), GOLD, 2, OL) + f'<circle cx="{x(43)}" cy="37.5" r="1.8" fill="{INK}"/>'
-    g += cv.shape("M60 38L66 52Q60 55 54 52Z", DRED, 2.2, OL)
-    g += f'<path d="M32 52Q60 62 88 52Q90 64 60 69Q30 64 32 52Z" fill="#2a0a12" stroke="{OL}" stroke-width="2.6" stroke-linejoin="round"/>'
-    g += "".join(f'<path d="M{x} 54.5L{x + 3.4} 62L{x + 6.8} 55Z" fill="#fff" stroke="{OL}" stroke-width="1.4" stroke-linejoin="round"/>' for x in (40, 47, 67, 74))
-    g += (cv.shape("M31 51Q26 57 33 66Q35 60 38 57Z", "#fff6e6", 2.2, OL) + cv.shape("M89 51Q94 57 87 66Q85 60 82 57Z", "#fff6e6", 2.2, OL))
-    g += hi("M34 20Q40 13 50 11", "#fff", 2, .5)
-    return g
+# ── Avatar : kuwagata d'or (cornes en V), visière laquée rouge à lamelles et rivets d'or, cordon de soie à gland, brin de cerisier
+def horn():
+    pts = bez((46, -1), (38, -10), (22, -14), (2, -19), 12)
+    return (P(taper(pts, 9, .5, 0, 1), "url(#sgd)", "#5e3606", .8) + L(smooth(offset(pts, -1.2)[:-2]), "#fffbe6", .9, .9)
+            + L(smooth(offset(pts[2:], 1.6)[:-2]), "#7a4a0c", .6, .6))
 
 
-def katana(cv, x, y, rot, s=1):
-    blade = poly([(-46, 1.2), (-40, -2.2), (8, -2.2), (8, 2.6), (-30, 2.6)])
-    g = (cv.shape(blade, "#eef2f8", 2.6, OL) + ln("M-38 .2H6", "#9aa4b4", .8) + ln("M-40 -1.2H4", "#fff", .8)
-         + cv.shape(ell(10, 0, 2.4, 5.2), GOLD, 2.2, OL)
-         + cv.shape(poly([(12, -2.6), (32, -2.6), (32, 2.6), (12, 2.6)]), RED, 2.4, OL)
-         + ln("M16-2.6L19 2.6M22-2.6L25 2.6M28-2.6L31 2.6", "#fff", 1, 'opacity=".7"')
-         + cv.shape(ell(33, 0, 2, 3.2), GOLD, 2, OL))
-    return f'<g transform="translate({f(x)} {f(y)}) rotate({f(rot)}) scale({f(s)})">{g}</g>'
+ARC = lambda r0, r1, a0, a1: (f"M{pol(a0, r1)[0]:.1f} {pol(a0, r1)[1]:.1f}A{r1} {r1} 0 0 1 {pol(a1, r1)[0]:.1f} {pol(a1, r1)[1]:.1f}"
+                              f"L{pol(a1, r0)[0]:.1f} {pol(a1, r0)[1]:.1f}A{r0} {r0} 0 0 0 {pol(a0, r0)[0]:.1f} {pol(a0, r0)[1]:.1f}Z")
+BRIM = (P(ARC(47, 58, -64, 64), "url(#slq)", "#1a0405", .9)
+        + "".join(L(f"M{pol(a, 48.5)[0]:.1f} {pol(a, 48.5)[1]:.1f}L{pol(a, 56.5)[0]:.1f} {pol(a, 56.5)[1]:.1f}", "#2a0608", .6, .8) for a in range(-56, 60, 9))
+        + L(f"M{pol(-62, 57.4)[0]:.1f} {pol(-62, 57.4)[1]:.1f}A57.4 57.4 0 0 1 {pol(62, 57.4)[0]:.1f} {pol(62, 57.4)[1]:.1f}", GOLD, 1.2)
+        + L(f"M{pol(-62, 47.6)[0]:.1f} {pol(-62, 47.6)[1]:.1f}A47.6 47.6 0 0 1 {pol(62, 47.6)[0]:.1f} {pol(62, 47.6)[1]:.1f}", "#b8781a", .7)
+        + L(f"M{pol(-40, 55)[0]:.1f} {pol(-40, 55)[1]:.1f}A55 55 0 0 1 {pol(-8, 55)[0]:.1f} {pol(-8, 55)[1]:.1f}", "#ff8a8a", .8, .55)
+        + "".join(f'<circle cx="{pol(a, 52.5)[0]:.1f}" cy="{pol(a, 52.5)[1]:.1f}" r="1.3" fill="url(#sgd)" stroke="#5e3606" stroke-width=".3"/>' for a in (-50, -30, 30, 50))
+        # fukigaeshi : rabats repliés aux extrémités
+        + mir(P("M8 26C1 24-6 28-9 34C-4 33 2 34 7 37Z", "url(#slq)", "#1a0405", .8) + L("M7 27C2 27-3 29-6 32", GOLD, .8), 0).replace('translate(0 0) scale(-1 1)', 'translate(0 0) scale(1 1)')
+        + mir(P("M8 26C1 24-6 28-9 34C-4 33 2 34 7 37Z", "url(#slq)", "#1a0405", .8) + L("M7 27C2 27-3 29-6 32", GOLD, .8)))
+TASSEL = (L("M0 0C2 8-1 16 1 24", "#c4161c", 1.6) + L("M0 0C2 8-1 16 1 24", "#ff6b6b", .5, .7)
+          + '<circle cx="1" cy="25" r="2.2" fill="url(#sgd)" stroke="#5e3606" stroke-width=".4"/>'
+          + P("M-2 26.4L4 26.4L5.4 40L-3.4 40Z", "url(#sinr)", "#5e070d", .5) + L("M-1 28L-1.6 39M1 28V39.6M3 28L3.8 39", "#ff9d9d", .4, .7))
+FRAME = (BRIM + horn() + mir(horn())
+         + '<circle cx="50" cy="-2" r="7.6" fill="url(#sglo)"/>' + P("M50-8.4a6.4 6.4 0 1 0 .1 0Z", "url(#ssun)", "#5e3606", .9)
+         + L("M50-9.8a7.8 7.8 0 1 0 .1 0Z", "url(#sgd)", 1.4) + L("M46.6-4.6C47.6-6.4 49-7.2 50.8-7.4", "#ffd1c9", .8, .8)
+         + f'<g transform="translate(103 30)"><g {an("sw", 3.2, 0, origin="0 0", tf="ease-in-out", it="infinite")}>{TASSEL}</g></g>'
+         + g(branch(bez((-6, 22), (2, 16), (8, 8), (18, 2), 6), 2.6, .8, 3, ((3, -8, -6, 1),)) + blossom(14, 4, .62, 10) + blossom(2, 12, .5, 40)
+             + blossom(-8, 26, .44, 0) + bud(20, 1, 40, .55) + bud(-12, 14, -40, .5), extra=an("swl", 5, 1, origin="-6px 22px"))
+         + "".join(f'<g transform="translate({x} {y})"><use href="#spt" transform="scale({s})" {an("fall", d2, d, tf="linear").replace('style="', 'style="--h:60px;')}/></g>' for x, y, s, d2, d in ((96, -14, .7, 5, 0), (110, 0, .6, 6, 2.5)))
+         + f'<path d="M40 1C44-2 48-3 52-2" stroke="#fff" stroke-width=".9" fill="none" opacity="0" {an("tw", 3.6, 0)}/>')
+
+# ── Cadre de profil : un grand coup de pinceau d'encre barre le haut (poils secs, éclaboussures), branche de cerisier en fleurs
+#    par-dessus, sceau rouge ; à gauche deux coulures d'encre inégales, en bas à droite un sceau et des pétales tombés
+STROKE_L = bez((6, 22), (60, 6), (120, 30), (196, 14), 16)
+TOP_L = (g(brush(bez((-4, 34), (40, 26), (90, 40), (190, 30), 14), 10, 2, 9, 4), extra='opacity=".55" filter="url(#sbl)"')
+         + brush(STROKE_L, 30, 8, 3, 8)
+         + branch(bez((-6, 44), (40, 14), (100, 18), (180, 4), 14), 6.5, 1.4, 5, ((4, 10, 22, 2), (7, -6, -18, 1.6), (10, 16, 14, 1.4)))
+         + blossom(30, 26, 1.25, 0) + blossom(46, 18, 1, 30) + blossom(16, 38, .9, 15) + blossom(60, 36, .75, 50) + blossom(96, 16, 1.1, -20)
+         + blossom(118, 30, .8, 10) + blossom(146, 10, .9, 40) + bud(70, 14, -30, .9) + bud(132, 22, 60, .8) + bud(160, 4, 20, .7)
+         + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#sgd)" opacity=".85" {an("tw", 3, d)}/>' for x, y, r, d in ((80, 8, 1, 0), (110, 40, .8, 1), (170, 30, 1.1, 2), (56, 52, .7, .6)))
+         + "".join(f'<g transform="translate({x} {y})"><use href="#spt" transform="scale({s}) rotate({a})" {an("fall", d2, d, tf="linear").replace('style="', 'style="--h:80px;')}/></g>'
+                   for x, y, s, a, d2, d in ((70, 30, 1, 20, 7, 0), (130, 24, .8, -40, 8, 3), (24, 50, .9, 60, 9, 5))))
+TOP_R = (g(brush(bez((190, 36), (140, 24), (80, 40), (-4, 30), 14), 12, 2, 19, 4), extra='opacity=".5" filter="url(#sbl)"')
+         + brush(bez((190, 20), (150, 8), (100, 30), (20, 18), 16), 26, 4, 13, 8)
+         + branch(bez((192, 40), (150, 16), (100, 30), (40, 10), 12), 5.5, 1.2, 15, ((3, -10, 20, 1.8), (6, 8, -16, 1.4)))
+         + blossom(166, 26, 1.15, 10) + blossom(148, 18, .85, 40) + blossom(122, 32, 1, 0) + blossom(92, 24, .8, 25) + blossom(66, 14, .7, -10)
+         + bud(176, 40, 150, .8) + bud(108, 18, -20, .8) + bud(52, 10, 30, .7)
+         + hanko(178, 50, 1.05, 4)
+         + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#sgd)" opacity=".85" {an("tw", 3, d)}/>' for x, y, r, d in ((140, 6, 1, .5), (80, 40, .8, 1.5), (30, 30, 1, 2.4))))
+DRIPS = (P(taper([(10, 0), (11, 30), (9, 60), (10, 96), (10, 120)], 5, 1.2, .3, 41), "url(#sinr)", "#3a0408", .3) + '<circle cx="10" cy="122" r="2.6" fill="#b5121f" stroke="#5e070d" stroke-width=".4"/>'
+         + L("M8.6 4V110", "#2a0a0c", .7, .5, 'stroke-dasharray="14 4 6 3"')
+         + P(taper([(22, 0), (23, 20), (21, 44)], 3.6, 1, .3, 42), "url(#sinr)", "#3a0408", .3) + '<circle cx="21" cy="46" r="1.9" fill="#b5121f"/>')
+BOT_R = (brush(bez((0, 54), (30, 46), (60, 60), (96, 50), 8), 9, 2, 51, 4) + hanko(70, 34, 1.3, -8)
+         + "".join(use("spt", x, y, s, a) for x, y, s, a in ((20, 50, 1.3, 30), (36, 58, 1, -50), (50, 52, .9, 80), (90, 58, 1.1, 10)))
+         + blossom(30, 40, .9, 20))
+PF_CSS = pframe_css("sa-oni", [
+    (sv(TOP_L, "0 -4 185 76", DEFS), "left top/auto 100%"),
+    (sv(TOP_R, "0 -4 185 76", DEFS), "right top/auto 100%"),
+], 99, 0, [
+    (sv(DRIPS, "0 0 30 130", DEFS), "left 14px top 84px/22px 96px"),
+    (sv(BOT_R, "0 20 100 46", DEFS), "right 6px bottom 6px/104px 48px"),
+], "#d7263d44")
+
+# ── Effet de profil : l'encre éclot en haut à droite, le soleil rouge monte, une lame fend la carte en diagonale (éclair blanc,
+#    étincelles), la coupe libère une rafale de pétales et de gouttes d'encre ; il ne reste que trois pétales qui flottent
+EFX = ("@keyframes gone{0%,74%{opacity:1}100%{opacity:0}}"
+       "@keyframes bloom{0%{transform:scale(0);opacity:0}40%{opacity:.9}100%{transform:scale(1);opacity:.75}}"
+       "@keyframes sunup{0%{transform:translateY(40px);opacity:0}100%{transform:none;opacity:1}}"
+       "@keyframes slash{0%{transform:scaleX(0);opacity:1}35%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}"
+       "@keyframes flash{0%{opacity:0}10%{opacity:.5}100%{opacity:0}}"
+       "@keyframes cut{0%{transform:none;opacity:0}6%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}"
+       "@keyframes inkfly{0%{transform:scale(.2);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1);opacity:0}}"
+       "@keyframes last{from{opacity:0}to{opacity:.3}}")
+SL = (182, 118)   # point d'impact de la coupe
+burst_p = ""
+r = random.Random(7)
+for i in range(16):
+    a = r.uniform(-150, 40)
+    dist = r.uniform(60, 130)
+    x, y = dist * math.cos(math.radians(a)), dist * math.sin(math.radians(a)) + 40
+    burst_p += (f'<g transform="translate({SL[0] + r.uniform(-60, 60):.0f} {SL[1] + r.uniform(-30, 30):.0f})"><use href="#spt" transform="scale({r.uniform(1.4, 2.6):.1f})" '
+                f'style="--x:{x:.0f}px;--y:{y:.0f}px;--r:{r.uniform(-300, 300):.0f}deg;animation:cut {r.uniform(1.8, 2.8):.1f}s cubic-bezier(.1,.7,.3,1) {1.35 + r.uniform(0, .25):.2f}s both"/></g>')
+ink_d = "".join(f'<circle cx="{SL[0]}" cy="{SL[1]}" r="{r.uniform(1.5, 4):.1f}" fill="#0b0607" stroke="#b5121f" stroke-width=".6" '
+                f'style="--x:{r.uniform(-120, 110):.0f}px;--y:{r.uniform(-90, 90):.0f}px;animation:inkfly {r.uniform(1, 1.6):.1f}s ease-out {1.3 + r.uniform(0, .2):.2f}s both"/>' for _ in range(14))
+SCENE = (f'<g {once("gone", 4.5, 0, "linear")}>'
+         + "".join(f'<g transform="translate({x} {y})"><g {once("bloom", 1.2, d, "cubic-bezier(.2,.8,.2,1)")}>' + f'<circle r="{rr}" fill="url(#sbm)"/><circle cx="{rr * .3:.0f}" cy="{-rr * .2:.0f}" r="{rr * .45:.0f}" fill="url(#sbm)"/>' + "</g></g>"
+                   for i, (x, y, rr, d) in enumerate(((250, 70, 50, 0), (212, 40, 34, .15), (286, 120, 40, .3))))
+         + f'<g {once("sunup", 1.2, .3, "cubic-bezier(.2,.8,.2,1)")}><circle cx="240" cy="76" r="60" fill="url(#sglo)"/><circle cx="240" cy="76" r="30" fill="url(#ssun)"/></g>'
+         + brush(bez((140, 30), (190, 20), (240, 40), (300, 26), 10), 16, 3, 61, 5)
+         + f'<rect width="300" height="300" fill="#ffe8ea" {once("flash", .35, 1.25, "ease-out")}/>'
+         + f'<g transform="translate({SL[0]} {SL[1]}) rotate(-28)"><g {once("slash", 1.1, 1.2, "cubic-bezier(.1,.9,.2,1)", origin="0 0")}>'
+         + '<path d="M-170 0L0-5L170 0L0 5Z" fill="url(#swh)"/><path d="M-160 0L0-1.6L160 0L0 1.6Z" fill="url(#ssl)"/></g></g>'
+         + burst_p + ink_d
+         + "".join(re.sub(r"animation:tw[^\"]*", f"animation:flash .9s ease-out {1.3 + k * .05:.2f}s both", spark(SL[0] + dx, SL[1] + dy, s, "#fff"))
+                   for k, (dx, dy, s) in enumerate(((-40, 20, 7), (30, -16, 9), (70, -36, 6), (-80, 44, 5))))
+         + "</g>"
+         + f'<g {once("last", 1, 4.3)}>' + "".join(f'<g transform="translate({x} {y})"><g {an("bob2", 4 + k, k)}><use href="#spt" transform="scale({s}) rotate({a})"/></g></g>'
+                                                  for k, (x, y, s, a) in enumerate(((256, 52, 1.8, 20), (276, 72, 1.3, -40), (240, 74, 1.1, 70)))) + "</g>")
+
+# ── Bandeau : nuit d'encre, soleil rouge immense, montagnes en lavis et brume, pagode sur l'éperon, pin tordu, branche en fleurs
+def ridge(y, amp, seed, col, w=800, step=40):
+    rr = random.Random(seed)
+    pts = [(x, y - rr.uniform(0, amp) * (1 if (x // step) % 2 else .5)) for x in range(-step, w + 2 * step, step)]
+    return f'<path d="{smooth(pts)}L{w + 80} 240L-40 240Z" fill="{col}"/>'
 
 
-def border_img():
-    cv = Cv("bd", OL)
-    edge = "M-5-3L95-3L95 15Q88 19 78 16Q70 12 60 16Q54 20 45 16Q38 13 30 16Q22 19 14 15Q6 12-5 15Z"
-    strip = (f'<path d="{edge}" fill="{INK}" stroke="{PAPER}" stroke-width="1.6" stroke-linejoin="round"/>'
-             + ln("M0 4H95M10 9H80", "#fff", 1, 'opacity=".3"') + ln("M-5 12H95", RED, 1.8, 'opacity=".9"'))
-    cv.sym("st", strip)
-    corner = (f'<path d="M-3-3L34-3Q36 8 28 14Q20 14 14 22Q14 32 6 36L-3 36Z" fill="{INK}" stroke="{PAPER}" stroke-width="1.6" stroke-linejoin="round"/>'
-              + sakura(cv, 14, 14, 1.15, 15) + sakura(cv, 23, 6, .7, -20) + sakura(cv, 6, 23, .7, 40))
-    cv.sym("co", corner)
-    body = "".join(f'<use href="#bd{n}" transform="rotate({r} 45 45)"/>' for r in (0, 90, 180, 270) for n in ("st", "co"))
-    return cv.out(body, "0 0 90 90", "width='90' height='90'")
+PAGODA = ('<g fill="#0a0607" stroke="#0a0607" stroke-width="1">'
+          + "".join(f'<path d="M{-w} {y}Q{-w * .5} {y - 3} {-w * .2} {y - 7}H{w * .2}Q{w * .5} {y - 3} {w} {y}L{w * .7} {y + 2}H{-w * .7}Z"/><rect x="{-w * .45}" y="{y + 1}" width="{w * .9}" height="9"/>'
+                    for w, y in ((34, 0), (28, -16), (23, -31), (18, -45), (13, -58)))
+          + '<path d="M0-64V-86M-3-72H3M-2.4-78H2.4" stroke-width="1.6"/></g>'
+          + "".join(f'<rect x="{-w * .3}" y="{y + 4}" width="{w * .6}" height="3" fill="#ff9a5e" opacity=".8" {an("gl", 3, k)}/>' for k, (w, y) in enumerate(((34, 0), (23, -31)))))
+PINE = (P(taper(bez((0, 0), (-10, -40), (30, -60), (10, -110), 10), 12, 4, .3, 71), "#0a0607")
+        + "".join(f'<path transform="translate({x} {y})" d="M-{w} 0Q-{w * .4} -{h} 0 -{h * .8}Q{w * .4} -{h} {w} 0Q0 {h * .3} -{w} 0Z" fill="#0d0a0a"/>' for x, y, w, h in ((-20, -60, 30, 12), (30, -74, 36, 14), (0, -100, 26, 11), (40, -50, 22, 9))))
+r = random.Random(3)
+BANNER = ('<rect width="800" height="240" fill="url(#ssky)"/>'
+          + f'<g {an("gl", 6)}><circle cx="400" cy="110" r="190" fill="url(#sglo)"/></g><circle cx="400" cy="110" r="84" fill="url(#ssun)"/>'
+          + L("M340 80C360 60 390 52 420 54", "#ff9a8e", 3, .35)
+          + ridge(150, 50, 1, "url(#smt1)") + f'<g {an("dr", 14)}><ellipse cx="300" cy="146" rx="320" ry="18" fill="url(#smr)"/><ellipse cx="640" cy="140" rx="240" ry="14" fill="url(#smr)"/></g>'
+          + ridge(180, 60, 2, "url(#smt2)") + f'<g {an("dr", 11, 4)}><ellipse cx="200" cy="180" rx="260" ry="14" fill="url(#smr)"/><ellipse cx="560" cy="186" rx="300" ry="16" fill="url(#smr)"/></g>'
+          + '<path d="M250 240L270 176Q300 150 330 156L360 170L380 240Z" fill="#0a0607"/>' + f'<g transform="translate(318 158) scale(.95)">{PAGODA}</g>'
+          + ridge(214, 36, 3, "url(#smt3)")
+          + f'<g transform="translate(640 230) scale(1.1)">{PINE}</g>'
+          + "".join(f'<path d="M{x} {y}q4-3 8 0q4-3 8 0" fill="none" stroke="#0a0607" stroke-width="1.6" {an("bob", 3 + k, k)}/>' for k, (x, y) in enumerate(((520, 60), (540, 74), (500, 82))))
+          + brush(bez((-10, 20), (60, 30), (120, 10), (230, 26), 12), 24, 4, 81, 7)
+          + branch(bez((-10, 0), (40, 30), (120, 40), (250, 52), 14), 10, 1.4, 82, ((4, 20, 30, 3), (8, -10, -24, 2), (11, 24, 16, 1.6)))
+          + "".join(blossom(x, y, s, k * 37) for k, (x, y, s) in enumerate(((30, 20, 2), (66, 36, 1.6), (100, 44, 1.8), (140, 40, 1.4), (190, 50, 1.6), (230, 56, 1.2), (84, 64, 1.3), (12, 40, 1.4), (160, 70, 1.1))))
+          + "".join(bud(x, y, a, 1.5) for x, y, a in ((120, 30, -20), (210, 40, 40), (50, 50, 160)))
+          + "".join(f'<g transform="translate({r.randint(40, 780)} 0)"><use href="#spt" transform="scale({r.uniform(1.4, 2.4):.1f})" '
+                    f'style="--h:{r.randint(220, 280)}px;animation:fall {r.uniform(7, 12):.1f}s linear -{r.uniform(0, 10):.1f}s infinite"/></g>' for _ in range(12))
+          + hanko(760, 200, 2, -4))
+
+SLICE = "preserveAspectRatio='xMidYMid slice'"
+CSS = [
+    frame_css("sa-kabuto", sv(FRAME, "-20 -20 140 140", DEFS), "#f2c14e55"),
+    PF_CSS,
+    pfx_css("sa-eclair", sv(SCENE, "0 0 300 300", DEFS, EFX, SLICE, prec=0)),
+    banner_css("sa-encre", sv(BANNER, "0 0 800 240", DEFS, "", SLICE, prec=0)),
+    name_css("sa-lame", "#fff1f1", "0 1px 0 #000a,0 0 2px #ff6b6b,0 0 9px #d7263d,0 0 20px #8a0d1a",
+             ("sa-glint", "{0%,88%,100%{opacity:1}92%{opacity:.72}95%{opacity:1}}", 5)),
+]
+
+# Curseur : katana, pointe en haut à gauche ; lame dégradée acier avec hamon, tsuba d'or, poignée tressée rouge
+CD = dd(lg("skb", "#ffffff", "#dbe3ec", "#7f8ca0", x1=0, y1=0, x2=1, y2=0), lg("skg", "#fff6cf", "#f2c14e", "#8a560e"), lg("skh", "#e0303f", "#9c1220", "#4a050b", x2=1, y2=0))
+# Curseur : katana, pointe en haut à gauche (point actif) ; lame légèrement courbe à 3 tons et hamon, habaki et tsuba d'or, tsuka tressée
+CURSOR = cursor('<g transform="translate(1.6 1.6) rotate(-45)">'
+                '<path d="M0 0C1.4 1.6 2.1 4 2.1 8L2 19.2H-1.8L-1.8 8C-1.8 4.2-1.2 1.8 0 0Z" fill="url(#skb)" stroke="#232833" stroke-width=".9"/>'
+                '<path d="M1.2 3.4C1.4 7 1.3 13 1.2 18.8" stroke="#fff" stroke-width=".7" fill="none"/>'
+                '<path d="M-.9 5C-.2 7-1 9-.3 11S-1 15-.3 18.8" stroke="#9aa6b6" stroke-width=".55" fill="none"/>'
+                '<path d="M-2.2 19H2.4V20.8H-2.2Z" fill="url(#skg)" stroke="#5e3606" stroke-width=".5"/>'
+                '<ellipse cx=".1" cy="21.6" rx="4.6" ry="1.5" fill="url(#skg)" stroke="#5e3606" stroke-width=".7"/><path d="M-3 21.1H2.8" stroke="#fff6cf" stroke-width=".5"/>'
+                '<path d="M-1.9 23H2.1L2.2 33.4H-2Z" fill="url(#skh)" stroke="#2a0306" stroke-width=".8"/>'
+                '<path d="M-1.9 24.2L2.1 26.4M-1.9 26.4L2.1 24.2M-1.9 28L2.1 30.2M-1.9 30.2L2.1 28M-1.9 31.6L2.1 33.2" stroke="#ffd1c9" stroke-width=".55"/>'
+                '<rect x="-2.3" y="33.2" width="4.6" height="1.6" rx=".6" fill="url(#skg)" stroke="#5e3606" stroke-width=".5"/></g>', CD)
 
 
-def top_piece():
-    cv = Cv("tp", OL)
-    return cv.out(f'<path d="M14 66Q60 78 106 66" fill="none"/>' + oni(cv), "0 0 120 72")
+def stroke_sprite(core, edge, i):
+    """Coup de pinceau orienté vers la droite (la traînée le tourne dans le sens du geste)."""
+    pts = [(2, 10), (8, 8.4), (16, 9.4), (24, 9), (30, 10.4), (37, 10)]
+    rr = random.Random(i)
+    streaks = "".join(L(smooth(offset(pts, o)), edge, .5, .55, f'stroke-dasharray="{rr.randint(5, 10)} {rr.randint(1, 3)}"') for o in (-2.4, -.6, 1.4, 2.6))
+    return sprite(P(taper(pts, 7.5, 1, .5, i), core) + streaks + f'<circle cx="{rr.uniform(3, 6):.1f}" cy="{rr.uniform(3, 6):.1f}" r="1" fill="{core}"/>', "0 0 40 20")
 
 
-def bottom_piece():
-    cv = Cv("bp", OL)
-    i = katana(cv, 44, 36, 38, .72) + katana(cv, 40, 36, -38, .72) + sakura(cv, 38, 36, 1.5, 10) + sakura(cv, 62, 52, 1, -25) + sakura(cv, 14, 54, .9, 30)
-    return cv.out(i, "0 0 76 66")
-
-
-SCENE_KF = ("<style>@keyframes calm{0%,55%{opacity:1}100%{opacity:0}}@keyframes fadein{from{opacity:0}to{opacity:1}}@keyframes sunr{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}"
-            "@keyframes slash{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes gone{0%,55%{opacity:1}100%{opacity:0}}@keyframes flash{0%,100%{opacity:0}40%{opacity:.75}}"
-            "@keyframes burst{0%{transform:translate(0,0) rotate(0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(300deg) scale(1);opacity:1}}"
-            "@keyframes drift{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(6px,10px) rotate(25deg)}}"
-            "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-
-
-def scene():
-    cv = Cv("sc", OL)
-    cv.defs += ('<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4efe6" stop-opacity=".45"/><stop offset=".55" stop-color="#f4efe6" stop-opacity=".15"/><stop offset="1" stop-color="#f4efe6" stop-opacity="0"/></linearGradient>')
-    g = SCENE_KF + '<g style="animation:calm 4.8s ease-out forwards">'
-    g += '<rect width="300" height="300" fill="url(#mist)" style="animation:fadein 1.2s both"/>'
-    g += (f'<path d="M0 220Q40 170 90 200T170 176T240 196T300 168V300H0Z" fill="#6b6460" opacity=".3"/>'
-          f'<path d="M0 250Q60 214 120 238T220 222T300 236V300H0Z" fill="#3a3432" opacity=".35"/>')
-    g += (f'<g style="transform-origin:222px 84px;animation:sunr 1.4s cubic-bezier(.2,1.2,.4,1) .2s both"><circle cx="222" cy="84" r="46" fill="#fff" opacity=".35"/>'
-          f'<circle cx="222" cy="84" r="34" fill="{RED}" stroke="{OL}" stroke-width="3"/><path d="M204 70Q214 58 230 58" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/></g>')
-    # torii à droite
-    g += (f'<g style="animation:fadein 1.2s ease-out 1s both" stroke="{PAPER}" stroke-width="2" stroke-linejoin="round"><path d="M226 232V160H234V232ZM266 232V160H274V232Z" fill="{INK}"/>'
-          f'<path d="M218 150Q250 140 282 150L280 160Q250 152 220 160Z" fill="{RED}" stroke="{INK}" stroke-width="2.6"/><path d="M228 172H272V180H228Z" fill="{INK}"/></g>')
-    sl = "M-10 270Q120 170 312 24"
-    g += (f'<g style="animation:gone 5s ease-in forwards"><path d="{sl}" pathLength="1" fill="none" stroke="{INK}" stroke-width="12" stroke-dasharray="1" stroke-linecap="round" style="animation:slash .5s cubic-bezier(.6,0,.2,1) 1.6s both"/>'
-          f'<path d="{sl}" pathLength="1" fill="none" stroke="#fff" stroke-width="2.4" stroke-dasharray="1" stroke-linecap="round" style="animation:slash .5s cubic-bezier(.6,0,.2,1) 1.65s both"/></g>')
-    g += f'<rect width="300" height="300" fill="#fff" style="animation:flash .6s ease-out 2s both"/>'
-    sp = [(-60, -50, 0), (70, -70, 1), (-110, 20, 2), (50, 70, 3), (-30, 95, 4), (120, 10, 5)]
-    for i, (dx, dy, k) in enumerate(sp):
-        g += (f'<g transform="translate({150 + (i * 17) % 40 - 20} {130 + (i * 23) % 40 - 20})"><g style="--dx:{dx}px;--dy:{dy}px;animation:burst 1.4s ease-out {2 + i * .08:.2f}s both">'
-              f'{sakura(cv, 0, 0, 1.5 + (i % 3) * .3, i * 40)}</g></g>')
-    fin = [(28, 120, 1.4), (14, 160, 1.1), (284, 250, 1.5), (262, 276, 1.1), (40, 26, 1.5), (280, 30, 1.2)]
-    for j, (x, y, s) in enumerate(fin):
-        g += f'<g style="animation:fadein .8s ease-out {3.4 + j * .15:.2f}s both"><g style="animation:drift {5 + j}s ease-in-out infinite">{sakura(cv, x, y, s, j * 50)}</g></g>'
-    g += "</g>" + '<g style="animation:fadein 1s ease-out 3.6s both" opacity=".3">' + sakura(cv, 272, 112, 1.5, 20) + "</g>"
-    return cv.out(g, "0 0 300 300", "preserveAspectRatio='xMidYMax slice'")
-
-
-def cursor():
-    cv = Cv("cu", OL)
-    return f"<defs>{cv.defs}</defs>" + katana(cv, 0, 0, 0, 0) if False else cursor_()
-
-
-def cursor_():
-    cv = Cv("cu", OL)
-    inner = katana(cv, 5, 5, 45, .6)
-    return f"<defs>{cv.defs}</defs>" + inner
-
-
-def sprite(base, wh=False):
-    cv = Cv("sp", OL)
-    inner = f'<g transform="scale(1.05)">{sakura(cv, 0, 0, 1, 0, base)}</g>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -14 26 28"><defs>{cv.defs}</defs>{inner}</svg>'
-
-
-def banner():
-    cv = Cv("bn", OL)
-    cv.defs += ('<linearGradient id="pp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f3e8"/><stop offset="1" stop-color="#d8cdb6"/></linearGradient>'
-                '<radialGradient id="hz" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#d7263d" stop-opacity=".35"/><stop offset="1" stop-color="#d7263d" stop-opacity="0"/></radialGradient>')
-    g = ("<style>@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}@keyframes fl{0%{transform:translate(0,-30px) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(-60px,270px) rotate(380deg);opacity:0}}"
-         "@keyframes scarf{0%{transform:rotate(-6deg) skewX(-4deg)}100%{transform:rotate(7deg) skewX(6deg)}}@keyframes mist{0%{transform:translateX(-30px)}100%{transform:translateX(30px)}}"
-         "@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>")
-    g += '<rect width="800" height="240" fill="url(#pp)"/>'
-    g += (f'<path d="M0 150Q80 100 160 140T300 120T420 150T560 110T700 140T800 120V240H0Z" fill="#8c8782" opacity=".35"/>'
-          f'<path d="M0 170Q120 130 240 165T480 150T700 170T800 155V240H0Z" fill="#5d5753" opacity=".45"/>')
-    g += f'<g style="transform-origin:420px 110px;animation:pulse 7s ease-in-out infinite"><circle cx="420" cy="110" r="92" fill="url(#hz)"/><circle cx="420" cy="110" r="62" fill="{RED}" stroke="{OL}" stroke-width="3.4"/><path d="M382 92Q394 66 424 62" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/></g>'
-    # torii au centre gauche
-    g += (f'<g stroke="{PAPER}" stroke-width="2.4" stroke-linejoin="round"><path d="M296 214V120H308V214ZM372 214V120H384V214Z" fill="{INK}"/>'
-          f'<path d="M282 108Q340 92 398 108L394 122Q340 108 286 122Z" fill="{RED}" stroke="{INK}" stroke-width="3.4"/><path d="M300 138H380V148H300Z" fill="{INK}"/></g>')
-    g += f'<path d="M0 214Q150 190 330 212T640 206T800 200V240H0Z" fill="{INK}" opacity=".9"/><path d="M0 214Q150 190 330 212T640 206T800 200" fill="none" stroke="#fff" stroke-width="1.6" opacity=".5"/>'
-    # samouraï à droite : silhouette à l'encre, kasa, katana levé, écharpe rouge
-    sam = (f'<g transform="translate(520 214)">'
-           f'<path d="M-30 0L-18-54Q0-62 18-54L30 0Z" fill="{INK}" stroke="{PAPER}" stroke-width="2" stroke-linejoin="round"/>'
-           f'<path d="M-16-50Q0-56 16-50L22-30Q0-24-22-30Z" fill="{INK}" stroke="{PAPER}" stroke-width="2" stroke-linejoin="round"/>'
-           f'<circle cx="0" cy="-66" r="9" fill="{INK}" stroke="{PAPER}" stroke-width="2"/>'
-           f'<path d="M-30-72L0-96L30-72Q0-66-30-72Z" fill="#d9c27a" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
-           f'<g style="transform-origin:-10px -54px;animation:scarf 1.6s ease-in-out infinite alternate"><path d="M-10-56Q-40-60-62-46Q-44-44-34-38Q-48-36-58-26Q-30-30-12-44Z" fill="{RED}" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/></g>'
-           + katana(cv, 14, -50, -52, 1.5).replace('stroke="#1a1416"', 'stroke="#1a1416"') + "</g>")
-    g += sam
-    # branche de cerisier en haut à droite, pin d'encre en haut à gauche
-    g += (f'<path d="M830 -4Q720 20 640 74Q600 96 560 90" fill="none" stroke="{INK}" stroke-width="9" stroke-linecap="round"/>'
-          f'<path d="M830 -4Q720 20 640 74" fill="none" stroke="{PAPER}" stroke-width="1.4" opacity=".5"/>'
-          + "".join(sakura(cv, x, y, s, r) for x, y, s, r in ((690, 40, 2.4, 10), (640, 72, 2.2, 40), (730, 22, 1.8, 70), (590, 92, 1.8, -20), (760, 58, 1.8, 20), (672, 22, 1.4, 50)))
-          + f'<path d="M-10 0Q60 20 120 70M30 14Q70 6 110 22M60 30Q96 24 140 40" fill="none" stroke="{INK}" stroke-width="8" stroke-linecap="round"/>'
-          + "".join(f'<path d="M{x} {y}l10-14M{x} {y}l16-4M{x} {y}l12 8" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>' for x, y in ((100, 60), (118, 70), (84, 46), (62, 30))))
-    for i, (x, s, d) in enumerate(((120, 1.4, 0), (240, 1.8, 4), (460, 1.4, 8), (640, 1.8, 2), (730, 1.4, 6))):
-        g += f'<g transform="translate({x} 0)"><g style="animation:fl {9 + i}s linear {-d}s infinite">{sakura(cv, 0, 0, s, i * 40)}</g></g>'
-    return cv.out(g, "0 0 800 240", "preserveAspectRatio='xMidYMid slice'")
-
-
-def build():
-    SL = "preserveAspectRatio='xMidYMid slice'"
-    B = border_img()
-    css = [
-        f'.av.fr-sa-kabuto::before{{inset:-20%;border-radius:0;border:0;background:{frame()} center/100% 100% no-repeat;'
-        '-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 4px #d7263d66) drop-shadow(0 2px 3px #0008)}.fr-sa-kabuto::after{content:none}',
-        f'.pfr.pf-sa-oni{{background:none;box-shadow:none;border:20px solid transparent;border-image:{B} 30 round;filter:drop-shadow(0 2px 2px #0006)}}'
-        f'.pfr.pf-sa-oni::before{{inset:-20px;background:{top_piece()} top center/150px 90px no-repeat}}'
-        f'.pfr.pf-sa-oni::after{{inset:-20px;background:{bottom_piece()} bottom right/92px 80px no-repeat}}',
-        f'.pfx-sa-eclair::before{{background:{scene()} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-sa-eclair::after{{display:none}}',
-        f'.banner.bn-sa-encre{{background:{banner()} center/cover no-repeat}}',
-        f'.nf-sa-lame{{color:#fff;text-shadow:0 0 2px {RED},0 0 9px {RED},0 0 18px #d7263d99}}',
-    ]
-    return {
-        "css": "\n".join(css),
-        "curs": {"sa-katana": [cursor_(), 2, 2]},
-        "trails": {"sa-petales": {"sprites": [sprite(c) for c in (PINK, "#ffffff", "#ff8fab")], "size": [9, 15], "vx": [-.25, .25], "vy": [.05, .3], "life": [650, 1100]}},
-        "labels": {"frame": [["sa-kabuto", "Kabuto"]], "pframe": [["sa-oni", "Masque oni"]],
-                   "effect": [["sa-eclair", "Éclair de lame"]], "banner": [["sa-encre", "Soleil d'encre"]],
-                   "name": [["sa-lame", "Lame rouge"]], "cur": [["sa-katana", "Katana"]], "trail": [["sa-petales", "Pétales de cerisier"]]},
-        "packs": {"ink-steel": ["Encre et acier", "Encre de Chine, kabuto, masque oni, katana et cerisiers."]},
-        "hero": {"samourai": ["bn-sa-encre", "Nouveau"]},
-        "en": {"Kabuto": "Kabuto", "Masque oni": "Oni mask", "Éclair de lame": "Blade flash", "Soleil d'encre": "Ink sun", "Lame rouge": "Red blade",
-               "Katana": "Katana", "Pétales de cerisier": "Cherry petals", "Nouveau": "New",
-               "Encre de Chine, kabuto, masque oni, katana et cerisiers.": "India ink, kabuto helmet, oni mask, katana and cherry blossoms."},
-    }
-
+PETAL = sprite('<g transform="translate(10 10) scale(2) rotate(90)"><path d="M0-4C3-3 4 0 2.6 2.4C1.4 4-1.6 4-2.6 2.4C-4 0-3-3 0-4Z" fill="url(#sdp)" stroke="#8a2445" stroke-width=".35"/></g>',
+               "0 0 20 20", dd(lg("sdp", "#fff6f8", "#ffc4d4", "#ec7499")))
+PACK = {
+    "css": "\n".join(CSS),
+    "curs": {"sa-katana": [CURSOR, 2, 2]},
+    "trails": {"sa-petales": {"sprites": [stroke_sprite("#c8182a", "#3a0408", 1), stroke_sprite("#e9dccb", "#8a7a70", 2), stroke_sprite("#8c0c18", "#ff9d9d", 3), PETAL],
+                              "size": [10, 18], "vx": [-.05, .05], "vy": [-.05, .05], "life": [500, 850], "orient": True, "blend": "source-over", "alpha": .9, "shrink": .15}},
+    "labels": {"frame": [["sa-kabuto", "Kuwagata d'or"]], "pframe": [["sa-oni", "Encre et cerisier"]],
+               "effect": [["sa-eclair", "Coupe de lame"]], "banner": [["sa-encre", "Soleil d'encre"]],
+               "name": [["sa-lame", "Lame rouge"]], "cur": [["sa-katana", "Katana"]], "trail": [["sa-petales", "Coup de pinceau"]]},
+    "packs": {"ink-steel": ["Encre et acier", "Kuwagata d'or, coup de pinceau d'encre, cerisiers et coupe de lame."]},
+    "hero": {"samourai": ["bn-sa-encre", "Nouveau"]},
+    "en": {"Kuwagata d'or": "Golden kuwagata", "Encre et cerisier": "Ink and cherry", "Coupe de lame": "Blade cut", "Soleil d'encre": "Ink sun",
+           "Lame rouge": "Red blade", "Katana": "Katana", "Coup de pinceau": "Brush stroke", "Nouveau": "New",
+           "Kuwagata d'or, coup de pinceau d'encre, cerisiers et coupe de lame.": "Golden kuwagata, ink brush stroke, cherry blossoms and a blade cut."},
+}
 
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", "ink-steel.js")
-    with open(out, "w", encoding="utf-8") as fh:
-        fh.write("// Généré par tools/pack_ink_steel.py : ne pas modifier à la main.\nxmAdd(" + json.dumps(build(), ensure_ascii=False) + ");\n")
-    print(out, os.path.getsize(out), "octets")
+    write("ink-steel", PACK)

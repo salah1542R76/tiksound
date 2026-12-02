@@ -45,6 +45,12 @@ ITEMS = {
     "frame:rm-manta": 300, "pframe:rm-maree": 300, "effect:rm-etoile": 250, "banner:rm-nocturne": 200, "name:rm-dore": 100, "cur:rm-manta": 150, "trail:rm-etoiles": 150,
     "frame:au-renard": 300, "pframe:au-sous-bois": 300, "effect:au-rayon": 250, "banner:au-couchant": 200, "name:au-braise": 100, "cur:au-erable": 150, "trail:au-feuilles": 150,
     "frame:gr-laurier": 300, "pframe:gr-temple": 300, "effect:gr-olympe": 250, "banner:gr-acropole": 200, "name:gr-or": 100, "cur:gr-trident": 150, "trail:gr-olivier": 150, "theme:grece": 400,
+    "frame:rl-import": 300, "frame:rl-exotique": 300, "frame:rl-marche-noir": 300, "pframe:rl-drop": 300, "effect:rl-ouverture": 250, "banner:rl-arene": 200, "name:rl-exotique": 100, "cur:rl-caisse": 150, "trail:rl-etincelles": 150,
+    "frame:gn-nenuphar": 300, "pframe:gn-mare": 300, "effect:gn-lucioles": 250, "banner:gn-etang": 200, "name:gn-menthe": 100, "cur:gn-grenouille": 150, "trail:gn-lucioles": 150,
+    "frame:rf-casque": 300, "pframe:rf-cockpit": 300, "effect:rf-hyperespace": 250, "banner:rf-station": 200, "name:rf-holo": 100, "cur:rf-fusee": 150, "trail:rf-propulsion": 150,
+    "frame:cr-amethyste": 300, "pframe:cr-geode": 300, "effect:cr-eclat": 250, "banner:cr-grotte": 200, "name:cr-prisme": 100, "cur:cr-cristal": 150, "trail:cr-eclats": 150,
+    "frame:dj-dragon": 300, "pframe:dj-nuages": 300, "effect:dj-envol": 250, "banner:dj-montagnes": 200, "name:dj-jade": 100, "cur:dj-perle": 150, "trail:dj-ecailles": 150,
+    "frame:nc-glitch": 300, "pframe:nc-graffiti": 300, "effect:nc-surtension": 250, "banner:nc-ruelle": 200, "name:nc-acide": 100, "cur:nc-eclair": 150, "trail:nc-pixels": 150,
 }
 PACKS = {
     "christmas-magic": ("frame:xm-bonnet", "pframe:xm-guirlande", "effect:xm-flocons", "banner:xm-magic", "name:xm-sucre",
@@ -72,9 +78,15 @@ PACKS = {
     "midnight-mantas": ("frame:rm-manta", "pframe:rm-maree", "effect:rm-etoile", "banner:rm-nocturne", "name:rm-dore", "cur:rm-manta", "trail:rm-etoiles"),
     "autumn-leaves": ("frame:au-renard", "pframe:au-sous-bois", "effect:au-rayon", "banner:au-couchant", "name:au-braise", "cur:au-erable", "trail:au-feuilles"),
     "ancient-greece": ("frame:gr-laurier", "pframe:gr-temple", "effect:gr-olympe", "banner:gr-acropole", "name:gr-or", "cur:gr-trident", "trail:gr-olivier", "theme:grece"),
+    "rl-drop": ("frame:rl-import", "frame:rl-exotique", "frame:rl-marche-noir", "pframe:rl-drop", "effect:rl-ouverture", "banner:rl-arene", "name:rl-exotique", "cur:rl-caisse", "trail:rl-etincelles"),
+    "frog-pond": ("frame:gn-nenuphar", "pframe:gn-mare", "effect:gn-lucioles", "banner:gn-etang", "name:gn-menthe", "cur:gn-grenouille", "trail:gn-lucioles"),
+    "retro-future": ("frame:rf-casque", "pframe:rf-cockpit", "effect:rf-hyperespace", "banner:rf-station", "name:rf-holo", "cur:rf-fusee", "trail:rf-propulsion"),
+    "crystal-cavern": ("frame:cr-amethyste", "pframe:cr-geode", "effect:cr-eclat", "banner:cr-grotte", "name:cr-prisme", "cur:cr-cristal", "trail:cr-eclats"),
+    "jade-dragon": ("frame:dj-dragon", "pframe:dj-nuages", "effect:dj-envol", "banner:dj-montagnes", "name:dj-jade", "cur:dj-perle", "trail:dj-ecailles"),
+    "neon-chaos": ("frame:nc-glitch", "pframe:nc-graffiti", "effect:nc-surtension", "banner:nc-ruelle", "name:nc-acide", "cur:nc-eclair", "trail:nc-pixels"),
 }
 PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500,
-               "israel": 500, "algerie": 500, "uhq": 500, "pole-position": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500, "ancient-greece": 500}
+               "israel": 500, "algerie": 500, "uhq": 500, "pole-position": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500, "ancient-greece": 500, "rl-drop": 600, "frog-pond": 500, "retro-future": 500, "crystal-cavern": 500, "jade-dragon": 500, "neon-chaos": 500}
 # (id, nom, limitée dans le temps, préfixe des objets) : l'ordre est celui de la boutique
 COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura", False, "sk-"),
                ("chaton", "Chaton kawaii", False, "ch-"), ("celeste", "Céleste", False, "lu-"),
@@ -92,12 +104,18 @@ COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura
                ("requin", "Requin", False, "rq-"),
                ("mantas", "Raies mantas de minuit", False, "rm-"),
                ("automne", "Feuillage d'automne", False, "au-"),
-               ("grece", "Grèce antique", False, "gr-"))
+               ("grece", "Grèce antique", False, "gr-"),
+               ("rldrop", "RL DROP", False, "rl-"),
+               ("mare", "Mare enchantée", False, "gn-"),
+               ("retro", "Rétrofuturisme", False, "rf-"),
+               ("cristal", "Grotte de cristal", False, "cr-"),
+               ("dragon", "Dragon de jade", False, "dj-"),
+               ("neon", "Chaos néon", False, "nc-"))
 # Calendrier des sorties : un pack sort un lundi à 00:00 heure de Paris (tous en vente depuis le 30/11/2026, choix du propriétaire). Date par défaut ici, l'admin peut la changer
 # (table pack_releases). Un pack sans date, désactivé ou futur n'apparaît nulle part et ne s'achète pas.
 RELEASES = {"christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
             "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-11-30",
-            "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "uhq": "2026-11-30", "pole-position": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30", "ancient-greece": "2026-11-30"}
+            "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "uhq": "2026-11-30", "pole-position": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30", "ancient-greece": "2026-11-30", "rl-drop": "2026-11-30", "frog-pond": "2026-11-30", "retro-future": "2026-11-30", "crystal-cavern": "2026-11-30", "jade-dragon": "2026-11-30", "neon-chaos": "2026-11-30"}
 # Dessins et libellés des nouveaux packs : packs/<id>.js, servi seulement une fois le pack sorti (jamais avant).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packs")
 NOW = time.time            # remplacé par une horloge simulée dans les tests
