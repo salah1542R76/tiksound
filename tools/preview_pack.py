@@ -44,6 +44,8 @@ def main():
             return r.fulfill(status=404, body="")
         page.route("**/*", route)
         page.goto("http://tk.test/")
+        page.wait_for_function("typeof xmAssets==='function'", timeout=15000)
+        page.evaluate(f"xmAssets([{json.dumps(pack)}])")       # l'appli ne charge un pack que s'il sert
         page.wait_for_function(f"typeof XM_ASSETS!=='undefined' && XM_ASSETS.has({json.dumps(pack)}) && typeof CURS!=='undefined'", timeout=15000)
         page.wait_for_timeout(800)
         page.evaluate("""([cos,cur,trail])=>{

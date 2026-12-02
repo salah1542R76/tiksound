@@ -1,6 +1,7 @@
 # Calendrier des sorties
 
-Chaque pack sort automatiquement un lundi à 00:00 heure de Paris (`RELEASES` dans `christmas_shop.py`). L'admin peut
+Le 1er décembre 2026, le propriétaire a choisi de mettre **les 15 packs en vente tout de suite** (date du 30/11/2026 dans `RELEASES`).
+Pour les prochains packs : chaque pack sort automatiquement un lundi à 00:00 heure de Paris (`RELEASES` dans `christmas_shop.py`). L'admin peut
 programmer, décaler (toujours un lundi) ou désactiver un pack dans Profil → « Sorties des packs ». Un pack pas encore sorti
 n'est ni visible, ni achetable, ni téléchargeable (son fichier `packs/<id>.js` répond 404 avant la date).
 
@@ -12,21 +13,21 @@ n'est ni visible, ni achetable, ni téléchargeable (son fichier `packs/<id>.js`
 | Jardin sakura | Sakura (toute l'année) | branche de cerisier, cerisier en fleurs, pluie de pétales, bandeau jardin, curseur fleur, traînée pétales, thème Sakura | 1100 |
 | Chaton kawaii | Chaton (toute l'année) | oreilles de chaton, chat câlin, cœurs flottants, bandeau nuages, curseur patte, traînée cœurs, thème Chaton | 1100 |
 
-| Lunar Dream | Céleste (sortie lun. 7 déc. 2026) | croissant de lune endormi, nuit étoilée (cadre), pluie d'étoiles, bandeau ciel de lune, pseudo astral | 500 |
-| Miami Nights | Miami (sortie lun. 14 déc. 2026) | palmiers au néon + voiture (avatar), Ocean Drive (cadre néon + ville), coucher de soleil animé en 3 temps (effet), panorama Miami au crépuscule, pseudo néon rose, curseur voiture de sport, traînée néon | 500 |
-| Israël | sortie lun. 2026-12-21 | Drapeau flottant, Fanions bleu et blanc, Feux d'artifice, Drapeau au vent, Bleu lumineux, Drapeau sur mât, Fête bleu et blanc | 500 |
-| Algérie | sortie lun. 2026-12-28 | Drapeau flottant, Fanions rouge et blanc, Feux d'artifice, Drapeau au vent, Vert éclatant, Drapeau sur mât, Fête verte et rouge | 500 |
-| UHQ Setup | sortie lun. 2027-01-04 | Casque RGB, Setup de nuit, Setup allumé, Bureau RGB, Pseudo RGB, Micro de studio, Touches RGB | 500 |
-| Pole Position | sortie lun. 2027-01-11 | Damier et monoplace, Grille de départ, Départ lancé, Grand Prix de nuit, Pole position, Monoplace, Traînée de vitesse | 500 |
-| Folklore sombre | sortie lun. 2027-01-18 | Ramures et phalène, Sous-bois hanté, Brume des feux follets, Clairière sous la lune, Feu follet, Feu follet, Lueurs de la forêt | 500 |
-| Encre et acier | sortie lun. 2027-01-25 | Kabuto, Masque oni, Éclair de lame, Soleil d'encre, Lame rouge, Katana, Pétales de cerisier | 500 |
-| Magie étoilée | sortie lun. 2027-02-01 | Ailes de fée et cœur bijou, Ruban enchanté, Étoile de la baguette, Nuit de magie étoilée, Poussière d'étoiles, Baguette étoilée, Éclats magiques | 500 |
-| Nouvel An lunaire | sortie lun. 2027-02-08 | Lanternes et koï, Guirlande de fête, Veillée des lanternes, Étang aux lotus, Or du Nouvel An, Lanterne rouge, Étincelles de fête | 500 |
-| Mélodie des sirènes | sortie lun. 2027-02-15 | Couronne de perles, Lagon scintillant, Dauphins sauteurs, Récif nacré, Perle irisée, Dauphin nacré, Bulles irisées | 500 |
-| Portails et champilunes | sortie lun. 2027-02-22 | Portail enchanté, Jardin de champilunes, Ouverture du portail, Forêt des portails, Rose féerique, Chapeau de magicien, Poussière de farfadets | 500 |
-| Requin | sortie lun. 2027-03-01 | Mâchoire de requin, Les dents du récif, Aileron en approche, Le grand bleu, Bleu abyssal, Aileron, Bulles | 500 |
-| Raies mantas de minuit | sortie lun. 2027-03-08 | Manta dorée, Marée étoilée, Étoile tombée à la mer, Océan de minuit, Or de minuit, Raie manta, Poussière d'étoiles | 500 |
-| Feuillage d'automne | sortie lun. 2027-03-15 | Chapeau renard, Sous-bois doré, Rayon d'automne, Forêt au couchant, Braise d'automne, Feuille d'érable, Feuilles qui tombent | 500 |
+| Lunar Dream | Céleste (en vente) | croissant de lune endormi, nuit étoilée (cadre), pluie d'étoiles, bandeau ciel de lune, pseudo astral | 500 |
+| Miami Nights | Miami (en vente) | palmiers au néon + voiture (avatar), Ocean Drive (cadre néon + ville), coucher de soleil animé en 3 temps (effet), panorama Miami au crépuscule, pseudo néon rose, curseur voiture de sport, traînée néon | 500 |
+| Israël | en vente | Drapeau flottant, Fanions bleu et blanc, Feux d'artifice, Drapeau au vent, Bleu lumineux, Drapeau sur mât, Fête bleu et blanc | 500 |
+| Algérie | en vente | Drapeau flottant, Fanions rouge et blanc, Feux d'artifice, Drapeau au vent, Vert éclatant, Drapeau sur mât, Fête verte et rouge | 500 |
+| UHQ Setup | en vente | Casque RGB, Setup de nuit, Setup allumé, Bureau RGB, Pseudo RGB, Micro de studio, Touches RGB | 500 |
+| Pole Position | en vente | Damier et monoplace, Grille de départ, Départ lancé, Grand Prix de nuit, Pole position, Monoplace, Traînée de vitesse | 500 |
+| Folklore sombre | en vente | Ramures et phalène, Sous-bois hanté, Brume des feux follets, Clairière sous la lune, Feu follet, Feu follet, Lueurs de la forêt | 500 |
+| Encre et acier | en vente | Kabuto, Masque oni, Éclair de lame, Soleil d'encre, Lame rouge, Katana, Pétales de cerisier | 500 |
+| Magie étoilée | en vente | Ailes de fée et cœur bijou, Ruban enchanté, Étoile de la baguette, Nuit de magie étoilée, Poussière d'étoiles, Baguette étoilée, Éclats magiques | 500 |
+| Nouvel An lunaire | en vente | Lanternes et koï, Guirlande de fête, Veillée des lanternes, Étang aux lotus, Or du Nouvel An, Lanterne rouge, Étincelles de fête | 500 |
+| Mélodie des sirènes | en vente | Couronne de perles, Lagon scintillant, Dauphins sauteurs, Récif nacré, Perle irisée, Dauphin nacré, Bulles irisées | 500 |
+| Portails et champilunes | en vente | Portail enchanté, Jardin de champilunes, Ouverture du portail, Forêt des portails, Rose féerique, Chapeau de magicien, Poussière de farfadets | 500 |
+| Requin | en vente | Mâchoire de requin, Les dents du récif, Aileron en approche, Le grand bleu, Bleu abyssal, Aileron, Bulles | 500 |
+| Raies mantas de minuit | en vente | Manta dorée, Marée étoilée, Étoile tombée à la mer, Océan de minuit, Or de minuit, Raie manta, Poussière d'étoiles | 500 |
+| Feuillage d'automne | en vente | Chapeau renard, Sous-bois doré, Rayon d'automne, Forêt au couchant, Braise d'automne, Feuille d'érable, Feuilles qui tombent | 500 |
 
 Tous ces packs (7 objets : décoration, cadre, effet en 3 temps, bandeau, pseudo, curseur, traînée) ont été regardés en image
 (`tools/preview_pack.py`). Les dates se changent dans Profil → Sorties des packs.

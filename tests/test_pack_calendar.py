@@ -94,6 +94,7 @@ def test_pack_admin_is_reserved_to_the_admin(app, make_client, signup, future_pa
 
 
 def test_real_lunar_dream_pack_waits_for_its_monday(app, make_client, monkeypatch):
+    monkeypatch.setattr(christmas_shop, "RELEASES", dict(christmas_shop.RELEASES, **{"lunar-dream": "2026-12-07"}))
     c = make_client()
     monkeypatch.setattr(christmas_shop, "NOW", lambda: MON_DEC7 - 1)
     assert c.get("/packs/lunar-dream.js").status_code == 404
@@ -102,10 +103,11 @@ def test_real_lunar_dream_pack_waits_for_its_monday(app, make_client, monkeypatc
     r = c.get("/packs/lunar-dream.js")
     assert r.status_code == 200 and b"fr-lu-croissant" in r.data and b"xmAdd(" in r.data
     shop = c.get("/api/shop/christmas").get_json()
-    assert shop["packs"]["lunar-dream"]["items"] == list(christmas_shop.PACKS["lunar-dream"]) and shop["assets"] == ["lunar-dream"]
+    assert shop["packs"]["lunar-dream"]["items"] == list(christmas_shop.PACKS["lunar-dream"]) and "lunar-dream" in shop["assets"]
 
 
 def test_miami_nights_ships_its_cursor_and_trail_on_december_14(app, make_client, monkeypatch):
+    monkeypatch.setattr(christmas_shop, "RELEASES", dict(christmas_shop.RELEASES, **{"miami-nights": "2026-12-14"}))
     c = make_client()
     monkeypatch.setattr(christmas_shop, "NOW", lambda: calendar.timegm((2026, 12, 13, 22, 59, 59)))
     assert c.get("/packs/miami-nights.js").status_code == 404
@@ -113,3 +115,10 @@ def test_miami_nights_ships_its_cursor_and_trail_on_december_14(app, make_client
     r = c.get("/packs/miami-nights.js")
     assert r.status_code == 200 and b'"mn-voiture"' in r.data and b'"trails"' in r.data
     assert c.get("/api/shop/christmas").get_json()["packs"]["miami-nights"]["price"] == 500
+
+
+def test_every_pack_is_on_sale_and_has_its_drawings(app, make_client):
+    shop = make_client().get("/api/shop/christmas").get_json()
+    assert set(shop["packs"]) == set(christmas_shop.PACKS)
+    weekly = {p for p in christmas_shop.PACKS if (christmas_shop.os.path.isfile(christmas_shop.os.path.join(christmas_shop.ASSETS, p + ".js")))}
+    assert len(weekly) == 15 and set(shop["assets"]) == weekly

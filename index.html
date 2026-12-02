@@ -1220,7 +1220,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=36"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=37"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1431,13 +1431,19 @@ function xmAdd(d){
   if(d.curs||d.trails) applyFx();
   const box=$("#xm-shop"); if(box) box.innerHTML=xmShopHTML();
 }
+// Chargés seulement si besoin (boutique, personnalisation, ou un profil affiché qui porte un objet du pack) : ~70 Ko chacun
+const XM_PFX={}; let XM_ALL=[];
+function xmNeed(c){ for(const k in c){ const v=c[k], id=typeof v==="string"&&XM_PFX[v.slice(0,3)]; if(id&&!XM_ASSETS.has(id)) xmAssets([id]); } }
 function xmAssets(list){
   (list||[]).forEach(id=>{ if(XM_ASSETS.has(id)) return; XM_ASSETS.add(id);
     const sc=document.createElement("script"); sc.src="/packs/"+encodeURIComponent(id)+".js"; sc.async=true; document.head.appendChild(sc); });
 }
 async function xmLoad(){
   XMAS.loaded=true;
-  try{ const d=await api("/api/shop/christmas"); XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]}; xmAssets(d.assets); }
+  try{ const d=await api("/api/shop/christmas"); XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]};
+    XM_ALL=d.assets||[]; XM_ALL.forEach(id=>(XMAS.packs[id]?.items||[]).forEach(i=>{ XM_PFX[i.split(":")[1].slice(0,3)]=id; }));
+    xmNeed(Object.assign({cur:uiv("cur"),trail:uiv("trail")},cosOf(ME)));
+    if(location.hash==="#boutique"||pzOn()) xmAssets(XM_ALL); }
   catch(e){ return; }
   if(ME) ME.credits=XMAS.credits;
   const box=$("#xm-shop"); if(box) box.innerHTML=xmShopHTML();
@@ -1468,6 +1474,7 @@ function xmItemCard(id){
     <div class="dc-foot"><b>${esc(xmLabel(k,v))}</b><span class="a">${XM_KIND[k]}</span><span class="dc-price">❄ ${price}</span>${xmAction(id,price,XMAS.owned.has(id))}</div></article>`;
 }
 function xmShopHTML(){
+  xmAssets(XM_ALL);
   const cols=(XMAS.collections||[]).map(c=>{
     const [hero,when]=XM_HERO[c.id]||["",""];
     if(c.limited&&!XMAS.open&&!c.items.some(i=>XMAS.owned.has(i))) return "";
@@ -1981,7 +1988,7 @@ const PZT=[["profil",_t("Profil"),"user"],["theme",_t("Thème"),"palette"],["fon
 const PZ={tab:null,from:null};
 let PV={};                                   // cosmétiques « essayés » sans Premium : visibles dans l'aperçu seulement, jamais enregistrés
 const pzOn=()=>{ const s=document.querySelector('section[data-v="perso"]'); return !!s&&!s.hidden; };
-function openCustom(tab){ if(!PZ.snap) PZ.snap=JSON.stringify(S.ui);
+function openCustom(tab){ xmAssets(XM_ALL); if(!PZ.snap) PZ.snap=JSON.stringify(S.ui);
   Object.values(FONTS).forEach(loadFont);
   if(tab) PZ.tab=tab;
   if(location.hash!=="#perso"){ PZ.from=location.hash||"#accueil"; history.pushState(null,"","#perso"); route(); }
@@ -2084,7 +2091,7 @@ let XMAS={owned:new Set(),credits:0,open:false,items:{},packs:{}};    // collect
 const isXm=(k,v)=>(XM[k]||[]).some(e=>e[0]===v), xmOwn=(k,v)=>XMAS.owned.has(k+":"+v);
 const COSPAIR=[["#7c5cff","#ff5fa2"],["#00c6ff","#0072ff"],["#f7971e","#ffd200"],["#11998e","#38ef7d"],["#ee0979","#ff6a00"],["#8e2de2","#4a00e0"],["#ff9a9e","#fad0c4"],["#232526","#757f9a"]];
 const CV={bc1:"--b1",bc2:"--b2",fc:"--fc",t1:"--t1",t2:"--t2"};
-const cosOf=u=>(u&&u.cos)||{};
+const cosOf=u=>{ const c=(u&&u.cos)||{}; xmNeed(c); return c; };
 const BADGES={beta:[_t("Bêta-testeur"),'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'],
   supporter:[_t("Soutien de la première heure"),'<path d="M6 3h12l4 6-10 12L2 9z" fill="currentColor"/>'],
   noel2026:[_t("Noël 2026"),'<path d="M12 2v20M3 7l18 10M3 17L21 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'],

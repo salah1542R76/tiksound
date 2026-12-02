@@ -90,11 +90,11 @@ COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura
                ("requin", "Requin", False, "rq-"),
                ("mantas", "Raies mantas de minuit", False, "rm-"),
                ("automne", "Feuillage d'automne", False, "au-"))
-# Calendrier des sorties : un pack sort un lundi à 00:00 heure de Paris. Date par défaut ici, l'admin peut la changer
+# Calendrier des sorties : un pack sort un lundi à 00:00 heure de Paris (tous en vente depuis le 30/11/2026, choix du propriétaire). Date par défaut ici, l'admin peut la changer
 # (table pack_releases). Un pack sans date, désactivé ou futur n'apparaît nulle part et ne s'achète pas.
 RELEASES = {"christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
-            "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-12-07",
-            "miami-nights": "2026-12-14", "israel": "2026-12-21", "algerie": "2026-12-28", "uhq": "2027-01-04", "pole-position": "2027-01-11", "dark-folklore": "2027-01-18", "ink-steel": "2027-01-25", "starlight-magic": "2027-02-01", "lunar-new-year": "2027-02-08", "mermaid-melodies": "2027-02-15", "magic-portals": "2027-02-22", "shark-attack": "2027-03-01", "midnight-mantas": "2027-03-08", "autumn-leaves": "2027-03-15"}
+            "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-11-30",
+            "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "uhq": "2026-11-30", "pole-position": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30"}
 # Dessins et libellés des nouveaux packs : packs/<id>.js, servi seulement une fois le pack sorti (jamais avant).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packs")
 NOW = time.time            # remplacé par une horloge simulée dans les tests
