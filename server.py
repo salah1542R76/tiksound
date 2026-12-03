@@ -17,6 +17,7 @@ from christmas_shop import DDL as CHRISTMAS_DDL, XMAS_VALUES, owned_items, owned
 from quests import DDL as QUESTS_DDL, register_quests
 from social import DDL as SOCIAL_DDL, register_social
 from gifts import DDL as GIFTS_DDL, register_gifts, stripe_grant
+import partner
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -290,6 +291,7 @@ def init_db():
     stmts.extend(QUESTS_DDL)
     stmts.extend(SOCIAL_DDL)
     stmts.extend(GIFTS_DDL)
+    stmts.extend(partner.DDL)
     for s in stmts:
         if not IS_SQLITE:  # PostgreSQL : REAL = 4 octets, trop peu précis pour un horodatage
             s = re.sub(r"\bREAL\b", "DOUBLE PRECISION", s)
@@ -646,7 +648,8 @@ def user_json(row, private=True):
                  cancel_at_end=bool(getattr(row, "cancel_at_end", 0)), is_admin=is_admin(row),
                  credits=int(getattr(row, "credits", 0) or 0),
                  friend_policy=getattr(row, "friend_policy", "") or "everyone",
-                 notif_off=[k for k in (getattr(row, "notif_off", "") or "").split(",") if k])
+                 notif_off=[k for k in (getattr(row, "notif_off", "") or "").split(",") if k],
+                 partner_code=partner.code_of(q1, row.id))
     return d
 
 def login_response(row, status=200):
@@ -1802,6 +1805,8 @@ def stripe_webhook():
             # 1 000 crédits Wave par facture vraiment payée (une seule fois par facture, même si Stripe renvoie l'évènement)
             if etype == "invoice.paid" and live and obj.get("id") and int(obj.get("amount_paid") or 0) > 0:
                 granted = stripe_grant(c, row.id, str(obj["id"]))
+                if obj.get("billing_reason") == "subscription_create":   # nouvel abonné : code du partenariat RL Drop
+                    partner.give(c, row.id)
     except IntegrityError:
         return jsonify(ok=True, duplicate=True)             # deux envois simultanés du même évènement
     except Exception:
@@ -1861,6 +1866,7 @@ GIFTS = register_gifts(app, engine=engine, q=q, q1=q1, body=body, err=err, requi
                        user_card=user_card, notify=SOCIAL["notify"], blocked_between=SOCIAL["blocked_between"],
                        premium_state=premium_state, paywall_on=lambda: paywall_on(), wave_price=lambda: premium_price(),
                        create_wave_checkout=lambda *a: stripe_create_wave_checkout(*a), public_base=public_base)
+partner.register_partner(app, engine=engine, q=q, body=body, err=err, require_admin=lambda: require_admin())
 
 
 def key_json(r, users=()):

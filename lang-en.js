@@ -1,6 +1,17 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Partenariat RL Drop":"RL Drop partnership",
+  "Voici ton code à mettre sur RL Drop pour avoir 5 € de caisse gratuitement.":"Here is your code to enter on RL Drop for €5 of free cases.",
+  "Ton code de 5 € de caisse t'attend sur la page Wave.":"Your €5 case code is waiting on the Wave page.",
+  "Chaque nouvel abonné Wave reçoit un de ces codes (un par compte). Crée un lot, télécharge-le et envoie-le au partenaire.":"Every new Wave subscriber gets one of these codes (one per account). Create a batch, download it and send it to the partner.",
+  "Créer 2000 codes":"Create 2000 codes",
+  "Télécharger tous les codes":"Download all codes",
+  "{0} codes libres · {1} donnés":"{0} codes left · {1} given",
+  "Créer 2000 nouveaux codes RL Drop ?":"Create 2000 new RL Drop codes?",
+  "{0} codes créés":"{0} codes created",
+  "Aucun code pour l'instant":"No codes yet",
+  "Copier":"Copy",
   "Boutique refaite et 6 nouveaux packs":"Shop redesigned and 6 new packs",
   "Tous les packs ont été redessinés, la boutique a une barre pour sauter d'une collection à l'autre, et six packs arrivent : RL DROP (trois caisses rares), Mare enchantée, Rétrofuturisme, Grotte de cristal, Dragon de jade et Chaos néon.":"Every pack has been redrawn, the shop has a bar to jump between collections, and six packs arrive: RL DROP (three rare crates), Enchanted Pond, Retro Future, Crystal Cavern, Jade Dragon and Neon Chaos.",
   "Un temple de marbre au coucher du soleil, au-dessus de la mer Égée":"A marble temple at sunset above the Aegean Sea",

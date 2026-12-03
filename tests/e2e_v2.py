@@ -3328,3 +3328,12 @@ def test_spotify_review_can_swap_an_automatic_match_and_preserve_order(live, mk)
     assert c.ev("S.tracks.find(t=>t.id===DLS[0]).url") == second             # conversion lancée tout de suite
     assert c.ev("S.pls[0].spSource") == source
     assert not c.logs
+
+
+def test_rl_drop_partner_code_card_on_wave_page(live, mk):
+    c = opened(mk, tracks(1), premium=True)
+    assert c.ev("partnerHTML()") == ""                                       # pas de code : rien
+    c.ev("ME.partner_code='TWRL-ABCD-EFGH'; openPremium()")
+    c.page.wait_for_selector("#genb .wv-ptn code")
+    assert c.page.locator("#genb .wv-ptn code").inner_text() == "TWRL-ABCD-EFGH"
+    assert "RL Drop" in c.page.locator("#genb .wv-ptn").inner_text()

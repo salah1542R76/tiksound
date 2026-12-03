@@ -999,6 +999,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 @media(max-width:420px){.wv-perks{grid-template-columns:1fr}.wv-hero{flex-wrap:wrap}.wv-price{margin-left:0}}
 .wv-cred{margin:12px 0;padding:14px;border-radius:14px;background:linear-gradient(160deg,#0b2742,#071a2e);border:1px solid #6fd6ff2e;color:#e6f8ff}
 .wv-cred .big{display:flex;align-items:baseline;gap:8px;font-size:26px;font-weight:800}.wv-cred .big small{font-size:13px;font-weight:500;color:#a9d7ee}
+.wv-ptn{margin:12px 0;padding:14px;border-radius:14px;background:linear-gradient(160deg,#2a1640,#120a24);border:1px solid #c69bff3a;color:#f1e8ff}.wv-ptn b{display:block;margin-bottom:4px}.wv-ptn p{margin:0 0 10px;font-size:14px;color:#d6c6ef}.wv-ptn .cd{display:flex;gap:8px;align-items:center}.wv-ptn code{flex:1;font:700 18px/1.2 ui-monospace,monospace;letter-spacing:.06em;padding:10px 12px;border-radius:10px;background:#0006;user-select:all;text-align:center}
 .wv-cred .nx{font-size:13px;color:#a9d7ee;margin:4px 0 10px}.wv-hist{display:grid;gap:4px;font-size:13px;max-height:180px;overflow:auto}
 .wv-hist div{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:8px;background:#ffffff0a}.wv-hist .p{color:#7ee2a8}.wv-hist .m{color:#ff9aa8}
 @keyframes wvSwell{to{transform:translateX(6%) scaleY(1.2)}}
@@ -1279,7 +1280,7 @@ html[data-motion=off] .gfx *{animation:none!important}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=41"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=42"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2680,7 +2681,7 @@ function closeTop(){
 let AU={mode:"login", email:"", user:"", pw:"", purpose:"register", cdUntil:0, busy:false};
 let cdTimer=null, userTimer=null;
 
-async function checkMe(){ try { ME=await api("/api/auth/me"); setPrem(ME); applyServerUI(ME); notifLoad(); badgeCheck(); } catch(e) { ME=null; if(e.status===401) clearPrem(); } }
+async function checkMe(){ try { ME=await api("/api/auth/me"); setPrem(ME); applyServerUI(ME); notifLoad(); badgeCheck(); partnerCheck(); } catch(e) { ME=null; if(e.status===401) clearPrem(); } }
 function openAuth(mode="login"){ AU.mode=mode; renderAuth(); $("#auth-modal").hidden=false; focIn($("#auth-modal")); }
 function closeAuth(){ focOut($("#auth-modal")); $("#auth-modal").hidden=true; clearInterval(cdTimer); }
 function setMode(m){ AU.mode=m; renderAuth(); }
@@ -2840,13 +2841,22 @@ async function openPremium(){
   const p=await loadPrice();
   if(!$("#gen").hidden&&$("#gent").textContent==="Wave") $("#genb").innerHTML=premHTML(p);
 }
+function partnerHTML(){                     // partenariat RL Drop : code donné au premier paiement Wave
+  const c=ME&&ME.partner_code; if(!c) return "";
+  return `<div class="wv-ptn"><b>${_t("Partenariat RL Drop")}</b><p>${_t("Voici ton code à mettre sur RL Drop pour avoir 5 € de caisse gratuitement.")}</p><div class="cd"><code>${esc(c)}</code><button class="btn alt sm" onclick="copyTxt(${js(c)})">${_t("Copier")}</button></div></div>`;
+}
+function partnerCheck(){                    // annoncé une fois, puis toujours visible sur la page Wave
+  const c=ME&&ME.partner_code, key="tkpartner:"+(ME&&ME.id); if(!c) return;
+  try{ if(localStorage.getItem(key)===c) return; localStorage.setItem(key,c); }catch(e){ return; }
+  setTimeout(()=>{ reward("🎁",_t("Partenariat RL Drop"),_t("Ton code de 5 € de caisse t'attend sur la page Wave.")); setTimeout(openPremium,1600); },1200);
+}
 function premHTML(p){
   const price=fmtPrice(p), head=`<div class="wv-hero">${waveMark(52)}<div><b class="wv-name">Wave</b><span>${_t("L'abonnement de TIKWAVE")}</span></div>${price?`<em class="wv-price prem-price">${esc(price)}</em>`:""}</div>`;
   const perks=`<ul class="wv-perks perks">${WAVE_PERKS().map(([t,d])=>`<li><b>${t}</b><span>${d}</span></li>`).join("")}</ul>`;
   const gift=ME&&PAYWALL?`<button class="btn alt" style="width:100%;margin-top:10px" onclick="openGift('wave')">${I("gift",16)}${_t("Offrir Wave à un ami")}</button>`:"";
   if(!ME) return `${head}${perks}<button class="btn" style="width:100%" onclick="closeSh('gen');openAuth('register')">${_t("Créer un compte pour continuer")}</button>
     <p class="a" style="margin-top:14px;text-align:center">${_t("Déjà un compte ?")} <button class="lnk" onclick="closeSh('gen');openAuth('login')">${_t("Se connecter")}</button><br>${_t("Tu as une clé d'accès ? Connecte-toi d'abord, puis entre-la ici.")}</p>`;
-  if(premActive()){ setTimeout(waveCredits,0); return `${head}<p class="prem-state">${waveMark(18)}<span>${esc(premStatus())}</span></p><div id="wv-credits" class="wv-cred"><div class="skel" style="height:60px"></div></div>${ME.premium_src==="stripe"?`<button class="btn alt" style="width:100%" onclick="openPortal()">${_t("Gérer mon abonnement")}</button>`:""}${perks}${gift}`; }
+  if(premActive()){ setTimeout(waveCredits,0); return `${head}<p class="prem-state">${waveMark(18)}<span>${esc(premStatus())}</span></p>${partnerHTML()}<div id="wv-credits" class="wv-cred"><div class="skel" style="height:60px"></div></div>${ME.premium_src==="stripe"?`<button class="btn alt" style="width:100%" onclick="openPortal()">${_t("Gérer mon abonnement")}</button>`:""}${perks}${gift}`; }
   const bad=["past_due","unpaid"].includes(ME.plan_status);
   const redeem=`<div class="redeem"><input id="rk" placeholder="${_t("J'ai une clé d'accès")}" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter')redeemKey()"><button class="btn alt" onclick="redeemKey()">${_t("Activer")}</button><div class="fld-err" id="rk-err"></div></div>`;
   if(bad) return `${perks}<p class="note" style="margin:0 0 14px">${_t("Ton dernier paiement a été refusé. Mets à jour ta carte pour retrouver Wave.")}</p><button class="btn" style="width:100%" onclick="openPortal()">${_t("Mettre à jour mon paiement")}</button>${redeem}`;
@@ -2993,6 +3003,8 @@ function adminBox(){
     <div id="keys-list"></div></div>
   <div class="box gcard"><h3>❄ ${_t("Crédits")}</h3><p class="a">${_t("Donne des crédits à un compte (pseudo ou e-mail). Un nombre négatif en retire.")}</p>
     <div class="keyform"><input id="crU" maxlength="120" placeholder="${_t("Pseudo ou e-mail")}" aria-label="${_t("Pseudo ou e-mail")}"><input id="crA" type="number" value="500" aria-label="${_t("Crédits")}"><button class="btn" onclick="giveCredits()">${_t("Donner")}</button></div></div>
+  <div class="box gcard"><h3>🎁 ${_t("Partenariat RL Drop")}</h3><p class="a">${_t("Chaque nouvel abonné Wave reçoit un de ces codes (un par compte). Crée un lot, télécharge-le et envoie-le au partenaire.")}</p>
+    <p id="ptn-st" class="a"></p><div class="keyform"><button class="btn" onclick="partnerMake()">${_t("Créer 2000 codes")}</button><button class="btn alt" onclick="partnerFile()">${_t("Télécharger tous les codes")}</button></div></div>
   <div class="box gcard"><h3>${I("clock",20)}${_t("Sorties des packs")}</h3><p class="a">${_t("Un pack sort le lundi choisi à 00:00 (heure de Paris). Avant, personne ne le voit ni ne peut le télécharger.")}</p><div id="adm-packs" class="list"></div></div>`;
 }
 let ADM_PACKS=null;
@@ -3009,6 +3021,15 @@ async function admPackSet(id,patch){
   catch(e){ toast(e.message,{type:"err"}); }
   admPacksDraw();
 }
+let PTN=null;
+async function loadPartner(){ try{ PTN=await api("/api/admin/partner"); const el=$("#ptn-st"); if(el) el.textContent=_t("{0} codes libres · {1} donnés",PTN.free,PTN.given); }catch(e){} }
+function partnerSave(codes,name){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([codes.join("\r\n")+"\r\n"],{type:"text/plain"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+async function partnerMake(){
+  if(!confirm(_t("Créer 2000 nouveaux codes RL Drop ?"))) return;
+  try{ const d=await api("/api/admin/partner",{method:"POST",body:{count:2000}}); partnerSave(d.codes,"codes-rl-drop-"+new Date().toISOString().slice(0,10)+".txt"); toast(_t("{0} codes créés",d.codes.length),{type:"ok"}); loadPartner(); }
+  catch(e){ toast(e.message,{type:"err"}); }
+}
+async function partnerFile(){ await loadPartner(); if(PTN&&PTN.codes.length) partnerSave(PTN.codes,"codes-rl-drop-tous.txt"); else toast(_t("Aucun code pour l'instant")); }
 async function giveCredits(){
   try{ const d=await api("/api/admin/credits",{method:"POST",body:{user:$("#crU").value.trim(),amount:+$("#crA").value}});
     toast(_t("Nouveau solde : {0} crédits",d.credits),{type:"ok"}); XMAS.loaded=false; }
@@ -4835,7 +4856,7 @@ function renderProf(){
   h+=`<div class="note">${_t("Tes sons et tes playlists sont enregistrés sur cet appareil. Usage personnel uniquement : les sons restent soumis aux droits d'auteur et aux conditions d'utilisation de TikTok.")}</div>`;
   const wasEmpty=!el.innerHTML;
   safeSet(el,h);
-  if(ME&&ME.is_admin){ keysDraw(); if(KEYS===null) renderAdminKeys(); loadReports(); loadAdmStats(); loadAdmPacks(); }
+  if(ME&&ME.is_admin){ keysDraw(); if(KEYS===null) renderAdminKeys(); loadReports(); loadAdmStats(); loadAdmPacks(); loadPartner(); }
   storage();
   if(wasEmpty||profAnim){ profAnim=false; countUp(el); }
 }
