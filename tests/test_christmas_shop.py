@@ -54,14 +54,14 @@ def test_free_account_wears_only_what_it_bought(app, make_client, signup, monkey
     c.post("/api/shop/christmas/buy", json={"item": "frame:xm-houx"})
     assert c.patch("/api/auth/me", json={"cos": {"frame": "xm-houx"}}).status_code == 200
     assert make_client().get("/api/users/alice").get_json()["cos"] == {"frame": "xm-houx"}
-    assert c.patch("/api/auth/me", json={"cos": {"frame": "xm-houx", "banner": "galaxie"}}).status_code == 403
+    assert c.patch("/api/auth/me", json={"cos": {"frame": "xm-houx", "effect": "wave-chill"}}).status_code == 403
 
 
 def test_premium_does_not_get_christmas_items_for_free(app, make_client, signup):
     c = make_client(); signup(c, "a@example.com", "alice")
     app.x("UPDATE users SET gift_until=:g WHERE email='a@example.com'", g=app.FOREVER)
-    c.patch("/api/auth/me", json={"cos": {"banner": "xm-magic", "frame": "lune"}})
-    assert c.get("/api/auth/me").get_json()["cos"] == {"frame": "lune"}
+    c.patch("/api/auth/me", json={"cos": {"banner": "xm-magic", "frame": "wave-crete"}})
+    assert c.get("/api/auth/me").get_json()["cos"] == {"frame": "wave-crete"}
 
 
 def test_only_admin_grants_credits(app, make_client, signup):

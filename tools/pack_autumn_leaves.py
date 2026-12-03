@@ -265,6 +265,231 @@ def sprite(k, pal):
     return raw(f"<defs>{leaf_defs('p', (k,), (pal,), True)}</defs>" + use(f"p{k}_{pal}", 0, 0, 1, 0), "-1.1 -1.1 2.2 2.4")
 
 
+# ════════════════ v4 : carte « Vallée au couchant » et effet « L'érable et le coup de vent » ════════════════
+from v4kit_d import blurf, fx_css, g, kf, loop, noise, once, pcard_css, ridge  # noqa: E402
+
+
+def forest_band(R, y, amp, col_dark, cols, n, x0=-10, x1=450, rmin=4, rmax=8, seed_rows=2, lit=False):
+    """Lisière de forêt d'automne : houppiers en grappes de 2–3 boules (pas de boules isolées), regroupés par couleur (poids)."""
+    out = f'<path d="{ridge(R, x0, x1, y, amp, 20, 260, .6)}" fill="{col_dark}"/>'
+    by = {c: "" for c in cols}
+    hl = ""
+    for row in range(seed_rows):
+        for i in range(n):
+            x = x0 + (x1 - x0) * (i + R.random()) / n
+            r = R.uniform(rmin, rmax)
+            yy = y + row * rmax * .9 + R.uniform(-amp * .5, amp * .3) - r * .2
+            c = R.choice(cols)
+            by[c] += f'<circle cx="{f(x)}" cy="{f(yy)}" r="{f(r)}"/><circle cx="{f(x + r * .7)}" cy="{f(yy + r * .3)}" r="{f(r * .7)}"/>'
+            if lit:
+                hl += f'<circle cx="{f(x - r * .3)}" cy="{f(yy - r * .4)}" r="{f(r * .4)}"/>'
+    out += "".join(f'<g fill="{c}">{v}</g>' for c, v in by.items())
+    if hl:
+        out += f'<g fill="#ffe0a0" opacity=".25">{hl}</g>'
+    return out
+
+
+def pc_top():
+    """Vallée au couchant : soleil bas dans la brume, collines en couches de forêts rousses (perspective aérienne),
+    lac qui reflète le ciel, vol d'oies, grand érable seul sur la butte au premier plan droit."""
+    R = random.Random(29)
+    d = (lg("sk", [(0, "#2a3a58"), (.35, "#8a6a7a"), (.6, "#e8946a"), (.85, "#ffc888"), (1, "#ffe2a8")])
+         + rg("su", [(0, "#fffbe8"), (.2, "#ffe8b0", .9), (1, "#ffb070", 0)]) + lg("lk", [(0, "#ffd8a0"), (.4, "#c88a7a"), (1, "#3a3a4a")])
+         + lg("mi", [(0, "#ffe0b8", 0), (.5, "#ffe0b8", .55), (1, "#ffe0b8", 0)]) + blurf("b3", 3) + blurf("b1", 1)
+         + leaf_defs("p", ("m",), ("rouge", "ambre", "or"), True)
+         + noise("gr", .85, 2, 3, "0 0 0 0 1  0 0 0 0 .85  0 0 0 0 .7  0 0 0 .08 0"))
+    out = f"<defs>{d}</defs><rect width='440' height='240' fill='url(#sk)'/>"
+    out += '<circle cx="168" cy="118" r="80" fill="url(#su)"/><circle cx="168" cy="118" r="14" fill="#fff8e0"/>'
+    for y, x0, w in ((52, 230, 160), (74, 20, 120), (90, 270, 150)):
+        out += f'<path d="M{x0} {y}C{x0 + w * .3} {y - 6} {x0 + w * .7} {y - 6} {x0 + w} {y}C{x0 + w * .6} {y + 3} {x0 + w * .3} {y + 3} {x0} {y}Z" fill="#f4b08a" opacity=".6"/>'
+    out += "".join(f'<path d="M{x - 3.5} {y}q1.8-2.4 3.5 0q1.8-2.4 3.5 0" stroke="#3a2a3a" stroke-width=".8" fill="none"/>'
+                   for x, y in ((250, 62), (258, 67), (266, 72), (242, 67), (234, 72), (274, 77)))
+    # couches de collines : lointaines bleutées → proches flamboyantes
+    out += f'<path d="{ridge(R, -10, 450, 112, 14, 16, 260, .6)}" fill="#a8788a" opacity=".55"/>'
+    out += f'<g opacity=".85">{forest_band(R, 126, 10, "#9a6a6a", ("#c88070", "#b87a6a", "#d49a7a"), 44, rmin=2.6, rmax=4.4, seed_rows=1)}</g>'
+    out += '<rect y="122" width="440" height="22" fill="url(#mi)"/>'
+    # lac : reflet du soleil et des rives
+    out += '<path d="M0 150C80 146 160 148 250 150C320 152 390 148 440 150V176H0Z" fill="url(#lk)"/>'
+    out += "".join(f'<path d="M{168 + R.gauss(0, 6 + k * 6) - 6:.0f} {152 + k * 2.4:.1f}h{8 + k * 2}" stroke="#fff4d0" stroke-width=".9" opacity="{.9 - k * .08:.2f}" stroke-linecap="round"/>' for k in range(10))
+    out += forest_band(R, 168, 8, "#5a2a1a", ("#c4501e", "#e07a26", "#a83a1a", "#f0a030", "#8a2a18"), 30, rmin=6, rmax=9, lit=True)
+    out += '<rect y="156" width="440" height="22" fill="url(#mi)" opacity=".85"/><rect y="184" width="440" height="20" fill="url(#mi)" opacity=".5"/>'
+    out += forest_band(R, 206, 10, "#2a1208", ("#5a1a0e", "#7a2412", "#3a1008"), 16, rmin=9, rmax=14, seed_rows=1)
+    # butte et grand érable du premier plan (droite)
+    out += '<path d="M290 240C300 214 330 198 370 196C404 194 430 206 446 220V240Z" fill="#1a0a06"/>'
+    out += branch("M370 204C368 180 372 160 366 140M368 170C380 160 396 156 410 150M367 152C356 144 346 136 336 134M366 140C370 124 378 112 388 106", 5)
+    crown = ""
+    for i in range(50):
+        a = R.uniform(0, 6.28)
+        rr = math.sqrt(R.random())
+        x, y = 372 + math.cos(a) * 52 * rr, 118 + math.sin(a) * 34 * rr
+        lit = (x - 372) * -.5 + (y - 118) * -.5 < 0
+        crown += use(f"pm_{R.choice(('rouge', 'ambre') if not lit else ('or', 'ambre'))}", x, y, R.uniform(6, 8.4), R.uniform(-180, 180))
+    out += f'<ellipse cx="372" cy="122" rx="60" ry="40" fill="#5a1408" opacity=".8" filter="url(#b3)"/>{crown}'
+    out += "".join(use(f"pm_{R.choice(('rouge', 'ambre', 'or'))}", R.uniform(300, 430), R.uniform(150, 236), R.uniform(3, 4.4), R.uniform(0, 360)) for _ in range(9))
+    out += "<rect width='440' height='240' filter='url(#gr)'/>"
+    return out
+
+
+def pc_tex():
+    """Sous-bois : terre sombre, tapis de feuilles mortes assombries (formes réelles, tailles et angles variés), grain."""
+    R = random.Random(3)
+    d = (leaf_defs("t", ("m", "o"), ("brun", "pourpre", "ambre"), True) + lg("dk", [(0, "#24110a"), (.5, "#160a06"), (1, "#0c0604")])
+         + lg("sh", [(0, "#0c0604", .55), (1, "#0c0604", .8)]) + noise("gn", .7, 3, 6, "0 0 0 0 .5  0 0 0 0 .3  0 0 0 0 .15  0 0 0 .14 0"))
+    tile = "".join(use(f"t{R.choice('mmo')}_{R.choice(('brun', 'pourpre', 'ambre', 'brun'))}", R.uniform(0, 160), R.uniform(0, 150), R.uniform(9, 16), R.uniform(0, 360))
+                   for _ in range(34))
+    d += f'<pattern id="lv" width="160" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">{tile}</pattern>'
+    leaves = '<rect y="120" width="440" height="280" fill="url(#lv)"/>'
+    return (f"<defs>{d}</defs><rect width='440' height='400' fill='url(#dk)'/><g opacity='.6'>{leaves}</g>"
+            "<rect width='440' height='400' fill='url(#sh)'/><rect width='440' height='400' filter='url(#gn)'/>")
+
+
+def pc_detail():
+    """Souche moussue, touffe de pholiotes dorées, gland et fougère rousse."""
+    R = random.Random(6)
+    d = (lg("bk", [(0, "#6a4a30"), (.5, "#3a2414"), (1, "#1a0e06")], 0, 0, 1, 0) + rg("cut", [(0, "#d8b07a"), (.6, "#a87a4a"), (1, "#5a3a1e")])
+         + lg("cap", [(0, "#ffd890"), (.5, "#e09a3a"), (1, "#8a4a14")]))
+    out = f"<defs>{d}</defs>"
+    out += '<path d="M60 140C64 112 66 90 64 70H136C134 90 136 112 142 140Z" fill="url(#bk)"/>'
+    out += "".join(f'<path d="M{x} 74C{x + 2} 100 {x - 2} 120 {x + 1} 140" stroke="#1a0e06" stroke-width="1" fill="none" opacity=".7"/>' for x in (76, 90, 104, 118, 128))
+    out += '<ellipse cx="100" cy="70" rx="36" ry="9" fill="url(#cut)"/>' + "".join(f'<ellipse cx="100" cy="70" rx="{r * 3.4:.1f}" ry="{r * .85:.1f}" fill="none" stroke="#7a5230" stroke-width=".6"/>' for r in range(2, 10, 2))
+    out += '<path d="M60 96C70 90 80 92 86 100C80 98 70 98 60 104ZM130 84C138 82 142 88 140 96C136 92 132 90 128 92Z" fill="#4a6a2a"/>'
+    for i, (x, y, s) in enumerate(((138, 126, 1), (150, 118, 1.2), (160, 128, .9), (128, 132, .8))):
+        out += (f'<g transform="translate({x} {y}) scale({s})"><path d="M-1.6 0Q-2 8-1 14H1.4Q2 8 1.6 0Z" fill="#f4e4c0"/>'
+                '<path d="M-11 1C-10-6-5-9 0-9C5-9 10-6 11 1C5 3-5 3-11 1Z" fill="url(#cap)" stroke="#6a3a10" stroke-width=".5"/>'
+                '<path d="M-7-4C-4-7 2-7 6-5" stroke="#fff4c8" stroke-width="1" fill="none" opacity=".7"/></g>')
+    fern = "".join(f'<path d="M{186 - i * 4} {140 - i * 9}q-{8 - i * .5} -2 -{12 - i * .7} -8M{186 - i * 4} {140 - i * 9}q{6 - i * .4} -4 {8 - i * .5} -11" stroke="#b05a1e" stroke-width="1.4" fill="none"/>' for i in range(9))
+    out += f'<path d="M188 140Q178 100 150 66" stroke="#7a3a14" stroke-width="1.6" fill="none"/>{fern}'
+    out += '<path d="M20 140C50 132 120 134 200 138V140Z" fill="#0c0604"/>'
+    return out
+
+
+def pc_over():
+    """Voile : quelques feuilles qui tombent lentement sur la scène, rayon de soleil qui respire."""
+    R = random.Random(7)
+    css = (kf("fa", (0, "transform:translate(0,0) rotate(0);opacity:0"), (10, "opacity:1"), (50, "transform:translate(-30px,120px) rotate(200deg)"),
+              (90, "opacity:.9"), (100, "transform:translate(10px,240px) rotate(400deg);opacity:0"))
+           + kf("br", (0, "opacity:.2"), (50, "opacity:.45"), (100, "opacity:.2")))
+    d = leaf_defs("o", ("m",), ("rouge", "or"), True) + lg("ry", [(0, "#ffe0a0", .5), (1, "#ffe0a0", 0)])
+    out = f"<style>{css}</style><defs>{d}</defs>"
+    for i in range(4):
+        out += f'<g style="{loop("fa", R.uniform(9, 13), -R.uniform(0, 12), "linear")}"><g style="transform-box:fill-box;transform-origin:center">{use("om_" + R.choice(("rouge", "or")), R.uniform(140, 420), R.uniform(-20, 40), R.uniform(5, 7), 0)}</g></g>'
+    return out
+
+
+def fx_v4():
+    """Acte 1 : un érable se dessine à droite : le tronc pousse du bas, les branches s'étirent, les bouquets de feuilles éclosent.
+    Acte 2 : un coup de vent (traits d'air) arrive de la droite, l'arbre ploie, les feuilles s'arrachent et tourbillonnent vers la gauche.
+    Acte 3 : l'arbre s'efface, les dernières feuilles sortent ; reste une petite feuille en haut à droite qui se balance."""
+    R = random.Random(19)
+    d = leaf_defs("e", ("m",), PALS, True) + lg("wd", [(0, "#fff4d8", 0), (.5, "#fff4d8", .8), (1, "#fff4d8", 0)], 0, 0, 1, 0)
+    BX, BY = 300, 350
+    limbs = [  # (chemin, largeur, délai)
+        ("M300 350C298 300 306 250 296 200C292 176 294 156 290 130", 12, .15),
+        ("M296 214C276 200 254 196 234 182C222 174 214 160 206 150", 6, .55),
+        ("M294 178C310 160 330 150 346 132", 5.5, .65),
+        ("M291 150C276 130 262 118 246 104", 4.6, .75),
+        ("M290 132C294 110 304 92 316 74", 4.4, .8),
+        ("M234 182C226 190 214 194 200 196", 2.6, .95),
+        ("M246 104C240 92 236 80 236 66", 2.6, 1.0),
+        ("M346 132C354 128 362 120 366 110", 2.4, 1.0),
+        ("M316 74C322 64 332 58 344 54", 2.4, 1.05),
+    ]
+    tips = [(206, 150), (200, 196), (246, 104), (236, 66), (346, 132), (366, 110), (316, 74), (344, 54), (276, 126), (300, 100), (262, 160), (326, 104)]
+    css = (kf("gr", (0, "transform:scale(0)"), (100, "transform:scale(1)"))
+           + kf("bl", (0, "transform:scale(0)"), (70, "transform:scale(1.12)"), (100, "transform:scale(1)"))
+           + kf("sw", (0, "transform:rotate(0)"), (30, "transform:rotate(-4deg)"), (55, "transform:rotate(-1.5deg)"), (80, "transform:rotate(-3.5deg)"), (100, "transform:rotate(0)"))
+           + kf("th", (0, "opacity:1"), (100, "opacity:0"))
+           + kf("wi", (0, "transform:translateX(160px);opacity:0"), (25, "opacity:1"), (100, "transform:translateX(-300px);opacity:0"))
+           + kf("fl", (0, "transform:translate(0,0) rotate(0);opacity:1"), (35, "transform:translate(calc(var(--dx)*.35),calc(var(--dy)*.2 - 14px)) rotate(calc(var(--r)*.4))"),
+                (85, "opacity:1"), (100, "transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0"))
+           + kf("lf", (0, "opacity:0"), (100, "opacity:.3")) + FLUTTER
+           + "".join(f".v{k}{{transform-box:fill-box;transform-origin:center;animation:fl {1.6 + k * .25:.2f}s cubic-bezier(.3,.1,.6,1) 2s 1 both}}" for k in range(4)) + ".u{transform-box:fill-box;transform-origin:center;animation:flut .8s ease-in-out infinite}")
+    out = f"<style>{css}</style><defs>{d}</defs>"
+    tree = ""
+    for path, w, dl in limbs:
+        x, y = [float(v) for v in path[1:].split("C")[0].split()]
+        tree += g(branch(path, w), once("gr", .8 if w > 8 else .6, dl, "cubic-bezier(.3,.8,.4,1)", f"{x}px {y}px"))
+    # bouquets de feuilles : éclosent un à un, puis s'éclaircissent quand le vent les arrache
+    for i, (tx, ty) in enumerate(tips):
+        cl = "".join(use(f"em_{R.choice(PALS)}", tx + R.gauss(0, 10), ty + R.gauss(0, 8), R.uniform(7, 10), R.uniform(-180, 180)) for _ in range(5))
+        tree += g(g(cl, once("bl", .5, 1.1 + i * .07, "ease-out", f"{tx}px {ty}px")), once("th", 1.2, 2.4 + R.uniform(0, .8)))
+    out += g(g(tree, once("sw", 2.2, 1.9, "ease-in-out", f"{BX}px {BY}px")), once("th", .9, 3.9))
+    # rafale : traits d'air courbes qui traversent
+    for i in range(7):
+        y = R.uniform(40, 220)
+        out += g(f'<path d="M0 {y:.0f}c40-10 80 6 120-2s60-14 70-4" fill="none" stroke="url(#wd)" stroke-width="{R.uniform(1, 2):.1f}" stroke-linecap="round" transform="translate(200 0)"/>',
+                 once("wi", 1.3, 1.9 + i * .14, "ease-in"))
+    # feuilles arrachées : partent des bouquets vers la gauche en tourbillonnant
+    for i in range(22):
+        tx, ty = R.choice(tips)
+        x, y = tx + R.gauss(0, 10), ty + R.gauss(0, 8)
+        leaf = f'<g class="u">{use(f"em_{R.choice(PALS)}", x, y, R.uniform(6, 8.5), R.uniform(0, 360))}</g>'
+        out += f'<g class="v{i % 4}" style="--dx:{-R.uniform(220, 420):.0f}px;--dy:{R.uniform(-60, 120):.0f}px;--r:{R.choice((-1, 1)) * R.uniform(300, 720):.0f}deg;animation-delay:{2.1 + R.uniform(0, 1.2):.2f}s">{leaf}</g>'
+    # reste : une feuille qui se balance en haut à droite
+    out += g(g(g(use("em_rouge", 0, 0, 7, 20), "", "translate(312 44)"), loop("lsw", 3.4, 0, "ease-in-out", "312px 36px")), once("lf", 1, 4.7))
+    return out
+
+
+# ── v4 (2e passe) : traînée « Feuilles qui tombent » : érable dentelé, chêne lobé, érable ambré et samare qui tournoient
+from v3kit_a import raw as _raw  # noqa: E402
+
+
+MAPLE_R = [(0, -16), (1.6, -12.8), (3.4, -13.6), (2.9, -10), (3.6, -7.2), (7, -9.6), (8, -12.2), (9, -9.8), (12.6, -10.4), (10.6, -6.6), (14.8, -5),
+           (11.4, -3.4), (10.6, -.8), (8, -1.4), (8.6, 2.6), (10.8, 4), (7.4, 4.6), (6.2, 7.2), (4, 4.6), (1.2, 6.2), (.6, 8)]
+
+
+def _maple_d(R, s=1.0):
+    """Feuille d'érable : 5 lobes larges et dentelés (moitié droite dessinée, gauche en miroir légèrement irrégulière), pétiole en bas."""
+    left = [(-x * R.uniform(.94, 1.04), y + R.uniform(-.3, .3)) for x, y in reversed(MAPLE_R[1:])]
+    d = "M" + "L".join(f"{x * s:.1f} {y * s:.1f}" for x, y in MAPLE_R + left) + "Z"
+    return d, [(-90, 1), (-38, .9), (-142, .9), (14, .62), (166, .62)]
+
+
+def maple_leaf(c0, c1, c2, seed):
+    R = random.Random(seed)
+    d, lobes = _maple_d(R)
+    veins = "".join(f'M0 6L{math.cos(math.radians(a)) * 15 * L * .86:.1f} {math.sin(math.radians(a)) * 15 * L * .86:.1f}' for a, L in lobes)
+    spots = "".join(f'<circle cx="{R.uniform(-7, 7):.1f}" cy="{R.uniform(-9, 2):.1f}" r="{R.uniform(.5, 1.3):.1f}" fill="#4a1a08" opacity=".45"/>' for _ in range(3))
+    return _raw(f'<defs><radialGradient id="g" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="{c0}"/><stop offset=".6" stop-color="{c1}"/><stop offset="1" stop-color="{c2}"/></radialGradient>'
+                f'<clipPath id="k"><path d="{d}"/></clipPath></defs>'
+                f'<path d="M0 7Q-.6 10 1.2 14" stroke="#5a2a10" stroke-width="1.1" fill="none" stroke-linecap="round"/>'
+                f'<path d="{d}" fill="url(#g)" stroke="{c2}" stroke-width=".6" stroke-linejoin="round"/>'
+                f'<g clip-path="url(#k)"><path d="M-16 -18L18 14V-18Z" fill="#fff" opacity=".07"/>{spots}</g>'
+                f'<path d="{veins}" stroke="#fff0c8" stroke-width=".5" opacity=".55" fill="none"/>', "-17 -17 34 34")
+
+
+def oak_leaf(seed):
+    """Feuille de chêne : lobes arrondis de part et d'autre de la nervure, ocre qui brunit sur les bords."""
+    R = random.Random(seed)
+    right, left = [], []
+    for i in range(13):
+        t = i / 12
+        y = -15 + 28 * t
+        w = 8.5 * math.sin(math.pi * min(1, t * 1.1)) * (.3 + .7 * abs(math.cos(t * math.pi * 3.5)))
+        right.append((w + R.uniform(-.4, .4), y))
+        left.append((-w * R.uniform(.9, 1.05), y + .8))
+    d = "M0 -16" + "".join(f"L{x:.1f} {y:.1f}" for x, y in right) + "L0 13" + "".join(f"L{x:.1f} {y:.1f}" for x, y in reversed(left)) + "Z"
+    lat = "".join(f"M0 {y:.1f}L{x * .78:.1f} {y - 2:.1f}" for (x, y) in right[2:11:2] + left[3:11:2])
+    return _raw('<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2c060"/><stop offset=".55" stop-color="#c88a2a"/><stop offset="1" stop-color="#7a4416"/></linearGradient></defs>'
+                f'<path d="M0 12Q.6 15 -.4 17" stroke="#5a3412" stroke-width="1" fill="none"/>'
+                f'<path d="{d}" fill="url(#g)" stroke="#6a3a12" stroke-width=".6" stroke-linejoin="round"/>'
+                f'<path d="M0 -15V12{lat}" stroke="#fde6b0" stroke-width=".5" opacity=".6" fill="none"/>'
+                f'<circle cx="3" cy="4" r="1.1" fill="#5a2a0a" opacity=".35"/>', "-17 -17 34 34")
+
+
+def samara():
+    """Samare d'érable : graine ronde et aile veinée translucide, comme celles qui tombent en hélice."""
+    return _raw('<defs><linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a86a2a"/><stop offset="1" stop-color="#e8b870" stop-opacity=".75"/></linearGradient></defs>'
+                '<path d="M-9 4C-5 -3 4 -12 12 -12C16 -11 15 -5 11 -1C6 3 0 6 -6 8Z" fill="url(#w)" stroke="#7a4a1a" stroke-width=".6"/>'
+                '<path d="M-7 5C0 0 8 -6 13 -9M-5 6C2 2 8 -2 12 -5M-3 7C3 4 8 1 10 -1" stroke="#7a4a1a" stroke-width=".4" opacity=".7" fill="none"/>'
+                '<ellipse cx="-8" cy="6" rx="3.6" ry="3" fill="#8a5022" stroke="#4a2810" stroke-width=".6"/><ellipse cx="-9" cy="5" rx="1.2" ry=".8" fill="#e0a868" opacity=".7"/>',
+                "-17 -17 34 34")
+
+
+AU_TRAIL = {"sprites": [maple_leaf("#ff9a4a", "#e0381a", "#7a1408", 1), oak_leaf(2), maple_leaf("#ffd27a", "#f08a1e", "#8a3a0a", 3), samara()],
+            "size": [10, 16], "vx": [-.35, .35], "vy": [.15, .5], "life": [900, 1400], "seq": True, "blend": "source-over", "alpha": .95, "shrink": .1}
+
+
 def build():
     side = svg(side_twig(), "0 0 44 170")
     bot = svg(bottom_piece(), "0 0 116 66")
@@ -272,22 +497,21 @@ def build():
         frame_css("au-renard", frame(), "#ffb04a55"),
         pframe_css("au-sous-bois", top_piece(), f"0 0 {W} {H}", f"{side} right -2px top 17%/12% auto,{bot} right 6px bottom 6px/27% auto",
                    "#ff9a3a33", "#ffb04a26"),
-        pfx_css("au-rayon", scene()),
-        banner_css("au-couchant", banner()),
+        fx_css("au-rayon", fx_v4()),
+        pcard_css("au-couchant", pc_top(), pc_tex(), pc_detail(), pc_over(), "#0c0604", detail_size="auto 34%", banner=True),
         name_css("au-braise", "#ffc46a", [(3, "#ff7a1a"), (10, "#ff5a14aa"), (22, "#c2281a77")], True),
     ]
     return {
         "css": "\n".join(css),
         "curs": {"au-erable": [cursor(), 5, 4]},
-        "trails": {"au-feuilles": {"sprites": [sprite("m", "rouge"), sprite("o", "ambre"), sprite("m", "or")],
-                                   "size": [10, 17], "vx": [-.3, .3], "vy": [.1, .45], "life": [800, 1300], "blend": "source-over", "shrink": .15}},
+        "trails": {"au-feuilles": AU_TRAIL},
         "labels": {"frame": [["au-renard", "Couronne d'érable"]], "pframe": [["au-sous-bois", "Voûte d'automne"]],
-                   "effect": [["au-rayon", "Coup de vent doré"]], "banner": [["au-couchant", "Forêt au couchant"]],
-                   "name": [["au-braise", "Braise d'automne"]], "cur": [["au-erable", "Feuille d'érable"]], "trail": [["au-feuilles", "Feuilles qui tombent"]]},
+                   "effect": [["au-rayon", "L'érable et le coup de vent"]], "banner": [["au-couchant", "Forêt au couchant"]],
+                   "pcard": [["au-couchant", "Vallée au couchant"]], "name": [["au-braise", "Braise d'automne"]], "cur": [["au-erable", "Feuille d'érable"]], "trail": [["au-feuilles", "Érable, chêne et samares"]]},
         "packs": {"autumn-leaves": ["Feuillage d'automne", "Érables flamboyants, glands, lanterne et coup de vent doré."]},
         "hero": {"automne": ["bn-au-couchant", "Nouveau"]},
-        "en": {"Couronne d'érable": "Maple crown", "Voûte d'automne": "Autumn canopy", "Coup de vent doré": "Golden gust", "Forêt au couchant": "Forest at sunset",
-               "Braise d'automne": "Autumn ember", "Feuille d'érable": "Maple leaf", "Feuilles qui tombent": "Falling leaves", "Nouveau": "New",
+        "en": {"Couronne d'érable": "Maple crown", "Voûte d'automne": "Autumn canopy", "L'érable et le coup de vent": "The maple and the gust", "Vallée au couchant": "Valley at sunset", "Forêt au couchant": "Forest at sunset",
+               "Braise d'automne": "Autumn ember", "Feuille d'érable": "Maple leaf", "Érable, chêne et samares": "Maple, oak and samaras", "Nouveau": "New",
                "Érables flamboyants, glands, lanterne et coup de vent doré.": "Blazing maples, acorns, a lantern and a golden gust."},
     }
 

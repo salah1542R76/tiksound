@@ -8,6 +8,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from v4kit_c import BAN_H, fade, noise, pcard_css  # noqa: E402
 from v3kit_c import (L, P, an, banner_css, bez, blur, dd, frame_css, g, lg, mir, name_css, offset, once, pfx_css,  # noqa: E402
                      pframe_css, pol, rg, smooth, spark, sprite, sv, taper, use, write, cursor)
 
@@ -190,11 +191,113 @@ BANNER = ('<rect width="800" height="240" fill="url(#msk)"/>'
           + cloud(140, 236, 1.6, "url(#mcl)", "#fff", 3) + cloud(440, 240, 1.8, "url(#mcl)", "#fff", 4) + cloud(-60, 250, 1.4, "url(#mcl)", "#fff", 5) + cloud(680, 246, 1.3, "url(#mcl)", "#fff", 6)
           + "".join(glint(x, y, s, k * .5) for k, (x, y, s) in enumerate(((300, 70, 3), (560, 140, 2.4), (200, 120, 2), (660, 60, 2.6)))))
 
+# ── v4 : effet « La licorne des étoiles » : des étoiles s'allument une à une, des traits d'or les relient comme on trace une
+#    constellation, la silhouette d'une licorne s'emplit de lumière, sa corne brille, puis elle s'envole en poussière d'étoiles.
+EFX = ("@keyframes veil{0%{opacity:0}20%{opacity:1}80%{opacity:1}100%{opacity:0}}"
+       "@keyframes pop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.6);opacity:1}100%{transform:scale(1);opacity:1}}"
+       "@keyframes draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}"
+       "@keyframes fillin{from{opacity:0}to{opacity:1}}"
+       "@keyframes away{0%{transform:none;opacity:1}100%{transform:translate(70px,-90px) scale(.55);opacity:0}}"
+       "@keyframes dust{0%{transform:none;opacity:0}20%{opacity:1}100%{transform:translate(var(--x),var(--y));opacity:0}}"
+       "@keyframes hornf{0%{transform:scale(0) rotate(0);opacity:0}40%{transform:scale(1.4) rotate(45deg);opacity:1}100%{transform:scale(0) rotate(90deg);opacity:0}}"
+       "@keyframes last{from{opacity:0}to{opacity:.3}}")
+FX_DEFS = dict(DEFS, **dd(
+    lg("xuc", ("#fffdf5", .95), ("#ffe9c4", .85), ("#ffc6ec", .55), ("#8fe8ff", 0), x2=.3, y2=1),
+    lg("xhn", "#fffbe6", "#ffd98a", "#c58a2a"),
+    rg("xvl", ("#081428", .75), ("#081428", .45), ("#081428", 0), cx=.7, cy=.35, r=.7),
+    rg("xsg", ("#fff", 1), ("#fff3c9", .6), ("#fff3c9", 0)),
+))
+UNI = ("M188 70C176 74 166 88 156 104C148 116 140 126 134 134C130 140 134 148 142 150C150 152 158 148 166 146C176 146 184 150 190 158"
+       "C194 172 192 190 188 210L258 212C262 186 266 160 258 132C252 108 238 88 222 76L216 52L206 70C200 68 194 68 188 70Z")
+STARS = [(150, 26), (187, 69), (216, 52), (223, 77), (258, 132), (258, 211), (166, 90), (134, 136), (150, 151), (190, 158), (189, 209), (176, 101)]
+SEGS = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (1, 6), (6, 7), (7, 8), (8, 9), (9, 10), (6, 11)]
+lines = ""
+for k, (a, b) in enumerate(SEGS):
+    (x1, y1), (x2, y2) = STARS[a], STARS[b]
+    ln, ang = math.hypot(x2 - x1, y2 - y1), math.degrees(math.atan2(y2 - y1, x2 - x1))
+    lines += (f'<g transform="translate({x1} {y1}) rotate({ang:.0f})"><rect y="-.7" width="{ln:.0f}" height="1.4" rx=".7" fill="#ffe9b0" '
+              f'style="transform-origin:0 0;animation:draw .32s ease-out {1.05 + k * .13:.2f}s both"/></g>')
+stars = "".join(f'<g transform="translate({x} {y})"><g {once("pop", .45, .15 + k * .07, "ease-out", box=True)}><circle r="7" fill="url(#xsg)"/>'
+                f'{spark(0, 0, 4.4 if k % 3 else 6, "#fff").replace("animation:tw", "animation:none;x:tw")}</g></g>' for k, (x, y) in enumerate(STARS))
+mane = "".join(P(taper(bez((222 + k * 6, 78 + k * 10), (250 + k * 4, 100 + k * 18), (236 + k * 8, 140 + k * 14), (270 + k * 4, 170 + k * 12), 8), 9 - k, 1, .3, 90 + k), c, None, 0, 'opacity=".85"')
+               for k, c in enumerate(("#ffc6ec", "#c9f3ff", "#ffe9b0", "#ffb8e4")))
+r = random.Random(17)
+dust = "".join(f'<circle cx="{r.uniform(140, 260):.0f}" cy="{r.uniform(40, 210):.0f}" r="{r.uniform(.8, 2.2):.1f}" fill="{r.choice(("#fff", "#ffe9b0", "#ffc6ec", "#c9f3ff"))}" '
+               f'style="--x:{r.uniform(40, 130):.0f}px;--y:{r.uniform(-140, -40):.0f}px;animation:dust {r.uniform(1.2, 2):.1f}s ease-out {3.4 + r.uniform(0, .5):.2f}s both"/>' for _ in range(34))
+SCENE = (f'<rect width="300" height="300" fill="url(#xvl)" {once("veil", 5, 0, "linear")}/>'
+         + '<g transform="translate(60 8) scale(.8)">' + f'<g {once("away", 1.3, 3.45, "cubic-bezier(.5,0,.7,.4)")}>'
+         + f'<g {once("fillin", .9, 2.65)}><path d="{UNI}" fill="url(#xuc)"/><path d="{UNI.split("L258 212")[0]}" fill="none" stroke="#fff3c9" stroke-width="1.2"/><path d="M258 212C262 186 266 160 258 132C252 108 238 88 222 76L216 52L206 70C200 68 194 68 188 70" fill="none" stroke="#fff3c9" stroke-width="1.2"/>{mane}'
+         + P("M150 26L184 66L190 71L180 74Z", "url(#xhn)", "#a06a14", .8) + L("M160 40L182 46M166 50L186 56M172 60L188 64", "#a06a14", .7, .7)
+         + L("M168 98Q176 104 184 98", "#8a5a8a", 1.4) + L("M170 101l-3 3M175 103l-1 4M180 102l1 4", "#8a5a8a", .9)
+         + '<path d="M136 138a2 1.4 0 1 0 4 0" fill="#c49aba"/></g>'
+         + lines + stars + "</g>"
+         + f'<g transform="translate(150 26)"><g {once("hornf", .9, 3.0, "ease-out", box=True)}>{spark(0, 0, 18, "#fff").replace("animation:tw", "x:tw")}</g></g>'
+         + dust + "</g>"
+         + f'<g {once("last", 1, 4.6)}><g transform="translate(262 44)"><g {an("pul", 3, 0, box=True)}>{use("mst", 0, 0, 1.2)}</g></g></g>')
+
+# ── v4 : carte de profil « Observatoire des rêves » : sphère armillaire d'or qui flotte au-dessus d'une mer de nuages roses,
+#    tour de cristal, constellation tracée ; en bas, velours bleu nuit brodé d'une constellation d'or, et un croissant-bijou.
+PC_DEFS = dd(
+    lg("psk", "#071226", "#0f2a52", "#2a5784", "#c98f8c", "#ffd2a8"),
+    lg("pc1", "#fff1e6", "#ffc7b8", "#d98fa3", "#8f5f86"),
+    lg("pc2", "#3f5d88", "#2a3f66", "#1b2a48"),
+    lg("pgd", "#fff8dc", "#ffd98a", "#d79a32", "#7a4a10", x2=1, y2=1),
+    rg("pgl", ("#fff3c9", .85), ("#ffd98a", .25), ("#ffd98a", 0)),
+    lg("pcr", "#f4fdff", "#a9e8ff", "#5aa9d6", "#2b5f8a"),
+    fade("pfd", .66, .98),
+)
+
+
+def ring(rx, ry, rot, w=2.4):
+    e = f'<ellipse rx="{rx}" ry="{ry}" transform="rotate({rot})" fill="none"'
+    return f'{e} stroke="#3a2205" stroke-width="{w + 1.6}"/>{e} stroke="url(#pgd)" stroke-width="{w}"/>{e} stroke="#fff8dc" stroke-width=".6" stroke-dasharray="2 9" opacity=".8"/>'
+
+
+ARM = ('<circle r="78" fill="url(#pgl)" opacity=".7"/>' + ring(18, 54, 0, 1.8) + ring(54, 15, -18) + ring(54, 54, 0, 3.2)
+       + "".join(f'<path d="M{pol(a, 54, 0, 0)[0]:.1f} {pol(a, 54, 0, 0)[1]:.1f}L{pol(a, 60, 0, 0)[0]:.1f} {pol(a, 60, 0, 0)[1]:.1f}" stroke="url(#pgd)" stroke-width="{2 if a % 90 == 0 else 1}"/>' for a in range(0, 360, 15))
+       + ring(54, 20, 28, 2) + '<circle r="11" fill="url(#pgl)"/>' + use("mst", 0, 0, 1.1)
+       + '<path d="M0 54V82M-14 84H14" stroke="url(#pgd)" stroke-width="2.4"/><path d="M-10 82Q0 76 10 82" stroke="#3a2205" stroke-width="1" fill="none"/>')
+TOWER = ('<path d="M0 0L6-60L12 0Z" fill="url(#pcr)" stroke="#1f4a70" stroke-width=".8"/><path d="M6-60L8 0" stroke="#fff" stroke-width=".8" opacity=".8"/>'
+         '<path d="M-12 0L-8-34L-4 0Z" fill="url(#pcr)" stroke="#1f4a70" stroke-width=".7"/><path d="M14 0L18-40L22 0Z" fill="url(#pcr)" stroke="#1f4a70" stroke-width=".7"/>'
+         '<rect x="4" y="-30" width="4" height="6" rx="2" fill="#fff3c9"/><rect x="16" y="-18" width="3" height="4" rx="1.5" fill="#fff3c9"/>')
+CONST = [(40, 40), (70, 26), (96, 44), (128, 34), (150, 58), (110, 70)]
+r = random.Random(23)
+PC_TOP = ('<rect width="440" height="240" fill="url(#psk)"/>'
+          + "".join(f'<circle cx="{r.uniform(0, 440):.0f}" cy="{r.uniform(0, 120):.0f}" r="{r.uniform(.4, 1.2):.1f}" fill="#fff6d6" opacity="{r.uniform(.4, 1):.1f}"/>' for _ in range(40))
+          + "".join(L(f"M{a[0]} {a[1]}L{b[0]} {b[1]}", "#ffe9b0", .7, .55) for a, b in zip(CONST, CONST[1:]))
+          + "".join(spark(x, y, 3.4, "#fff6d6").replace("animation:tw", "x:tw") for x, y in CONST)
+          + cloud(-20, 190, 1.3, "url(#pc2)", "#7f9cc6", 11) + cloud(250, 184, 1.4, "url(#pc2)", "#7f9cc6", 12)
+          + f'<g transform="translate(96 176)">{TOWER}</g>'
+          + f'<g transform="translate(304 100) scale(.92)">{ARM}</g>'
+          + cloud(60, 222, 1.5, "url(#pc1)", "#fff", 13) + cloud(300, 226, 1.6, "url(#pc1)", "#fff", 14) + cloud(-80, 236, 1.4, "url(#pc1)", "#fff", 15)
+          + star(196, 60, .9, "msp") + star(400, 40, .7, "mst") + glint(232, 120, 2.4) + glint(390, 150, 2))
+PC_TOP_SV = sv(f'<g mask="url(#pfd)">{PC_TOP}</g>', "0 0 440 240", dict(DEFS, **PC_DEFS), "", "preserveAspectRatio='xMidYMax slice'", prec=0)
+r = random.Random(29)
+VEL = [(220, 300), (262, 270), (300, 290), (338, 256), (372, 280), (330, 330), (262, 340)]
+MAT_DEFS = dd(noise("pvn", .55, .55, 3, 5, (.6, .7, 1), (-.25, .16)), rg("pvv", ("#000", 0), ("#000", .25), ("#000", .7)),
+              rg("pvg", ("#2d4f8a", .5), ("#2d4f8a", 0)))
+PC_MAT = ('<rect width="400" height="420" fill="#0a1328"/><ellipse cx="200" cy="220" rx="260" ry="170" fill="url(#pvg)"/><rect width="400" height="420" filter="url(#pvn)"/>'
+          + "".join(f'<circle cx="{r.uniform(0, 400):.0f}" cy="{r.uniform(150, 420):.0f}" r="{r.uniform(.5, 1.3):.1f}" fill="#ffd98a" opacity="{r.uniform(.3, .8):.1f}"/>' for _ in range(40))
+          + "".join(L(f"M{a[0]} {a[1]}L{b[0]} {b[1]}", "#d7a54a", .9, .35, 'stroke-dasharray="3 2"') for a, b in zip(VEL, VEL[1:] + VEL[:1]))
+          + "".join(f'<circle cx="{x}" cy="{y}" r="2" fill="#ffd98a" opacity=".55"/>' for x, y in VEL)
+          + '<rect width="400" height="420" fill="url(#pvv)"/>')
+PC_MAT_SV = sv(PC_MAT, "0 0 400 420", MAT_DEFS, "", "preserveAspectRatio='xMidYMid slice'", prec=0)
+CHARM = (L("M52 0C50 10 54 18 52 26", "#ffb8e4", 1.2) + "".join(use("mpl", 52 + 1.6 * math.sin(i), i * 3, .9) for i in range(1, 8))
+         + '<circle cx="52" cy="58" r="30" fill="url(#pgl)" opacity=".6"/>'
+         + P("M66 32A28 28 0 1 0 74 80A22 22 0 1 1 66 32Z", "url(#pgd)", "#5e3606", 1.2) + L("M58 38A22 22 0 0 0 46 76", "#fff8dc", 1.6, .8)
+         + star(64, 58, .9, "msp") + use("mpl", 40, 84, 1.4) + use("mpl", 30, 70, 1.1)
+         + f'<g transform="translate(52 28) scale(.8)">' + bow(0, 0, 1).replace('style="transform-origin:0 0;animation:swl', 'style="x:') + "</g>")
+PC_CORNER = sv(CHARM, "10 -2 84 92", dict(DEFS, **PC_DEFS))
+SHOOTER = sv('<path d="M0 6L110 0L112 2L4 8Z" fill="url(#mtl)" transform="scale(-1 1) translate(-114 0)"/><circle cx="3" cy="6" r="2.4" fill="#fff"/>', "0 0 116 12", DEFS)
+PC_CSS = pcard_css("ma-nuit", PC_TOP_SV, PC_MAT_SV, "#0a1328", PC_CORNER, "right 14px bottom 48px/66px auto", SHOOTER,
+                   "@keyframes ma-shoot{0%,70%{transform:translate(0,0) rotate(-14deg);opacity:0}73%{opacity:1}84%{transform:translate(-260px,64px) rotate(-14deg);opacity:0}100%{opacity:0}}",
+                   f"top:calc(.12 * {BAN_H});left:auto;right:-20px;width:116px;height:12px;bottom:auto;", "ma-shoot 9s linear infinite")
+
 SLICE = "preserveAspectRatio='xMidYMid slice'"
-CSS = [
+CSS = [PC_CSS,
     frame_css("ma-ailes", sv(FRAME, "-20 -20 140 140", DEFS), "#ff9fd677"),
     PF_CSS,
-    pfx_css("ma-etoile", sv(SCENE, "0 0 300 300", DEFS, EFX, SLICE, prec=0)),
+    pfx_css("ma-etoile", sv(SCENE, "0 0 300 300", FX_DEFS, EFX, SLICE, prec=0)),
     banner_css("ma-nuit", sv(BANNER, "0 0 800 240", DEFS, "@keyframes sh{0%{transform:translate(0,0);opacity:0}5%{opacity:1}20%{transform:translate(-300px,80px);opacity:0}100%{opacity:0}}", SLICE, prec=0)),
     name_css("ma-poussiere", "#fff0fb", "0 1px 0 #0008,0 0 3px #ffb8e4,0 0 10px #ff5fb5,0 0 20px #b99bffaa",
              ("ma-tw", "{0%,100%{opacity:1}30%{opacity:.82}34%{opacity:1}}", 3.6)),
@@ -219,11 +322,11 @@ PACK = {
     "trails": {"ma-eclats": {"sprites": [star_sprite("#ffe3f3", "#ff5fb5"), star_sprite("#fff6c9", "#e8a93a"), star_sprite("#e6fbff", "#4fb6e0"), star_sprite("#efe6ff", "#9b6bff")],
                              "size": [7, 13], "vx": [-.2, .2], "vy": [-.1, .3], "life": [500, 900], "seq": True}},
     "labels": {"frame": [["ma-ailes", "Ailes irisées et diadème"]], "pframe": [["ma-ruban", "Festons de satin"]],
-               "effect": [["ma-etoile", "Étoile filante"]], "banner": [["ma-nuit", "Nuit du croissant doré"]],
+               "effect": [["ma-etoile", "La licorne des étoiles"]], "banner": [["ma-nuit", "Nuit du croissant doré"]], "pcard": [["ma-nuit", "Observatoire des rêves"]],
                "name": [["ma-poussiere", "Poussière d'étoiles"]], "cur": [["ma-baguette", "Baguette étoilée"]], "trail": [["ma-eclats", "Rafale d'étoiles"]]},
     "packs": {"starlight-magic": ["Magie étoilée", "Ailes irisées, festons de satin, étoiles bijoux et étoile filante."]},
     "hero": {"magie": ["bn-ma-nuit", "Nouveau"]},
-    "en": {"Ailes irisées et diadème": "Iridescent wings and tiara", "Festons de satin": "Satin swags", "Étoile filante": "Shooting star",
+    "en": {"Ailes irisées et diadème": "Iridescent wings and tiara", "Festons de satin": "Satin swags", "La licorne des étoiles": "The star unicorn", "Observatoire des rêves": "Dream observatory",
            "Nuit du croissant doré": "Golden crescent night", "Poussière d'étoiles": "Stardust", "Baguette étoilée": "Star wand", "Rafale d'étoiles": "Star burst",
            "Nouveau": "New", "Ailes irisées, festons de satin, étoiles bijoux et étoile filante.": "Iridescent wings, satin swags, jewel stars and a shooting star."},
 }

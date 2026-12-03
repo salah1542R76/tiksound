@@ -9,7 +9,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from v3kit_b import (banner_css, blur, crm, f, frame_css, lg, mix, name_css, path, pfx_css, pframe_css, poly, rg, spark,  # noqa: E402
-                     sprite, style, write)
+                     sprite, style, svg, write)
+from v4kit_b import fx_css, pcard_css  # noqa: E402
 
 PINK, CYAN, PUR, ORA, SUN = "#ff3fae", "#35f0ff", "#2a0b3e", "#ff8a3d", "#ffe36b"
 OL = "#14051f"
@@ -262,14 +263,96 @@ def streak(col):
     return sprite(f"<defs>{d}</defs>" + f'<path d="M-12 0L8-2.6Q12 0 8 2.6Z" fill="url(#s)"/><circle cx="8" cy="0" r="2.2" fill="#fff"/>')
 
 
+
+# ── v4 : effet « De l'heure dorée aux néons » ───────────────────────────────
+#    Le soleil (sans bandes) plonge dans l'océan, le ciel passe de l'or au rose puis à la nuit, un vol de pélicans passe
+#    devant, puis les néons d'Ocean Drive s'allument en grésillant (flamant, vague, promenade) ; il reste une petite vague néon.
+def tube(dd, col, w, dl, p, dur=.9):
+    """Tube néon qui se dessine puis grésille en s'allumant."""
+    a = f'pathLength="1" fill="none" class="dw" style="animation-duration:{dur}s;animation-delay:{dl}s"'
+    return (f'<g style="animation:buzz 1.2s linear {dl + dur:.1f}s both">'
+            f'<path d="{dd}" {a} stroke="{col}" stroke-width="{f(w * 3.2)}" opacity=".45" filter="url(#{p}nb)"/>'
+            f'<path d="{dd}" {a} stroke="{col}" stroke-width="{f(w)}"/><path d="{dd}" {a} stroke="#fff" stroke-width="{f(w * .32)}"/></g>')
+
+
+def scene4():
+    p = "s4"
+    hz = 196
+    kf = ("@keyframes fade{0%{opacity:0}100%{opacity:1}}@keyframes out{0%{opacity:1}100%{opacity:0}}"
+          "@keyframes sink{0%{transform:translateY(-40px)}100%{transform:translateY(46px)}}"
+          "@keyframes col{0%{transform:scaleY(1);opacity:.9}100%{transform:scaleY(.2);opacity:0}}"
+          "@keyframes fly{0%{transform:translate(0,0)}100%{transform:translate(-300px,-26px)}}"
+          "@keyframes flap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-.6)}}"
+          "@keyframes drw{0%{stroke-dashoffset:1.05;opacity:0}2%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}"
+          "@keyframes buzz{0%,100%{opacity:1}10%{opacity:.2}14%{opacity:1}40%{opacity:.6}44%{opacity:1}}"
+          "@keyframes late{0%{opacity:0}100%{opacity:.28}}@keyframes sw{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}"
+          ".dw{stroke-dasharray:1 1.1;animation:drw 1s ease-out both}")
+    d = ("<defs>" + ndefs(p, 1.8) + lg(p + "gold", [(0, ("#ffb35a", 0)), (.5, ("#ff8a4a", .55)), (1, ("#ffcf7a", .85))])
+         + lg(p + "pink", [(0, ("#3a0f5a", 0)), (.5, ("#c2306e", .6)), (1, ("#ff6a7a", .8))])
+         + lg(p + "night", [(0, ("#0a0420", .85)), (.7, ("#1a0838", .6)), (1, ("#2a0b4a", .3))])
+         + rg(p + "sun", [(0, "#fffbe6", 1), (.5, "#ffd76a", 1), (1, "#ff8a3d", 1)])
+         + rg(p + "sh", [(0, "#ffb35a", .6), (1, "#ffb35a", 0)])
+         + lg(p + "sea", [(0, "#4a1a5a"), (1, "#12051f")]) + rg(p + "mg", [(0, "#fff", 1), (.55, "#fff", .85), (1, "#fff", 0)], cx=.86, cy=.4, r=.5)
+         + f'<mask id="{p}m"><rect width="300" height="300" fill="url(#{p}mg)"/></mask>' + "</defs>" + style(kf))
+    tb = "transform-box:view-box;"
+    g = f'<g style="animation:out 1.1s ease-in 4.7s both"><g mask="url(#{p}m)">'
+    g += f'<rect width="300" height="{hz}" fill="url(#{p}gold)" style="animation:fade .8s ease-out both"/>'
+    g += f'<rect width="300" height="{hz}" fill="url(#{p}pink)" style="opacity:0;animation:fade 1.2s ease-in-out 1.2s both"/>'
+    g += f'<clipPath id="{p}c"><rect width="300" height="{hz}"/></clipPath>'
+    g += f'<g clip-path="url(#{p}c)"><g style="animation:sink 3s cubic-bezier(.4,0,.6,1) .2s both"><circle cx="214" cy="170" r="70" fill="url(#{p}sh)"/><circle cx="214" cy="170" r="30" fill="url(#{p}sun)"/></g></g>'
+    g += f'<rect width="300" height="{hz}" fill="url(#{p}night)" style="opacity:0;animation:fade 1.2s ease-in 2.4s both"/>'
+    g += "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" style="opacity:0;animation:fade .5s ease-out {2.8 + i * .08:.1f}s both"/>'
+                 for i, (x, y, r) in enumerate(((130, 70, .9), (170, 50, 1.2), (220, 80, .8), (260, 46, 1), (290, 96, .8), (190, 112, .7), (150, 120, .8))))
+    g += f'<rect y="{hz}" width="300" height="110" fill="url(#{p}sea)" style="animation:fade .6s ease-out both"/>'
+    g += (f'<g style="transform-origin:214px {hz}px;{tb}animation:col 3s ease-in .4s both">'
+          + "".join(f'<rect x="{214 - w / 2}" y="{hz + 4 + k * 8}" width="{w}" height="3" rx="1.5" fill="#ffc07a"/>' for k, w in enumerate((70, 56, 42, 30, 20, 12))) + "</g>")
+    g += path(f"M0 {hz}H300", stroke="#ffb0c8", w=.8, extra='opacity=".7"') + "</g>"
+    for k, (x, y, s) in enumerate(((320, 110, 1), (340, 124, .8), (360, 102, .9), (382, 118, .7))):
+        bird = (f'<g transform="translate({x} {y}) scale({s})"><g style="animation:flap .7s ease-in-out {-k * .2:.1f}s infinite">'
+                + path("M-10 0Q-5 -5 0 0Q5 -5 10 0", stroke="#1a0626", w=1.8) + "</g>" + path("M-1 0h3l2 1", stroke="#1a0626", w=1.2) + "</g>")
+        g += f'<g style="animation:fly 3s linear {1 + k * .12:.1f}s both">{bird}</g>'
+    trunk = crm([(286, 310), (282, 250), (272, 196), (258, 150)], False)
+    fr = "".join(frond(258, 150, L, a, b, p, "#14061f", "#ff7aa8", 12) for a, L, b in ((-170, 60, -.3), (-130, 64, -.25), (-80, 50, .1), (-30, 62, .3), (10, 58, .4), (150, 52, -.35)))
+    g += path(trunk, stroke="#12041e", w=8) + path(trunk, stroke="#ff6aa0", w=1, extra='opacity=".5" transform="translate(-3 0)"')
+    g += f'<g style="transform-origin:258px 150px;{tb}animation:sw 4s ease-in-out infinite">{fr}</g>'
+    g += f'<g transform="translate(150 96) scale(1.5)">{tube(flamingo_d(), PINK, 1.5, 2.9, p)}</g>'
+    g += tube("M120 214H300", CYAN, 1.4, 3.1, p, .6)
+    g += tube("M136 206C152 196 168 196 176 204C168 202 164 208 170 212C178 216 192 212 200 206", CYAN, 1.3, 3.3, p, .7)
+    g += "</g>"
+    g += f'<g style="opacity:0;animation:late 1s ease-out 5s both">{neon("M246 74C256 64 270 62 278 70C270 68 266 74 272 78C280 82 292 78 298 72", CYAN, 1.4, p)}</g>'
+    return d + g
+
+
+def pcard_corner():
+    """Bas droite : enseigne néon du flamant et son reflet sur le trottoir mouillé."""
+    g, vb = bottom_flamingo()
+    head, body = g.split("</style>", 1)
+    return head + "</style>" + body + f'<g transform="translate(0 140) scale(1 -1)" opacity=".12">{body}</g>'
+
+
+def asphalt():
+    """Asphalte mouillé : grain fin."""
+    g = ('<defs><filter id="ag" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>'
+         '<feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .25 -.08"/></filter></defs>')
+    return svg(g + '<rect width="200" height="200" filter="url(#ag)"/>', "0 0 200 200")
+
+
 def build():
     pl, pc, pr = piece_side(1), piece_center(), piece_side(-1)
     css = [
         frame_css("mn-palmier", frame(), glow="#ff3fae88"),
         pframe_css("mn-ocean", [(pc[0], pc[1], "center", 220), (pl[0], pl[1], "left", 190), (pr[0], pr[1], "right", 190)], 84, 0,
                    sides=((side_neon(200, PINK, "sl"), "0 0 14 200"), (side_neon(150, CYAN, "sr"), "0 0 14 150"), 14, 200, 78), bot=(*bottom_flamingo(), 76, 72), glow="#ff3fae55"),
-        pfx_css("mn-coucher", scene()),
-        banner_css("mn-skyline", banner()),
+        fx_css("mn-coucher", scene4(), "0 0 300 300", "xMaxYMid slice"),
+        pcard_css("mn-skyline",
+                  f"{svg(pcard_corner(), '0 0 76 144')} right 6px bottom -4px/84px 160px no-repeat,"
+                  "linear-gradient(90deg,#0000 30%,#ff3fae14 55%,#0000 62%,#35f0ff10 80%,#0000),"
+                  f"{asphalt()} 0 0/200px 200px,radial-gradient(70% 50% at 50% 0,#3a0d4a,#0000 70%),linear-gradient(#170926,#0b0612)",
+                  "", "0 0 800 240", top_url="var(--mnsky)",
+                  after="inset:auto 0 0 0;height:45%;background:repeating-linear-gradient(90deg,#0000 0 22px,#ff3fae0d 22px 24px,#0000 24px 60px,#35f0ff0b 60px 61px)",
+                  after_anim="mnwet 7s ease-in-out infinite alternate",
+                  kf="@keyframes mnwet{from{transform:translateX(-12px);opacity:.6}to{transform:translateX(12px);opacity:1}}"),
+        ":root{--mnsky:" + svg(banner(), "0 0 800 240", "preserveAspectRatio='xMidYMid slice'") + "}.banner.bn-mn-skyline{background:var(--mnsky) center/cover no-repeat}",
         name_css("mn-neon", "#ffe3f5", f"0 0 2px #fff,0 0 6px {PINK},0 0 14px {PINK},0 0 26px #ff3fae88", "0%,92%,96%,100%{opacity:1}94%{opacity:.55}"),
     ]
     return {
@@ -278,11 +361,11 @@ def build():
         "trails": {"mn-neon": {"sprites": [streak(PINK), streak(CYAN)], "size": [16, 20], "vx": [0, 0], "vy": [0, 0], "life": [420, 700],
                                "orient": True, "seq": True, "shrink": .2}},
         "labels": {"frame": [["mn-palmier", "Palmier néon"]], "pframe": [["mn-ocean", "Ocean Drive"]],
-                   "effect": [["mn-coucher", "Coucher synthwave"]], "banner": [["mn-skyline", "Miami au crépuscule"]],
+                   "effect": [["mn-coucher", "De l'heure dorée aux néons"]], "banner": [["mn-skyline", "Miami au crépuscule"]], "pcard": [["mn-skyline", "Ocean Drive la nuit"]],
                    "name": [["mn-neon", "Néon rose"]], "cur": [["mn-voiture", "Voiture rétro"]], "trail": [["mn-neon", "Sillage néon"]]},
         "packs": {"miami-nights": ["Miami Nights", "Palmiers néon, soleil rétro, flamant rose et Ocean Drive au crépuscule."]},
         "hero": {"miami": ["bn-mn-skyline", "Nouveau"]},
-        "en": {"Palmier néon": "Neon palm", "Ocean Drive": "Ocean Drive", "Coucher synthwave": "Synthwave sunset", "Miami au crépuscule": "Miami at dusk",
+        "en": {"Palmier néon": "Neon palm", "Ocean Drive": "Ocean Drive", "De l'heure dorée aux néons": "Golden hour to neon", "Ocean Drive la nuit": "Ocean Drive at night", "Miami au crépuscule": "Miami at dusk",
                "Néon rose": "Pink neon", "Voiture rétro": "Retro car", "Sillage néon": "Neon streak", "Nouveau": "New",
                "Palmiers néon, soleil rétro, flamant rose et Ocean Drive au crépuscule.": "Neon palms, retro sun, pink flamingo and Ocean Drive at dusk."},
     }

@@ -99,9 +99,8 @@ def test_language_dictionary_is_served(make_client):
 
 def server_messages():
     """Toutes les phrases passées à err(...) / T(...) dans server.py, plus les retours des vérifications."""
-    tree = ast.parse(open(os.path.join(ROOT, "server.py"), encoding="utf-8").read())
     out = set()
-    for node in ast.walk(tree):
+    for node in (n for f in ("server.py", "gifts.py") for n in ast.walk(ast.parse(open(os.path.join(ROOT, f), encoding="utf-8").read()))):
         if isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("err", "T") and node.args:
             a = node.args[0]
             if isinstance(a, ast.Constant) and isinstance(a.value, str):

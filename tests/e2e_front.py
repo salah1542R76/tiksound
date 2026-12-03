@@ -257,7 +257,7 @@ def open_checkout(c):
     c.signup("a@example.com", "alice")
     c.open()
     c.page.click("#premb")
-    c.page.get_by_role("button", name=re.compile("Passer Premium")).click()
+    c.page.get_by_role("button", name=re.compile("Passer à Wave")).click()
     c.page.wait_for_selector("#checkout-form #fake-stripe-form")
 
 
@@ -290,11 +290,11 @@ def test_checkout_without_stripe_js_explains_and_keeps_the_button(live, mk):
     c.signup("a@example.com", "alice")
     c.open()
     c.page.click("#premb")
-    btn = c.page.get_by_role("button", name=re.compile("Passer Premium"))
+    btn = c.page.get_by_role("button", name=re.compile("Passer à Wave"))
     btn.click()
     c.page.wait_for_selector("#toasts >> text=sans connexion")
     assert c.page.locator("#checkout-form").count() == 0
-    assert c.page.get_by_role("button", name=re.compile("Passer Premium")).is_enabled()
+    assert c.page.get_by_role("button", name=re.compile("Passer à Wave")).is_enabled()
 
 
 def test_redeem_key_turns_premium_and_badge(live, mk):
@@ -381,7 +381,7 @@ def test_return_success_polls_until_premium(live, mk):
     c.booted()
     assert "premium" not in c.page.url
     threading.Timer(3, make_premium, (live, "a@example.com")).start()
-    c.page.wait_for_selector(".toast >> text=Bienvenue dans Premium", timeout=20000)
+    c.page.wait_for_selector(".toast >> text=Bienvenue dans Wave", timeout=20000)
     assert c.ev("isPrem()") is True
 
 
@@ -667,7 +667,7 @@ def test_ad_premium_button_opens_sheet(live, mk):
     play_n(c, 5)
     start(c, 6)
     c.page.wait_for_selector("#adbox", state="visible")
-    c.page.get_by_role("button", name="Sans pub avec Premium").click()
+    c.page.get_by_role("button", name="Sans pub avec Wave").click()
     assert re.search(r"2,99\s*€", sheet_text(c)) and c.page.locator("#adbox").is_visible()
 
 
@@ -880,7 +880,7 @@ def toast_text(c):
 
 
 def wait_blocked_toast(c):
-    c.page.wait_for_function("document.querySelector('#toasts').innerText.includes('réservée à Premium')")
+    c.page.wait_for_function("document.querySelector('#toasts').innerText.includes('réservée à Wave')")
 
 
 def free_with_paywall(mk, tr):
@@ -949,7 +949,7 @@ def test_premium_still_plays_offline(live, mk):
     go_offline(c)
     c.ev("void play(['t1'],0)")
     c.page.wait_for_function("au.src.startsWith('blob:') && !au.paused")
-    assert "réservée à Premium" not in toast_text(c)
+    assert "réservée à Wave" not in toast_text(c)
 
 
 def test_premium_playing_sound_keeps_playing_when_connection_drops(live, mk):
@@ -964,7 +964,7 @@ def test_premium_playing_sound_keeps_playing_when_connection_drops(live, mk):
     c.page.wait_for_function("au.src.startsWith('blob:') && !au.paused")
     go_offline(c)
     c.page.wait_for_timeout(500)
-    assert c.ev("au.paused") is False and "réservée à Premium" not in toast_text(c)
+    assert c.ev("au.paused") is False and "réservée à Wave" not in toast_text(c)
 
 
 def test_nothing_blocked_offline_when_paywall_is_off(live, mk):
@@ -983,7 +983,7 @@ def test_offline_pill_explains_to_free_and_reassures_premium(live, mk):
     free = free_with_paywall(mk, tracks(1))
     go_offline(free)
     free.page.wait_for_selector("#offline", state="visible")
-    assert "Premium" in free.page.inner_text("#offline")
+    assert "Wave" in free.page.inner_text("#offline")
     go_online(free)
     free.page.wait_for_selector("#offline", state="hidden")
 
@@ -996,7 +996,7 @@ def test_offline_pill_explains_to_free_and_reassures_premium(live, mk):
     go_offline(prem)
     prem.page.wait_for_selector("#offline", state="visible")
     txt = prem.page.inner_text("#offline")
-    assert "disponibles" in txt and "Premium" not in txt
+    assert "disponibles" in txt and "Wave" not in txt
 
 
 # ═══ Performance : Stripe.js seulement au paiement, coquille de l'appli gardée hors ligne ═══
@@ -1009,7 +1009,7 @@ def test_stripe_js_is_loaded_only_when_checkout_starts(live, mk):
     c.page.wait_for_timeout(300)
     assert hits == [] and c.page.locator("script[src*='js.stripe.com']").count() == 0
     c.page.click("#premb")
-    c.page.get_by_role("button", name=re.compile("Passer Premium")).click()
+    c.page.get_by_role("button", name=re.compile("Passer à Wave")).click()
     c.page.wait_for_selector("#checkout-form #fake-stripe-form")
     assert len(hits) == 1
 

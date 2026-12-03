@@ -22,7 +22,7 @@ def main():
     wait = float(sys.argv[sys.argv.index("--at") + 1]) if "--at" in sys.argv else 6
     js = open(os.path.join(ROOT, "packs", pack + ".js"), encoding="utf-8").read()
     data = json.loads(js[js.index("xmAdd(") + 6: js.rindex(");")])
-    cos = {k: v[0][0] for k, v in data["labels"].items() if k in ("frame", "pframe", "effect", "banner", "name")}
+    cos = {k: v[0][0] for k, v in data["labels"].items() if k in ("frame", "pframe", "effect", "pcard", "name")}
     cur = (data["labels"].get("cur") or [[None]])[0][0]
     trail = (data["labels"].get("trail") or [[None]])[0][0]
     html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()

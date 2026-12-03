@@ -1,37 +1,22 @@
-"""Pack « RL DROP » : caisses de récompense futuristes à facettes (Import rouge, Exotique or, Marché noir magenta),
-arène de foot-voiture nocturne. Créations originales (aucun logo, nom, voiture ou caisse d'un jeu existant).
+"""Pack « RL DROP » v4 : vraies caisses 3D (Import rouge industriel, Exotique carbone et or, Marché noir obsidienne et
+énergie magenta), modélisées et rendues dans Blender (tools/blender/rl_crates.py → tools/blender/rl_strips.py → packs/rl-drop/*.webp).
+Créations originales (aucun logo, nom, voiture ou caisse d'un jeu existant).
 Écrit packs/rl-drop.js. Lancer : .venv/Scripts/python.exe tools/pack_rl_drop.py
 """
+import base64
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from v3kit_b import (banner_css, blur, f, frame_css, lg, mix, name_css, path, pfx_css, pframe_css, poly, rg, spark,  # noqa: E402
-                     sprite, style, write)
+from v3kit_b import blur, f, lg, mix, path, poly, rg, spark, sprite, style, svg, write  # noqa: E402
+from v3kit_b import banner_css, name_css  # noqa: E402
 
 RED, GOLD, MAG = "#ff3346", "#ffc23a", "#ff2bd0"
 RAR = {"r": RED, "g": GOLD, "m": MAG}
 OL = "#06070b"
-C30, S30 = .866, .5
 
-
-# ── Caisse isométrique à facettes ─────────────────────────────────────────────
-def octo(a, c):
-    return [(a, -a + c), (a, a - c), (a - c, a), (-a + c, a), (-a, a - c), (-a, -a + c), (-a + c, -a), (a - c, -a)]
-
-
-def proj(cx, cy, s):
-    return lambda x, y, z: (cx + (x - y) * C30 * s, cy + (x + y) * S30 * s - z * s)
-
-
-def metal_defs(p):
-    return (lg(p + "T", [(0, "#6a758b"), (.45, "#3c4453"), (1, "#20242e")], 0, 0, 1, 1)
-            + lg(p + "L", [(0, "#465063"), (.5, "#2a303c"), (1, "#14171e")])
-            + lg(p + "R", [(0, "#232731"), (.6, "#13161c"), (1, "#0a0b0f")])
-            + lg(p + "F", [(0, "#a3adc2"), (.35, "#5a6377"), (1, "#252a35")])
-            + blur(p + "bl", 2.2) + blur(p + "bs", .9))
-
+# ── Petits dessins SVG gardés de la v3 (éclats, bandeau) ─────────────────────────────────────────────
 
 def rar_defs(p, k):
     col = RAR[k]
@@ -39,88 +24,6 @@ def rar_defs(p, k):
             + rg(f"{p}{k}g", [(0, col, .75), (.45, col, .25), (1, col, 0)])
             + rg(f"{p}{k}i", [(0, "#ffffff", 1), (.35, mix(col, "#ffffff", .45), 1), (1, mix(col, "#000000", .35), 1)]))
 
-
-def prism(P, a, c, z0, z1, fills, w):
-    o = octo(a, c)
-    g = ""
-    for i, key in ((0, "R"), (1, "F"), (2, "L")):
-        (x0, y0), (x1, y1) = o[i], o[i + 1]
-        g += path(poly([P(x0, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y0, z1)]), fills[key], OL, w)
-    if fills.get("T"):
-        g += path(poly([P(x, y, z1) for x, y in o]), fills["T"], OL, w)
-    return g
-
-
-def crate(cx, cy, s, k, p, state="closed", lid_wrap=None, glow=True):
-    """state : closed (joint lumineux), ajar (couvercle soulevé + rayons), open (dessus béant + lumière ; couvercle à dessiner à part)."""
-    P = proj(cx, cy, s)
-    col = RAR[k]
-    w = max(.5, s * .06)
-    M = {"T": f"url(#{p}T)", "L": f"url(#{p}L)", "R": f"url(#{p}R)", "F": f"url(#{p}F)"}
-    H = 1.1
-    g = ""
-    if glow:
-        gx, gy = P(0, 0, .5)
-        g += f'<ellipse cx="{f(gx)}" cy="{f(gy)}" rx="{f(3 * s)}" ry="{f(2.4 * s)}" fill="url(#{p}{k}g)"/>'
-    sx, sy = P(0, 0, -.15)
-    g += f'<ellipse cx="{f(sx)}" cy="{f(sy + .2 * s)}" rx="{f(2.1 * s)}" ry="{f(.75 * s)}" fill="#000" opacity=".55" filter="url(#{p}bs)"/>'
-    g += prism(P, 1.07, .38, -.16, 0, {"R": "#0b0c10", "F": "#3a4150", "L": "#1a1d25"}, w)
-    g += prism(P, 1, .34, 0, H, M, w)
-    # flanc gauche : emblème hexagonal lumineux
-    hexa = [P(.3 * math.cos(math.radians(a)), 1, .55 + .3 * math.sin(math.radians(a))) for a in range(0, 360, 60)]
-    hexb = [P(.15 * math.cos(math.radians(a)), 1, .55 + .15 * math.sin(math.radians(a))) for a in range(30, 390, 60)]
-    g += path(poly(hexa), "#0b0d12", col, w * 1.3) + path(poly(hexb), col)
-    g += path(poly([P(.12 * math.cos(math.radians(a)) - .03, 1, .6 + .1 * math.sin(math.radians(a))) for a in (150, 210, 270)]), "#fff", extra='opacity=".7"')
-    # flanc droit : ouïes + diode
-    for z in (.32, .52, .72):
-        a0, a1 = P(1, -.45, z), P(1, .45, z)
-        g += path(f"M{f(a0[0])} {f(a0[1])}L{f(a1[0])} {f(a1[1])}", stroke="#030405", w=w * 1.6) + path(f"M{f(a0[0])} {f(a0[1] + w * .9)}L{f(a1[0])} {f(a1[1] + w * .9)}", stroke="#3a4252", w=w * .6)
-    d = P(1, .5, .9)
-    g += f'<circle cx="{f(d[0])}" cy="{f(d[1])}" r="{f(w * 1.1)}" fill="{col}"/>'
-    # arête avant : bande néon
-    n0, n1 = P(.83, .83, .14), P(.83, .83, .96)
-    g += path(f"M{f(n0[0])} {f(n0[1])}V{f(n1[1])}", stroke=col, w=w * 2.2) + path(f"M{f(n0[0])} {f(n0[1] - w)}V{f(n1[1] + w)}", stroke="#fff", w=w * .7, extra='opacity=".85"')
-    # lumière de bord (haut des flancs, arêtes)
-    o = octo(1, .34)
-    rim = "M" + "L".join(f"{f(P(x, y, H)[0])} {f(P(x, y, H)[1])}" for x, y in (o[0], o[1], o[2], o[3]))
-    g += path(rim, stroke="#c9d2e4", w=w * .6, extra='opacity=".7"')
-    for x, y in (o[1], o[2]):
-        a0, a1 = P(x, y, .05), P(x, y, H - .05)
-        g += path(f"M{f(a0[0])} {f(a0[1])}L{f(a1[0])} {f(a1[1])}", stroke="#8e98ad", w=w * .5, extra='opacity=".6"')
-    if state == "closed":
-        g += f'<g filter="url(#{p}bl)" opacity=".9">' + prism(P, 1.02, .35, H, H + .09, {"R": col, "F": col, "L": col}, 0) + "</g>"
-        g += prism(P, 1.0, .34, H, H + .09, {"R": col, "F": "#fff", "L": mix(col, "#ffffff", .35)}, w * .5)
-        g += lid(P, H + .09, k, p, w)
-    else:
-        g += path(poly([P(x, y, H) for x, y in octo(.92, .3)]), f"url(#{p}{k}i)", OL, w)
-        if state == "ajar":
-            lid_g = lid(P, H + .5, k, p, w, dx=-.18)
-            for i, (x, y) in enumerate(((1, -.4), (1, .4), (.6, .9), (-.2, 1), (-.8, .7))):
-                b0 = P(x * .9, y * .9, H + .05)
-                tip = (b0[0] + (b0[0] - cx) * 1.6, b0[1] - 2.6 * s)
-                g += path(poly([(b0[0] - .25 * s, b0[1]), (b0[0] + .25 * s, b0[1]), tip]), col,
-                          extra=f'opacity=".5" style="animation:tw {1.6 + i * .3}s ease-in-out {-i * .4}s infinite"')
-            g += (lid_wrap or (lambda x: x))(lid_g)
-    return g
-
-
-def lid(P, z, k, p, w, dx=0.0):
-    col = RAR[k]
-    Q = lambda x, y, zz: P(x + dx, y + dx, zz)  # noqa: E731
-    g = prism(Q, 1.05, .37, z, z + .3, {"T": f"url(#{p}T)", "L": f"url(#{p}L)", "R": f"url(#{p}R)", "F": f"url(#{p}F)"}, w)
-    inner = [Q(x, y, z + .3) for x, y in octo(.62, .22)]
-    g += path(poly(inner), "#151821", col, w * 1.2)
-    g += path(poly([Q(x, y, z + .3) for x, y in ((.0, -.42), (.42, 0), (0, .42), (-.42, 0))]), mix(col, "#000000", .2), mix(col, "#ffffff", .5), w * .6)
-    o = octo(1.05, .37)
-    g += path("M" + "L".join(f"{f(Q(x, y, z + .3)[0])} {f(Q(x, y, z + .3)[1])}" for x, y in (o[5], o[6], o[7], o[0], o[1])), stroke="#d6deee", w=w * .6, extra='opacity=".75"')
-    return g
-
-
-def beam(cx, top_y, wb, wt, h, k, p, core=True):
-    g = path(poly([(cx - wb, top_y), (cx + wb, top_y), (cx + wt, top_y - h), (cx - wt, top_y - h)]), f"url(#{p}{k}b)", extra=f'filter="url(#{p}bl)"')
-    if core:
-        g += path(poly([(cx - wb * .35, top_y), (cx + wb * .35, top_y), (cx + wt * .25, top_y - h * .9), (cx - wt * .25, top_y - h * .9)]), f"url(#{p}{k}b)")
-    return g
 
 
 def shard(x, y, s, rot, k, extra=""):
@@ -145,134 +48,8 @@ def arcp(cx, cy, r, a0, a1):
     return f"M{f(x0)} {f(y0)}A{r} {r} 0 {1 if a1 - a0 > 180 else 0} 1 {f(x1)} {f(y1)}"
 
 
-FKF = ("@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-34px);opacity:0}}"
-       "@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}@keyframes scan{0%{transform:rotate(-38deg)}100%{transform:rotate(38deg)}}"
-       "@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5px)}}@keyframes fl{0%,100%{opacity:.55}40%{opacity:1}60%{opacity:.7}}"
-       "@keyframes orb{0%{transform:rotate(-14deg)}100%{transform:rotate(14deg)}}@keyframes zap{0%,82%,100%{opacity:0}84%,90%{opacity:1}87%{opacity:.3}}"
-       "@keyframes spinl{0%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-3px)}100%{transform:rotate(-8deg) translateY(0)}}")
-
-
-def halo_arcs(a0, a1, col, p, extra_r=0):
-    g = f'<g style="animation:pulse 2.8s ease-in-out infinite">' + path(arcp(50, 50, 54 + extra_r, a0, a1), stroke=col, w=1.6, extra=f'opacity=".9" filter="url(#{p}bs)"')
-    g += path(arcp(50, 50, 54 + extra_r, a0, a1), stroke=mix(col, "#ffffff", .6), w=.7) + "</g>"
-    g += path(arcp(50, 50, 58.5 + extra_r, a0 + 12, a1 - 18), stroke=col, w=.8, extra='stroke-dasharray="1.5 3" opacity=".7"')
-    m = (a0 + a1) / 2
-    g += (f'<g style="transform-origin:50px 50px;animation:scan 3.4s ease-in-out infinite alternate"><g transform="rotate({m} 50 50)">'
-          f'<circle cx="{f(104 + extra_r)}" cy="50" r="1.6" fill="#fff"/><circle cx="{f(104 + extra_r)}" cy="50" r="4" fill="{col}" opacity=".5" filter="url(#{p}bs)"/></g></g>')
-    return g
-
-
-def frame_import():
-    p = "fi"
-    d = "<defs>" + metal_defs(p) + rar_defs(p, "r") + "</defs>" + style(FKF)
-    g = halo_arcs(-10, 110, RED, p)
-    g += crate(90, 92, 13.5, "r", p, "closed")
-    for i, (x, rot, s) in enumerate(((70, 20, 3.2), (104, -25, 2.6), (82, 10, 2), (96, 35, 3))):
-        g += f'<g style="animation:rise {2.6 + i * .5}s ease-out {-i * .8}s infinite">{shard(x, 70 - i * 3, s, rot, "r")}</g>'
-    g += spark(110, 54, 3.4, "#ffd0d4", 'style="animation:tw 2.2s ease-in-out infinite"') + spark(64, 108, 2.4, "#fff", 'style="animation:tw 3s ease-in-out -1s infinite"')
-    return d + g
-
-
-def frame_exotique():
-    p = "fe"
-    d = "<defs>" + metal_defs(p) + rar_defs(p, "g") + "</defs>" + style(FKF)
-    g = halo_arcs(-120, -5, GOLD, p)
-    lw = lambda x: f'<g style="animation:hover 2.4s ease-in-out infinite">{x}</g>'  # noqa: E731
-    g += f'<g style="animation:hover 3.2s ease-in-out infinite">{crate(92, 20, 12.5, "g", p, "ajar", lw)}</g>'
-    for i, (x, y, s) in enumerate(((74, -6, 3.6), (108, 2, 2.6), (62, 2, 2.2), (100, -14, 2.8), (116, 30, 2))):
-        g += spark(x, y, s, "#fff3c4" if i % 2 else GOLD, f'style="animation:tw {1.8 + i * .4}s ease-in-out {-i * .5}s infinite"')
-    g += f'<g style="animation:rise 3.4s ease-out -1s infinite">{shard(78, 30, 2.6, -20, "g")}</g><g style="animation:rise 3s ease-out -2.2s infinite">{shard(106, 34, 2.2, 25, "g")}</g>'
-    return d + g
-
-
-def frame_marche_noir():
-    p = "fm"
-    d = ("<defs>" + metal_defs(p) + rar_defs(p, "m") + rg(p + "smk", [(0, "#2a0430", .9), (.6, "#14021a", .5), (1, "#000", 0)]) + "</defs>" + style(FKF))
-    g = f'<ellipse cx="16" cy="92" rx="34" ry="26" fill="url(#{p}smk)"/>'
-    g += halo_arcs(110, 250, MAG, p)
-    # faisceau qui monte le long du bord gauche
-    g += f'<g style="animation:fl 2.2s ease-in-out infinite">{beam(14, 84, 12, 22, 104, "m", p)}</g>'
-    g += crate(14, 98, 13.5, "m", p, "open")
-    # couvercle qui flotte dans le faisceau
-    P = proj(-4, 44, 7.5)
-    g += f'<g style="transform-origin:-4px 36px;transform-box:view-box;animation:spinl 3s ease-in-out infinite"><g transform="rotate(-24 -4 36)">{lid(P, 0, "m", p, .5)}</g></g>'
-    # éclats en orbite (arc gauche) + éclairs
-    sh = "".join(shard(50 + 61 * math.cos(math.radians(a)), 50 + 61 * math.sin(math.radians(a)), s, a + 90, "m") for a, s in ((150, 3.4), (178, 2.4), (205, 3), (232, 2.2), (122, 2)))
-    g += f'<g style="transform-origin:50px 50px;transform-box:view-box;animation:orb 4s ease-in-out infinite alternate">{sh}</g>'
-    g += f'<g style="animation:zap 3.1s linear infinite">' + path("M2 60L-6 50L-1 48L-9 36", stroke="#ffd6f6", w=1, extra=f'filter="url(#{p}bs)"') + path("M2 60L-6 50L-1 48L-9 36", stroke="#fff", w=.5) + "</g>"
-    g += f'<g style="animation:zap 3.7s linear -1.6s infinite">' + path("M30 112L36 104L32 101L40 94", stroke="#fff", w=.6) + "</g>"
-    for i, (x, y, s) in enumerate(((-8, 18, 3.4), (30, -6, 2.6), (2, 4, 2), (-12, 70, 2.4), (40, 118, 2.2))):
-        g += spark(x, y, s, "#ffd2f5" if i % 2 else MAG, f'style="animation:tw {1.6 + i * .35}s ease-in-out {-i * .45}s infinite"')
-    return d + g
-
-
-# ── Cadre de profil : vitrine de drops en haut ───────────────────────────────
-def shelf(w, p):
-    return (path(f"M0 33H{w}V40H0Z", f"url(#{p}T)", OL, .6) + path(f"M0 40H{w}", stroke="#ff4fd8", w=1.3, extra='opacity=".85"')
-            + path(f"M0 33.6H{w}", stroke="#b9c3d6", w=.6, extra='opacity=".6"'))
-
-
 PKF = ("@keyframes fl{0%,100%{opacity:.6}45%{opacity:1}70%{opacity:.75}}@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}"
        "@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-30px);opacity:0}}@keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}")
-
-
-def hexring(cx, cy, r, col, p, rot=0):
-    pts = [(cx + r * math.cos(math.radians(a + rot)), cy + r * .62 * math.sin(math.radians(a + rot))) for a in range(30, 390, 60)]
-    g = path(poly(pts), "none", col, 3, f'filter="url(#{p}bs)" opacity=".8"') + path(poly(pts), "none", mix(col, "#ffffff", .55), 1)
-    pts2 = [(cx + (r + 5) * math.cos(math.radians(a + rot)), cy + (r + 5) * .62 * math.sin(math.radians(a + rot))) for a in range(30, 390, 60)]
-    return g + path(poly(pts2), "none", col, .8, 'stroke-dasharray="6 4 1 4" opacity=".6"')
-
-
-def pedestal(cx, cy, r, col, p):
-    g = path(f"M{f(cx - r)} {f(cy)}a{r} {f(r * .32)} 0 0 0 {2 * r} 0v5a{r} {f(r * .32)} 0 0 1 {-2 * r} 0Z", f"url(#{p}L)", OL, .6)
-    g += f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="{r}" ry="{f(r * .32)}" fill="url(#{p}T)" stroke="{OL}" stroke-width=".6"/>'
-    g += f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="{f(r - 2)}" ry="{f(r * .32 - 1)}" fill="none" stroke="{col}" stroke-width="1.2"/>'
-    return g + path(f"M{f(cx - r)} {f(cy + 5)}a{r} {f(r * .32)} 0 0 0 {2 * r} 0", stroke=col, w=1, extra='opacity=".7"')
-
-
-def piece(k, x, s, state, back, extras, p, w=190):
-    col = RAR[k]
-    d = "<defs>" + metal_defs(p) + rar_defs(p, k) + "</defs>" + style(PKF)
-    g = ""
-    for bk, bx, by, bs in back:
-        P = proj(bx, by, bs)
-        g += (f'<g opacity=".55" filter="url(#{p}bs)">' + prism(P, 1, .34, 0, 1.45, {"R": "#0c0e13", "F": "#2a303c", "L": "#181b23", "T": "#2a303c"}, .5)
-              + prism(P, 1.01, .34, 1.1, 1.17, {"R": RAR[bk], "F": RAR[bk], "L": RAR[bk]}, 0) + "</g>")
-    g += f'<ellipse cx="{x}" cy="38" rx="{f(s * 3.6)}" ry="{f(s * 2.8)}" fill="url(#{p}{k}g)"/>'
-    g += f'<g style="animation:pulse 3s ease-in-out infinite">{hexring(x, 40, s * 2.5, col, p)}</g>'
-    if state != "closed":
-        g += f'<g style="animation:fl 2.4s ease-in-out infinite">{beam(x, 44, s * 1.3, s * 2.4, 48, k, p)}</g>'
-    g += pedestal(x, 74, s * 2.1, col, p)
-    if state == "ajar":
-        g += f'<g style="animation:hover 3s ease-in-out infinite">{crate(x, 70, s, k, p, "ajar")}</g>'
-    else:
-        g += crate(x, 70, s, k, p, state)
-    return d + g + extras, f"0 0 {w} 100"
-
-
-def piece_left():
-    p = "pl"
-    ex = shard(100, 52, 3.4, 30, "r") + shard(16, 60, 2.4, 60, "r") + shard(150, 70, 2.6, -40, "r")
-    ex += f'<g style="animation:rise 3s ease-out infinite">{shard(70, 30, 2.6, 15, "r")}</g><g style="animation:rise 3.6s ease-out -1.4s infinite">{shard(40, 36, 2.2, -15, "r")}</g>'
-    ex += spark(104, 26, 3.2, "#ffd1d6", 'style="animation:tw 2.4s ease-in-out infinite"') + spark(178, 40, 2.2, "#fff", 'style="animation:tw 3s ease-in-out -1s infinite"')
-    return piece("r", 56, 16, "closed", [("m", 150, 52, 10), ("g", 186, 40, 7)], ex, p)
-
-
-def piece_center():
-    p = "pc"
-    P = proj(100, 10, 8)
-    ex = f'<g style="animation:hover 2.6s ease-in-out infinite"><g transform="rotate(-14 100 6)">{lid(P, 0, "m", p, .5)}</g></g>'
-    for i, (x, y, s, r) in enumerate(((62, 24, 3.6, -30), (138, 20, 3.2, 35), (76, 8, 2.4, 10), (128, 44, 2.6, -50), (56, 50, 2.2, 70), (150, 56, 2.4, 20))):
-        ex += f'<g style="animation:hover {2.2 + i * .3}s ease-in-out {-i * .4}s infinite">{shard(x, y, s, r, "m")}</g>'
-    ex += spark(156, 12, 3.6, "#ffd6f6", 'style="animation:tw 2s ease-in-out infinite"') + spark(44, 14, 2.8, "#fff", 'style="animation:tw 2.6s ease-in-out -1s infinite"')
-    return piece("m", 100, 18, "open", [], ex, p, 200)
-
-
-def piece_right():
-    p = "pr"
-    ex = shard(88, 56, 2.8, -30, "g") + shard(176, 62, 2.4, 40, "g") + shard(30, 66, 2, 20, "g")
-    ex += spark(98, 18, 3.2, "#fff2c2", 'style="animation:tw 2.2s ease-in-out infinite"') + spark(170, 16, 2.4, GOLD, 'style="animation:tw 2.8s ease-in-out -1.2s infinite"')
-    return piece("g", 134, 16, "ajar", [("r", 40, 50, 9), ("m", 6, 40, 7)], ex, p)
 
 
 def side_trace(col, pts, h, p):
@@ -292,69 +69,6 @@ def bottom_accent():
     g += shard(46, 38, 6, 25, "m") + shard(30, 46, 3.6, -40, "m") + shard(56, 50, 2.6, 70, "m")
     g += f'<g style="animation:pulse 2.4s ease-in-out infinite">{chip(18, 30, 3.4, "m")}</g>' + spark(60, 22, 3, "#ffd6f6", 'style="animation:tw 2.2s ease-in-out infinite"')
     return d + g, "0 0 70 60"
-
-
-# ── Effet : la caisse tombe, tremble, s'ouvre ────────────────────────────────
-EKF = ("@keyframes drop{0%{transform:translateY(-230px)}100%{transform:translateY(0)}}"
-       "@keyframes squash{0%,100%{transform:scale(1,1)}30%{transform:scale(1.12,.84)}65%{transform:scale(.96,1.05)}}"
-       "@keyframes shake{0%,100%{transform:rotate(0)}10%{transform:rotate(-4deg)}20%{transform:rotate(4deg)}30%{transform:rotate(-5deg)}40%{transform:rotate(5deg)}50%{transform:rotate(-3deg)}60%{transform:rotate(4deg)}70%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}"
-       "@keyframes ring{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.8);opacity:0}}"
-       "@keyframes seam{0%{opacity:0}100%{opacity:1}}"
-       "@keyframes lidoff{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(70px,-150px) rotate(70deg);opacity:0}}"
-       "@keyframes beamup{0%{transform:scaleY(0);opacity:0}25%{opacity:1}100%{transform:scaleY(1);opacity:1}}"
-       "@keyframes flash{0%{opacity:0;transform:scale(.3)}20%{opacity:1}100%{opacity:0;transform:scale(2.2)}}"
-       "@keyframes rays{0%{transform:rotate(0);opacity:0}15%{opacity:1}100%{transform:rotate(40deg);opacity:.7}}"
-       "@keyframes burst{0%{transform:translate(0,0) rotate(0) scale(.4);opacity:0}10%{opacity:1}80%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1);opacity:0}}"
-       "@keyframes rain{0%{transform:translateY(-40px);opacity:0}20%{opacity:1}100%{transform:translateY(120px);opacity:0}}"
-       "@keyframes out{0%,80%{opacity:1}100%{opacity:0}}@keyframes late{0%{opacity:0}100%{opacity:.28}}@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}"
-       "@keyframes streak{0%{opacity:0}30%{opacity:.9}100%{opacity:0}}")
-
-
-def scene():
-    p = "sc"
-    d = "<defs>" + metal_defs(p) + rar_defs(p, "m") + blur(p + "bb", 6) + "</defs>" + style(EKF)
-    cx, cy, s = 212, 128, 21
-    P = proj(cx, cy, s)
-    tb = "transform-box:view-box;"
-    g = '<g style="animation:out 4.8s ease-out forwards">'
-    # voile violet qui s'installe en haut à droite
-    g += f'<ellipse cx="230" cy="70" rx="150" ry="120" fill="url(#{p}mg)" opacity=".55" style="animation:seam 1.2s ease-out both"/>'
-    # rayons tournants derrière (après l'ouverture)
-    rays = "".join(path(poly([(cx, cy - 24), (cx + 240 * math.cos(math.radians(a - 3)), cy - 24 + 240 * math.sin(math.radians(a - 3))),
-                               (cx + 240 * math.cos(math.radians(a + 3)), cy - 24 + 240 * math.sin(math.radians(a + 3)))]), MAG, extra='opacity=".22"') for a in range(-172, -4, 14))
-    g += f'<g style="transform-origin:{cx}px {cy - 24}px;{tb}animation:rays 2.6s ease-out 1.9s both">{rays}</g>'
-    # faisceau
-    g += f'<g style="transform-origin:{cx}px {cy - 22}px;{tb}animation:beamup .8s cubic-bezier(.2,.9,.3,1) 1.9s both">{beam(cx, cy - 22, 26, 58, 170, "m", p) + beam(cx, cy - 22, 30, 70, 190, "m", p, False)}</g>'
-    # traînée de chute
-    g += f'<g style="animation:streak .8s ease-out both">' + "".join(path(f"M{x} {cy - 160}V{cy - 40}", stroke=MAG, w=w_, extra='opacity=".6"') for x, w_ in ((cx - 18, 2), (cx + 4, 3), (cx + 22, 1.5))) + "</g>"
-    # onde d'impact
-    g += f'<ellipse cx="{cx}" cy="{cy + 6}" rx="44" ry="13" fill="none" stroke="{MAG}" stroke-width="3" style="transform-origin:{cx}px {cy + 6}px;{tb}animation:ring .7s ease-out .7s both;opacity:0"/>'
-    # caisse : chute, écrasement, tremblement ; couvercle qui s'envole
-    lidg = lid(P, 1.1, "m", p, 1.2)
-    seam = f'<g style="animation:seam 1s ease-in .9s both">' + f'<g filter="url(#{p}bl)">' + prism(P, 1.03, .35, 1.1, 1.18, {"R": MAG, "F": MAG, "L": MAG}, 0) + "</g></g>"
-    body = crate(cx, cy, s, "m", p, "open")
-    g += (f'<g style="animation:drop .7s cubic-bezier(.55,0,1,.6) both"><g style="transform-origin:{cx}px {cy + 10}px;{tb}animation:squash .35s ease-out .7s both">'
-          f'<g style="transform-origin:{cx}px {cy + 10}px;{tb}animation:shake .9s linear 1s both">{body}{seam}'
-          f'<g style="transform-origin:{cx}px {cy - 30}px;{tb}animation:lidoff .9s cubic-bezier(.2,.7,.4,1) 1.9s both">{lidg}</g></g></g></g>')
-    # éclair blanc
-    g += f'<circle cx="{cx}" cy="{cy - 26}" r="40" fill="#fff" filter="url(#{p}bb)" style="transform-origin:{cx}px {cy - 26}px;{tb}animation:flash .7s ease-out 1.9s both;opacity:0"/>'
-    # pluie d'éclats projetés
-    import random
-    R = random.Random(7)
-    for i in range(16):
-        a = math.radians(-160 + i * 9.5 + R.uniform(-4, 4))
-        dist = R.uniform(70, 150)
-        dx, dy = dist * math.cos(a), dist * math.sin(a) * .9
-        k = "m" if i % 4 else ("g" if i % 8 else "r")
-        g += (f'<g style="--x:{f(dx)}px;--y:{f(dy)}px;--r:{R.randint(-220, 220)}deg;transform-origin:{cx}px {cy - 30}px;{tb}animation:burst {R.uniform(1.2, 1.8):.2f}s cubic-bezier(.1,.8,.3,1) {1.95 + R.uniform(0, .25):.2f}s both">'
-              f'{shard(cx, cy - 30, R.uniform(3, 7), R.randint(0, 180), k)}</g>')
-    for i in range(10):
-        x, y = R.uniform(90, 300), R.uniform(0, 120)
-        g += f'<g style="animation:rain {R.uniform(1.8, 2.6):.2f}s ease-in {2.2 + R.uniform(0, 1.2):.2f}s both">{spark(x, y, R.uniform(2, 4.5), "#ffd6f6" if i % 2 else "#fff")}</g>'
-    g += "</g>"
-    # état calme : petite plaque hexagonale en haut à droite
-    g += f'<g style="animation:late 1s ease-out 4.4s both"><g style="animation:pulse 3s ease-in-out infinite">{chip(276, 22, 7, "m")}{spark(262, 38, 3, "#ffd6f6")}</g></g>'
-    return d + g
 
 
 # ── Bandeau : arène nocturne ─────────────────────────────────────────────────
@@ -437,53 +151,361 @@ def banner():
     return d + g
 
 
+# ── Images 3D (rendues par tools/blender/rl_crates.py, assemblées par tools/blender/rl_strips.py) ───────────
+IMG = "/packs/rl-drop/"
+SPIN = {"r": "import-spin.webp", "g": "exotique-spin.webp", "m": "marche-noir-spin.webp"}
+STOP = ("@media (prefers-reduced-motion:reduce){{{0}{{animation:none!important}}}}"
+        "html[data-motion=off] {1}{{animation:none!important}}")
+CSSKF = ("@keyframes rlspin{from{background-position:0 0}to{background-position:100% 0}}"
+         "@keyframes rlhov{from{transform:translateY(0)}to{transform:translateY(-6%)}}")
+
+
+def spin_bg(k):
+    return f"url({IMG}{SPIN[k]}) 0 0/2400% 100% no-repeat"
+
+
+# ── Décorations d'avatar : la caisse 3D flotte au-dessus de l'avatar sur un socle de lumière ────────────
+FKF = ("@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}@keyframes rise{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-26px);opacity:0}}"
+       "@keyframes zap{0%,80%,100%{opacity:0}83%,90%{opacity:1}86%{opacity:.25}}@keyframes sweep{0%{transform:rotate(-30deg)}100%{transform:rotate(30deg)}}")
+
+
+def pad(col, p):
+    """Socle holographique en perspective juste au-dessus de la tête (la caisse 3D se pose dessus)."""
+    g = f'<ellipse cx="50" cy="5" rx="30" ry="9" fill="url(#{p}pg)"/>'
+    g += f'<g style="animation:pulse 2.6s ease-in-out infinite"><ellipse cx="50" cy="5" rx="21" ry="5.2" fill="none" stroke="{col}" stroke-width="1.6" filter="url(#{p}bs)"/>'
+    g += f'<ellipse cx="50" cy="5" rx="21" ry="5.2" fill="none" stroke="{mix(col, "#ffffff", .6)}" stroke-width=".55"/></g>'
+    g += f'<ellipse cx="50" cy="5" rx="26" ry="6.6" fill="none" stroke="{col}" stroke-width=".6" stroke-dasharray="2 3 7 3" opacity=".7"/>'
+    return g
+
+
+def fdefs(p, col):
+    return ("<defs>" + rg(p + "pg", [(0, col, .55), (.5, col, .18), (1, col, 0)]) + blur(p + "bs", .9) + blur(p + "bl", 2.4)
+            + lg(p + "met", [(0, "#d9dee8"), (.45, "#6b7282"), (1, "#22252d")]) + "</defs>" + style(FKF))
+
+
+def frame_import():
+    """Import : deux pinces d'acier boulonnées tiennent un arc rouge, comme un berceau de levage."""
+    p, col = "fi", RED
+    g = pad(col, p)
+    g += path(arcp(50, 50, 55, 200, 340), stroke=col, w=2.2, extra=f'filter="url(#{p}bs)" opacity=".75"') + path(arcp(50, 50, 55, 200, 340), stroke="#ffb3ba", w=.6)
+    for a in (205, 335):
+        x, y = 50 + 55 * math.cos(math.radians(a)), 50 + 55 * math.sin(math.radians(a))
+        g += (f'<g transform="translate({f(x)} {f(y)}) rotate({a + 90})">' + path("M-5 -3.5H5L6.5 0L5 3.5H-5L-6.5 0Z", f"url(#{p}met)", "#15171c", .6)
+              + path("M-4 -1.2H4", stroke="#fff", w=.5, extra='opacity=".6"') + '<circle cx="-3" cy="1.4" r=".9" fill="#2a2d35"/><circle cx="3" cy="1.4" r=".9" fill="#2a2d35"/></g>')
+    for i, a in enumerate(range(222, 330, 9)):
+        x0, y0 = 50 + 58.5 * math.cos(math.radians(a)), 50 + 58.5 * math.sin(math.radians(a))
+        x1, y1 = 50 + 61 * math.cos(math.radians(a)), 50 + 61 * math.sin(math.radians(a))
+        g += path(f"M{f(x0)} {f(y0)}L{f(x1)} {f(y1)}", stroke=col if i % 3 else "#ffd0d4", w=.9, extra='opacity=".8"')
+    g += spark(84, 2, 3, "#ffd0d4", 'style="animation:tw 2.2s ease-in-out infinite"')
+    return fdefs(p, col) + g
+
+
+def frame_exotique():
+    """Exotique : couronne de facettes dorées taillées en chevrons, poussière d'or qui monte."""
+    p, col = "fe", GOLD
+    g = pad(col, p)
+    for i, a in enumerate(range(200, 345, 12)):
+        r0 = 53 + (2.4 if i % 2 else 0)
+        pts = [(50 + r0 * math.cos(math.radians(a - 4.5)), 50 + r0 * math.sin(math.radians(a - 4.5))),
+               (50 + (r0 + 5.5) * math.cos(math.radians(a)), 50 + (r0 + 5.5) * math.sin(math.radians(a))),
+               (50 + r0 * math.cos(math.radians(a + 4.5)), 50 + r0 * math.sin(math.radians(a + 4.5))),
+               (50 + (r0 - 1.4) * math.cos(math.radians(a)), 50 + (r0 - 1.4) * math.sin(math.radians(a)))]
+        g += path(poly(pts), "#fff1bf" if i % 3 == 1 else ("#ffc23a" if i % 2 else "#b77a14"), "#4a2e05", .4)
+    g += path(arcp(50, 50, 52, 198, 342), stroke="#ffe08a", w=.7, extra='opacity=".9"')
+    for i, (x, y) in enumerate(((20, 12), (78, 8), (32, -2), (68, -6), (88, 22))):
+        g += f'<g style="animation:rise {2.6 + i * .4}s ease-out {-i * .7}s infinite">' + spark(x, y, 2.2 + (i % 2), "#fff3c4" if i % 2 else col) + "</g>"
+    return fdefs(p, col) + g
+
+
+def frame_marche_noir():
+    """Marché noir : arc brisé en segments, arcs électriques magenta et fumée qui s'échappe à gauche."""
+    p, col = "fm", MAG
+    d = fdefs(p, col).replace("</defs>", rg(p + "smk", [(0, "#3a0638", .7), (.6, "#1a0220", .35), (1, "#000", 0)]) + "</defs>")
+    g = f'<ellipse cx="10" cy="20" rx="24" ry="30" fill="url(#{p}smk)"/>' + pad(col, p)
+    for a0 in (196, 226, 262, 300, 322):
+        g += path(arcp(50, 50, 55, a0, a0 + 20), stroke=col, w=2.2, extra=f'filter="url(#{p}bs)" opacity=".8"') + path(arcp(50, 50, 55, a0, a0 + 20), stroke="#ffd6f6", w=.6)
+    g += f'<g style="animation:zap 2.9s linear infinite">' + path("M14 18L9 10L13 9L8 0", stroke="#ffd6f6", w=.9, extra=f'filter="url(#{p}bs)"') + path("M14 18L9 10L13 9L8 0", stroke="#fff", w=.4) + "</g>"
+    g += f'<g style="animation:zap 3.6s linear -1.4s infinite">' + path("M86 14L92 7L88 5L94 -3", stroke="#fff", w=.5) + "</g>"
+    return d + g
+
+
+def frame_css3d(v, k, art, glow):
+    """Le SVG (lueur, socle, arc) sur ::before ; la caisse 3D qui tourne sur ::after (bande WebP, 24 vues)."""
+    sel = f".av.fr-{v}::after"
+    return (f'.av.fr-{v}::before{{inset:-20%;border-radius:0;border:0;background:{svg(art, "-20 -20 140 140")} center/100% 100% no-repeat;'
+            f'-webkit-mask:none;mask:none;box-shadow:none;animation:none;filter:drop-shadow(0 0 3px {glow})}}'
+            f'{sel}{{content:"";left:22%;top:-42%;width:56%;height:56%;right:auto;bottom:auto;background:{spin_bg(k)};'
+            f'filter:drop-shadow(0 3px 2px #000c) drop-shadow(0 0 4px {glow});animation:rlspin 4.8s steps(24,jump-none) infinite,rlhov 2.6s ease-in-out infinite alternate}}'
+            + STOP.format(sel, sel))
+
+
+# ── Cadre de profil : les trois caisses 3D sur une poutre de vitrine ─────────────────────────────────────
+def truss():
+    """Poutre treillis d'acier sous les caisses, bande de LED tricolore."""
+    p = "tr"
+    d = "<defs>" + lg(p + "m", [(0, "#8b93a3"), (.4, "#3a404c"), (1, "#14161b")]) + blur(p + "b", 1.4) + "</defs>"
+    g = path("M0 6H400V11H0Z", f"url(#{p}m)", "#07080b", .6) + path("M0 22H400V26H0Z", f"url(#{p}m)", "#07080b", .6)
+    g += "".join(path(f"M{x} 11L{x + 10} 22M{x + 20} 11L{x + 10} 22", stroke="#4a515e", w=1.6) for x in range(0, 400, 20))
+    g += "".join(f'<circle cx="{x}" cy="8.5" r=".9" fill="#c9cfda"/>' for x in range(10, 400, 20))
+    for x0, x1, c in ((0, 133, RED), (133, 267, MAG), (267, 400, GOLD)):
+        g += path(f"M{x0 + 6} 11.6H{x1 - 6}", stroke=c, w=2.4, extra=f'filter="url(#{p}b)" style="animation:fl 3s ease-in-out infinite"') + path(f"M{x0 + 6} 11.6H{x1 - 6}", stroke=mix(c, "#ffffff", .5), w=.6)
+    return d + style(PKF) + g, "0 0 400 28"
+
+
+def pframe_css3d(sides, bot):
+    ts, tvb = truss()
+    (ls, lvb), (rs, rvb), sw, sh, st = sides
+    bs, bvb, bw, bh = bot
+    return ('.pfr.pf-rl-drop{box-shadow:none;background:none;border:0;filter:drop-shadow(0 3px 3px #000a)}'
+            f'.pfr.pf-rl-drop::before{{inset:-6px -10px auto -10px;height:96px;border-radius:0;z-index:2;'
+            f'background:url({IMG}vitrine.webp) center top/auto 76px no-repeat,{svg(ts, tvb, "preserveAspectRatio=" + chr(39) + "none" + chr(39))} center 62px/100% 14px no-repeat}}'
+            f'.pfr.pf-rl-drop::after{{inset:0;border-radius:inherit;border:0;background:{svg(ls, lvb)} left -4px top {st}px/{sw}px {sh}px no-repeat,'
+            f'{svg(rs, rvb)} right -4px top {st}px/{sw}px {sh}px no-repeat,{svg(bs, bvb)} right -6px bottom -6px/{bw}px {bh}px no-repeat}}')
+
+
+# ── Carte de profil : arène de foot-voiture la nuit + vitrine de la caisse Marché noir ───────────────────
+AKF = ("@keyframes lamp{0%,100%{opacity:.55}50%{opacity:.8}}@keyframes haze{0%{transform:translateX(-30px)}100%{transform:translateX(30px)}}"
+       "@keyframes flash{0%,93%,100%{opacity:0}95%{opacity:1}}")
+
+
+def arena():
+    """Stade nocturne : ciel bleu nuit, anneau de toit éclairé, gradins à rangées, 4 mâts en treillis, pelouse tondue en bandes."""
+    import random
+    R = random.Random(7)
+    p = "ar"
+    d = ("<defs>" + lg(p + "sky", [(0, "#020409"), (.55, "#07101c"), (1, "#14263a")])
+         + lg(p + "cone", [(0, ("#fff6dc", .5)), (.6, ("#cfe6ff", .12)), (1, ("#cfe6ff", 0))])
+         + lg(p + "fade", [(0, ("#0b0c10", 0)), (1, ("#0b0c10", 1))])
+         + lg(p + "turf", [(0, "#0c2a22"), (1, "#123d30")])
+         + rg(p + "mist", [(0, "#bfe0ff", .22), (1, "#bfe0ff", 0)])
+         + '<pattern id="arseat" width="6" height="4" patternUnits="userSpaceOnUse"><rect width="6" height="4" fill="#0a111c"/><rect x=".6" y=".8" width="4.4" height="1.6" rx=".5" fill="#152338"/></pattern>'
+         + blur(p + "b6", 6) + blur(p + "b2", 1.6) + "</defs>" + style(AKF))
+    g = f'<rect width="800" height="300" fill="url(#{p}sky)"/>'
+    # toit annulaire + rampe de lumière
+    g += path("M-20 70Q400 0 820 70V84Q400 16 -20 84Z", "#0d1522", "#25364d", 1)
+    g += "".join(f'<rect x="{f(x - 3)}" y="{f(78 - 62 * (1 - ((x - 400) / 420) ** 2) + 2)}" width="6" height="2" fill="#fff4d6" opacity=".9"/>' for x in range(20, 800, 26))
+    # gradins (3 étages) avec rangées de sièges et foule clairsemée
+    for i, (top, bot, col) in enumerate(((96, 132, "#0b1320"), (134, 168, "#0a111c"), (170, 196, "#090f18"))):
+        k = 1 - i * .12
+        g += path(f"M-20 {bot}Q400 {bot - 92 * k} 820 {bot}V{bot + 4}Q400 {bot - 88 * k} -20 {bot + 4}Z", "#1d2b40")
+        g += path(f"M-20 {top}Q400 {top - 92 * k} 820 {top}V{bot}Q400 {bot - 92 * k} -20 {bot}Z", "url(#arseat)", "#22324a", .8)
+    dots = ""
+    for _ in range(140):
+        x = R.uniform(0, 800)
+        t = (x - 400) / 420
+        y = R.uniform(100, 192) - 80 * (1 - t * t)
+        dots += f'<rect x="{f(x)}" y="{f(y)}" width="1.6" height="1.6" fill="{R.choice(("#ffe9b8", "#cfe0ff", "#ffffff"))}" opacity="{f(R.uniform(.15, .55))}"/>'
+    g += dots
+    # mâts d'éclairage en treillis + cônes de lumière
+    for x, top, side in ((60, 26, 1), (250, 44, 1), (550, 44, -1), (740, 26, -1)):
+        g += f'<g style="animation:lamp {4 + x % 3}s ease-in-out {-(x % 5)}s infinite">' + path(poly([(x - 16, top + 6), (x + 16, top + 6), (x + side * 260 + 90, 300), (x + side * 260 - 90, 300)]), f"url(#{p}cone)", extra=f'filter="url(#{p}b6)"') + "</g>"
+        g += path(f"M{x - 4} {top + 14}L{x - 8} 200M{x + 4} {top + 14}L{x + 8} 200", stroke="#2b3a52", w=1.4)
+        g += "".join(path(f"M{f(x - 4 - 4 * (yy - top) / 186)} {yy}L{f(x + 4 + 4 * (yy + 12 - top) / 186)} {yy + 12}", stroke="#2b3a52", w=.8) for yy in range(top + 16, 196, 12))
+        g += path(f"M{x - 17} {top - 6}H{x + 17}V{top + 10}H{x - 17}Z", "#1a2434", "#3d4e68", .8)
+        g += "".join(f'<rect x="{x - 15 + c * 7.5}" y="{top - 4 + r * 7}" width="6" height="5.4" rx="1" fill="#fffbea"/>' for c in range(4) for r in range(2))
+        g += f'<ellipse cx="{x}" cy="{top + 2}" rx="30" ry="15" fill="#fff6dc" opacity=".35" filter="url(#{p}b6)"/>'
+    g += f'<g style="animation:flash 7s linear infinite"><circle cx="318" cy="128" r="2" fill="#fff"/><circle cx="318" cy="128" r="7" fill="#fff" opacity=".4" filter="url(#{p}b2)"/></g>'
+    g += f'<g style="animation:flash 9s linear -4s infinite"><circle cx="612" cy="140" r="1.8" fill="#fff"/><circle cx="612" cy="140" r="6" fill="#fff" opacity=".4" filter="url(#{p}b2)"/></g>'
+    # pelouse en perspective, bandes de tonte, lignes, buts
+    g += path("M-80 300L130 204H670L880 300Z", f"url(#{p}turf)")
+    for i in range(10):
+        if i % 2:
+            xa, xb = 130 + i * 54, 130 + (i + 1) * 54
+            g += path(f"M{xa} 204L{xb} 204L{f(-80 + (xb - 130) * 960 / 540)} 300L{f(-80 + (xa - 130) * 960 / 540)} 300Z", "#0f3529", extra='opacity=".8"')
+    g += path("M130 204H670M400 204V300M-80 300L130 204M880 300L670 204", stroke="#d8efe6", w=1.4, extra='opacity=".55"')
+    g += f'<ellipse cx="400" cy="244" rx="120" ry="20" fill="none" stroke="#d8efe6" stroke-width="1.3" opacity=".5"/>'
+    for x, s in ((150, 1), (650, -1)):
+        g += path(f"M{x} 204V176H{x + s * 34}V200", stroke="#e8eef5", w=2) + "".join(path(f"M{x + s * c} 178V203", stroke="#9fb0c4", w=.4, extra='opacity=".6"') for c in range(4, 34, 5))
+    g += f'<g style="animation:haze 14s ease-in-out infinite alternate"><ellipse cx="400" cy="212" rx="380" ry="26" fill="url(#{p}mist)"/></g>'
+    g += f'<rect y="210" width="800" height="90" fill="url(#{p}fade)"/>'
+    return d + g
+
+
+def carbon_tile():
+    """Fibre de carbone tissée (sergé 2×2), tuile de 12 px."""
+    return ('<defs><linearGradient id="c1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0c0d11"/><stop offset=".5" stop-color="#1a1c22"/><stop offset="1" stop-color="#0c0d11"/></linearGradient>'
+            '<linearGradient id="c2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0b0e"/><stop offset=".5" stop-color="#15171c"/><stop offset="1" stop-color="#0a0b0e"/></linearGradient></defs>'
+            '<rect width="12" height="12" fill="#0b0c0f"/><rect width="6" height="6" fill="url(#c1)"/><rect x="6" y="6" width="6" height="6" fill="url(#c1)"/>'
+            '<rect x="6" width="6" height="6" fill="url(#c2)"/><rect y="6" width="6" height="6" fill="url(#c2)"/>')
+
+
+def plate():
+    """Plaque d'acier vissée en bas à droite : emblème octogonal gravé, trois diodes de rareté, bande de danger."""
+    p = "pt"
+    d = ("<defs>" + lg(p + "m", [(0, "#4b525f"), (.3, "#2a2f38"), (.7, "#1b1f26"), (1, "#30353f")], 0, 0, 1, 1)
+         + blur(p + "b", 1.2) + '<pattern id="pthz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#14140f"/><rect width="4" height="8" fill="#c9900f"/></pattern>'
+         + "</defs>" + style("@keyframes led{0%,100%{opacity:.5}50%{opacity:1}}"))
+    g = path("M10 8H118V82H10L4 76V14Z", f"url(#{p}m)", "#07080a", .8) + path("M11 9.5H116", stroke="#8a93a3", w=.6, extra='opacity=".7"')
+    for x, y in ((14, 14), (110, 14), (14, 74), (110, 74)):
+        g += f'<circle cx="{x}" cy="{y}" r="2.6" fill="#1a1d23" stroke="#5b6372" stroke-width=".6"/>' + path(f"M{x - 1.6} {y + .8}L{x + 1.6} {y - .8}", stroke="#0a0b0d", w=.7)
+    oc = [(48 + 17 * math.cos(math.radians(a)), 40 + 17 * math.sin(math.radians(a))) for a in range(22, 382, 45)]
+    g += path(poly(oc), "#14171c", "#06070a", 1.2) + path(poly(oc), "none", "#7d8696", .5, 'transform="translate(.6 .8)" opacity=".6"')
+    oc2 = [(48 + 8 * math.cos(math.radians(a)), 40 + 8 * math.sin(math.radians(a))) for a in range(22, 382, 45)]
+    g += path(poly(oc2), "none", "#6c7586", .9)
+    for i, c in enumerate((RED, GOLD, MAG)):
+        y = 26 + i * 11
+        g += f'<g style="animation:led {2.4 + i * .7}s ease-in-out {-i * .6}s infinite"><circle cx="86" cy="{y}" r="5" fill="{c}" opacity=".45" filter="url(#{p}b)"/><circle cx="86" cy="{y}" r="2.2" fill="{mix(c, "#ffffff", .45)}"/></g>'
+        g += path(f"M94 {y}H108", stroke="#4a5160", w=1.4)
+    g += path("M10 66H118V76H10Z", "url(#pthz)", extra='opacity=".85"')
+    return d + g, "0 0 122 86"
+
+
+def pedestal():
+    """Socle de vitrine sous la caisse : disque d'acier biseauté, anneau lumineux, colonne de lumière."""
+    p = "pd"
+    d = ("<defs>" + lg(p + "col", [(0, (MAG, 0)), (.6, (MAG, .22)), (1, (MAG, .5))]) + lg(p + "t", [(0, "#4d5462"), (1, "#1a1d24")])
+         + lg(p + "s", [(0, "#22262e"), (.5, "#0f1115"), (1, "#22262e")], 0, 0, 1, 0) + blur(p + "b", 1.6) + "</defs>"
+         + style("@keyframes col{0%,100%{opacity:.6}50%{opacity:1}}"))
+    g = f'<path d="M22 86L34 20H66L78 86Z" fill="url(#{p}col)" style="animation:col 3s ease-in-out infinite" filter="url(#{p}b)"/>'
+    g += path("M12 88a38 9 0 0 0 76 0v6a38 9 0 0 1 -76 0Z", f"url(#{p}s)", "#06070a", .6)
+    g += f'<ellipse cx="50" cy="88" rx="38" ry="9" fill="url(#{p}t)" stroke="#06070a" stroke-width=".6"/>'
+    g += f'<ellipse cx="50" cy="88" rx="31" ry="6.6" fill="none" stroke="{MAG}" stroke-width="2" filter="url(#{p}b)"/><ellipse cx="50" cy="88" rx="31" ry="6.6" fill="none" stroke="#ffc6f2" stroke-width=".6"/>'
+    return d + g, "0 0 100 100"
+
+
+def pcard_css():
+    ps, pvb = pedestal()
+    pl, plvb = plate()
+    box = "left:auto;right:5%;top:8px;bottom:auto;width:min(31%,136px);height:auto;aspect-ratio:1"
+    sel = ".pcd-rl-arene::after"
+    return (f'.pcd-rl-arene{{background:{svg(arena(), "0 0 800 300", "preserveAspectRatio=" + chr(39) + "xMidYMax slice" + chr(39))} center top/100% 44% no-repeat,'
+            f'{svg(pl, plvb)} right 10px bottom 10px/104px 74px no-repeat,'
+            f'linear-gradient(180deg,#0b0c1000 40%,#0b0c10b0 60%,#07080be0 100%),'
+            f'{svg(carbon_tile(), "0 0 12 12")} 0 0/12px 12px repeat,#0b0c10}}'
+            f'.pcd-rl-arene::before{{{box};background:{svg(ps, pvb)} center/100% 100% no-repeat;transform:translateY(14%)}}'
+            f'{sel}{{{box};background:{spin_bg("m")};filter:drop-shadow(0 4px 3px #000d) drop-shadow(0 0 6px #ff2bd055);'
+            f'animation:rlspin 6s steps(24,jump-none) infinite}}' + STOP.format(sel, sel))
+
+
+# ── Effet : chute de la caisse Exotique, rebond, ouverture, faisceau, jante révélée ──────────────────────
+# Bande ouverture.webp : 32 images 256×256 jouées en 2,4 s à partir de 0,3 s, dans le carré haut droit (56 % du carré de la scène,
+# carré calé à droite, 380 px au plus : le SVG et la bande restent alignés quelle que soit la largeur de la carte).
+LAND = (.5, .86)      # point d'impact (fraction de l'image 256), mesuré sur les rendus
+TOPF = (.47, .6)      # haut de la caisse ouverte (source du faisceau)
+EKF = ("@keyframes a{0%{opacity:0}100%{opacity:1}}@keyframes z{0%{opacity:1}100%{opacity:0}}"
+       "@keyframes ring{0%{transform:scale(.15);opacity:1}100%{transform:scale(2.4);opacity:0}}"
+       "@keyframes reti{0%{transform:scale(1.8) rotate(-60deg);opacity:0}30%{opacity:1}100%{transform:scale(.9) rotate(0);opacity:1}}"
+       "@keyframes fall{0%{transform:translateY(-60px);opacity:0}30%{opacity:.9}100%{transform:translateY(40px);opacity:0}}"
+       "@keyframes puff{0%{transform:translate(0,0) scale(.3);opacity:.8}100%{transform:translate(var(--x),-6px) scale(1.6);opacity:0}}"
+       "@keyframes spk{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--x),var(--y));opacity:0}}"
+       "@keyframes rays{0%{transform:rotate(-12deg) scale(.2);opacity:0}25%{opacity:1}100%{transform:rotate(14deg) scale(1);opacity:.9}}"
+       "@keyframes flare{0%{transform:scale(.2);opacity:0}25%{transform:scale(1.2);opacity:1}100%{transform:scale(.8);opacity:.0}}"
+       "@keyframes up{0%{transform:translate(0,0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),-120px) rotate(200deg);opacity:0}}"
+       "@keyframes halo{0%{transform:scale(.3);opacity:0}30%{opacity:1}100%{transform:scale(1.5);opacity:0}}"
+       "@keyframes late{0%{opacity:0}100%{opacity:.26}}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}")
+
+
+def at_(name, dur, delay, tm="ease-out", origin=None, more=""):
+    o = f"transform-origin:{origin};transform-box:view-box;" if origin else ""
+    return f'style="{o}animation:{name} {dur}s {tm} {delay}s 1 both{more}"'
+
+
+def scene():
+    p = "ef"
+    gx, gy = 132 + LAND[0] * 168, LAND[1] * 168
+    tx, ty = 132 + TOPF[0] * 168, TOPF[1] * 168
+    d = ("<defs>" + lg(p + "spot", [(0, ("#fff4d0", .0)), (.25, ("#fff4d0", .28)), (1, ("#ffd27a", .5))])
+         + lg(p + "ray", [(0, ("#fff6d6", .95)), (.4, ("#ffc23a", .45)), (1, ("#ffc23a", 0))], 0, 1, 0, 0)
+         + rg(p + "fl", [(0, "#ffffff", 1), (.25, "#fff1c0", .9), (.6, "#ffc23a", .35), (1, "#ffc23a", 0)])
+         + rg(p + "dust", [(0, "#cdbfa8", .55), (1, "#cdbfa8", 0)])
+         + blur(p + "b3", 3) + blur(p + "b1", 1) + "</defs>" + style(EKF))
+    # acte 1 : un projecteur cherche le point d'impact, la cible se verrouille
+    g = (f'<g {at_("z", .8, 3.2)}><path d="M{f(gx - 10)} -10L{f(gx + 10)} -10L{f(gx + 46)} {f(gy + 4)}L{f(gx - 46)} {f(gy + 4)}Z" fill="url(#{p}spot)" '
+          f'filter="url(#{p}b3)" {at_("a", .6, .1)}/></g>')
+    oc = poly([(gx + 34 * math.cos(math.radians(a)), gy + 9 * math.sin(math.radians(a))) for a in range(22, 382, 45)])
+    g += (f'<g {at_("z", .2, 1.05)}><g {at_("reti", .9, .1, origin=f"{f(gx)}px {f(gy)}px")}>' + path(oc, "none", GOLD, 1.4, 'stroke-dasharray="10 6"')
+          + path(f"M{f(gx - 44)} {f(gy)}h8M{f(gx + 36)} {f(gy)}h8", stroke="#fff3c4", w=1.2) + "</g></g>")
+    for i, x in enumerate((gx - 18, gx + 4, gx + 22, gx - 6)):  # traits de vitesse pendant la chute
+        g += f'<g {at_("fall", .45, .45 + i * .08, "linear")}>' + path(f"M{f(x)} {f(gy - 120)}v{40 + i * 8}", stroke="#fff3c4", w=1, extra='opacity=".7"') + "</g>"
+    # acte 2 : impact (onde, poussière, étincelles), puis ouverture : rayons, éclair, éclats d'or, halo autour de la jante
+    T = 1.05
+    g += f'<ellipse cx="{f(gx)}" cy="{f(gy)}" rx="40" ry="10" fill="none" stroke="#fff1c0" stroke-width="2.4" {at_("ring", .6, T, origin=f"{f(gx)}px {f(gy)}px")}/>'
+    g += f'<ellipse cx="{f(gx)}" cy="{f(gy)}" rx="30" ry="7" fill="none" stroke="{GOLD}" stroke-width="1.2" {at_("ring", .8, T + .08, origin=f"{f(gx)}px {f(gy)}px")}/>'
+    for i, (dx, s) in enumerate(((-52, 16), (-34, 12), (36, 13), (56, 17), (-14, 10), (18, 9))):
+        g += f'<ellipse cx="{f(gx + dx * .3)}" cy="{f(gy - 2)}" rx="{s}" ry="{f(s * .5)}" fill="url(#{p}dust)" style="--x:{dx}px;transform-box:fill-box;transform-origin:center;animation:puff {.9 + i * .1}s ease-out {T}s 1 both"/>'
+    for i, (dx, dy) in enumerate(((-60, -30), (-40, -52), (48, -44), (66, -22), (-22, -60), (26, -58), (-72, -8), (76, -6))):
+        g += f'<g style="--x:{dx}px;--y:{dy}px;animation:spk .55s cubic-bezier(.2,.7,.4,1) {T + i * .02}s 1 both">' + path(f"M{f(gx)} {f(gy - 4)}l{f(dx * .06)} {f(dy * .06)}", stroke="#fff6d6", w=1.4) + "</g>"
+    O = 1.65
+    rays = ""
+    for i in range(14):
+        a = -90 + (i - 6.5) * 13 + (3 if i % 2 else -3)
+        L = 150 if i % 3 else 210
+        w = 7 if i % 2 else 12
+        rays += f'<path d="M{f(tx - 2)} {f(ty)}L{f(tx - w)} {f(ty - L)}L{f(tx + w)} {f(ty - L)}L{f(tx + 2)} {f(ty)}Z" fill="url(#{p}ray)" transform="rotate({f(a + 90)} {f(tx)} {f(ty)})"/>'
+    g += f'<g {at_("z", .9, 3.4)}><g {at_("rays", 1.8, O, "cubic-bezier(.2,.8,.3,1)", f"{f(tx)}px {f(ty)}px")}>{rays}</g></g>'
+    g += f'<circle cx="{f(tx)}" cy="{f(ty)}" r="46" fill="url(#{p}fl)" {at_("flare", 1.1, O - .05, origin=f"{f(tx)}px {f(ty)}px")}/>'
+    for i, (dx, s, dl) in enumerate(((-40, 3.4, 0), (-18, 2.6, .15), (8, 3.8, .05), (30, 2.8, .25), (52, 3.2, .1), (-58, 2.4, .35), (20, 2.2, .45), (-6, 3, .55))):
+        sh = path(f"M{f(tx)} {f(ty - s)}L{f(tx + s * .6)} {f(ty)}L{f(tx)} {f(ty + s)}L{f(tx - s * .6)} {f(ty)}Z", "#ffe08a" if i % 2 else "#fff6d6", "#8a5a08", .3)
+        g += f'<g style="--x:{dx}px;transform-box:fill-box;transform-origin:center;animation:up {1.7 + (i % 3) * .3}s cubic-bezier(.2,.6,.4,1) {O + .1 + dl}s 1 both">{sh}</g>'
+    hy = ty - 64
+    g += f'<ellipse cx="{f(tx)}" cy="{f(hy)}" rx="40" ry="11" fill="none" stroke="#fff1c0" stroke-width="1.6" filter="url(#{p}b1)" {at_("halo", 1.2, 2.35, origin=f"{f(tx)}px {f(hy)}px")}/>'
+    # acte 3 : tout s'efface ; il reste un petit octogone doré en haut à droite (opacité 0,26)
+    em = poly([(282 + 8 * math.cos(math.radians(a)), 16 + 8 * math.sin(math.radians(a))) for a in range(22, 382, 45)])
+    g += f'<g {at_("late", 1, 4.4)}><g style="animation:bob 4s ease-in-out 5.4s infinite">' + path(em, "none", GOLD, 1.2) + spark(282, 16, 3.4, "#fff3c4") + "</g></g>"
+    return d + g
+
+
+def pfx_css3d():
+    sel = ".pfx-rl-ouverture::after"
+    return (f'.pfx-rl-ouverture::before{{background:{svg(scene(), "0 0 300 300")} center top/100% 100% no-repeat;animation:none;top:0;bottom:auto;left:auto;right:0;width:min(100%,380px);height:auto;aspect-ratio:1}}'
+            f'{sel}{{display:block;left:auto;right:0;top:0;bottom:auto;width:min(56%,213px);height:auto;aspect-ratio:1;background:url({IMG}ouverture.webp) 0 0/3200% 100% no-repeat;'
+            f'filter:drop-shadow(0 0 8px #ffb00055);animation:rlopen 2.4s steps(32,jump-none) .3s 1 both,rlgone .7s ease-in 3.6s 1 forwards}}'
+            '@keyframes rlopen{from{background-position:0 0}to{background-position:100% 0}}@keyframes rlgone{to{opacity:0}}'
+            '.pzfx .pfx-rl-ouverture::after{display:none}'
+            '@media (prefers-reduced-motion:reduce){.pfx-rl-ouverture::after{display:none}}')
+
+
+# ── Curseur et traînée ────────────────────────────────────────────────────────────────────────────────────
 def cursor_():
-    """Éclat de caisse taillé en flèche (facettes magenta, lumière de bord, étincelle dorée). Pointe en (2, 2)."""
-    p = "rlc"
-    o = "#3a0634"
-    arrow = "M2 2L2 23L7.6 18.2L11.4 26L15 24.4L11.4 16.8L19 16.4Z"
-    g = path(arrow, "none", MAG, 3, 'opacity=".35"')
-    g += path("M2 2L2 23L7.6 18.2L8.6 14Z", "#ffc2f1") + path("M2 2L8.6 14L19 16.4Z", MAG) + path("M7.6 18.2L11.4 26L15 24.4L11.4 16.8L8.6 14Z", "#9a0d80")
-    g += path("M2 2L8.6 14L7.6 18.2M8.6 14L11.4 16.8", "none", "#ffe6fa", .45, 'opacity=".8"')
-    g += path(arrow, "none", o, .8)
-    g += path("M2.9 4.2V20.6", stroke="#fff", w=.8, extra='opacity=".9"')
-    g += path("M4.2 4.6L15.6 15.4", stroke="#fff", w=.5, extra='opacity=".55"')
-    hx = [(8.4 + 2.4 * math.cos(math.radians(a)), 13.4 + 2.4 * math.sin(math.radians(a))) for a in range(30, 390, 60)]
-    g += path(poly(hx), "#3a0634", "#fff", .55) + path(poly([(8.4 + 1.1 * math.cos(math.radians(a)), 13.4 + 1.1 * math.sin(math.radians(a))) for a in range(0, 360, 60)]), GOLD)
-    g += spark(21.5, 7, 3.6, GOLD) + spark(21.5, 7, 1.6, "#fff")
-    return f'<g stroke="none">{g}</g>'
+    """Flèche d'acier chanfreinée (pointe en 2,2) + petite caisse 3D Marché noir rendue par Blender en bas à droite."""
+    png = base64.b64encode(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender", "rl_cursor.png"), "rb").read()).decode()
+    arrow = "M2 2L2 21L6.6 17L9.6 23.4L12.6 22L9.8 15.8L16 15.4Z"
+    g = path(arrow, "#2a2f39", "#06070a", 1.1) + path("M2 2L2 21L6.6 17L7.4 13Z", "#c9d0dc") + path("M2 2L7.4 13L16 15.4Z", "#8a93a4")
+    g += path("M2.9 4V18.6", stroke="#fff", w=.7) + path("M4 4.3L13.6 14.2", stroke=MAG, w=.6)
+    return f'<g stroke="none">{g}</g><image href="data:image/png;base64,{png}" x="11" y="11" width="17" height="17"/>'
+
+
+def trail_sprites():
+    """Étincelles de meuleuse orientées dans le sens de la souris : noyau blanc, queue de la couleur de rareté."""
+    out = []
+    for col in (GOLD, RED, MAG, "#fff1c0"):
+        g = (f'<defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{col}" stop-opacity="0"/>'
+             f'<stop offset=".7" stop-color="{col}" stop-opacity=".8"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>'
+             f'<path d="M-11 0L8 -1.4L11 0L8 1.4Z" fill="url(#t)"/><circle cx="8.6" cy="0" r="1.5" fill="#fff"/>'
+             f'<path d="M-4 2.6L3 1.6" stroke="{col}" stroke-width=".6" opacity=".7"/>')
+        out.append(sprite(g))
+    return out
+
 
 def build():
-    pl, pc, pr = piece_left(), piece_center(), piece_right()
     trace_l = side_trace("#ff4fd8", [(10, 0), (10, 30), (5, 40), (5, 92), (12, 102), (12, 150), (8, 160), (8, 200)], 200, "tl")
     trace_r = side_trace(GOLD, [(10, 0), (10, 22), (15, 30), (15, 70), (9, 78), (9, 130)], 130, "tr")
     css = [
-        frame_css("rl-import", frame_import(), glow="#ff334688"),
-        frame_css("rl-exotique", frame_exotique(), glow="#ffc23a88"),
-        frame_css("rl-marche-noir", frame_marche_noir(), glow="#ff2bd099"),
-        pframe_css("rl-drop", [(pl[0], pl[1], "left", 190), (pr[0], pr[1], "right", 190), (pc[0], pc[1], "center", 200)], 100, 0,
-                   sides=((trace_l, "0 0 20 200"), (trace_r, "0 0 20 130"), 20, 200, 70), bot=(*bottom_accent(), 70, 60), glow="#ff2bd066"),
-        pfx_css("rl-ouverture", scene()),
-        banner_css("rl-arene", banner()),
+        CSSKF,
+        frame_css3d("rl-import", "r", frame_import(), "#ff334688"),
+        frame_css3d("rl-exotique", "g", frame_exotique(), "#ffc23a88"),
+        frame_css3d("rl-marche-noir", "m", frame_marche_noir(), "#ff2bd099"),
+        pframe_css3d(((trace_l, "0 0 20 200"), (trace_r, "0 0 20 130"), 20, 200, 70), (*bottom_accent(), 70, 60)),
+        pfx_css3d(),
+        pcard_css(),
+        banner_css("rl-arene", banner()),       # ancien bandeau : gardé pour ceux qui l'ont acheté
         name_css("rl-exotique", "#ffe7a3", "0 1px 0 #3a2600,0 0 3px #ffd36e,0 0 10px #ffb000,0 0 22px #ff9d0077", "0%,100%{opacity:1}48%{opacity:1}50%{opacity:.82}53%{opacity:1}"),
     ]
-    sp = [sprite(f'<circle r="9" fill="{MAG}" opacity=".25"/>' + shard(0, 0, 7, 20, "m")),
-          sprite(f'<circle r="8" fill="{GOLD}" opacity=".3"/>' + spark(0, 0, 9, "#fff6d0") + spark(0, 0, 5, GOLD)),
-          sprite(f'<circle r="9" fill="{RED}" opacity=".25"/>' + shard(0, 0, 6.5, -25, "r"))]
     return {
         "css": "\n".join(css),
         "curs": {"rl-caisse": [cursor_(), 2, 2]},
-        "trails": {"rl-etincelles": {"sprites": sp, "size": [6, 12], "vx": [-.3, .3], "vy": [-.35, .1], "life": [420, 760], "seq": True}},
+        "trails": {"rl-etincelles": {"sprites": trail_sprites(), "size": [9, 16], "vx": [-.2, .2], "vy": [-.2, .2], "life": [260, 480],
+                                     "orient": True, "seq": True, "shrink": .2}},
         "labels": {"frame": [["rl-import", "Caisse Import"], ["rl-exotique", "Caisse Exotique"], ["rl-marche-noir", "Caisse Marché noir"]],
-                   "pframe": [["rl-drop", "Vitrine de drops"]], "effect": [["rl-ouverture", "Ouverture de caisse"]],
-                   "banner": [["rl-arene", "Arène de nuit"]], "name": [["rl-exotique", "Or exotique"]],
-                   "cur": [["rl-caisse", "Caisse"]], "trail": [["rl-etincelles", "Éclats de drop"]]},
-        "packs": {"rl-drop": ["RL DROP", "Caisses de récompense à facettes : Import, Exotique et Marché noir."]},
+                   "pframe": [["rl-drop", "Vitrine des trois caisses"]], "effect": [["rl-ouverture", "Ouverture de caisse"]],
+                   "pcard": [["rl-arene", "Arène de nuit"]], "banner": [["rl-arene", "Arène de nuit"]], "name": [["rl-exotique", "Or exotique"]],
+                   "cur": [["rl-caisse", "Caisse"]], "trail": [["rl-etincelles", "Étincelles de meuleuse"]]},
+        "packs": {"rl-drop": ["RL DROP", "Vraies caisses 3D : Import, Exotique et Marché noir, ouverture spectaculaire."]},
         "hero": {"rldrop": ["bn-rl-arene", "Nouveau"]},
         "en": {"Caisse Import": "Import crate", "Caisse Exotique": "Exotic crate", "Caisse Marché noir": "Black Market crate",
-               "Vitrine de drops": "Drop showcase", "Ouverture de caisse": "Crate opening", "Arène de nuit": "Night arena",
-               "Or exotique": "Exotic gold", "Caisse": "Crate", "Éclats de drop": "Drop shards", "Nouveau": "New",
-               "Caisses de récompense à facettes : Import, Exotique et Marché noir.": "Faceted reward crates: Import, Exotic and Black Market."},
+               "Vitrine des trois caisses": "Three-crate showcase", "Ouverture de caisse": "Crate opening", "Arène de nuit": "Night arena",
+               "Or exotique": "Exotic gold", "Caisse": "Crate", "Étincelles de meuleuse": "Grinder sparks", "Nouveau": "New",
+               "Vraies caisses 3D : Import, Exotique et Marché noir, ouverture spectaculaire.": "Real 3D crates: Import, Exotic and Black Market, with a spectacular opening."},
     }
 
 

@@ -203,6 +203,230 @@ CSS = [
              ("cr-tw", "{0%,100%{opacity:1}60%{opacity:1}64%{opacity:.8}68%{opacity:1}}", 4)),
 ]
 
+
+# ═══════════════════════ v4 : carte de profil, effet scénarisé ═══════════════════════
+from v4kit_e import crm, lg as klg, rg as krg, CARD_H, CARD_W, blur as kblur, full, glow as kglow, noise, pcard_css, pfx_css as pfx4, raster, relief, svg as svg4  # noqa: E402
+
+PID = "crystal-cavern"
+ALLDEFS = "<defs>" + "".join(DEFS.values()) + "</defs>"
+
+
+def stal(x, w, h, col, rim=None, seed=0):
+    """Stalactite irrégulière (pointe en bas), bord éclairé à droite."""
+    r = random.Random(seed)
+    k1, k2 = r.uniform(.3, .6), r.uniform(.55, .8)
+    d = (f"M{x - w:.1f} -2C{x - w * .8:.1f} {h * k1:.1f} {x - w * .3:.1f} {h * k2:.1f} {x:.1f} {h:.1f}"
+         f"C{x + w * .25:.1f} {h * k2:.1f} {x + w * .7:.1f} {h * k1:.1f} {x + w:.1f} -2Z")
+    g = f'<path d="{d}" fill="{col}"/>'
+    if rim:
+        g += f'<path d="M{x + w * .55:.1f} {h * .3:.1f}C{x + w * .6:.1f} {h * k1:.1f} {x + w * .2:.1f} {h * k2:.1f} {x:.1f} {h - 1:.1f}" stroke="{rim}" stroke-width=".9" fill="none" opacity=".55"/>'
+    return g
+
+
+def card_art():
+    R = random.Random(7)
+    W, H, WL = CARD_W, CARD_H, 158
+    d = (klg("vsky", [(0, "#04060c"), (.5, "#0a1424"), (1, "#0e1e34")])
+         + krg("vhaze", [(0, "#9fe6ff", .55), (.35, "#4aa8d8", .22), (1, "#1a3a6a", 0)])
+         + krg("vam", [(0, "#d9b8ff", .6), (.4, "#8a4dff", .2), (1, "#8a4dff", 0)])
+         + klg("vshaft", [(0, "#e6fbff", .5), (1, "#9fe6ff", 0)])
+         + klg("vpool", [(0, "#16324a"), (.3, "#0b1a2a"), (1, "#05090f")])
+         + klg("vdark", [(0, "#000", .2), (.3, "#000", .5), (1, "#000", .66)])
+         + relief("vstone", .018, 5, 4, "#4a5a78", "#dff0ff", 32, 225, 4)
+         + noise("vgrain", .8, .8, 2, 9, "0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 -.15")
+         + klg("vst", [(0, "#060a12"), (.55, "#14233a"), (.85, "#34567a"), (1, "#7fb8e0")], 0, 0, 1, 0) + kblur("vb1", 1.4) + kblur("vb3", 3.5) + kblur("vb8", 9) + kglow("vgl", 2.5))
+    g = ALLDEFS + f"<defs>{d}</defs>"
+    g += f'<rect width="{W}" height="{H}" fill="url(#vsky)"/>'
+    # chambre du fond qui luit (bleu glacier), puits de lumière en biais
+    g += f'<ellipse cx="300" cy="104" rx="200" ry="110" fill="url(#vhaze)"/>'
+    g += f'<path d="M352 -10L410 -10L330 160L236 160Z" fill="url(#vshaft)" opacity=".5" filter="url(#vb8)"/>'
+    g += f'<path d="M372 -10L392 -10L318 150L286 150Z" fill="url(#vshaft)" opacity=".45" filter="url(#vb3)"/>'
+    # parois lointaines et cristaux du fond, flous
+    g += '<path d="M-10 160L-10 60C30 70 60 40 90 70C120 96 150 80 180 110C200 130 220 140 236 160Z" fill="#0d1a2c" filter="url(#vb1)"/>'
+    g += '<path d="M450 160L450 40C420 60 410 90 380 100C356 110 352 140 330 160Z" fill="#0c1828" filter="url(#vb1)"/>'
+    g += f'<g filter="url(#vb1)" opacity=".45">{cluster(120, 150, -8, ((0, 40, 12), (-22, 30, 10), (22, 26, 9)), 3, ("q", "q", "a"), False)}'
+    g += f'{cluster(410, 152, 10, ((0, 46, 14), (24, 30, 10), (-20, 26, 9)), 4, ("q", "a"), False)}</g>'
+    # stalactites : plan lointain flou, plan proche net, gouttes qui brillent
+    for i in range(16):
+        x = R.uniform(0, W)
+        g += f'<g filter="url(#vb1)" opacity=".8">{stal(x, R.uniform(6, 14), R.uniform(24, 60), "#132238", None, i)}</g>'
+    g += '<path d="M-10 -2H450V14C420 22 380 10 340 20C300 28 260 12 220 22C180 30 140 14 100 24C60 32 20 16 -10 26Z" fill="#05080e"/>'
+    for i in range(13):
+        x = 6 + i * 34 + R.uniform(-10, 10)
+        h = R.uniform(30, 84) * (1.25 if 200 < x < 420 else .8)
+        g += stal(x, R.uniform(7, 15), h, "url(#vst)", None, i + 50)
+        if R.random() < .6:
+            g += f'<circle cx="{x:.1f}" cy="{h + 4:.1f}" r="1.4" fill="#d8f6ff" filter="url(#vgl)"/>'
+    # rebord rocheux et grande grappe qui éclaire la grotte (améthyste et quartz)
+    g += f'<ellipse cx="300" cy="120" rx="110" ry="70" fill="url(#vam)"/>'
+    g += rock([(206, WL), (250, WL - 10), (330, WL - 8), (390, WL)], 22, 61)
+    hero = (cluster(300, WL - 6, 0, ((0, 96, 26), (-20, 78, 22), (20, 82, 22), (-40, 56, 18), (40, 60, 18), (-58, 38, 14), (60, 40, 14),
+                                         (-8, 46, 15), (10, 40, 13)), 63, ("a", "a", "k", "q"))
+            + cluster(236, WL - 2, -34, ((0, 34, 11), (-22, 24, 8), (20, 22, 8)), 64, ("q", "q", "a"))
+            + cluster(370, WL - 2, 30, ((0, 38, 12), (24, 26, 9), (-20, 22, 8)), 65, ("k", "a", "q")))
+    hero += cluster(176, WL + 2, -20, ((0, 22, 8), (-24, 16, 6)), 66, ("q", "a")) + cluster(420, WL + 2, 16, ((0, 28, 9), (22, 18, 7)), 67, ("a", "k"))
+    # lac souterrain : reflet de la grappe, lignes d'eau
+    g += f'<rect y="{WL}" width="{W}" height="{H - WL}" fill="url(#vpool)"/>'
+    g += f'<g transform="translate(0 {2 * WL}) scale(1 -1)" opacity=".32" filter="url(#vb1)">{hero}</g>'
+    g += hero
+    for i in range(30):
+        y = WL + 3 + (i / 30) ** 1.6 * 70
+        x = R.uniform(180, 420)
+        g += f'<path d="M{x:.1f} {y:.1f}h{R.uniform(10, 40):.1f}" stroke="#bfe8ff" stroke-width=".6" opacity="{R.uniform(.1, .35) * (1 - (y - WL) / 90):.2f}"/>'
+    # rive gauche : roche texturée, petite grappe derrière l'avatar
+    g += f'<path d="M-10 136C30 130 70 140 110 150C140 156 170 158 190 {WL + 4}L-10 {WL + 10}Z" fill="#0a1220"/>'
+    g += cluster(40, 140, 20, ((0, 30, 10), (-26, 22, 8), (24, 18, 7)), 77, ("q", "a"))
+    # bas : pierre en relief, assombrie (texte blanc lisible), veines de quartz fines
+    edge = [(x, 196 + 14 * math.sin(x / 37) + 8 * math.sin(x / 13 + 1) + R.uniform(-3, 3)) for x in range(-10, 470, 12)]
+    ledge = "M-10 430L" + "L".join(f"{x} {y:.1f}" for x, y in edge) + "L470 430Z"
+    g += f'<clipPath id="vlc"><path d="{ledge}"/></clipPath><path d="{ledge}" fill="#0a111c"/>'
+    g += f'<rect y="150" width="{W}" height="{H - 150}" filter="url(#vstone)" opacity=".9" clip-path="url(#vlc)"/>'
+    g += f'<rect y="{WL}" width="{W}" height="{H - WL}" fill="url(#vdark)"/>'
+    g += f'<path d="M{"L".join(f"{x} {y:.1f}" for x, y in edge)}" stroke="#9fd8ff" stroke-width="1" fill="none" opacity=".2"/>'
+    g += f'<path d="M{"L".join(f"{x} {y + 3:.1f}" for x, y in edge)}" stroke="#000" stroke-width="3" fill="none" opacity=".4" filter="url(#vb1)"/>'
+    for k in range(5):
+        y0 = 230 + k * 38 + R.uniform(-8, 8)
+        pts = [(x, y0 + 10 * math.sin(x / 50 + k) + R.uniform(-3, 3)) for x in range(-10, 460, 30)]
+        g += f'<path d="M{" L".join(f"{x:.0f} {y:.1f}" for x, y in pts)}" stroke="#9fd8ff" stroke-width=".5" fill="none" opacity=".08"/>'
+    g += f'<rect width="{W}" height="{H}" filter="url(#vgrain)" opacity=".45"/>'
+    return full(g, W, H)
+
+
+def card_detail():
+    W, H = 150, 150
+    g = ALLDEFS + f"<defs>{kblur('qb', 3)}</defs>"
+    g += '<ellipse cx="90" cy="142" rx="64" ry="10" fill="#000" opacity=".7" filter="url(#qb)"/>'
+    g += '<circle cx="94" cy="96" r="54" fill="url(#cgv)" opacity=".75"/>'
+    g += lumps(96, 140, 41, 8, 12)
+    g += cluster(96, 138, -8, ((0, 92, 24), (-26, 66, 19), (22, 72, 19), (-48, 42, 14), (44, 46, 14), (10, 40, 12), (-12, 36, 11)), 43, ("a", "a", "q", "k"))
+    g += cluster(132, 142, 34, ((0, 40, 12), (26, 26, 9)), 44, ("q", "a")) + cluster(52, 142, -40, ((0, 30, 10), (-24, 20, 7)), 45, ("k", "a"))
+    return full(g, W, H)
+
+
+def card_layers():
+    """Calques animés (même cadrage que l'image) : éclats qui scintillent sur les pointes, gouttes et poussières dans le puits."""
+    R = random.Random(4)
+
+    def star(x, y, s):
+        return (f'<path d="M{x} {y - s}Q{x + s * .12} {y - s * .12} {x + s} {y}Q{x + s * .12} {y + s * .12} {x} {y + s}Q{x - s * .12} {y + s * .12} {x - s} {y}'
+                f'Q{x - s * .12} {y - s * .12} {x} {y - s}Z" fill="#fff"/><circle cx="{x}" cy="{y}" r="{s * .5:.1f}" fill="#cfefff" opacity=".5"/>')
+    a = star(300, 58, 7) + star(262, 92, 4.5) + star(352, 104, 5) + "".join(f'<circle cx="{R.uniform(290, 380):.0f}" cy="{R.uniform(10, 140):.0f}" r=".9" fill="#e8fbff"/>' for _ in range(10))
+    b = star(318, 76, 4) + star(236, 118, 3.4) + star(376, 120, 4.2) + star(46, 112, 3.4) + "".join(f'<circle cx="{R.uniform(250, 370):.0f}" cy="{R.uniform(20, 150):.0f}" r=".7" fill="#e8fbff"/>' for _ in range(10))
+    vb, par = f"0 0 {CARD_W} {CARD_H}", "xMaxYMin slice"
+
+    def bg(inner):
+        return f'background:{svg4(inner, vb, par)} right top/cover no-repeat'
+    kf = ("@keyframes cr-gl1{0%,100%{opacity:0}50%{opacity:1}}"
+          "@keyframes cr-gl2{0%,30%,100%{opacity:0;transform:translateY(0)}65%{opacity:1;transform:translateY(-3px)}}")
+    return bg(a) + ";animation:cr-gl1 4.4s ease-in-out infinite", bg(b) + ";animation:cr-gl2 5.6s ease-in-out infinite", kf
+
+
+def card_images():
+    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", PID)
+    raster(card_art(), os.path.join(out, "pcd-cr-grotte.webp"), CARD_W, CARD_H)
+    raster(card_detail(), os.path.join(out, "pcd-cr-grotte-d.webp"), 150, 150, alpha=True)
+
+
+# ── Effet v4 « La géode s'ouvre » : une pierre brute tombe et rebondit, se fend de fissures lumineuses, s'ouvre en deux
+#    moitiés qui révèlent bandes d'agate et cristaux ; éclair, rayons, éclats ; puis calme (petit cristal en haut à droite).
+def geode_scene():
+    R = random.Random(12)
+    CX, CY, RG = 318, 96, 44
+    crack = [(CX - 4, CY - RG - 4), (CX + 5, CY - 30), (CX - 6, CY - 14), (CX + 6, CY + 2), (CX - 5, CY + 18), (CX + 4, CY + 32), (CX - 2, CY + RG + 4)]
+    cl = "L".join(f"{x} {y}" for x, y in crack)
+    left = f"M{CX - RG - 30} {CY - RG - 30}L{cl}L{CX - RG - 30} {CY + RG + 30}Z"
+    right = f"M{CX + RG + 30} {CY - RG - 30}L{cl}L{CX + RG + 30} {CY + RG + 30}Z"
+    rock_d = crm([(CX + RG * math.cos(a) * (1 + .07 * math.sin(3 * a + 1) + .04 * math.sin(7 * a)), CY + RG * .92 * math.sin(a) * (1 + .06 * math.cos(5 * a)))
+                  for a in [i * math.pi / 12 for i in range(24)]])
+    d = (klg("gx", [(0, "#8a8496"), (.4, "#5a5468"), (1, "#24202e")], .2, 0, .7, 1)
+         + krg("gin", [(0, "#ffffff"), (.25, "#e8d8ff"), (.6, "#8a4dff", .5), (1, "#3a1670", 0)])
+         + krg("gfl", [(0, "#ffffff", .95), (.3, "#d8f4ff", .6), (1, "#8fd8ff", 0)])
+         + krg("gcav", [(0, "#fff6ff"), (.25, "#c8a8ff"), (.6, "#4a1f90"), (1, "#14062a")])
+         + kblur("gb", 1.6) + kglow("gg", 2.2)
+         + f'<clipPath id="gcl"><path d="{left}"/></clipPath><clipPath id="gcr"><path d="{right}"/></clipPath>'
+         + f'<path id="grk" d="{rock_d}"/>')
+    kf = ("@keyframes drop{0%{transform:translateY(-170px);opacity:0}10%{opacity:1}55%{transform:translateY(0) scale(1.06,.9)}68%{transform:translateY(-14px) scale(.97,1.03)}"
+          "82%{transform:translateY(0) scale(1.03,.97)}100%{transform:none}}"
+          "@keyframes dust{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:.7}100%{opacity:0;transform:translate(var(--x),-8px) scale(1.4)}}"
+          "@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}"
+          "@keyframes on{0%{opacity:0}30%{opacity:1}45%{opacity:.4}60%,100%{opacity:1}}"
+          "@keyframes leak{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}"
+          "@keyframes opl{0%{transform:none}100%{transform:translate(-24px,4px) rotate(-16deg)}}"
+          "@keyframes opr{0%{transform:none}100%{transform:translate(24px,4px) rotate(16deg)}}"
+          "@keyframes face{0%{opacity:0}100%{opacity:1}}@keyframes skin{0%{opacity:1}100%{opacity:0}}"
+          "@keyframes flash{0%{opacity:0;transform:scale(.2)}25%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(2.2)}}"
+          "@keyframes rays{0%{opacity:0;transform:rotate(-8deg) scale(.4)}30%{opacity:.9}100%{opacity:0;transform:rotate(12deg) scale(1.3)}}"
+          "@keyframes fly{0%{opacity:0;transform:translate(0,0) rotate(0)}10%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}"
+          "@keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}"
+          "@keyframes calm{to{opacity:0}}@keyframes end{from{opacity:0}to{opacity:.3}}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}")
+
+    def at(t, dur, name, tf="ease-out", it="1", fill="both", origin=None):
+        o = f"transform-origin:{origin};" if origin else ""
+        return f'style="{o}animation:{name} {dur}s {tf} {t}s {it} {fill}"'
+
+    # extérieur : pierre brute, bandes de sédiment, piqûres, lumière de bord
+    skin = (f'<use href="#grk" fill="url(#gx)" stroke="#16121e" stroke-width="1.2"/>'
+            f'<clipPath id="gsk"><use href="#grk"/></clipPath><g clip-path="url(#gsk)">'
+            + "".join(f'<ellipse cx="{CX + R.uniform(-30, 30):.0f}" cy="{CY + R.uniform(-34, 34):.0f}" rx="{R.uniform(2, 7):.1f}" ry="{R.uniform(1.4, 4):.1f}" fill="#2a2634" opacity="{R.uniform(.3, .7):.2f}"/>' for _ in range(26))
+            + "".join(f'<circle cx="{CX + R.uniform(-40, 40):.0f}" cy="{CY + R.uniform(-40, 40):.0f}" r="{R.uniform(.4, 1.1):.1f}" fill="#d8d0e8" opacity=".5"/>' for _ in range(30))
+            + f'<path d="M{CX - 40} {CY - 8}C{CX - 10} {CY - 20} {CX + 20} {CY - 4} {CX + 44} {CY - 16}" stroke="#a49cb4" stroke-width="2" fill="none" opacity=".35"/>'
+            + f'<ellipse cx="{CX - 14}" cy="{CY - 22}" rx="22" ry="12" fill="#fff" opacity=".12" filter="url(#gb)"/>'
+            + f'<path d="M{CX - 30} {CY + 30}C{CX - 10} {CY + 44} {CX + 20} {CY + 44} {CX + 38} {CY + 26}" stroke="#000" stroke-width="8" fill="none" opacity=".3" filter="url(#gb)"/></g>')
+
+    # face coupée : écorce, bandes d'agate, couronne de cristaux tournés vers le centre, cœur lumineux
+    def face(sgn):
+        g = f'<use href="#grk" fill="#2a2434"/>'
+        for k, (sc, c) in enumerate(((.9, "#7a6a98"), (.82, "#d6ccf0"), (.76, "#5a7fa8"), (.7, "#e8f4ff"), (.64, "#6a44b0"))):
+            g += f'<use href="#grk" transform="translate({CX} {CY}) scale({sc}) translate({-CX} {-CY})" fill="{c}"/>'
+        g += f'<use href="#grk" transform="translate({CX} {CY}) scale(.6) translate({-CX} {-CY})" fill="url(#gcav)"/>'
+        for i in range(22):
+            a = i * 2 * math.pi / 22 + R.uniform(-.08, .08)
+            r0 = RG * .58
+            x, y = CX + math.cos(a) * r0, CY + math.sin(a) * r0 * .92
+            g += crystal(x, y, R.uniform(10, 17), R.uniform(5, 8), math.degrees(a) - 90 + 180, R.choice(("a", "a", "q", "k")))
+        for i in range(12):
+            a = i * 2 * math.pi / 12 + .2
+            x, y = CX + math.cos(a) * RG * .36, CY + math.sin(a) * RG * .33
+            g += crystal(x, y, R.uniform(7, 10), R.uniform(4, 5), math.degrees(a) + 90, R.choice(("q", "a", "k")))
+        g += f'<circle cx="{CX}" cy="{CY}" r="12" fill="url(#gin)" {at(0, 2.6, "tw", "ease-in-out", "infinite", "none")}/>'
+        return g
+
+    T1, T2 = 1.2, 2.3       # fissures, ouverture
+    cracks = ""
+    for k, pts in enumerate((crack[:3], crack[2:5], crack[4:] + [(CX + 18, CY + 28)], [(CX + 6, CY + 2), (CX + 24, CY - 8), (CX + 36, CY - 4)], [(CX - 6, CY - 14), (CX - 22, CY - 20), (CX - 34, CY - 12)])):
+        dd_ = "M" + "L".join(f"{x} {y}" for x, y in pts)
+        cracks += (f'<g {at(T1 + k * .18, .5, "on", "linear")}><path d="{dd_}" stroke="#b98aff" stroke-width="4" fill="none" opacity=".6" filter="url(#gb)"/>'
+                   f'<path d="{dd_}" stroke="#fff" stroke-width="1.3" fill="none" stroke-linejoin="round"/></g>')
+    halves = ""
+    for sgn, clip, kfn in ((-1, "gcl", "opl"), (1, "gcr", "opr")):
+        halves += (f'<g {at(T2, .9, kfn, "cubic-bezier(.2,.9,.3,1)", origin=f"{CX}px {CY + RG}px")}><g clip-path="url(#{clip})">'
+                   f'<g {at(T2 + .1, .5, "face")}>{face(sgn)}</g><g {at(T2 + .05, .45, "skin")}>{skin}{cracks}</g></g></g>')
+    rays = "".join(f'<path d="M0 0L{L_ * math.cos(math.radians(a - 2)):.0f} {L_ * math.sin(math.radians(a - 2)):.0f}L{L_ * math.cos(math.radians(a + 2)):.0f} {L_ * math.sin(math.radians(a + 2)):.0f}Z"/>'
+                   for a, L_ in ((a, R.uniform(50, 95)) for a in range(-170, 10, 15)))
+    scene = (f'<g transform="translate({CX} {CY})"><g fill="#e8f6ff" opacity=".3" filter="url(#gb)" {at(T2, 1.4, "rays", origin="0 0")}>{rays}</g></g>'
+             f'<circle cx="{CX}" cy="{CY}" r="50" fill="url(#gfl)" {at(T1 + .2, 1.1, "leak", origin=f"{CX}px {CY}px")}/>')
+    # pierre qui tombe, puis tremble, puis s'ouvre
+    scene += (f'<g {at(0, 1.1, "drop", "cubic-bezier(.5,0,.6,1)", origin=f"{CX}px {CY + RG}px")}><g {at(T1 - .1, .9, "shake", "linear", origin=f"{CX}px {CY + RG}px")}>'
+              f'<ellipse cx="{CX}" cy="{CY + RG + 2}" rx="40" ry="5" fill="#000" opacity=".45" filter="url(#gb)"/>{halves}</g></g>')
+    scene += "".join(f'<ellipse cx="{CX + s * 30}" cy="{CY + RG}" rx="12" ry="5" fill="#b8b0c8" style="--x:{s * 26}px;animation:dust .9s ease-out .6s both;transform-box:fill-box;transform-origin:center" filter="url(#gb)"/>' for s in (-1, 1))
+    scene += f'<circle cx="{CX}" cy="{CY}" r="40" fill="url(#gfl)" {at(T2, 1, "flash", origin=f"{CX}px {CY}px")}/>'
+    for i in range(16):
+        a = math.radians(R.uniform(-170, -10) if i % 3 else R.uniform(0, 360))
+        L = R.uniform(50, 110)
+        piece = crystal(0, 0, R.uniform(8, 16), R.uniform(4, 7), R.uniform(0, 360), R.choice(("a", "q", "k"))) if i % 2 else \
+            '<path d="M0-6Q.8-.8 6 0Q.8.8 0 6Q-.8.8-6 0Q-.8-.8 0-6Z" fill="#fff"/>'
+        scene += (f'<g transform="translate({CX} {CY})"><g style="--x:{math.cos(a) * L:.0f}px;--y:{math.sin(a) * L:.0f}px;--r:{R.uniform(-300, 300):.0f}deg;'
+                  f'animation:fly {R.uniform(1.1, 1.6):.1f}s cubic-bezier(.1,.7,.3,1) {T2 + R.uniform(0, .15):.2f}s both">{piece}</g></g>')
+    g = f"<defs>{d}</defs>" + f'<g {at(4.4, .8, "calm", "ease-in")}>{scene}</g>'
+    g += (f'<g {at(4.9, 1, "end")}><g transform="translate(384 44)"><g style="animation:bob 3.6s ease-in-out infinite">'
+          + crystal(0, 8, 24, 9, 12, "a") + crystal(-6, 8, 14, 6, -24, "q") + "</g></g></g>")
+    return ALLDEFS + g, kf
+
+
+CSS.append(pcard_css("cr-grotte", PID, *card_layers()))
+CSS[2] = pfx4("cr-eclat", *geode_scene(), vb="120 0 285 250")
+
+
 CD = dd(lg("kad", "#2a0d55", "#5d2bb0"), lg("kam", "#c9a6ff", "#7a3fe0", "#4a1fa0"), lg("kal", "#ffffff", "#e6d6ff", "#a87bff"), rg("kag", ("#c9a6ff", .75), ("#8a4dff", 0)))
 # Curseur : éclat d'améthyste taillé, pointe en haut à gauche (point actif) ; trois faces, arête claire, reflet, contour violet sombre
 CURSOR = cursor('<circle cx="15" cy="15" r="12" fill="url(#kag)"/><g transform="translate(1.6 1.6) rotate(-45)">'
@@ -228,14 +452,16 @@ PACK = {
                                          shard_sprite("k", ("#a03a90", "#ff8fd8", "#fff2fb")), PRISM],
                              "size": [7, 13], "vx": [-.25, .25], "vy": [.05, .35], "life": [550, 950], "shrink": .2}},
     "labels": {"frame": [["cr-amethyste", "Grappe d'améthyste"]], "pframe": [["cr-geode", "Bord de géode"]],
-               "effect": [["cr-eclat", "Éclat prismatique"]], "banner": [["cr-grotte", "Grotte au lac de cristal"]],
+               "effect": [["cr-eclat", "La géode s'ouvre"]], "banner": [["cr-grotte", "Grotte au lac de cristal"]], "pcard": [["cr-grotte", "Lac de cristal"]],
                "name": [["cr-prisme", "Prisme"]], "cur": [["cr-cristal", "Cristal taillé"]], "trail": [["cr-eclats", "Éclats de cristal"]]},
     "packs": {"crystal-cavern": ["Grotte de cristal", "Grappes d'améthyste, bord de géode, éclat prismatique et lac souterrain."]},
     "hero": {"cristal": ["bn-cr-grotte", "Nouveau"]},
-    "en": {"Grotte de cristal": "Crystal Cavern", "Grappe d'améthyste": "Amethyst cluster", "Bord de géode": "Geode rim", "Éclat prismatique": "Prismatic burst",
-           "Grotte au lac de cristal": "Crystal lake cave", "Prisme": "Prism", "Cristal taillé": "Cut crystal", "Éclats de cristal": "Crystal shards",
+    "en": {"Grotte de cristal": "Crystal Cavern", "Grappe d'améthyste": "Amethyst cluster", "Bord de géode": "Geode rim", "La géode s'ouvre": "The geode cracks open",
+           "Grotte au lac de cristal": "Crystal lake cave", "Prisme": "Prism", "Lac de cristal": "Crystal lake", "Cristal taillé": "Cut crystal", "Éclats de cristal": "Crystal shards",
            "Nouveau": "New", "Grappes d'améthyste, bord de géode, éclat prismatique et lac souterrain.": "Amethyst clusters, a geode rim, a prismatic burst and an underground lake."},
 }
 
 if __name__ == "__main__":
+    if "--no-img" not in sys.argv:
+        card_images()
     write("crystal-cavern", PACK)

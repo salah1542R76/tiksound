@@ -1,6 +1,8 @@
-"""Pack « Pole Position » (v3) : Grand Prix de nuit. Drapeau à damier en tissu, portique des feux de départ qui s'allument
-un à un puis s'éteignent, monoplace moderne, fumée de pneus, circuit urbain avec grande roue. Traînée = traces de pneus.
-Créations originales. Écrit packs/pole-position.js. Lancer : .venv/Scripts/python.exe tools/pack_pole_position.py
+"""Pack « Grand Prix de nuit » (v4, valeurs po-…) : karting et sport automobile de nuit. Kart détaillé (pneus slicks, jantes
+magnésium, moteur, échappement, pilote), circuit éclairé par des projecteurs, fibre de carbone, disque de frein chauffé,
+témoins de passage de rapport, compte-tours. Effet = départ scénarisé (feux un à un, extinction, kart qui traverse avec
+étincelles et fumée de pneus). Créations originales. Écrit packs/pole-position.js.
+Lancer : .venv/Scripts/python.exe tools/pack_pole_position.py
 """
 import math
 import os
@@ -8,341 +10,451 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from v3kit_b import (banner_css, blur, crm, f, frame_css, lg, mix, name_css, path, pfx_css, pframe_css, poly, rg, spark,  # noqa: E402
-                     sprite, style, write)
+from v4kit_a import (blur, crm, f, frame_css, lg, mix, name_css, noise, path, pcard_css, pfx_css, pframe2, rg, scene_svg,  # noqa: E402
+                     sprite, style, svg, write)
 
-OL = "#07080d"
-RED, RED_D, WHITE, YEL = "#e8202e", "#7a0710", "#f4f6fb", "#ffd23a"
-LAMP = "#ff2a1f"
+OL = "#07080b"
+ORA, HOT, RED, LAMP, WH = "#ff7a1a", "#ffb347", "#c8161f", "#ff2a1f", "#f6f2e8"
+TB = "transform-box:view-box;"
 
 
-# ── Drapeau à damier en tissu (3 images fondues pour l'ondulation) ──────────
-def cloth(x0, y0, w, h, cols, rows, phase, amp, droop=0.0, slope=0.0):
-    """Damier sur une grille déformée par une onde ; les creux sont ombrés. Renvoie le dessin d'une image."""
-    def pt(i, j):
-        u, v = i / cols, j / rows
-        wave = math.sin(u * 5.2 - phase) * amp * u
-        return (x0 + u * w, y0 + v * h + wave + droop * u * u + slope * u * v)
+def ap(cx, cy, r, a):
+    t = math.radians(a)
+    return cx + r * math.cos(t), cy + r * math.sin(t)
 
-    g = ""
-    for i in range(cols):
-        for j in range(rows):
-            q = [pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)]
-            shade = math.cos((i + .5) / cols * 5.2 - phase) * ((i + .5) / cols)
-            base = "#f2f4fa" if (i + j) % 2 == 0 else "#15171f"
-            c = mix(base, "#5a6070" if base != "#15171f" else "#000000", max(0, -shade) * .55) if shade < 0 else mix(base, "#ffffff", shade * .25)
-            g += path(poly(q), c)
-    top = "M" + "L".join(f"{f(pt(i, 0)[0])} {f(pt(i, 0)[1])}" for i in range(cols + 1))
-    bot = "L" + "L".join(f"{f(pt(i, rows)[0])} {f(pt(i, rows)[1])}" for i in range(cols, -1, -1))
-    g += path(top + bot + "Z", "none", OL, .9)
-    g += path(top, stroke="#fff", w=.7, extra='opacity=".7"')
+
+def band(cx, cy, r0, r1, a0, a1):
+    (x0, y0), (x1, y1) = ap(cx, cy, r1, a0), ap(cx, cy, r1, a1)
+    (x2, y2), (x3, y3) = ap(cx, cy, r0, a1), ap(cx, cy, r0, a0)
+    big = 1 if a1 - a0 > 180 else 0
+    return f"M{f(x0)} {f(y0)}A{r1} {r1} 0 {big} 1 {f(x1)} {f(y1)}L{f(x2)} {f(y2)}A{r0} {r0} 0 {big} 0 {f(x3)} {f(y3)}Z"
+
+
+def arc(cx, cy, r, a0, a1):
+    (x0, y0), (x1, y1) = ap(cx, cy, r, a0), ap(cx, cy, r, a1)
+    return f"M{f(x0)} {f(y0)}A{r} {r} 0 {1 if abs(a1 - a0) > 180 else 0} 1 {f(x1)} {f(y1)}"
+
+
+def mdefs(p):
+    return (lg(p + "st", [(0, "#e9ecef"), (.3, "#9aa0a7"), (.6, "#4d5259"), (1, "#a8adb4")])
+            + lg(p + "sh", [(0, "#5a5f66"), (.25, "#dfe2e6"), (.55, "#7d828a"), (1, "#3a3e44")], 0, 0, 1, 0)
+            + lg(p + "rd", [(0, "#ff5a4a"), (.35, RED), (1, "#5a050a")], 0, 0, 1, 1)
+            + lg(p + "or", [(0, "#ffc27a"), (.4, ORA), (1, "#8a3200")], 0, 0, 1, 1)
+            + lg(p + "ty", [(0, "#3a3c41"), (.4, "#18191c"), (1, "#060607")], 0, 0, 1, 1)
+            + f'<pattern id="{p}cf" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+              f'<rect width="4" height="4" fill="#141518"/><rect width="2" height="2" fill="#26282d"/><rect x="2" y="2" width="2" height="2" fill="#1d1f23"/></pattern>')
+
+
+# ── Roue de kart (vue de côté) ──────────────────────────────────────────────
+def wheel(cx, cy, r, p, spin=""):
+    g = f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}" fill="url(#{p}ty)" stroke="{OL}" stroke-width=".8"/>'
+    g += f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * .82)}" fill="none" stroke="#2c2e33" stroke-width="{f(r * .1)}"/>'
+    g += path(arc(cx, cy, r * .93, 200, 290), stroke="#fff", w=r * .06, extra='opacity=".35"')
+    g += f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * .58)}" fill="url(#{p}st)" stroke="{OL}" stroke-width=".6"/>'
+    sp = "".join(f'<path d="M{f(cx)} {f(cy)}L{f(ap(cx, cy, r * .54, a)[0])} {f(ap(cx, cy, r * .54, a)[1])}" stroke="#2f3237" stroke-width="{f(r * .13)}"/>' for a in range(0, 360, 60))
+    g += f'<g style="transform-origin:{f(cx)}px {f(cy)}px;{TB}{spin}">{sp}</g>'
+    g += f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * .42)}" fill="none" stroke="#c9cdd2" stroke-width="{f(r * .05)}" opacity=".7"/>'
+    g += f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * .17)}" fill="url(#{p}or)" stroke="{OL}" stroke-width=".4"/>'
     return g
 
 
-def flag_anim(x0, y0, w, h, cols, rows, amp, dur=1.2, **kw):
-    frames = [cloth(x0, y0, w, h, cols, rows, ph, amp, **kw) for ph in (0, 2.1, 4.2)]
-    n = len(frames)
-    g = ""
-    for k, fr in enumerate(frames):
-        g += f'<g style="animation:cf {dur}s linear {-dur * k / n:.2f}s infinite">{fr}</g>'
-    return g
+def kart(x, y, p, s=1, spin=""):
+    """Kart de course vu de profil, vers la droite. (x, y) = coin haut gauche, ~150×62 à s=1."""
+    g = f'<g transform="translate({f(x)} {f(y)}) scale({s})">'
+    g += '<ellipse cx="78" cy="61" rx="72" ry="3.4" fill="#000" opacity=".55"/>'
+    # pare-chocs arrière, châssis, échappement
+    g += path("M6 42H22M8 36V48", stroke="#b9bec5", w=2.2) + path("M20 52H132", stroke=OL, w=3.4) + path("M20 52H132", stroke="#c9cdd2", w=1.8)
+    ex = "M30 28C22 26 14 28 8 32"
+    g += path(ex, stroke=OL, w=5) + path(ex, stroke="url(#" + p + "sh)", w=3.6)
+    g += f'<ellipse cx="7.6" cy="32.4" rx="1.8" ry="2.6" fill="#1a0d06"/><ellipse cx="7.6" cy="32.4" rx="1" ry="1.6" fill="{HOT}" style="animation:ht .3s ease-in-out infinite alternate"/>'
+    # moteur
+    g += f'<rect x="22" y="20" width="22" height="18" rx="2" fill="url(#{p}st)" stroke="{OL}" stroke-width=".7"/>'
+    g += path("".join(f"M24 {22 + k * 3}H42" for k in range(5)), stroke="#3a3e44", w=.8) + f'<circle cx="33" cy="40" r="3.4" fill="#1a1b1e" stroke="{OL}" stroke-width=".6"/>'
+    g += path("M36 40L52 46", stroke="#2a2c31", w=1.4)  # chaîne
+    # roue arrière
+    g += wheel(30, 46, 15, p, spin)
+    # ponton latéral et siège
+    g += path("M46 50C48 40 56 36 66 36H102C108 36 110 42 110 50Z", f"url(#{p}or)", OL, .9)
+    g += path("M50 44H106", stroke="#1a0b02", w=2.4, extra='opacity=".55"') + path("M58 38H100", stroke="#fff", w=.9, extra='opacity=".55"')
+    g += path("M56 40C55 28 58 20 64 18L70 20C66 26 66 34 68 40Z", "#18191c", OL, .7)
+    # pilote : combinaison, bras, volant, casque
+    g += path("M62 22C66 30 70 36 80 40L92 40L90 34L78 32C74 26 72 22 70 18Z", "#202227", OL, .8)
+    g += path("M64 26C70 34 76 37 88 38", stroke=ORA, w=1.4)
+    g += path("M70 24L88 26L94 22", stroke=OL, w=4.4) + path("M70 24L88 26L94 22", stroke="#2a2c31", w=3)
+    g += path("M100 40L94 22", stroke="#9aa0a7", w=1.6) + f'<rect x="91" y="15" width="5" height="13" rx="2.4" fill="#141518" stroke="{OL}" stroke-width=".7" transform="rotate(-18 93.5 21.5)"/>'
+    g += f'<circle cx="66" cy="10" r="10.6" fill="url(#{p}hm)" stroke="{OL}" stroke-width=".8"/>'
+    g += path("M64 6.6H76.4Q77 12 72 13.4H65Z", "#0b0d12", OL, .5) + path("M66 7.6H75", stroke="#7fb4ff", w=.8, extra='opacity=".7"')
+    g += path("M57 12C58 18 62 20 68 20", stroke=ORA, w=1.6) + path("M59.4 4.4A9 9 0 0 1 68 0.6", stroke="#fff", w=1, extra='opacity=".75"')
+    # nez et plaque numéro
+    g += path("M106 42C112 38 124 38 138 42L146 46C147 50 144 52 140 52H108Z", f"url(#{p}or)", OL, .9)
+    g += f'<rect x="114" y="41" width="15" height="9" rx="2" fill="{WH}" stroke="{OL}" stroke-width=".5"/>'
+    g += f'<text x="121.5" y="48.6" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="8" text-anchor="middle" fill="{OL}">7</text>'
+    g += path("M110 42.6C120 40 130 40 140 43", stroke="#fff", w=.8, extra='opacity=".6"')
+    # roue avant
+    g += wheel(124, 50, 11.5, p, spin)
+    return g + "</g>"
 
 
-CF = "@keyframes cf{0%,30%{opacity:1}33.4%,96.6%{opacity:0}100%{opacity:1}}"
+def helmet_def(p):
+    return lg(p + "hm", [(0, "#ffffff"), (.35, "#e9e6df"), (.62, ORA), (1, "#7a2a00")], 0, 0, 1, 1)
 
 
-def pole_(x1, y1, x2, y2, w=2.2):
-    return (path(f"M{f(x1)} {f(y1)}L{f(x2)} {f(y2)}", stroke=OL, w=w + 1.2) + path(f"M{f(x1)} {f(y1)}L{f(x2)} {f(y2)}", stroke="#c9ced8", w=w)
-            + path(f"M{f(x1 - .5)} {f(y1)}L{f(x2 - .5)} {f(y2)}", stroke="#fff", w=w * .3, extra='opacity=".8"')
-            + f'<circle cx="{f(x2)}" cy="{f(y2)}" r="{f(w * 1.2)}" fill="{YEL}" stroke="{OL}" stroke-width=".7"/>')
-
-
-# ── Feux de départ ──────────────────────────────────────────────────────────
-def lamp_defs(p):
-    return (rg(p + "on", [(0, "#fff3c8", 1), (.35, "#ff5a3a", 1), (1, "#b40a06", 1)], .4, .38, .6)
-            + rg(p + "off", [(0, "#3a1012", 1), (1, "#120506", 1)], .4, .38, .6)
-            + rg(p + "hal", [(0, LAMP, .7), (1, LAMP, 0)])
-            + lg(p + "cb", [(0, "#3a3f4c"), (.45, "#1b1e26"), (1, "#0b0c10")]))
-
-
-def pod(x, y, r, p, i, cycle, t0=.5, step=.55, out=3.6, two=True):
-    """Boîtier noir à 1 ou 2 lampes ; la lampe s'allume au temps t0+i*step et s'éteint à out (boucle de `cycle` s)."""
-    on = (t0 + i * step) / cycle * 100
-    off = out / cycle * 100
-    kf = f"l{i}{p}"
-    st = f"@keyframes {kf}{{0%,{on:.1f}%{{opacity:0}}{on + .8:.1f}%,{off:.1f}%{{opacity:1}}{off + .8:.1f}%,100%{{opacity:0}}}}"
-    hgt = r * (4.6 if two else 2.6)
-    g = path(f"M{f(x - r * 1.35)} {f(y)}h{f(r * 2.7)}v{f(hgt)}q0 {f(r * .6)} {f(-r * .6)} {f(r * .6)}h{f(-r * 1.5)}q{f(-r * .6)} 0 {f(-r * .6)} {f(-r * .6)}Z", f"url(#{p}cb)", OL, .8)
-    g += path(f"M{f(x - r * 1.2)} {f(y + .8)}V{f(y + hgt)}", stroke="#6a7286", w=.6, extra='opacity=".7"')
-    lamps = ""
-    for j in range(2 if two else 1):
-        cy = y + r * 1.3 + j * r * 2.1
-        g += f'<circle cx="{f(x)}" cy="{f(cy)}" r="{f(r * .82)}" fill="url(#{p}off)" stroke="{OL}" stroke-width=".6"/>'
-        lamps += (f'<circle cx="{f(x)}" cy="{f(cy)}" r="{f(r * 2.4)}" fill="url(#{p}hal)"/><circle cx="{f(x)}" cy="{f(cy)}" r="{f(r * .82)}" fill="url(#{p}on)"/>'
-                  f'<circle cx="{f(x - r * .25)}" cy="{f(cy - r * .3)}" r="{f(r * .22)}" fill="#fff"/>')
-    g += f'<g style="animation:{kf} {cycle}s linear infinite">{lamps}</g>'
-    return g, st
-
-
-def truss(x0, x1, y, h, p):
-    g = path(f"M{f(x0)} {f(y)}H{f(x1)}V{f(y + h)}H{f(x0)}Z", f"url(#{p}cb)", OL, .8)
-    g += path(f"M{f(x0)} {f(y + 1)}H{f(x1)}", stroke="#8a93a8", w=.7, extra='opacity=".7"')
-    lat = "".join(f"M{f(x)} {f(y + h - 1.5)}L{f(x + h - 3)} {f(y + 1.5)}L{f(x + 2 * h - 6)} {f(y + h - 1.5)}" for x in range(int(x0), int(x1), int(2 * h - 6)))
-    g += path(lat, stroke="#4b5262", w=.9)
-    return g + path(f"M{f(x0)} {f(y + h - .6)}H{f(x1)}", stroke=RED, w=1, extra='opacity=".75"')
-
-
-# ── Monoplace (profil, nez à droite) ────────────────────────────────────────
-def car_defs(p):
-    return (lg(p + "bo", [(0, "#ff6a6f"), (.35, RED), (.8, "#a80d18"), (1, "#4a0309")])
-            + lg(p + "cf", [(0, "#3a3e49"), (1, "#07080b")])
-            + rg(p + "ty", [(0, "#2a2c33", 1), (.75, "#121318", 1), (1, "#050507", 1)]))
-
-
-def wheel(cx, cy, r, p, spin=True):
-    g = f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}" fill="url(#{p}ty)" stroke="{OL}" stroke-width=".9"/>'
-    g += f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * .74)}" fill="none" stroke="{RED}" stroke-width="{f(r * .1)}"/>'
-    sp = "".join(f"M{f(cx)} {f(cy)}L{f(cx + r * .55 * math.cos(math.radians(a)))} {f(cy + r * .55 * math.sin(math.radians(a)))}" for a in range(0, 360, 72))
-    rim = f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * .58)}" fill="#1c1e25" stroke="#9aa1b2" stroke-width="{f(r * .07)}"/>' + path(sp, stroke="#c3c8d4", w=r * .1)
-    if spin:
-        rim = f'<g style="transform-origin:{f(cx)}px {f(cy)}px;transform-box:view-box;animation:spin .35s linear infinite">{rim}</g>'
-    return g + rim + f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r * .14)}" fill="{YEL}"/>' + path(f"M{f(cx - r * .7)} {f(cy - r * .55)}A{f(r)} {f(r)} 0 0 1 {f(cx + r * .2)} {f(cy - r * .9)}", stroke="#fff", w=r * .08, extra='opacity=".35"')
-
-
-def car(p, spin=True):
-    """Monoplace générique, 0..124 × 0..34, nez à droite."""
-    body = crm([(18, 15), (30, 13), (44, 10.5), (52, 6), (59, 6), (63, 11), (74, 11.4), (92, 15), (112, 19.5), (117, 22), (110, 24), (66, 25.5), (30, 25.5), (17, 23)], True, 1 / 7)
-    g = f'<ellipse cx="62" cy="32" rx="58" ry="3.4" fill="#000" opacity=".6"/>'
-    g += path("M2 3H19V10H2Z", f"url(#{p}cf)", OL, .9) + path("M2 3H19", stroke="#fff", w=.6, extra='opacity=".5"') + path("M3 10L5 24H12L14 13", f"url(#{p}cf)", OL, .9)
-    g += path("M3.5 6.4H18", stroke=RED, w=1.6)
-    g += wheel(26, 22, 10, p, spin)
-    g += path(body, f"url(#{p}bo)", OL, 1)
-    g += path(crm([(36, 17), (58, 14.5), (72, 17), (76, 21), (40, 22.5)], True, 1 / 7), mix(RED, "#000000", .35), extra='opacity=".75"')
-    g += path("M44 19.5C60 17.6 80 17 112 21.6", stroke=WHITE, w=1.6) + path("M50 21.4C66 20 86 20 110 23", stroke=YEL, w=.8)
-    g += path("M30 13.4C44 10.2 50 6.6 58 6.2", stroke="#ffd6d8", w=.8, extra='opacity=".8"')
-    g += path("M74 11.6L92 15.2L112 19.6", stroke="#ffd6d8", w=.7, extra='opacity=".7"')
-    g += path("M60 11.6Q66 3.6 76 11.4", stroke="#1a1c22", w=2.2) + path("M60.8 10.8Q66 4.6 75 10.6", stroke="#8c94a6", w=.6)
-    g += f'<circle cx="66.5" cy="9.6" r="2.9" fill="{YEL}" stroke="{OL}" stroke-width=".7"/>' + path("M64.6 9H68.6", stroke="#111", w=1.3)
-    g += path("M30 25.5H104L108 28H24Z", f"url(#{p}cf)", OL, .8)
-    g += wheel(98, 22.5, 9.6, p, spin)
-    g += path("M100 25.4L124 24.6V28.8L102 29.4Z", f"url(#{p}cf)", OL, .8) + path("M106 26.4H123", stroke=RED, w=1.1)
-    g += f'<circle cx="3.6" cy="16" r="1.5" fill="{LAMP}"/>'
-    return g
-
-
-# ── Avatar : drapeau à damier + arc de feux ─────────────────────────────────
+# ── Décoration d'avatar : disque de frein chauffé + témoins de rapport ─────
 def frame():
     p = "fd"
-    st = style(CF + "@keyframes spin{to{transform:rotate(1turn)}}" + "".join(pod(0, 0, 1, p, i, 6)[1] for i in range(5)))
-    d = "<defs>" + lamp_defs(p) + blur(p + "bs", .8) + "</defs>" + st
-    g = pole_(-4, 70, 9, -12, 2.4)
-    g += flag_anim(9, -12, 46, 26, 8, 4, 4.5, 1.1, droop=5, slope=4)
-    # arc carbone avec 5 feux en haut à droite
-    arc = "".join(f"{'M' if k == 0 else 'L'}{f(50 + 60 * math.cos(math.radians(a)))} {f(50 + 60 * math.sin(math.radians(a)))}" for k, a in enumerate(range(-72, 2, 4)))
-    g += path(arc, stroke=OL, w=7.4) + path(arc, stroke=f"url(#{p}cb)", w=6) + path(arc, stroke="#6a7286", w=.7, extra='opacity=".8"')
-    for i, a in enumerate((-64, -49, -34, -19, -4)):
-        x, y = 50 + 60 * math.cos(math.radians(a)), 50 + 60 * math.sin(math.radians(a))
-        pg, _ = pod(0, 0, 3.1, p, i, 6, two=False)
-        g += f'<g transform="translate({f(x)} {f(y)}) rotate({a + 90}) translate(0 -1)">{pg}</g>'
-    g += spark(112, 70, 3, "#fff3c4", 'style="animation:tw 2.4s ease-in-out infinite"')
+    kf = ("@keyframes heat{0%,100%{opacity:.55}50%{opacity:1}}"
+          + "".join(f"@keyframes l{i}{{0%,{8 + i * 6}%{{opacity:.12}}{9 + i * 6}%,66%{{opacity:1}}70%,74%{{opacity:.15}}72%,78%{{opacity:1}}80%,100%{{opacity:.12}}}}" for i in range(9)))
+    d = ("<defs>" + mdefs(p) + blur(p + "b1", 1.2) + blur(p + "b2", 2.2)
+         + lg(p + "dk", [(0, "#ff8a2a"), (.22, "#c9481a"), (.42, "#4b5566"), (.62, "#5d636c"), (1, "#2c3036")], 1, 0, 0, 1)
+         + "</defs>" + style(kf))
+    g = ""
+    dp = band(50, 50, 52, 63, -78, 92)
+    g += path(dp, "url(#fddk)", OL, .9)
+    g += f'<clipPath id="{p}dc"><path d="{dp}"/></clipPath><g clip-path="url(#{p}dc)">'
+    g += "".join(path(arc(50, 50, 52.6 + k * 1.1, -78, 92), stroke="#fff" if k % 2 else "#000", w=.25, extra='opacity=".18"') for k in range(10))
+    # rainures courbes et perçages en quinconce
+    for a in range(-74, 92, 14):
+        (x0, y0), (x1, y1) = ap(50, 50, 53.4, a), ap(50, 50, 62, a + 9)
+        g += path(f"M{f(x0)} {f(y0)}Q{f(ap(50, 50, 58, a + 2)[0])} {f(ap(50, 50, 58, a + 2)[1])} {f(x1)} {f(y1)}", stroke="#1b1c20", w=.9, extra='opacity=".8"')
+    for i, a in enumerate(range(-70, 92, 7)):
+        x, y = ap(50, 50, 55.6 if i % 2 else 59.6, a)
+        g += f'<circle cx="{f(x)}" cy="{f(y)}" r="1.05" fill="#0b0c0e"/><circle cx="{f(x - .3)}" cy="{f(y - .3)}" r=".5" fill="#fff" opacity=".18"/>'
+    g += f'<path d="{band(50, 50, 52, 63, -78, 10)}" fill="{ORA}" opacity=".45" filter="url(#{p}b2)" style="animation:heat 2.6s ease-in-out infinite"/>'
+    g += "</g>" + path(arc(50, 50, 62.6, -60, 40), stroke="#ffd2a0", w=.6, extra='opacity=".6"')
+    # étrier rouge
+    cp = band(50, 50, 49.5, 66, -52, -16)
+    g += path(cp, "#000", extra=f'opacity=".5" filter="url(#{p}b2)" transform="translate(1.5 2)"')
+    g += path(cp, f"url(#{p}rd)", OL, 1)
+    g += path(arc(50, 50, 64.6, -49, -19), stroke="#ff9c8f", w=.8, extra='opacity=".8"') + path(arc(50, 50, 57.7, -48, -20), stroke="#5a050a", w=1.6, extra='opacity=".7"')
+    for a in (-45, -23):
+        x, y = ap(50, 50, 61.6, a)
+        g += f'<circle cx="{f(x)}" cy="{f(y)}" r="1.7" fill="url(#{p}st)" stroke="{OL}" stroke-width=".4"/>' + f'<path d="M{f(x - .9)} {f(y)}h1.8" stroke="#333" stroke-width=".4"/>'
+    # témoins de passage de rapport (haut gauche)
+    hp = band(50, 50, 55, 64.5, 196, 262)
+    g += path(hp, f"url(#{p}cf)", OL, .9) + path(arc(50, 50, 64, 200, 258), stroke="#6b7078", w=.6, extra='opacity=".8"')
+    cols = ["#3cff72"] * 3 + ["#ffb21a"] * 3 + [LAMP] * 3
+    for i, c in enumerate(cols):
+        x, y = ap(50, 50, 59.8, 201 + i * 7)
+        g += f'<circle cx="{f(x)}" cy="{f(y)}" r="2.3" fill="#0a0b0d" stroke="#2c2e33" stroke-width=".5"/>'
+        g += (f'<g style="animation:l{i} 3.2s linear infinite"><circle cx="{f(x)}" cy="{f(y)}" r="3.6" fill="{c}" opacity=".55" filter="url(#{p}b1)"/>'
+              f'<circle cx="{f(x)}" cy="{f(y)}" r="1.8" fill="{c}"/><circle cx="{f(x - .5)}" cy="{f(y - .6)}" r=".6" fill="#fff" opacity=".8"/></g>')
     return d + g
 
 
-# ── Cadre de profil : portique de départ ────────────────────────────────────
-PKF = CF + "@keyframes drift{0%{transform:translateX(-14px)}100%{transform:translateX(14px)}}@keyframes fl{0%,100%{opacity:.55}50%{opacity:.9}}@keyframes spin{to{transform:rotate(1turn)}}"
+# ── Cadre de profil : stand de nuit ─────────────────────────────────────────
+def truss():
+    p = "tr"
+    g = "<defs>" + mdefs(p) + lg(p + "w", [(0, (WH, .14)), (1, (WH, 0))]) + "</defs>"
+    g += '<rect x="0" y="22" width="400" height="40" fill="url(#trw)"/>'
+    for y in (3, 19):
+        g += f'<rect x="0" y="{y}" width="400" height="3.4" fill="url(#{p}st)" stroke="{OL}" stroke-width=".6"/>'
+    g += path("".join(f"M{x} 6L{x + 8} 19L{x + 16} 6" for x in range(-8, 400, 16)), stroke=OL, w=2) + path("".join(f"M{x} 6L{x + 8} 19L{x + 16} 6" for x in range(-8, 400, 16)), stroke="#9aa0a7", w=1)
+    g += path("M0 3.6H400", stroke="#fff", w=.5, extra='opacity=".55"')
+    return g, "0 0 400 70"
 
 
-def piece_center():
-    p = "pc"
-    kf, g = "", ""
-    for i, (x, y, r) in enumerate(((30, 62, 22), (100, 70, 26), (180, 60, 20))):
-        g += f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#{p}sm)" style="animation:drift {7 + i}s ease-in-out {-i * 2}s infinite alternate"/>'
-    g += truss(0, 220, 6, 13, p)
-    for i in range(5):
-        pg, k = pod(46 + i * 32, 18, 5.6, p, i, 6)
-        kf += k
-        g += pg
-    return "<defs>" + lamp_defs(p) + rg(p + "sm", [(0, "#c8ccd8", .22), (1, "#c8ccd8", 0)]) + "</defs>" + style(PKF + kf) + g, "0 0 220 84"
+def floodlight(x, y, ang, p, s=1):
+    g = f'<g transform="translate({f(x)} {f(y)}) rotate({ang}) scale({s})">'
+    g += f'<path d="M-2 4L-40 120H40Z" fill="url(#{p}cone)" opacity=".8"/>'
+    g += path("M0 -10V-2", stroke="#2a2c31", w=2.4) + path("M-17 -2Q0 -10 17 -2", stroke="#9aa0a7", w=1.6)
+    g += f'<rect x="-15" y="-3" width="30" height="13" rx="2" fill="#1a1b1f" stroke="{OL}" stroke-width=".8"/>'
+    g += f'<rect x="-13" y="6.4" width="26" height="2.8" fill="{WH}"/><rect x="-15" y="5" width="30" height="7" fill="{WH}" opacity=".6" filter="url(#{p}b2)"/>'
+    g += "".join(f'<circle cx="{-10.4 + k * 4.16}" cy="7.8" r="1" fill="#fff"/>' for k in range(6))
+    g += path("M-13 -1.4H13", stroke="#6b7078", w=.6) + "".join(path(f"M{xx} -2V3", stroke="#2c2e33", w=.6) for xx in range(-12, 13, 3))
+    return g + "</g>"
 
 
-def tower(x, p):
-    g = path(f"M{f(x - 6)} 0H{f(x + 6)}V84H{f(x - 6)}Z", f"url(#{p}cb)", OL, .8)
-    g += path("".join(f"M{f(x - 6)} {y}L{f(x + 6)} {y + 12}M{f(x + 6)} {y}L{f(x - 6)} {y + 12}" for y in range(0, 84, 12)), stroke="#4b5262", w=.8)
-    return g + path(f"M{f(x - 5.4)} 0V84", stroke="#8a93a8", w=.6, extra='opacity=".6"')
-
-
-def piece_left():
+def piece_lights():
     p = "pl"
-    g = truss(14, 190, 6, 13, p) + tower(14, p)
-    g += pole_(20, 26, 30, 20, 1.6)
-    g += flag_anim(30, 20, 66, 38, 10, 5, 9, 1.2, droop=12, slope=8)
-    return "<defs>" + lamp_defs(p) + "</defs>" + style(PKF) + g, "0 0 190 84"
+    g = ("<defs>" + mdefs(p) + blur(p + "b2", 2.2) + lg(p + "cone", [(0, (WH, .35)), (1, (WH, 0))]) + "</defs>"
+         + style("@keyframes fl{0%,100%{opacity:1}48%{opacity:.85}50%{opacity:1}}"))
+    g += f'<g style="animation:fl 5s linear infinite">{floodlight(34, 30, -22, p)}{floodlight(84, 34, -10, p, .85)}</g>'
+    cab = "M10 22C14 50 6 66 12 90"
+    g += path(cab, stroke=OL, w=2.4) + path(cab, stroke="#2a2c31", w=1.4)
+    return g, "0 0 150 100"
 
 
-def piece_right():
-    p = "pr"
-    d = "<defs>" + lamp_defs(p) + lg(p + "cone", [(0, ("#fffbe8", .55)), (1, ("#fffbe8", 0))]) + blur(p + "b3", 3) + "</defs>"
-    g = truss(0, 176, 6, 13, p)
-    g += f'<g style="animation:fl 3s ease-in-out infinite">' + path("M150 26L168 26L120 84L40 84Z", f"url(#{p}cone)", extra=f'filter="url(#{p}b3)"') + "</g>"
-    g += tower(176, p)
-    g += path("M146 18H172V30H146Z", "#262a34", OL, .8) + "".join(f'<circle cx="{x}" cy="24" r="3.2" fill="#fffbe8" stroke="{OL}" stroke-width=".5"/>' for x in (152, 159, 166))
-    g += f'<ellipse cx="159" cy="24" rx="16" ry="8" fill="#fff" opacity=".3" filter="url(#{p}b3)"/>'
-    return d + style(PKF) + g, "0 0 190 84"
+def gantry(cx, y, p, w=1, lit=None):
+    """Portique de 5 feux (2 lampes par colonne)."""
+    g = path(f"M{cx - 50 * w} {y - 10}V{y}M{cx + 50 * w} {y - 10}V{y}", stroke="#5a5f66", w=1.6)
+    g += f'<rect x="{f(cx - 58 * w)}" y="{y}" width="{f(116 * w)}" height="{f(30 * w)}" rx="3" fill="url(#{p}cf)" stroke="{OL}" stroke-width="1"/>'
+    g += path(f"M{f(cx - 56 * w)} {y + 1.2}H{f(cx + 56 * w)}", stroke="#6b7078", w=.6)
+    for i in range(5):
+        x = cx + (i - 2) * 22 * w
+        for j in range(2):
+            yy = y + (8.5 + j * 13) * w
+            g += f'<circle cx="{f(x)}" cy="{f(yy)}" r="{f(5.2 * w)}" fill="#1a0606" stroke="#000" stroke-width=".8"/>'
+            g += f'<circle cx="{f(x)}" cy="{f(yy)}" r="{f(3.8 * w)}" fill="#3a0a0a"/><circle cx="{f(x - 1.4 * w)}" cy="{f(yy - 1.6 * w)}" r="{f(1.2 * w)}" fill="#fff" opacity=".22"/>'
+            if lit:
+                g += (f'<g style="{lit(i)}"><circle cx="{f(x)}" cy="{f(yy)}" r="{f(9 * w)}" fill="{LAMP}" opacity=".55" filter="url(#{p}b2)"/>'
+                      f'<circle cx="{f(x)}" cy="{f(yy)}" r="{f(4 * w)}" fill="{LAMP}"/><circle cx="{f(x)}" cy="{f(yy)}" r="{f(2 * w)}" fill="#ffd0b0"/></g>')
+    return g
 
 
-def side_kerb(h, p, flip=False):
-    d = "<defs>" + lg(p + "fd", [(0, ("#fff", 1)), (.8, ("#fff", 0))]) + "</defs>"
-    g = f'<mask id="{p}m"><rect width="14" height="{h}" fill="url(#{p}fd)"/></mask><g mask="url(#{p}m)">'
-    x = 4 if not flip else 10
-    g += path(f"M{x} 0V{h}", stroke=WHITE, w=2.2) + path(f"M{x} 0V{h}", stroke=RED, w=2.2, extra='stroke-dasharray="9 9"')
-    g += path(f"M{x + (3.5 if not flip else -3.5)} 10V{h * .6}", stroke="#1d1f26", w=1.4, extra='stroke-dasharray="2 3"')
-    return d + g + "</g>"
+def piece_board():
+    """Panneau de stand suspendu : position et tour, chiffres ambrés."""
+    p = "pg"
+    g = "<defs>" + mdefs(p) + blur(p + "b1", 1.2) + "</defs>" + style("@keyframes bl{0%,100%{opacity:1}50%{opacity:.55}}@keyframes sw{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}")
+    b = path("M60 4L66 18M100 4L94 18", stroke="#9aa0a7", w=1.1)
+    b += f'<rect x="50" y="18" width="60" height="34" rx="3" fill="url(#{p}cf)" stroke="{OL}" stroke-width="1"/><rect x="54" y="22" width="52" height="26" rx="1.5" fill="#050607"/>'
+    b += path("M51 19.4H109", stroke="#6b7078", w=.6)
+    t = '<text font-family="Consolas,Menlo,monospace" font-weight="700" fill="{c}" x="{x}" y="{y}" font-size="{s}" text-anchor="middle">{v}</text>'
+    b += f'<g style="animation:bl 2.4s ease-in-out infinite">' + t.format(c=HOT, x=80, y=36, s=12, v="P1") + t.format(c=HOT, x=80, y=36, s=12, v="P1").replace("<text", f'<text filter="url(#{p}b1)" opacity=".7"') + "</g>"
+    b += t.format(c="#e9e6df", x=80, y=45.6, s=7, v="LAP 7/12")
+    g += f'<g style="transform-origin:80px 4px;{TB}animation:sw 5s ease-in-out infinite">{b}</g>'
+    return g, "0 0 160 60"
 
 
-def bottom_tyre():
-    p = "bt"
-    d = "<defs>" + car_defs(p) + rg(p + "sm", [(0, "#d8dbe4", .5), (1, "#d8dbe4", 0)]) + "</defs>" + style("@keyframes spin{to{transform:rotate(1turn)}}@keyframes puff{0%{transform:scale(.6);opacity:0}30%{opacity:.8}100%{transform:scale(1.4);opacity:0}}")
-    g = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#{p}sm)" style="transform-origin:{x}px {y}px;transform-box:view-box;animation:puff {d_}s ease-out {-d_ * .5}s infinite"/>' for x, y, r, d_ in ((20, 44, 16, 3), (36, 34, 12, 3.6)))
-    g += f'<g transform="rotate(-12 56 52)">' + f'<ellipse cx="56" cy="52" rx="10" ry="20" fill="url(#{p}ty)" stroke="{OL}" stroke-width=".9"/>' + "</g>"
-    g += wheel(62, 50, 18, p, False)
-    return d + g, "0 0 86 76"
+def tire_stack(x, y, p, n=3, s=1):
+    """Pile de pneus de kart posés à plat, sanglée d'orange."""
+    g = f'<g transform="translate({f(x)} {f(y)}) scale({s})">'
+    for k in range(n):
+        yy = -k * 10
+        g += f'<path d="M-22 {yy - 4}V{yy + 3}A22 7 0 0 0 22 {yy + 3}V{yy - 4}Z" fill="url(#{p}tv)" stroke="{OL}" stroke-width=".8"/>'
+        g += path("".join(f"M{xx} {yy - 3}V{f(yy + 3 + 6.6 * math.sqrt(max(0, 1 - (xx / 22) ** 2)))}" for xx in range(-18, 19, 4)), stroke="#050506", w=.7, extra='opacity=".6"')
+        g += path(f"M-21 {yy - 2.4}A22 7 0 0 0 21 {yy - 2.4}", stroke="#4a4d53", w=.6, extra='opacity=".8"')
+    top = -(n - 1) * 10 - 4
+    g += f'<ellipse cx="0" cy="{top}" rx="22" ry="7" fill="#1a1b1e" stroke="{OL}" stroke-width=".8"/><ellipse cx="0" cy="{top}" rx="12.5" ry="3.8" fill="#040405"/>'
+    g += path(f"M-19 {top - 2}A22 7 0 0 1 10 {top - 6.6}", stroke="#6b6e74", w=.7, extra='opacity=".8"')
+    g += f'<path d="M-3 {top + 6.8}V{3 + 7}h6V{top + 6.8}Z" fill="url(#{p}or)" stroke="{OL}" stroke-width=".5"/>'
+    return g + "</g>"
 
 
-# ── Effet : feux, extinction, la monoplace passe ────────────────────────────
+def tdefs(p):
+    return lg(p + "tv", [(0, "#060607"), (.3, "#2a2c30"), (.5, "#3a3c41"), (.75, "#1a1b1e"), (1, "#060607")], 0, 0, 1, 0)
+
+
+def piece_tires():
+    p = "pt"
+    g = "<defs>" + mdefs(p) + tdefs(p) + "</defs>"
+    g += tire_stack(100, 58, p, 4, 1) + tire_stack(54, 70, p, 2, .9)
+    return g, "0 0 150 100"
+
+
+def side_cable(h):
+    pts, y = [], 0.0
+    while y < h:
+        pts.append((8 + 3 * math.sin(y / 31) + 1 * math.sin(y / 9), y))
+        y += 3
+    d = crm(pts, False)
+    m = lg("cf", [(0, ("#fff", 1)), (.6, ("#fff", .5)), (1, ("#fff", 0))])
+    return (f"<defs>{m}<mask id='cm'><rect width='16' height='{h}' fill='url(#cf)'/></mask></defs><g mask='url(#cm)'>"
+            + path(d, stroke=OL, w=2.8) + path(d, stroke="#c45a10", w=1.8) + path(d, stroke="#ffb06a", w=.5, extra='opacity=".6"') + "</g>")
+
+
+def bottom_wheel():
+    p = "bw"
+    g = "<defs>" + mdefs(p) + blur(p + "b2", 2) + "</defs>" + style("@keyframes sp{to{transform:rotate(360deg)}}")
+    g += '<ellipse cx="46" cy="76" rx="30" ry="3.6" fill="#000" opacity=".6"/>'
+    g += f'<g transform="rotate(-8 46 44)">{wheel(46, 44, 30, p)}</g>'
+    # disque de frein visible dans la jante
+    g += f'<circle cx="46" cy="44" r="12" fill="none" stroke="#7d828a" stroke-width="2.4" stroke-dasharray="1.6 1.2" opacity=".8"/>'
+    return g, "0 0 92 84"
+
+
+# ── Effet : départ de course ────────────────────────────────────────────────
 def scene():
     p = "sc"
-    kf = ("@keyframes zoom{0%{transform:translateX(-260px)}100%{transform:translateX(420px)}}"
-          "@keyframes streak{0%{opacity:0;transform:scaleX(.2)}20%{opacity:1}100%{opacity:0;transform:scaleX(1)}}"
-          "@keyframes smoke{0%{transform:scale(.3);opacity:0}25%{opacity:.75}100%{transform:scale(1.6) translateY(-12px);opacity:0}}"
-          "@keyframes flash{0%{opacity:0}15%{opacity:.75}100%{opacity:0}}@keyframes out{0%,80%{opacity:1}100%{opacity:0}}"
-          "@keyframes inr{0%{transform:translateY(-70px);opacity:0}100%{transform:none;opacity:1}}@keyframes late{0%{opacity:0}100%{opacity:.28}}"
-          "@keyframes spark{0%{transform:translate(0,0);opacity:0}5%{opacity:1}100%{transform:translate(var(--x),var(--y));opacity:0}}@keyframes spin{to{transform:rotate(1turn)}}" + CF)
-    pods, gk = "", ""
-    for i in range(5):
-        pg, k = pod(178 + i * 24, 52, 5, p, i, 99, t0=.35, step=.4, out=2.4)
-        pods += pg
-        gk += k
-    d = "<defs>" + lamp_defs(p) + car_defs(p) + rg(p + "sm", [(0, "#e6e8ef", .7), (.6, "#b8bcc8", .3), (1, "#b8bcc8", 0)]) + blur(p + "b6", 6) + "</defs>" + style(kf + gk)
-    tb = "transform-box:view-box;"
-    g = '<g style="animation:out 4.8s ease-out forwards">'
-    g += f'<g style="animation:inr .5s cubic-bezier(.2,.9,.3,1.2) both">{truss(160, 300, 40, 12, p)}{pods}</g>'
-    g += f'<rect width="300" height="160" fill="#fff" filter="url(#{p}b6)" style="animation:flash .6s ease-out 2.4s both;opacity:0"/>'
-    # la monoplace traverse au ras des feux
-    lines = "".join(path(f"M{x} {y}h{l}", stroke=c, w=w_, extra='opacity=".8"') for x, y, l, c, w_ in ((-120, 106, 110, RED, 2), (-90, 118, 90, "#fff", 1.2), (-140, 124, 130, LAMP, 1.6), (-60, 100, 50, "#fff", .8)))
-    g += f'<g style="animation:zoom .75s cubic-bezier(.6,0,.3,1) 2.45s both">{lines}<g transform="translate(-10 96) scale(.95)">{car(p)}</g></g>'
-    # étincelles du fond plat et fumée de pneus
-    R = random.Random(5)
-    for i in range(12):
-        x = 40 + i * 20
-        g += (f'<g style="--x:{R.randint(-40, -10)}px;--y:{R.randint(-14, 8)}px;animation:spark .5s ease-out {2.5 + i * .045:.2f}s both;opacity:0">'
-              + path(f"M{x} 127l-7 1", stroke="#ffd36e", w=1.4) + "</g>")
-    for i, (x, y, r) in enumerate(((60, 112, 24), (120, 108, 30), (180, 114, 26), (240, 106, 34), (290, 112, 26))):
-        g += f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#{p}sm)" style="transform-origin:{x}px {y}px;{tb}animation:smoke 1.8s ease-out {2.6 + i * .08:.2f}s both;opacity:0"/>'
-    # drapeau à damier qui descend en haut à droite
-    g += f'<g style="animation:inr .6s cubic-bezier(.2,.9,.3,1.2) 3s both">{pole_(206, 70, 214, 44, 1.8)}{flag_anim(214, 44, 64, 34, 9, 5, 6, 1, droop=8, slope=5)}</g>'
-    g += "</g>"
-    g += f'<g style="animation:late 1s ease-out 4.4s both">{flag_anim(262, 14, 28, 16, 6, 3, 2.5, 1.4, droop=3)}</g>'
+    R = random.Random(7)
+    t_go = 3.0
+    kf = ("@keyframes down{0%{transform:translateY(-90px)}100%{transform:none}}"
+          "@keyframes on{0%{opacity:0}100%{opacity:1}}@keyframes off{0%{opacity:1}100%{opacity:0}}"
+          "@keyframes drive{0%{transform:translateX(-200px)}100%{transform:translateX(400px)}}"
+          "@keyframes streak{0%{opacity:0;transform:scaleX(.2)}20%{opacity:.9}100%{opacity:0;transform:scaleX(1.4)}}"
+          "@keyframes spk{0%{opacity:0;transform:translate(0,0)}10%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}"
+          "@keyframes puff{0%{opacity:0;transform:scale(.3)}25%{opacity:.55}100%{opacity:0;transform:scale(2.2) translate(-14px,-8px)}}"
+          "@keyframes ht{from{opacity:.4}to{opacity:1}}@keyframes sp{to{transform:rotate(360deg)}}"
+          "@keyframes out{0%{opacity:1}100%{opacity:0}}@keyframes late{0%{opacity:0}100%{opacity:.25}}"
+          "@keyframes flash{0%{opacity:0}30%{opacity:.35}100%{opacity:0}}")
+    d = ("<defs>" + mdefs(p) + tdefs(p) + helmet_def(p) + blur(p + "b1", 1.2) + blur(p + "b2", 2.4) + blur(p + "b6", 6)
+         + lg(p + "sk", [(0, (ORA, 0)), (.7, (HOT, .8)), (1, ("#fff", 1))], 0, 0, 1, 0)
+         + lg(p + "ln", [(0, ("#fff", 0)), (1, ("#fff", .8))], 0, 0, 1, 0)
+         + "</defs>" + style(kf))
+    g = ""
+    # acte 1 : le portique descend, les feux s'allument un à un, puis s'éteignent tous
+    lit = lambda i: f"animation:on .08s linear {1.0 + i * .45:.2f}s both,off .06s linear {t_go}s forwards"  # noqa: E731
+    g += (f'<g style="animation:out .8s ease-in 4.3s both"><g style="animation:down .8s cubic-bezier(.2,.9,.3,1.1) .1s both">'
+          + path("M110 0V44M230 0V44", stroke="#5a5f66", w=2) + gantry(170, 44, p, 1.25, lit) + "</g></g>")
+    # flash léger à l'extinction
+    g += f'<rect width="300" height="300" fill="{HOT}" style="animation:flash .5s ease-out {t_go}s both;opacity:0"/>'
+    # acte 2 : le kart traverse, lignes de vitesse, étincelles, fumée
+    ky = 80
+    for k in range(9):
+        yy = ky + 6 + R.uniform(0, 52)
+        x0 = R.uniform(-20, 160)
+        g += (f'<g style="transform-origin:{f(x0)}px {f(yy)}px;{TB}animation:streak .55s ease-out {t_go + .08 + k * .04:.2f}s both;opacity:0">'
+              f'<rect x="{f(x0)}" y="{f(yy)}" width="{R.randint(60, 140)}" height="{R.choice((1, 1.4, 2))}" fill="url(#{p}ln)"/></g>')
+    for x in range(10, 300, 22):
+        t = t_go + (x + 120) / 600 * 1.1
+        for _ in range(3):
+            ang = math.radians(R.uniform(160, 215))
+            L = R.uniform(18, 38)
+            g += (f'<g style="--x:{f(L * math.cos(ang))}px;--y:{f(L * math.sin(ang) - 6)}px;animation:spk .5s ease-out {t:.2f}s both;opacity:0">'
+                  f'<path d="M{x} {ky + 58}l{f(-6 * math.cos(ang))} {f(-6 * math.sin(ang))}" stroke="{HOT}" stroke-width="1.3" stroke-linecap="round"/></g>')
+        if x % 44 == 10:
+            g += (f'<g style="transform-origin:{x}px {ky + 52}px;{TB}animation:puff 1.6s ease-out {t + .05:.2f}s both;opacity:0">'
+                  f'<circle cx="{x}" cy="{ky + 54}" r="12" fill="#d5d8dd" opacity=".55" filter="url(#{p}b6)"/><circle cx="{x + 9}" cy="{ky + 50}" r="8" fill="#eef0f2" opacity=".45" filter="url(#{p}b6)"/></g>')
+    car = kart(0, ky + 14, p, .72, "animation:sp .12s linear infinite")
+    blurcar = f'<g opacity=".2" transform="translate(-30 0)">{car}</g>'
+    g += f'<g style="animation:drive 1.1s cubic-bezier(.35,.1,.65,.9) {t_go}s both">{blurcar}{car}<rect x="-90" y="{ky + 33}" width="96" height="10" fill="url(#{p}sk)" opacity=".5" filter="url(#{p}b2)"/></g>'
+    # acte 3 : petit portique éteint, discret
+    g += f'<g style="animation:late 1s ease-out 4.8s both">' + "".join(f'<circle cx="{246 + i * 10}" cy="18" r="3.4" fill="none" stroke="#e6e6e6" stroke-width="1"/>' for i in range(5)) + "</g>"
     return d + g
 
 
-# ── Bandeau : Grand Prix urbain de nuit ─────────────────────────────────────
-def banner():
-    p = "bn"
-    kf = ("@keyframes wheel{to{transform:rotate(1turn)}}@keyframes tw2{0%,100%{opacity:.35}50%{opacity:1}}@keyframes spin{to{transform:rotate(1turn)}}"
-          "@keyframes trail{0%,100%{opacity:.55}50%{opacity:1}}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.8px)}}")
-    d = ("<defs>" + lg(p + "sky", [(0, "#050817"), (.55, "#14163a"), (.85, "#3a1f4a"), (1, "#7a3a3a")]) + car_defs(p)
-         + lg(p + "rd", [(0, "#22252e"), (1, "#0b0c10")]) + lg(p + "sea", [(0, "#1a1530"), (1, "#05060c")])
-         + rg(p + "pool", [(0, "#fff2c8", .55), (1, "#fff2c8", 0)]) + rg(p + "glow", [(0, "#ff7a3a", .45), (1, "#ff7a3a", 0)])
-         + blur(p + "b3", 3) + "</defs>" + style(kf))
-    g = f'<rect width="800" height="240" fill="url(#{p}sky)"/><ellipse cx="400" cy="150" rx="460" ry="70" fill="url(#{p}glow)"/>'
-    R = random.Random(11)
-    g += "".join(f'<circle cx="{R.randint(0, 800)}" cy="{R.randint(4, 70)}" r="{R.choice((.6, .8, 1.1))}" fill="#fff" opacity="{R.choice((.4, .6, .9))}"/>' for _ in range(26))
-    # grande roue (tourne lentement)
-    cx, cy, r = 150, 92, 64
-    spokes = "".join(f"M{cx} {cy}L{f(cx + r * math.cos(math.radians(a)))} {f(cy + r * math.sin(math.radians(a)))}" for a in range(0, 360, 20))
-    cabins = "".join(f'<circle cx="{f(cx + r * math.cos(math.radians(a)))}" cy="{f(cy + r * math.sin(math.radians(a)))}" r="3" fill="{("#ff5a8a", "#ffd36e", "#5ee0ff")[k % 3]}"/>' for k, a in enumerate(range(0, 360, 20)))
-    g += path(f"M{cx - 30} 178L{cx} {cy}L{cx + 30} 178", stroke="#2a2a46", w=4)
-    g += (f'<g style="transform-origin:{cx}px {cy}px;transform-box:view-box;animation:wheel 60s linear infinite">'
-          + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#5a4a8a" stroke-width="2"/>' + path(spokes, stroke="#3a3466", w=.9)
-          + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#ffd36e" stroke-width=".8" stroke-dasharray="1 5" opacity=".9"/>' + cabins + "</g>")
-    g += f'<circle cx="{cx}" cy="{cy}" r="5" fill="#2a2a46" stroke="#ffd36e" stroke-width="1"/>'
-    # gratte-ciel
-    x = 230
-    while x < 790:
-        w, h = R.randint(22, 46), R.randint(40, 120)
-        g += f'<rect x="{x}" y="{176 - h}" width="{w}" height="{h}" fill="#0f1127" stroke="#262a52" stroke-width=".8"/>'
-        win = "".join(f"M{wx} {wy}h2.4" for wy in range(180 - h, 172, 7) for wx in range(x + 3, x + w - 3, 5) if R.random() < .28)
-        g += path(win, stroke=R.choice(("#ffd98a", "#bfe8ff")), w=2.2, extra=f'opacity=".8" style="animation:tw2 {R.randint(3, 7)}s ease-in-out {-R.randint(0, 5)}s infinite"')
-        x += w + R.randint(2, 10)
-    g += f'<rect y="170" width="800" height="22" fill="url(#{p}sea)"/>' + path("M0 176H800", stroke="#ffb46a", w=.6, extra='opacity=".4" stroke-dasharray="14 10"')
-    # tribune et lampadaires
-    g += path("M0 168H800V180H0Z", "#121420", "#2c3046", .8)
-    for lx in (40, 260, 540, 760):
-        g += path(f"M{lx} 196V120H{lx + 14}", stroke="#2a2e3e", w=2.4) + f'<ellipse cx="{lx + 16}" cy="121" rx="5" ry="2.4" fill="#fff6d8"/>'
-        g += f'<ellipse cx="{lx + 20}" cy="214" rx="70" ry="14" fill="url(#{p}pool)"/>'
-    # piste + vibreurs
-    g += path("M0 188H800V240H0Z", f"url(#{p}rd)")
-    g += path("M0 189H800", stroke=WHITE, w=3.4) + path("M0 189H800", stroke=RED, w=3.4, extra='stroke-dasharray="18 18"')
-    g += path("M0 234H800", stroke=WHITE, w=4) + path("M0 234H800", stroke=RED, w=4, extra='stroke-dasharray="22 22" stroke-dashoffset="11"')
-    g += path("M0 212H800", stroke="#fff", w=1, extra='stroke-dasharray="30 26" opacity=".35"')
-    # monoplace au centre + sillage lumineux
-    g += f'<g style="animation:trail 1.6s ease-in-out infinite">' + path("M140 214H330", stroke=RED, w=3.2, extra=f'opacity=".7" filter="url(#{p}b3)"') + path("M200 214H330", stroke="#ffd6d8", w=1) + path("M120 202H326", stroke="#fff", w=.8, extra='opacity=".5"') + "</g>"
-    g += f'<g style="animation:bob .25s ease-in-out infinite"><g transform="translate(316 166) scale(1.45)">{car(p)}</g></g>'
-    g += path("M496 210L620 196L620 228Z", "#fff6d8", extra=f'opacity=".25" filter="url(#{p}b3)"')
+# ── Carte de profil : circuit de nuit ───────────────────────────────────────
+def tower(x, top, p, lamp_w=40):
+    g = path(f"M{x - 6} 200L{x - 2} {top}M{x + 6} 200L{x + 2} {top}", stroke="#2a2d33", w=1.6)
+    g += path("".join(f"M{f(x - 6 + 4 * (200 - y) / (200 - top))} {y}L{f(x + 6 - 4 * (200 - y - 12) / (200 - top))} {y - 12}" for y in range(200, top + 12, -12)), stroke="#22252a", w=.8)
+    g += f'<rect x="{x - lamp_w / 2}" y="{top - 14}" width="{lamp_w}" height="12" rx="1.5" fill="#15161a" stroke="{OL}" stroke-width=".8"/>'
+    g += "".join(f'<rect x="{f(x - lamp_w / 2 + 3 + k * (lamp_w - 6) / 4)}" y="{top - 12}" width="{f((lamp_w - 6) / 4 - 2)}" height="8" fill="{WH}"/>' for k in range(4))
+    g += f'<ellipse cx="{x}" cy="{top - 8}" rx="{lamp_w * .9}" ry="16" fill="#fff6e0" opacity=".28" filter="url(#{p}b6)"/>'
+    g += f'<path d="M{x - lamp_w / 2} {top - 2}L{x - 150} 240H{x + 150}L{x + lamp_w / 2} {top - 2}Z" fill="url(#{p}cone)"/>'
+    return g
+
+
+def track_scene():
+    p = "ts"
+    R = random.Random(3)
+    d = ("<defs>" + mdefs(p) + tdefs(p) + helmet_def(p) + blur(p + "b1", 1.2) + blur(p + "b2", 2.4) + blur(p + "b6", 7)
+         + lg(p + "sky", [(0, "#04060a"), (.7, "#0b1220"), (1, "#1a1a20")])
+         + lg(p + "cone", [(0, ("#fff4dc", .14)), (1, ("#fff4dc", 0))])
+         + lg(p + "as", [(0, "#22252b"), (1, "#0e1013")])
+         + lg(p + "tl", [(0, (LAMP, 0)), (1, (LAMP, .9))], 0, 0, 1, 0)
+         + lg(p + "fd", [(0, ("#0b0c0e", 0)), (1, ("#0b0c0e", 1))])
+         + noise(p + "an", .9, .9, 2, 5, (.8, .8, .85), (0, .12))
+         + "</defs>" + style("@keyframes ht{from{opacity:.4}to{opacity:1}}@keyframes sp{to{transform:rotate(360deg)}}"))
+    g = f'<rect width="800" height="240" fill="url(#{p}sky)"/>'
+    g += path("".join(f"M{R.randint(0, 800)} {R.randint(4, 70)}h.8" for _ in range(40)), stroke="#cfd6e6", w=.9, extra='opacity=".5"')
+    g += '<ellipse cx="400" cy="128" rx="460" ry="40" fill="#ff8a3a" opacity=".07" filter="url(#tsb6)"/>'
+    # arbres et tribune au loin
+    trees = "M0 128" + "".join(f"Q{x + 10} {R.randint(96, 112)} {x + 20} {R.randint(116, 124)}" for x in range(0, 800, 20)) + "V140H0Z"
+    g += path(trees, "#07090d")
+    g += '<path d="M520 132L540 104H700L716 132Z" fill="#101318" stroke="#1b1f26" stroke-width="1"/>'
+    g += "".join(f'<rect x="{x}" y="{y}" width="2" height="1.6" fill="#ffd9a0" opacity=".7"/>' for x in range(546, 694, 7) for y in (112, 119, 126) if R.random() > .35)
+    # tours d'éclairage
+    g += tower(110, 46, p) + tower(330, 30, p, 46) + tower(640, 40, p)
+    # piste en courbe, vibreurs, mur de pneus
+    g += '<path d="M-20 240C80 170 260 140 420 142C560 144 700 160 820 150V240Z" fill="url(#tsas)"/>'
+    g += '<path d="M-20 240C80 170 260 140 420 142C560 144 700 160 820 150V240Z" filter="url(#tsan)"/>'
+    g += path("M-20 196C120 150 280 128 420 130C560 132 700 146 820 140", stroke="#d8d8d8", w=1.4, extra='opacity=".6"')
+    for i in range(32):
+        t0, t1 = i / 32, (i + 1) / 32
+        def pt(t):  # courbe du bord intérieur (vibreur)
+            u = 1 - t
+            x = u ** 3 * -20 + 3 * u * u * t * 80 + 3 * u * t * t * 260 + t ** 3 * 420
+            y = u ** 3 * 240 + 3 * u * u * t * 170 + 3 * u * t * t * 140 + t ** 3 * 142
+            return x, y
+        (x0, y0), (x1, y1) = pt(t0), pt(t1)
+        w = 3 + 6 * (1 - t0)
+        g += f'<path d="M{f(x0)} {f(y0)}L{f(x1)} {f(y1)}L{f(x1)} {f(y1 + w)}L{f(x0)} {f(y0 + w)}Z" fill="{RED if i % 2 else WH}" opacity=".9"/>'
+    for x in range(430, 820, 13):
+        y = 128 + (x - 430) * .03
+        g += f'<ellipse cx="{x}" cy="{f(y)}" rx="6.4" ry="4" fill="#141518" stroke="#000" stroke-width=".6"/><ellipse cx="{x}" cy="{f(y - 1)}" rx="3" ry="1.4" fill="#050506"/>'
+    g += path("M430 132.6H820", stroke=ORA, w=1.4, extra='opacity=".8"')
+    # reflets des projecteurs sur la piste
+    g += '<ellipse cx="330" cy="168" rx="120" ry="14" fill="#fff4dc" opacity=".08" filter="url(#tsb6)"/>'
+    # kart en pleine courbe avec traînée de feu arrière
+    g += f'<path d="M120 196Q240 166 340 166L340 174Q240 176 120 204Z" fill="url(#{p}tl)" opacity=".75" filter="url(#{p}b2)"/>'
+    g += kart(326, 116, p, .95)
+    g += f'<rect x="0" y="176" width="800" height="64" fill="url(#{p}fd)"/>'
     return d + g
+
+
+def carbon_mat():
+    p = "cm"
+    return (f"<defs>{mdefs(p)}{noise(p + 'n', .8, .8, 2, 2, (1, 1, 1), (0, .05))}"
+            f"{rg(p + 'v', [(0, '#000', 0), (.7, '#000', .25), (1, '#000', .7)], .5, .4, .8)}</defs>"
+            f"<rect width='400' height='400' fill='url(#{p}cf)'/><rect width='400' height='400' fill='#0b0c0e' opacity='.35'/>"
+            f"<rect width='400' height='400' filter='url(#{p}n)'/><rect width='400' height='400' fill='url(#{p}v)'/>")
+
+
+def corner_tacho():
+    """Coin : compte-tours (cadran, zone rouge, aiguille, temps au tour)."""
+    p = "ct"
+    g = "<defs>" + mdefs(p) + blur(p + "b1", 1) + blur(p + "b2", 2.4) + rg(p + "dial", [(0, "#1b1d22", 1), (.8, "#0d0e11", 1), (1, "#050506", 1)]) + "</defs>"
+    cx, cy, r = 98, 92, 46
+    g += f'<circle cx="{cx + 2}" cy="{cy + 4}" r="{r + 4}" fill="#000" opacity=".6" filter="url(#{p}b2)"/>'
+    g += f'<circle cx="{cx}" cy="{cy}" r="{r + 4}" fill="url(#{p}cf)" stroke="{OL}" stroke-width="1"/><circle cx="{cx}" cy="{cy}" r="{r + 1}" fill="none" stroke="url(#{p}sh)" stroke-width="2"/>'
+    g += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{p}dial)"/>'
+    for i, a in enumerate(range(150, 391, 8)):
+        big = i % 5 == 0
+        col = LAMP if a > 340 else (ORA if a > 310 else "#e9e6df")
+        (x0, y0), (x1, y1) = ap(cx, cy, r - (9 if big else 5), a), ap(cx, cy, r - 2, a)
+        g += path(f"M{f(x0)} {f(y0)}L{f(x1)} {f(y1)}", stroke=col, w=1.4 if big else .7)
+    g += f'<path d="{band(cx, cy, r - 13, r - 10, 340, 390)}" fill="{LAMP}" opacity=".8"/>'
+    na = 318
+    x1, y1 = ap(cx, cy, r - 6, na)
+    g += path(f"M{cx} {cy}L{f(x1)} {f(y1)}", stroke=ORA, w=4, extra=f'opacity=".5" filter="url(#{p}b1)"') + path(f"M{cx} {cy}L{f(x1)} {f(y1)}", stroke=ORA, w=1.8)
+    g += f'<circle cx="{cx}" cy="{cy}" r="5" fill="url(#{p}st)" stroke="{OL}" stroke-width=".6"/>'
+    g += f'<rect x="{cx - 20}" y="{cy + 14}" width="40" height="12" rx="2" fill="#050607" stroke="#2a2c31" stroke-width=".6"/>'
+    g += f'<text x="{cx}" y="{cy + 23.4}" font-family="Consolas,monospace" font-size="9" text-anchor="middle" fill="{HOT}">1:02.4</text>'
+    g += path(f"M{cx - 38} {cy - 24}A{r} {r} 0 0 1 {cx + 10} {cy - 45}", stroke="#fff", w=1, extra='opacity=".18"')
+    return g, "0 0 150 140"
 
 
 def cursor_():
-    """Monoplace vue de dessus, nez vers le haut à gauche (pointe = nez)."""
-    p = "poc"
-    o = "#2a0006"
-    d = ("<defs>" + lg(p + "b", [(0, "#ffb0b4"), (.3, "#ff3a46"), (.7, RED), (1, "#6a0610")], 0, 0, 1, 0)
-         + lg(p + "c", [(0, "#4a4f5c"), (.5, "#1a1c22"), (1, "#07080b")], 0, 0, 1, 0) + "</defs>")
+    """Kart vu de dessus, nez vers le haut à gauche (pointe ≈ 5,5)."""
+    p = "kc"
+    d = ("<defs>" + lg(p + "o", [(0, "#ffc27a"), (.5, ORA), (1, "#8a3200")], 0, 0, 1, 0) + lg(p + "t", [(0, "#3a3c41"), (.5, "#141518"), (1, "#050506")], 0, 0, 1, 0)
+         + rg(p + "h", [(0, "#ffffff", 1), (.6, "#e9e6df", 1), (1, ORA, 1)], .4, .35, .6) + "</defs>")
     g = '<g transform="rotate(-45 14 14)">'
-    g += path("M6.4 2.4H21.6V4.8H6.4Z", f"url(#{p}c)", o, .6) + path("M6.4 2.4H8V5.4H6.4ZM20 2.4H21.6V5.4H20Z", RED, o, .5)
-    for x, y, h in ((5, 6.6, 6), (19.4, 6.6, 6), (4.4, 17.6, 6.8), (19.6, 17.6, 6.8)):
-        g += f'<rect x="{x}" y="{y}" width="4" height="{h}" rx="1.3" fill="url(#{p}c)" stroke="{o}" stroke-width=".55"/>'
-        g += path(f"M{x + .9} {y + 1}V{y + h - 1}", stroke="#8c93a8", w=.5, extra='opacity=".8"')
-    g += path("M13.1 1.6H14.9L15.9 9.6H12.1Z", f"url(#{p}b)", o, .6)
-    g += path("M12 9.4H16L19.2 13.4L19.4 19.4L17.2 23.8H10.8L8.6 19.4L8.8 13.4Z", f"url(#{p}b)", o, .7)
-    g += path("M14 15.4V23.4", stroke=WHITE, w=1.1) + path("M9.6 14L10 19.2", stroke="#fff", w=.6, extra='opacity=".85"')
-    g += f'<ellipse cx="14" cy="13.2" rx="2.4" ry="2.9" fill="#101116" stroke="{o}" stroke-width=".5"/><circle cx="14" cy="13" r="1.5" fill="{YEL}"/><circle cx="13.5" cy="12.5" r=".5" fill="#fff"/>'
-    g += path("M7.8 24.2H20.2V26.8H7.8Z", f"url(#{p}c)", o, .6) + path("M8.4 25H19.6", stroke=RED, w=.8)
-    g += path("M13.6 2.4L12.9 8.6", stroke="#fff", w=.45, extra='opacity=".9"')
-    return f'<g stroke="none">{d}{g}</g></g>'
+    g += path("M14 1L17.6 4.6V9H10.4V4.6Z", f"url(#{p}o)", OL, .7)
+    for x, y, w, h in ((5.6, 6, 3.4, 5.4), (19, 6, 3.4, 5.4), (4, 18.4, 4.6, 7.4), (19.4, 18.4, 4.6, 7.4)):
+        g += f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.2" fill="url(#{p}t)" stroke="{OL}" stroke-width=".6"/>'
+    g += path("M8.6 8.6H19.4M8.6 22H19.4M11 9V22M17 9V22", stroke="#c9cdd2", w=.9)
+    g += path("M10.2 11.6H17.8L18.6 21H9.4Z", f"url(#{p}o)", OL, .7)
+    g += f'<circle cx="14" cy="16.4" r="3" fill="url(#{p}h)" stroke="{OL}" stroke-width=".6"/>' + path("M12 13.4H16", stroke="#141518", w=1.2)
+    g += path("M13 2.6L11.6 8.2", stroke="#fff", w=.6, extra='opacity=".8"')
+    return f"<g>{d}{g}</g></g>"
 
-def tread(dark=True):
-    """Trace de pneu orientée vers la droite : deux bandes de gomme à rainures en chevron (deux roues arrière)."""
-    c, c2 = ("#141518", "#2e3036") if dark else ("#3a3c44", "#55575f")
-    g = ""
-    for y in (-6.5, 6.5):
-        g += f'<rect x="-12" y="{y - 3.2}" width="24" height="6.4" rx="1.2" fill="{c}" opacity=".85"/>'
-        g += path("".join(f"M{x} {y - 2.6}L{x + 2.4} {y}L{x} {y + 2.6}" for x in range(-11, 12, 4)), stroke=c2, w=1.1)
+
+def tire_mark(var=0):
+    """Traces des deux pneus arrière, orientées vers la droite (gomme sombre qui s'estompe vers l'arrière)."""
+    g = ('<defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a0a0b" stop-opacity="0"/>'
+         '<stop offset=".35" stop-color="#5d6066" stop-opacity=".6"/><stop offset="1" stop-color="#7a7d83" stop-opacity=".9"/></linearGradient></defs>')
+    for y in (-5.6, 3.4):
+        yy = y + (var * .4 if y > 0 else 0)
+        g += f'<rect x="-12" y="{yy}" width="23" height="2.4" rx="1" fill="url(#m)"/>'
+        g += "".join(f'<path d="M{x} {yy + .3}l.9 1.8" stroke="#2a2b2f" stroke-width=".45" opacity=".9"/>' for x in range(-6, 11, 2))
+    if var == 2:
+        g += f'<circle cx="9" cy="-7.6" r=".7" fill="{HOT}"/><circle cx="6" cy="6.6" r=".5" fill="{HOT}" opacity=".8"/>'
     return sprite(g)
 
 
 def build():
-    pl, pc, pr = piece_left(), piece_center(), piece_right()
+    tr, pl, pg, pt = truss(), piece_lights(), piece_board(), piece_tires()
+    ts = track_scene()
+    ct = corner_tacho()
+    glint = ("linear-gradient(100deg,#0000 45%,#ffb34710 49%,#ffffff18 50%,#ffb34710 51%,#0000 55%) 0 0/100% 100% no-repeat;"
+             "left:-100%;right:-100%;transform:translateX(-35%)")
     css = [
-        frame_css("po-damier", frame(), glow="#ff2a1f66"),
-        pframe_css("po-grille", [(pl[0], pl[1], "left", 190), (pr[0], pr[1], "right", 190), (pc[0], pc[1], "center", 220)], 84, 0,
-                   sides=((side_kerb(220, "kl"), "0 0 14 220"), (side_kerb(160, "kr", True), "0 0 14 160"), 14, 220, 80), bot=(*bottom_tyre(), 86, 76), glow="#ff2a1f44"),
+        frame_css("po-damier", frame(), glow="#ff7a1a33"),
+        pframe2("po-grille", [(tr[0], tr[1], "center", "100%"), (pl[0], pl[1], "left", "150px"), (pg[0], pg[1], "center", "160px"), (pt[0], pt[1], "right", "150px")],
+                100, 6, sides=[(side_cable(220), "0 0 16 220", "right", 16, 220, 96)], bot=(*bottom_wheel(), 92, 84), glow="#ff7a1a22"),
         pfx_css("po-depart", scene()),
-        banner_css("po-circuit", banner()),
-        name_css("po-pole", "#fff4d6", "0 1px 0 #3a0a00,0 0 3px #ffb03a,0 0 10px #ff3a1f,0 0 20px #ff2a1f77", "0%,90%,100%{opacity:1}92%{opacity:.6}94%{opacity:1}96%{opacity:.75}"),
+        f":root{{--po-sc:{scene_svg(ts)}}}",
+        pcard_css("po-circuit", "var(--po-sc)", svg(carbon_mat(), "0 0 400 400", "preserveAspectRatio='xMidYMid slice'"), "#0b0c0e",
+                  corner=svg(ct[0], ct[1]), corner_size="118px auto", glint=glint,
+                  glint_kf="@keyframes pcdpo{0%,70%{transform:translateX(-35%)}100%{transform:translateX(35%)}}", glint_run="pcdpo 8s cubic-bezier(.5,0,.3,1) infinite"),
+        '.banner.bn-po-circuit{background:var(--po-sc) center/cover no-repeat}',
+        name_css("po-pole", "#ffbe5c", "0 1px 0 #5a1d00,0 0 6px #ff7a1a99,0 0 16px #ff7a1a44", "0%,90%,94%,100%{opacity:1}92%{opacity:.75}"),
     ]
     return {
         "css": "\n".join(css),
         "curs": {"po-monoplace": [cursor_(), 5, 5]},
-        "trails": {"po-vitesse": {"sprites": [tread(), tread(False)], "size": [18, 20], "vx": [0, 0], "vy": [0, 0], "life": [1600, 2400],
-                                  "orient": True, "seq": True, "blend": "source-over", "alpha": .85, "shrink": 0}},
-        "labels": {"frame": [["po-damier", "Damier et feux de départ"]], "pframe": [["po-grille", "Portique de départ"]], "effect": [["po-depart", "Extinction des feux"]],
-                   "banner": [["po-circuit", "Grand Prix de nuit"]], "name": [["po-pole", "Pole position"]], "cur": [["po-monoplace", "Monoplace"]], "trail": [["po-vitesse", "Traces de pneus"]]},
-        "packs": {"pole-position": ["Pole Position", "Feux de départ, drapeau à damier, monoplace et traces de pneus."]},
-        "hero": {"f1": ["bn-po-circuit", "Nouveau"]},
-        "en": {"Damier et feux de départ": "Checkers and start lights", "Portique de départ": "Start gantry", "Extinction des feux": "Lights out",
-               "Grand Prix de nuit": "Night Grand Prix", "Pole position": "Pole position", "Monoplace": "Race car", "Traces de pneus": "Tyre tracks", "Nouveau": "New",
-               "Feux de départ, drapeau à damier, monoplace et traces de pneus.": "Start lights, chequered flag, race car and tyre tracks."},
+        "trails": {"po-vitesse": {"sprites": [tire_mark(0), tire_mark(1), tire_mark(2)], "size": [20, 26], "vx": [0, 0], "vy": [0, 0], "life": [900, 1400],
+                                  "orient": True, "seq": True, "blend": "source-over", "alpha": .75, "shrink": 0}},
+        "labels": {"frame": [["po-damier", "Disque de frein chauffé"]], "pframe": [["po-grille", "Stand de nuit"]], "effect": [["po-depart", "Départ de course"]],
+                   "pcard": [["po-circuit", "Circuit de nuit"]], "banner": [["po-circuit", "Circuit de nuit"]], "name": [["po-pole", "Compte-tours"]],
+                   "cur": [["po-monoplace", "Kart de course"]], "trail": [["po-vitesse", "Traces de pneus"]]},
+        "packs": {"pole-position": ["Grand Prix de nuit", "Karting sous les projecteurs : kart détaillé, fibre de carbone, disque de frein et départ de course."]},
+        "hero": {"pole-position": ["bn-po-circuit", "Nouveau"]},
+        "en": {"Disque de frein chauffé": "Glowing brake disc", "Stand de nuit": "Night pit stand", "Départ de course": "Race start",
+               "Circuit de nuit": "Night circuit", "Compte-tours": "Rev counter", "Kart de course": "Racing kart", "Traces de pneus": "Tyre marks",
+               "Nouveau": "New", "Grand Prix de nuit": "Night Grand Prix",
+               "Karting sous les projecteurs : kart détaillé, fibre de carbone, disque de frein et départ de course.":
+                   "Karting under floodlights: detailed kart, carbon fibre, brake disc and a race start."},
     }
 
 

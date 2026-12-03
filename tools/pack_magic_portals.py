@@ -209,28 +209,308 @@ BANNER = ('<rect width="800" height="240" fill="url(#psk)"/>'
           + shroom(720, 232, 1.6, "pcb", "pbg", 14, 2.4) + shroom(80, 232, 1.4, "pcb", "pbg", -14, 1.2)
           + "".join(sprite_dot(rr.uniform(60, 740), rr.uniform(90, 200), rr.uniform(1.2, 2.2), rr.choice(("ppg", "pbg", "pvg")), rr.uniform(0, 3)) for _ in range(12)))
 
+
+# ════════════════ v4 : carte « Le trilithe aux runes » et effet « Le portail de runes » ════════════════
+import random  # noqa: E402
+from v3kit_a import f as fa, lg as lg4, rg as rg4  # noqa: E402
+from v4kit_d import blurf, fx_css, g as g4, glint, kf, loop, noise, once, pcard_css, ridge  # noqa: E402
+
+RUNES = ["M0-6V6M0-6L4-2M0 0L4 4", "M-3-6V6M-3-6L3 0L-3 6", "M0-6V6M-4-2L4 2", "M-3 6V-6L3-2L-3 2", "M-3-6L3 6M3-6L-3 6M0-6V6",
+         "M-3 6V-6M3 6V-6M-3-1L3 1", "M0-6L-4 0L0 6L4 0Z", "M-3-6V6M-3 0L3-6M-3 0L3 6", "M3-6L-3-1L3 4V6", "M-4-6H4M0-6V6M-3 6H3"]
+
+
+def dawn_world(cx, cy, r, p):
+    """L'autre monde vu par le portail : ciel d'aube chaud, île flottante avec cascade, nuages, oiseaux."""
+    d = (lg4(p + "dw", [(0, "#7ab8e8"), (.5, "#ffd0a8"), (1, "#ffe8c0")]) + lg4(p + "is", [(0, "#6aa84a"), (.3, "#4a7a3a"), (.35, "#8a6a4a"), (1, "#3a2a1a")]))
+    art = (f'<rect x="{cx - r}" y="{cy - r}" width="{2 * r}" height="{2 * r}" fill="url(#{p}dw)"/>'
+           f'<circle cx="{fa(cx + r * .3)}" cy="{fa(cy + r * .1)}" r="{fa(r * .22)}" fill="#fff6dc" opacity=".9"/>'
+           f'<path d="M{fa(cx - r)} {fa(cy + r * .5)}C{fa(cx - r * .4)} {fa(cy + r * .35)} {fa(cx + r * .3)} {fa(cy + r * .55)} {fa(cx + r)} {fa(cy + r * .4)}V{fa(cy + r)}H{fa(cx - r)}Z" fill="#c8b0c8" opacity=".7"/>'
+           f'<path d="M{fa(cx - r * .55)} {fa(cy - r * .05)}C{fa(cx - r * .3)} {fa(cy - r * .2)} {fa(cx + r * .1)} {fa(cy - r * .18)} {fa(cx + r * .25)} {fa(cy - r * .02)}'
+           f'C{fa(cx + r * .1)} {fa(cy + r * .3)} {fa(cx - r * .2)} {fa(cy + r * .5)} {fa(cx - r * .3)} {fa(cy + r * .3)}Z" fill="url(#{p}is)"/>'
+           f'<path d="M{fa(cx - r * .05)} {fa(cy + r * .02)}V{fa(cy + r * .6)}" stroke="#e8f8ff" stroke-width="{fa(r * .05)}" opacity=".85"/>'
+           + "".join(f'<circle cx="{fa(cx - r * (.45 - k * .1))}" cy="{fa(cy - r * .14 - (k % 2) * r * .06)}" r="{fa(r * .07)}" fill="#3a6a2a"/>' for k in range(6))
+           + f'<path d="M{fa(cx - r * .2)} {fa(cy - r * .55)}q{fa(r * .03)} -{fa(r * .04)} {fa(r * .06)} 0q{fa(r * .03)} -{fa(r * .04)} {fa(r * .06)} 0" stroke="#5a4a5a" stroke-width="1" fill="none"/>')
+    return d, art
+
+
+def trunk(x, w, top=0, col="#0e1c18"):
+    return (f'<path d="M{fa(x - w)} 240C{fa(x - w * .7)} 180 {fa(x - w * .5)} 100 {fa(x - w * .4)} {top}H{fa(x + w * .4)}C{fa(x + w * .5)} 100 {fa(x + w * .7)} 180 {fa(x + w * 1.2)} 240Z" fill="{col}"/>'
+            + "".join(f'<path d="M{fa(x + k * w * .25)} 236C{fa(x + k * w * .2)} 170 {fa(x + k * w * .15)} 90 {fa(x + k * w * .12)} {top}" stroke="#000" stroke-width="1" opacity=".35" fill="none"/>' for k in (-2, -1, 1, 2)))
+
+
+def glowshroom(x, y, s, c):
+    return (f'<g transform="translate({fa(x)} {fa(y)}) scale({fa(s)})"><circle cy="-6" r="10" fill="{c}" opacity=".18"/><path d="M-1 0Q0-4-.4-7H1Q1.4-3 1 0Z" fill="#e8f0e0"/>'
+            f'<path d="M-5-6C-5-10 5-10 5-6Z" fill="{c}"/><circle cx="-2" cy="-8" r=".7" fill="#fff"/><circle cx="1.6" cy="-7.4" r=".5" fill="#fff"/></g>')
+
+
+def pc_top():
+    """Forêt de nuit bleu-vert, brume au clair de lune, grands troncs ; au centre un trilithe de pierres levées aux runes
+    ambrées ; par l'ouverture, un autre monde à l'aube (île flottante, cascade). Champignons lumineux, lucioles."""
+    R = random.Random(9)
+    dd_, dart = dawn_world(250, 132, 54, "p")
+    d = (lg4("sk", [(0, "#050f14"), (.6, "#0e2a2a"), (1, "#1a3a34")]) + lg4("st", [(0, "#6a7a72"), (.5, "#3a4a44"), (1, "#1a2420")], 0, 0, 1, 0)
+         + rg4("lw", [(0, "#ffd08a", .55), (1, "#ffb060", 0)]) + lg4("fg", [(0, "#9ac8b8", 0), (.5, "#9ac8b8", .3), (1, "#9ac8b8", 0)])
+         + dd_ + blurf("b2", 2) + blurf("b4", 4) + '<clipPath id="op"><rect x="214" y="78" width="72" height="112"/></clipPath>'
+         + noise("rk", ".06 .12", 3, 3, "0 0 0 0 0  0 0 0 0 .05  0 0 0 0 .03  -2.4 0 0 0 1.25")
+         + noise("gr", .85, 2, 3, "0 0 0 0 .7  0 0 0 0 .9  0 0 0 0 .8  0 0 0 .07 0"))
+    out = f"<defs>{d}</defs><rect width='440' height='240' fill='url(#sk)'/>"
+    out += '<circle cx="360" cy="40" r="18" fill="#e8f4ec" opacity=".85"/><circle cx="360" cy="40" r="48" fill="#cfe8dc" opacity=".08"/>'
+    out += f'<g opacity=".5" filter="url(#b4)">{trunk(60, 14, -10, "#16302a")}{trunk(140, 10, -10, "#16302a")}{trunk(380, 12, -10, "#16302a")}</g>'
+    out += '<rect y="120" width="440" height="60" fill="url(#fg)"/>'
+    out += f'<path d="{ridge(R, -10, 450, 196, 6, 18, 260)}" fill="#0a1a16"/>'
+    # l'autre monde, puis le trilithe
+    out += f'<g clip-path="url(#op)">{dart}</g><rect x="214" y="78" width="72" height="112" fill="url(#lw)" opacity=".6"/>'
+    for x0 in (190, 286):
+        out += (f'<path d="M{x0} 196L{x0 + 2} 86L{x0 + 12} 80L{x0 + 24} 84L{x0 + 25} 196Z" fill="url(#st)"/>'
+                f'<path d="M{x0} 196L{x0 + 2} 86L{x0 + 12} 80L{x0 + 24} 84L{x0 + 25} 196Z" filter="url(#rk)" opacity=".6"/>')
+    out += '<path d="M182 84L186 64L250 58L316 64L320 84L250 80Z" fill="url(#st)"/><path d="M182 84L186 64L250 58L316 64L320 84L250 80Z" filter="url(#rk)" opacity=".6"/>'
+    out += '<path d="M186 64L250 58L316 64" stroke="#9ab8b0" stroke-width="1" fill="none" opacity=".7"/>'
+    runes = "".join(f'<path d="{RUNES[k % 10]}" transform="translate({x} {y}) scale(.7)" stroke="#ffc870" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+                    for k, (x, y) in enumerate(((202, 104), (202, 128), (202, 152), (298, 110), (298, 136), (298, 162), (226, 71), (250, 69), (274, 71))))
+    out += f'<g filter="url(#b2)" opacity=".9">{runes}</g>{runes}'
+    # premier plan : racines, champignons lumineux, fougères, lucioles
+    out += trunk(16, 22, -20, "#06100e") + trunk(424, 26, -20, "#06100e")
+    out += '<path d="M0 206C40 196 70 204 100 214C60 210 30 214 0 220ZM440 200C400 194 370 204 344 214C380 210 410 212 440 216Z" fill="#06100e"/>'
+    for x, y, s, c in ((176, 200, 1.4, "#7ff0e0"), (166, 204, 1, "#ffd08a"), (316, 202, 1.6, "#7ff0e0"), (330, 206, 1, "#ffd08a"), (110, 214, 1.2, "#ffd08a"), (370, 214, 1.3, "#7ff0e0")):
+        out += glowshroom(x, y, s, c)
+    out += "".join(f'<circle cx="{R.uniform(20, 420):.0f}" cy="{R.uniform(60, 220):.0f}" r="{R.uniform(.8, 1.6):.1f}" fill="#e8ffb0" opacity="{R.uniform(.5, 1):.2f}"/>' for _ in range(22))
+    out += "<rect width='440' height='240' filter='url(#gr)'/>"
+    return out
+
+
+def pc_tex():
+    """Sol de forêt : mousse sombre (bruit vert), lichen clair épars, grain."""
+    d = (lg4("bg", [(0, "#0c1c18"), (1, "#050c0a")])
+         + noise("ms", .05, 4, 12, "0 0 0 0 .12  0 0 0 0 .3  0 0 0 0 .2  4 0 0 0 -2.2")
+         + noise("lc", .3, 2, 6, "0 0 0 0 .7  0 0 0 0 .8  0 0 0 0 .6  6 0 0 0 -4.1")
+         + noise("gn", .9, 2, 2, "0 0 0 0 .6  0 0 0 0 .8  0 0 0 0 .7  0 0 0 .06 0"))
+    return (f"<defs>{d}</defs><rect width='440' height='400' fill='url(#bg)'/><rect width='440' height='400' filter='url(#ms)' opacity='.3'/>"
+            "<rect width='440' height='400' filter='url(#lc)' opacity='.1'/><rect width='440' height='400' filter='url(#gn)'/>")
+
+
+def pc_detail():
+    """Pierre à rune moussue (rune ambrée qui luit), touffe de champignons lumineux, crosse de fougère."""
+    d = lg4("rs", [(0, "#5a6a62"), (1, "#18221e")], 0, 0, 1, 0) + rg4("rg", [(0, "#ffc870", .6), (1, "#ffc870", 0)])
+    out = f"<defs>{d}</defs>"
+    out += '<path d="M0 140C40 130 120 128 200 132V140Z" fill="#06100e"/>'
+    out += '<path d="M96 136L100 52L114 40L130 46L136 136Z" fill="url(#rs)"/><path d="M100 60C108 54 120 52 128 56L124 64C116 60 108 62 101 68Z" fill="#3a5a3a"/>'
+    out += '<circle cx="117" cy="92" r="20" fill="url(#rg)"/>'
+    out += f'<path d="{RUNES[7]}" transform="translate(117 92) scale(1.6)" stroke="#ffd690" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
+    for x, y, s, c in ((150, 134, 1.8, "#7ff0e0"), (162, 136, 1.2, "#7ff0e0"), (172, 138, .9, "#ffd08a")):
+        out += glowshroom(x, y, s, c)
+    out += '<path d="M60 138C56 110 64 92 78 90C86 90 88 98 82 102C78 104 74 100 76 96" stroke="#2a5a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    return out
+
+
+def pc_over():
+    R = random.Random(4)
+    css = kf("ff", (0, "transform:translate(0,0);opacity:0"), (30, "opacity:1"), (70, "opacity:.8"), (100, "transform:translate(var(--dx),var(--dy));opacity:0")) + kf("pu", (0, "opacity:.35"), (50, "opacity:.75"), (100, "opacity:.35"))
+    out = f"<style>{css}</style>"
+    out += "".join(f'<g style="--dx:{R.uniform(-30, 30):.0f}px;--dy:{R.uniform(-30, 10):.0f}px;{loop("ff", R.uniform(3, 6), -R.uniform(0, 6))}"><circle cx="{R.uniform(30, 410):.0f}" cy="{R.uniform(80, 230):.0f}" r="1.4" fill="#eaffb8"/></g>' for _ in range(10))
+    return out
+
+
+def fx_v4():
+    """Acte 1 : un cercle se trace en runes ambrées qui s'allument une à une, à droite de l'avatar.
+    Acte 2 : l'anneau tourne, le cœur s'ouvre en iris sur un ciel d'aube (île flottante, cascade), rayons de lumière,
+    feuilles et étincelles qui s'en échappent. Acte 3 : l'iris se referme, les runes s'éteignent ; reste un petit anneau de runes en haut à droite."""
+    R = random.Random(21)
+    CX, CY, RR = 248, 132, 74
+    dd_, dart = dawn_world(CX, CY, RR, "e")
+    d = (dd_ + rg4("hl", [(0, "#ffe0a8", .6), (.6, "#ffb060", .2), (1, "#ffb060", 0)]) + lg4("ry", [(0, "#fff0c8", .55), (1, "#fff0c8", 0)], 0, 0, 1, 0)
+         + rg4("dk", [(0, "#04100c", .55), (1, "#04100c", .15)], .65, .4, .8) + blurf("bg", 2.4)
+         + f'<clipPath id="iris"><circle cx="{CX}" cy="{CY}" r="{RR - 10}"/></clipPath>')
+    css = (kf("on", (0, "opacity:0;transform:scale(1.6)"), (60, "opacity:1;transform:scale(.9)"), (100, "opacity:1;transform:scale(1)"))
+           + kf("of", (0, "opacity:1"), (100, "opacity:0")) + kf("ri", (0, "opacity:0"), (100, "opacity:1"))
+           + kf("sp", (0, "transform:rotate(0)"), (100, "transform:rotate(200deg)"))
+           + kf("ir", (0, "transform:scale(0)"), (100, "transform:scale(1)")) + kf("ic", (0, "transform:scale(1)"), (100, "transform:scale(0)"))
+           + kf("rb", (0, "transform:scale(.4);opacity:0"), (30, "opacity:1"), (100, "transform:scale(1.4);opacity:0"))
+           + kf("ex", (0, "transform:translate(0,0) rotate(0);opacity:0"), (12, "opacity:1"), (100, "transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0"))
+           + kf("rs", (0, "opacity:0"), (100, "opacity:.28")) + kf("rt", (0, "transform:rotate(0)"), (100, "transform:rotate(1turn)")))
+    out = f"<style>{css}</style><defs>{d}</defs>"
+    out += g4(g4('<rect width="360" height="340" fill="url(#dk)"/>', once("of", 1, 4.1)), once("ri", .8, 0))
+    # anneau de runes : chaque rune s'allume à son tour
+    ring = f'<circle cx="{CX}" cy="{CY}" r="{RR}" fill="none" stroke="#ffc870" stroke-width="1.4" opacity=".7"/><circle cx="{CX}" cy="{CY}" r="{RR - 12}" fill="none" stroke="#ffc870" stroke-width=".8" opacity=".55"/>'
+    n = 16
+    for k in range(n):
+        a = math.radians(-90 + k * 360 / n)
+        x, y = CX + math.cos(a) * (RR - 6), CY + math.sin(a) * (RR - 6)
+        rune = (f'<g transform="translate({fa(x)} {fa(y)}) rotate({fa(math.degrees(a) + 90)})"><path d="{RUNES[k % 10]}" stroke="#fff0c8" stroke-width="3" opacity=".35" fill="none" filter="url(#bg)"/>'
+                f'<path d="{RUNES[k % 10]}" stroke="#ffd690" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>')
+        ring += g4(rune, once("on", .35, .15 + k * .05, "ease-out", f"{fa(x)}px {fa(y)}px"))
+    ring_spin = g4(ring, once("sp", 3.6, .9, "cubic-bezier(.4,0,.3,1)", f"{CX}px {CY}px"))
+    out += g4(ring_spin, once("of", .9, 3.9))
+    # l'iris qui s'ouvre sur l'autre monde
+    world = f'<g clip-path="url(#iris)">{dart}<circle cx="{CX}" cy="{CY}" r="{RR}" fill="url(#hl)"/></g>'
+    out += g4(g4(world, once("ic", .6, 3.5, "cubic-bezier(.6,0,.8,.4)", f"{CX}px {CY}px")), once("ir", .8, 1.35, "cubic-bezier(.2,.8,.3,1.1)", f"{CX}px {CY}px"))
+    rays = "".join(f'<path d="M{CX} {CY}L{fa(CX + math.cos(math.radians(a - 4)) * 170)} {fa(CY + math.sin(math.radians(a - 4)) * 170)}L{fa(CX + math.cos(math.radians(a + 4)) * 170)} {fa(CY + math.sin(math.radians(a + 4)) * 170)}Z" fill="#fff0c8" opacity=".22"/>'
+                   for a in range(0, 360, 30))
+    out += g4(rays, once("rb", 1.6, 1.6, "ease-out", f"{CX}px {CY}px"))
+    # ce qui s'échappe du portail : feuilles d'or, étincelles
+    for i in range(18):
+        a = R.uniform(0, 6.28)
+        dist = R.uniform(70, 150)
+        shape = ('<path d="M0 0C3-3 8-3 11 0C8 3 3 3 0 0Z" fill="#ffd08a"/>' if i % 2 else '<circle r="1.6" fill="#fff6d8"/>')
+        out += (f'<g style="--dx:{math.cos(a) * dist:.0f}px;--dy:{math.sin(a) * dist:.0f}px;--r:{R.uniform(-300, 300):.0f}deg;{once("ex", R.uniform(1.2, 1.9), 1.8 + R.uniform(0, 1), "ease-out")}">'
+                f'<g transform="translate({CX} {CY})">{shape}</g></g>')
+    # reste : petit anneau de runes qui tourne lentement en haut à droite
+    small = f'<circle r="11" fill="none" stroke="#ffc870" stroke-width=".8"/>' + "".join(
+        f'<path d="{RUNES[k]}" transform="rotate({k * 72}) translate(0 -11) scale(.35)" stroke="#ffd690" stroke-width="2" fill="none"/>' for k in range(5))
+    out += g4(g4(g4(small, loop("rt", 14, 0, "linear", "0px 0px")), "", "translate(312 46)"), once("rs", 1, 4.6))
+    return out
+
+
+# ── v4 (2e passe) : décoration et cadre accordés à la carte : pierre moussue, runes ambrées, nuit bleu-vert (plus de champignons néon ni de violet)
+from v4kit_d import uri  # noqa: E402
+
+STONE_D = (lg4("sA", [(0, "#9aaaa0"), (.45, "#62726a"), (1, "#26302c")], 0, 0, .3, 1) + lg4("sB", [(0, "#7a8a82"), (1, "#1e2824")], 0, 0, 1, 1)
+           + lg4("mo", [(0, "#8ac46a"), (.5, "#3e7a44"), (1, "#163a2a")]) + rg4("am", [(0, "#ffe0a0", .9), (.4, "#ffb050", .35), (1, "#ffb050", 0)])
+           + rg4("tq", [(0, "#c8fff0", .9), (.4, "#5ae0c0", .3), (1, "#5ae0c0", 0)]) + blurf("rb", 1.2)
+           + noise("sx", .3, 3, 7, "0 0 0 0 .05  0 0 0 0 .08  0 0 0 0 .06  -3 0 0 0 1.5"))
+RUNE_KF = kf("rp", (0, "opacity:.65"), (20, "opacity:1"), (45, "opacity:.75"), (100, "opacity:.65")) + kf("ff2", (0, "transform:translate(0,0)"), (50, "transform:translate(4px,-6px)"), (100, "transform:translate(0,0)"))
+
+
+def rune_glyph(k, x, y, s, rot=0, delay=0):
+    st = loop("rp", 3.6, delay)
+    return (f'<g transform="translate({fa(x)} {fa(y)}) rotate({fa(rot)}) scale({fa(s)})" style="{st}">'
+            f'<path d="{RUNES[k % 10]}" stroke="#ffd690" stroke-width="3.4" fill="none" opacity=".45" filter="url(#rb)"/>'
+            f'<path d="{RUNES[k % 10]}" stroke="#ffe2a8" stroke-width="1.9" fill="none" stroke-linecap="round"/></g>')
+
+
+def moss_cap(R, pts, w=4):
+    """Mousse posée sur un bord : bande bosselée + touffes + petites gouttes qui pendent."""
+    d = "M" + " ".join(f"{fa(x)} {fa(y)}" for x, y in pts)
+    out = f'<path d="{d}" fill="none" stroke="url(#mo)" stroke-width="{w}" stroke-linecap="round"/>'
+    for x, y in pts[1:-1]:
+        out += f'<circle cx="{fa(x + R.uniform(-2, 2))}" cy="{fa(y - w * .3)}" r="{fa(w * R.uniform(.5, .9))}" fill="{R.choice(("#4e8a4a", "#6aa65a", "#2e5a36"))}"/>'
+        if R.random() < .35:
+            out += f'<path d="M{fa(x)} {fa(y)}q{fa(R.uniform(-1, 1))} {fa(R.uniform(4, 9))} {fa(R.uniform(-1, 1))} {fa(R.uniform(6, 14))}" stroke="#3e7a44" stroke-width="1.1" fill="none"/>'
+    return out
+
+
+def ivy(R, x, y, L, s=1):
+    out = f'<path d="M{fa(x)} {fa(y)}c{fa(-3 * s)} {fa(L * .3)} {fa(3 * s)} {fa(L * .6)} {fa(-1 * s)} {fa(L)}" stroke="#1e4a30" stroke-width="{fa(.9 * s)}" fill="none"/>'
+    for k in range(int(L / 7)):
+        yy = y + 4 + k * 7
+        sd = 1 if k % 2 else -1
+        out += f'<path d="M{fa(x)} {fa(yy)}c{fa(sd * 2 * s)} {fa(-2 * s)} {fa(sd * 5 * s)} {fa(-1 * s)} {fa(sd * 5 * s)} {fa(1.6 * s)}c{fa(-sd * 1 * s)} {fa(2 * s)} {fa(-sd * 4 * s)} {fa(2 * s)} {fa(-sd * 5 * s)} {fa(-1.6 * s)}Z" fill="{R.choice(("#3e7a44", "#5a9a52", "#2a5a36"))}"/>'
+    return out
+
+
+def nohalo(s):
+    return s.replace('<circle cy="-6" r="10"', '<circle r="0"')
+
+
+def frame_v4():
+    """Fragment d'anneau de pierres levées posé sur le haut de l'avatar : voussoirs moussus taillés, une rune ambrée par pierre
+    qui s'allume à tour de rôle, clé de voûte plus haute, lierre qui pend à gauche, deux petits champignons d'ambre à droite,
+    une luciole qui tourne."""
+    R = random.Random(8)
+    out = f"<style>{RUNE_KF}</style><defs>{STONE_D}</defs>"
+    blocks = [(-158, -134), (-130, -108), (-104, -76), (-72, -50), (-46, -24)]
+    for i, (a0, a1) in enumerate(blocks):
+        r0, r1 = (51, 64) if i != 2 else (51, 69)
+        pts = [(50 + r0 * math.cos(math.radians(a)), 50 + r0 * math.sin(math.radians(a))) for a in (a0, a1)]
+        q = [(50 + r1 * math.cos(math.radians(a)), 50 + r1 * math.sin(math.radians(a))) for a in (a1, a0)]
+        d = (f"M{fa(pts[0][0])} {fa(pts[0][1])}A{r0} {r0} 0 0 1 {fa(pts[1][0])} {fa(pts[1][1])}L{fa(q[0][0])} {fa(q[0][1])}"
+             f"A{r1} {r1} 0 0 0 {fa(q[1][0])} {fa(q[1][1])}Z")
+        out += f'<path d="{d}" fill="url(#sA)" stroke="#121a16" stroke-width=".9"/><path d="{d}" filter="url(#sx)" opacity=".5"/>'
+        am = math.radians((a0 + a1) / 2)
+        out += f'<path d="M{fa(50 + (r1 - 1) * math.cos(math.radians(a0 + 2)))} {fa(50 + (r1 - 1) * math.sin(math.radians(a0 + 2)))}A{r1 - 1} {r1 - 1} 0 0 1 {fa(50 + (r1 - 1) * math.cos(math.radians(a1 - 2)))} {fa(50 + (r1 - 1) * math.sin(math.radians(a1 - 2)))}" stroke="#c8d8cc" stroke-width=".8" fill="none" opacity=".6"/>'
+        if R.random() < .6:
+            cx, cy = 50 + (r0 + 4) * math.cos(am + .12), 50 + (r0 + 4) * math.sin(am + .12)
+            out += f'<path d="M{fa(cx)} {fa(cy)}l{fa(R.uniform(-2, 2))} 2.4l{fa(R.uniform(-1.6, 1.6))} 2" stroke="#121a16" stroke-width=".6" fill="none"/>'
+        rr = (r0 + r1) / 2
+        out += rune_glyph(i * 3, 50 + rr * math.cos(am), 50 + rr * math.sin(am), .7, math.degrees(am) + 90, -i * .7)
+        top = [(50 + (r1 + .5) * math.cos(math.radians(a)), 50 + (r1 + .5) * math.sin(math.radians(a))) for a in range(int(a0), int(a1) + 1, 5)]
+        if i in (1, 2, 3):
+            out += moss_cap(R, top, 3.2)
+    out += ivy(R, 50 + 60 * math.cos(math.radians(-150)), 50 + 60 * math.sin(math.radians(-150)), 34, .9)
+    out += nohalo(glowshroom(103, 22, .8, "#ffc870") + glowshroom(110, 30, .55, "#7ff0e0"))
+    out += f'<g style="{loop("ff2", 4)}"><circle cx="96" cy="0" r="5" fill="url(#am)"/><circle cx="96" cy="0" r="1.1" fill="#fff6d8"/></g>'
+    out += f'<g style="{loop("ff2", 5, -2)}"><circle cx="4" cy="12" r="4" fill="url(#tq)"/><circle cx="4" cy="12" r=".9" fill="#e8fff8"/></g>'
+    return out
+
+
+def lintel_v4():
+    """Linteau de pierres levées sur toute la largeur : blocs inégaux, runes ambrées, mousse et lierre qui pendent irrégulièrement."""
+    R = random.Random(15)
+    out = f"<style>{RUNE_KF}</style><defs>{STONE_D}</defs>"
+    x, k = 0, 0
+    while x < 560:
+        w = R.uniform(52, 86)
+        h = R.uniform(20, 27)
+        y0 = R.uniform(-1, 2)
+        d = f"M{fa(x + .8)} {fa(y0)}L{fa(x + w - .8)} {fa(y0 + R.uniform(-1, 1))}L{fa(x + w - 1.6)} {fa(y0 + h)}L{fa(x + 1.6)} {fa(y0 + h + R.uniform(-1.5, 1.5))}Z"
+        out += f'<path d="{d}" fill="url(#sB)" stroke="#0e1612" stroke-width=".9"/><path d="{d}" filter="url(#sx)" opacity=".55"/>'
+        out += f'<path d="M{fa(x + 3)} {fa(y0 + h - 1.5)}H{fa(x + w - 3)}" stroke="#0a100e" stroke-width="1.4" opacity=".5"/>'
+        if k % 2 == 0:
+            out += rune_glyph(k, x + w / 2, y0 + h * .5, .8, 0, -k * .5)
+        x += w
+        k += 1
+    out += moss_cap(R, [(xx, R.uniform(-1, 2)) for xx in range(-4, 570, 9)], 4)
+    for xx, L in ((70, 30), (150, 14), (236, 42), (330, 20), (420, 36), (498, 16)):
+        out += ivy(R, xx, 22, L, .95)
+    out += "".join(f'<g style="{loop("ff2", R.uniform(3, 6), -R.uniform(0, 5))}"><circle cx="{R.uniform(20, 540):.0f}" cy="{R.uniform(34, 56):.0f}" r="3.4" fill="url(#{R.choice(("am", "tq"))})"/></g>' for _ in range(6))
+    return out
+
+
+def menhir_v4(flip=False):
+    """Pilier de coin : menhir moussu qui dépasse, rune qui luit, fougère et petits champignons à sa base."""
+    R = random.Random(22 if flip else 21)
+    out = f"<style>{RUNE_KF}</style><defs>{STONE_D}</defs>"
+    d = "M4 110L2 30L10 8L26 2L40 10L44 110Z"
+    out += f'<path d="{d}" fill="url(#sA)" stroke="#0e1612" stroke-width="1"/><path d="{d}" filter="url(#sx)" opacity=".55"/>'
+    out += '<path d="M10 8L26 2L40 10" stroke="#c8d8cc" stroke-width="1" fill="none" opacity=".6"/><path d="M18 40l3 6l-2 6M30 70l-2 5" stroke="#0e1612" stroke-width=".8" fill="none"/>'
+    out += moss_cap(R, [(4, 34), (8, 18), (14, 8), (24, 4)], 4)
+    out += rune_glyph(7 if flip else 2, 23, 58, 1.1, 0, -1)
+    out += ivy(R, 40, 12, 46, .9)
+    fern = "".join(f'<path d="M{46 + i * 2} {104 - i * 6}q6 -1 9 -6M{46 + i * 2} {104 - i * 6}q-2 -5 -1 -9" stroke="#3e7a44" stroke-width="1.3" fill="none"/>' for i in range(7))
+    out += f'<path d="M44 108Q52 80 62 62" stroke="#2a5a36" stroke-width="1.4" fill="none"/>{fern}'
+    out += glowshroom(50, 110, 1.1, "#ffc870") + glowshroom(58, 112, .7, "#7ff0e0")
+    return f'<g transform="translate(70 0) scale(-1 1)">{out}</g>' if flip else out
+
+
+def runestone_v4():
+    out = f"<style>{RUNE_KF}</style><defs>{STONE_D}</defs>"
+    out += '<path d="M6 70C20 64 60 62 92 66V72H6Z" fill="#0a1612"/>'
+    out += '<path d="M34 68L37 16L48 6L60 12L64 68Z" fill="url(#sA)" stroke="#0e1612" stroke-width=".9"/><path d="M34 68L37 16L48 6L60 12L64 68Z" filter="url(#sx)" opacity=".5"/>'
+    out += moss_cap(random.Random(3), [(37, 20), (42, 10), (50, 7)], 3) + rune_glyph(5, 49, 40, 1.1)
+    out += glowshroom(70, 68, 1, "#7ff0e0") + glowshroom(24, 68, .8, "#ffc870") + glowshroom(78, 69, .6, "#ffc870")
+    return out
+
+
+FRAME_V4_CSS = frame_css("pt-portail", uri(frame_v4(), "-20 -20 140 140", "xMidYMid meet"), "#ffb05033")
+PF_V4_CSS = pframe_css("pt-champilune", [
+    (uri(menhir_v4(), "0 0 70 116", "xMinYMin meet"), "left -4px top 0/auto 100%"),
+    (uri(menhir_v4(True), "0 0 70 116", "xMinYMin meet"), "right -4px top 0/auto 100%"),
+    (uri(lintel_v4(), "0 0 560 60", "none"), "left top/100% 52px"),
+], 104, 0, [
+    (uri(runestone_v4(), "0 0 96 72", "xMaxYMax meet"), "right 4px bottom 4px/88px 66px"),
+], "#ffb05044", "inset 0 0 0 1px #9ab8a826")
+
+
 SLICE = "preserveAspectRatio='xMidYMid slice'"
 CSS = [
-    frame_css("pt-portail", sv(FRAME, "-20 -20 140 140", DEFS), "#b46bff77"),
-    PF_CSS,
-    pfx_css("pt-ouverture", sv(SCENE, "0 0 300 300", DEFS, EFX, SLICE, prec=0)),
-    banner_css("pt-foret", sv(BANNER, "0 0 800 240", DEFS, "@keyframes vspin{to{transform:rotate(-1turn)}}", SLICE, prec=0)),
-    name_css("pt-feerie", "#ffe6f8", "0 1px 0 #0009,0 0 3px #ff8fe0,0 0 10px #d63fb4,0 0 20px #7a3fe099",
+    FRAME_V4_CSS,
+    PF_V4_CSS,
+    fx_css("pt-ouverture", fx_v4()),
+    pcard_css("pt-foret", pc_top(), pc_tex(), pc_detail(), pc_over(), "#050c0a", detail_size="auto 36%", banner=True),
+    name_css("pt-feerie", "#ffe8b8", "0 1px 0 #0009,0 0 3px #ffb050,0 0 10px #c8701a,0 0 20px #3e7a4499",
              ("pt-sh", "{0%,100%{opacity:1}50%{opacity:.86}}", 3.2)),
 ]
 
 # Curseur : chapeau de magicien penché, pointe en haut à gauche, bande d'or et étoiles
-CD = dd(lg("pkh", "#d2b4ff", "#7a3fe0", "#2e1470", x2=1, y2=0), lg("pkb", "#b48cff", "#5a28b8", "#22104e"), lg("pkg", "#fff6d6", "#ffd27a", "#a06a14"),
-        lg("pkm", "#ffe3f7", "#ff8fe0", "#c03fa0"))
-# Curseur : chapeau de magicien façon champilune (pois lumineux), pointe en haut à gauche, petit champignon sur le bord
-CURSOR = cursor('<g transform="translate(1.6 1.6) rotate(-45)">'
-                '<path d="M0 0C1.6 3 3.4 7 5.4 11.4C6.6 14 7.6 16.6 7.8 19H-6.8C-6 15.6-4.4 12-3.2 8.6C-2 5.4-.8 2.6 0 0Z" fill="url(#pkh)" stroke="#1a0b40" stroke-width="1"/>'
-                '<path d="M.6 2.6C2.2 6 4 10.4 5.8 15.6" stroke="#f1e6ff" stroke-width=".8" fill="none" stroke-linecap="round"/>'
-                '<circle cx="-1" cy="9" r="1.5" fill="#ffe3f7"/><circle cx="2.6" cy="13.6" r="1.2" fill="#ffe3f7"/><circle cx="-3.4" cy="15" r="1" fill="#d9f9ff"/><circle cx=".6" cy="5.2" r=".8" fill="#d9f9ff"/>'
-                '<path d="M-7.2 17.4H8.2L8.6 19.8H-7.6Z" fill="url(#pkg)" stroke="#5e3606" stroke-width=".6"/>'
-                '<path d="M-11.6 20.6C-8 23.4 9 23.4 12.6 20.6C10 18.6 6 18.2.6 18.2C-5 18.2-9.2 18.6-11.6 20.6Z" fill="url(#pkb)" stroke="#1a0b40" stroke-width="1"/>'
-                '<path d="M-9 20.8C-4 21.8 4 21.8 9.6 20.6" stroke="#d2b4ff" stroke-width=".6" fill="none"/>'
-                '<path d="M8.6 19.6V16.6" stroke="#f1e6ff" stroke-width="1.2"/><path d="M6.2 17C6.2 14.6 11 14.6 11 17Z" fill="url(#pkm)" stroke="#4a0e44" stroke-width=".5"/></g>', CD)
+# Curseur : baguette de bois noueux à pointe de cristal d'ambre (pointe = coin haut gauche), runes gravées, poignée de cuir et brin de mousse
+CD = dd(lg("pkw", "#c08a52", "#7a4a22", "#3a2210", x2=1, y2=1), rg("pka", "#fff6d8", ("#ffc060", .95), ("#c06a10", 1)), rg("pkh", ("#ffd690", .7), ("#ffb050", 0)))
+CURSOR = cursor('<circle cx="4.6" cy="4.6" r="4.6" fill="url(#pkh)"/>'
+                '<path d="M7.4 6.2L24.8 22.4C25.8 23.4 25.2 25 23.8 25.2L22.6 25.4L5.6 8Z" fill="url(#pkw)" stroke="#24140a" stroke-width=".9" stroke-linejoin="round"/>'
+                '<path d="M8.6 7.6L22 20.2" stroke="#e8b880" stroke-width=".6" opacity=".7"/>'
+                '<path d="M11 11.6l1.4-.4M13.6 14l1.4-.4M16.2 16.4l1.4-.4" stroke="#ffd690" stroke-width=".7" stroke-linecap="round"/>'
+                '<path d="M18.4 19.4L20.4 17.4M19.8 20.8L21.8 18.8M21.2 22.2L23.2 20.2" stroke="#24140a" stroke-width="1.1"/>'
+                '<path d="M8 5.4C9.6 5.2 10.6 6.4 10 8C9 8.6 7.6 8.4 7 7.4" fill="#4e8a4a"/>'
+                '<path d="M1.6 1.6L6.8 3.2L8.4 6.6L6.6 8.4L3.2 6.8Z" fill="url(#pka)" stroke="#7a3e08" stroke-width=".7" stroke-linejoin="round"/>'
+                '<path d="M2.6 2.6L6.4 4L7.4 6.4" stroke="#fffbe8" stroke-width=".6" fill="none" opacity=".9"/>', CD)
 
 
 def comet(col, i):
@@ -240,20 +520,47 @@ def comet(col, i):
 
 
 STAR = sprite('<path d="M10 1L12.2 7.8L19 10L12.2 12.2L10 19L7.8 12.2L1 10L7.8 7.8Z" fill="url(#psr)"/>', "0 0 20 20", dd(rg("psr", "#fff", ("#ffd27a", .9), ("#ffd27a", .2))))
+# ── v4 (2e passe) : traînée « Runes et lucioles » : sceaux de runes d'ambre qui montent comme des braises, lucioles bleu-vert entre eux
+from v3kit_a import raw as _raw  # noqa: E402
+
+
+def rune_seal(k):
+    """Sceau : petit disque de pierre sombre, anneau d'ambre gravé de traits, rune qui luit au centre."""
+    ticks = "".join(f'M{math.cos(a) * 8.2:.1f} {math.sin(a) * 8.2:.1f}L{math.cos(a) * 9.6:.1f} {math.sin(a) * 9.6:.1f}' for a in [i * math.pi / 6 for i in range(12)])
+    return _raw('<defs><radialGradient id="h" r=".5"><stop offset="0" stop-color="#ffcf70" stop-opacity=".55"/><stop offset=".6" stop-color="#ffb050" stop-opacity=".15"/><stop offset="1" stop-color="#ffb050" stop-opacity="0"/></radialGradient>'
+                '<radialGradient id="s" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4e5e56"/><stop offset="1" stop-color="#18221e"/></radialGradient></defs>'
+                '<circle r="16" fill="url(#h)"/><circle r="10" fill="url(#s)" stroke="#0a100e" stroke-width=".6"/>'
+                f'<circle r="8.9" fill="none" stroke="#e8a848" stroke-width=".9"/><path d="{ticks}" stroke="#ffd690" stroke-width=".6"/>'
+                f'<path d="{RUNES[k % 10]}" stroke="#ffb050" stroke-width="2.6" opacity=".45" fill="none" stroke-linecap="round"/>'
+                f'<path d="{RUNES[k % 10]}" stroke="#fff0c8" stroke-width="1.2" fill="none" stroke-linecap="round"/>', "-17 -17 34 34")
+
+
+def firefly(c="#7ff0e0"):
+    """Luciole : corps sombre, deux ailes translucides, abdomen qui luit bleu-vert."""
+    return _raw(f'<defs><radialGradient id="g" r=".5"><stop offset="0" stop-color="#f0fff8"/><stop offset=".25" stop-color="{c}" stop-opacity=".85"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient></defs>'
+                '<circle cy="3" r="9" fill="url(#g)"/>'
+                '<path d="M-.4 -2C-5 -7 -8 -5 -7 -2.4C-6 -.6 -3 -.4 -.4 -1ZM.4 -2C5 -7 8 -5 7 -2.4C6 -.6 3 -.4 .4 -1Z" fill="#e0f4f0" opacity=".45" stroke="#bfe" stroke-width=".3"/>'
+                '<ellipse cy="-2.6" rx="1.3" ry="1.6" fill="#1a2420"/><path d="M-.6 -4L-1.6 -6.4M.6 -4L1.6 -6.4" stroke="#1a2420" stroke-width=".4"/>'
+                f'<ellipse cy="1.6" rx="1.7" ry="3" fill="{c}"/><ellipse cy="1.2" rx=".7" ry="1.6" fill="#fff"/>', "-17 -17 34 34")
+
+
+PT_TRAIL = {"sprites": [rune_seal(0), firefly(), rune_seal(3), firefly("#b8ff9a"), rune_seal(6), firefly()],
+            "size": [8, 14], "vx": [-.08, .08], "vy": [-.22, -.05], "life": [650, 1050], "seq": True, "shrink": .35}
+
+
 PACK = {
     "css": "\n".join(CSS),
     "curs": {"pt-chapeau": [CURSOR, 2, 2]},
-    "trails": {"pt-farfadets": {"sprites": [comet(PINK, 1), comet(CYAN, 2), comet("#c09bff", 3), STAR], "size": [9, 17], "vx": [-.04, .04], "vy": [-.04, .04],
-                                "life": [380, 640], "orient": True, "shrink": .3}},
-    "labels": {"frame": [["pt-portail", "Anneaux de runes"]], "pframe": [["pt-champilune", "Arche aux champilunes"]],
-               "effect": [["pt-ouverture", "Ouverture du vortex"]], "banner": [["pt-foret", "Forêt du grand portail"]],
-               "name": [["pt-feerie", "Rose féerique"]], "cur": [["pt-chapeau", "Chapeau de magicien"]], "trail": [["pt-farfadets", "Comètes de farfadets"]]},
-    "packs": {"magic-portals": ["Portails et champilunes", "Anneaux de runes, arche aux champilunes, vortex et comètes de farfadets."]},
+    "trails": {"pt-farfadets": PT_TRAIL},
+    "labels": {"frame": [["pt-portail", "Voûte de pierres levées"]], "pframe": [["pt-champilune", "Linteau aux runes d'ambre"]],
+               "effect": [["pt-ouverture", "Le portail de runes"]], "banner": [["pt-foret", "Forêt du grand portail"]],
+               "pcard": [["pt-foret", "Le trilithe aux runes"]], "name": [["pt-feerie", "Ambre des runes"]], "cur": [["pt-chapeau", "Baguette d'ambre"]], "trail": [["pt-farfadets", "Runes et lucioles"]]},
+    "packs": {"magic-portals": ["Portails et champilunes", "Voûte de pierres levées, linteau aux runes d'ambre, trilithe et lucioles."]},
     "hero": {"portails": ["bn-pt-foret", "Nouveau"]},
-    "en": {"Anneaux de runes": "Rune rings", "Arche aux champilunes": "Moonshroom arch", "Ouverture du vortex": "Vortex opening",
-           "Forêt du grand portail": "Great portal forest", "Rose féerique": "Fairy pink", "Chapeau de magicien": "Wizard hat",
-           "Comètes de farfadets": "Sprite comets", "Nouveau": "New",
-           "Anneaux de runes, arche aux champilunes, vortex et comètes de farfadets.": "Rune rings, moonshroom arch, a vortex and sprite comets."},
+    "en": {"Voûte de pierres levées": "Standing-stone vault", "Linteau aux runes d'ambre": "Amber-rune lintel", "Le portail de runes": "The rune portal", "Le trilithe aux runes": "The rune trilithon",
+           "Forêt du grand portail": "Great portal forest", "Ambre des runes": "Rune amber", "Baguette d'ambre": "Amber wand",
+           "Runes et lucioles": "Runes and fireflies", "Nouveau": "New",
+           "Voûte de pierres levées, linteau aux runes d'ambre, trilithe et lucioles.": "Standing-stone vault, amber-rune lintel, a trilithon and fireflies."},
 }
 
 if __name__ == "__main__":

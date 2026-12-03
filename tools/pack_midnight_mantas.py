@@ -215,6 +215,216 @@ def sprite(kind):
     return raw('<path d="M10 1Q11 9 19 10Q11 11 10 19Q9 11 1 10Q9 9 10 1Z" fill="#ffe08a"/><circle cx="10" cy="10" r="2" fill="#fff"/>', "0 0 20 20")
 
 
+# ════════════════ v4 : carte « Nocturne » (manta qui saute devant la lune) et effet « La traversée de la lune » ════════════════
+from v4kit_d import blurf, fx_css, g, kf, loop, noise, once, pcard_css, stars  # noqa: E402
+
+
+def moon(p, r, craters=True):
+    """Lune pleine : dégradé chaud, mers sombres en bruit, liseré, halo."""
+    d = (rg(p + "mo", [(0, "#fffbea"), (.7, "#f4e6c0"), (1, "#d8c08a")], .42, .4, .62)
+         + rg(p + "ha", [(0, "#fff2c8", .5), (.35, "#ffe08a", .16), (1, "#ffd27a", 0)])
+         + noise(p + "cr", .035, 3, 9, "0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .4  2.4 0 0 0 -1.05")
+         + f'<clipPath id="{p}cl"><circle r="{r}"/></clipPath>')
+    art = (f'<circle r="{r * 3.4}" fill="url(#{p}ha)"/><circle r="{r}" fill="url(#{p}mo)"/>'
+           + (f'<g clip-path="url(#{p}cl)" opacity=".55"><rect x="{-r}" y="{-r}" width="{2 * r}" height="{2 * r}" filter="url(#{p}cr)"/></g>' if craters else "")
+           + f'<circle r="{r}" fill="none" stroke="#fffdf2" stroke-width="{r * .03:.1f}" opacity=".7"/>')
+    return d, art
+
+
+def leaper(p):
+    """Manta qui saute, vue de dessous en contre-jour : silhouette, ventre à peine éclairé, liseré doré."""
+    left = mirror_d(HALF)
+    d = lg(p + "lv", [(0, "#1a2a48"), (1, "#050a16")])
+    art = (f'<path d="M0 19Q-3 36 2 54" fill="none" stroke="#050a16" stroke-width="1.6" stroke-linecap="round"/>'
+           f'<path d="{HALF}Z" fill="url(#{p}lv)"/><path d="{left}Z" fill="url(#{p}lv)"/>'
+           '<path d="M-6-6C-4 4 4 4 6-6C3 10-3 10-6-6Z" fill="#c8d4e4" opacity=".22"/>'
+           + "".join(f'<path d="M{s * 3.6} {y}l{s * 3.4} 1" stroke="#c8d4e4" stroke-width=".7" opacity=".3"/>' for s in (1, -1) for y in (-4, -1.6, .8, 3.2, 5.6))
+           + f'<path d="{HALF}" fill="none" stroke="#ffd98a" stroke-width="1" opacity=".85"/><path d="{left}" fill="none" stroke="#ffd98a" stroke-width=".7" opacity=".55"/>')
+    return d, art
+
+
+def pc_top():
+    R = random.Random(23)
+    md, ma = moon("p", 48)
+    ld, la = leaper("p")
+    d = (lg("sk", [(0, "#03060f"), (.45, "#08162c"), (.8, "#16324a"), (1, "#2a4a5a")]) + lg("sea", [(0, "#122a3c"), (.3, "#071626"), (1, "#020810")])
+         + lg("gl", [(0, "#fff0c0", .95), (1, "#ffd27a", 0)], 0, 0, 0, 1) + md + ld + blurf("b2", 2) + blurf("b6", 6)
+         + noise("gr", .85, 2, 3, "0 0 0 0 .7  0 0 0 0 .8  0 0 0 0 1  0 0 0 .07 0"))
+    H0 = 168
+    out = f"<defs>{d}</defs><rect width='440' height='240' fill='url(#sk)'/>"
+    out += stars(R, 90, 0, 440, 0, 150, 1.1, "#e8f0ff", .3)
+    # Voie lactée discrète en diagonale
+    out += f'<path d="M-20 40C80 70 160 40 260 10L280 -10L-20 0Z" fill="#a8c0e0" opacity=".08" filter="url(#b6)"/>'
+    out += f'<g transform="translate(306 84)">{ma}</g>'
+    # fins nuages devant la lune
+    out += ('<path d="M196 104C230 98 268 102 300 98C330 94 370 100 404 96C380 104 330 106 300 108C270 110 230 108 196 104Z" fill="#0c1a2e" opacity=".75"/>'
+            '<path d="M220 101C250 98 290 100 330 97" stroke="#ffe8b0" stroke-width=".8" fill="none" opacity=".5"/>')
+    out += f'<rect y="{H0}" width="440" height="80" fill="url(#sea)"/><path d="M0 {H0}H440" stroke="#4a6a7a" stroke-width=".8" opacity=".7"/>'
+    # chemin de lune : traits scintillants qui s'élargissent vers le bas
+    for i in range(48):
+        t = R.random() ** 1.4
+        y = H0 + 3 + t * 70
+        w = 4 + t * 26
+        x = 306 + R.gauss(0, 6 + t * 30)
+        out += f'<path d="M{f(x - w / 2)} {f(y)}h{f(w)}" stroke="#ffe6a8" stroke-width="{f(.6 + t * 1.2)}" stroke-linecap="round" opacity="{R.uniform(.35, .9):.2f}"/>'
+    # la manta en plein saut devant la lune, gouttes dorées qui retombent
+    out += f'<g transform="translate(298 90) rotate(-24) scale(1.45)">{la}</g>'
+    for i in range(26):
+        t = i / 26
+        x, y = 262 + t * 40 + R.uniform(-6, 6), 128 + 40 * t * t + R.uniform(-4, 4) - 30 * (1 - t)
+        out += f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(R.uniform(.6, 1.7))}" fill="#ffe6a8" opacity="{R.uniform(.5, 1):.2f}"/>'
+    out += (f'<ellipse cx="292" cy="{H0 + 4}" rx="26" ry="3.4" fill="none" stroke="#ffe6a8" stroke-width="1" opacity=".8"/>'
+            f'<ellipse cx="292" cy="{H0 + 5}" rx="44" ry="5" fill="none" stroke="#ffe6a8" stroke-width=".6" opacity=".45"/>'
+            f'<path d="M280 {H0 + 2}l2-10l3 9l3-13l3 12l3-8l2 10Z" fill="#fff4d0" opacity=".85"/>')
+    # une autre manta, lointaine, juste une gerbe à l'horizon gauche
+    out += f'<path d="M78 {H0}l2-6l2 5l2-8l2 7l2-4l1 6Z" fill="#ffe6a8" opacity=".5"/><ellipse cx="84" cy="{H0 + 2}" rx="12" ry="1.6" fill="none" stroke="#ffe6a8" stroke-width=".6" opacity=".4"/>'
+    out += "<rect width='440' height='240' filter='url(#gr)'/>"
+    return out
+
+
+def pc_tex():
+    """Eau de minuit pleine de plancton : points lumineux nés du bruit (dorés et cyan), grain."""
+    d = (lg("dp", [(0, "#0a1a2c"), (.5, "#050e1c"), (1, "#02060e")])
+         + noise("pk", .55, 1, 11, "0 0 0 0 1  0 0 0 0 .86  0 0 0 0 .5  9 0 0 0 -6.3", "turbulence")
+         + noise("pc", .4, 1, 5, "0 0 0 0 .45  0 0 0 0 .95  0 0 0 0 1  9 0 0 0 -6.6", "turbulence")
+         + noise("gn", .8, 2, 2, "0 0 0 0 .5  0 0 0 0 .7  0 0 0 0 1  0 0 0 .06 0")
+         + lg("mk", [(0, "#fff", .2), (.5, "#fff", .7), (1, "#fff", .35)]) + '<mask id="m"><rect width="440" height="400" fill="url(#mk)"/></mask>')
+    return (f"<defs>{d}</defs><rect width='440' height='400' fill='url(#dp)'/><g mask='url(#m)'>"
+            "<rect width='440' height='400' filter='url(#pk)' opacity='.55'/><rect width='440' height='400' filter='url(#pc)' opacity='.45'/></g>"
+            "<rect width='440' height='400' filter='url(#gn)'/>")
+
+
+def pc_detail():
+    """Bommie de corail en contre-jour : éventails, plumes de mer qui luisent, petit banc de poissons-lanternes."""
+    R = random.Random(4)
+    d = lg("rk", [(0, "#16283c"), (1, "#060c16")]) + rg("gw", [(0, "#ffe6a8"), (1, "#ffb84a", 0)])
+    out = f"<defs>{d}</defs>"
+    out += '<path d="M40 140C44 112 60 96 84 92C96 78 122 74 140 84C160 80 184 92 196 112L200 140Z" fill="url(#rk)"/>'
+    fan = "".join(f'<path d="M150 88Q{150 + math.cos(a) * 20:.0f} {88 - math.sin(a) * 18:.0f} {150 + math.cos(a) * 34:.0f} {88 - math.sin(a) * 34:.0f}" stroke="#2a4a64" stroke-width="1.1" fill="none"/>'
+                  for a in [math.radians(40 + i * 11) for i in range(10)])
+    out += fan + '<path d="M118 84C121 60 136 46 150 50C170 46 184 62 182 84" fill="none" stroke="#2a4a64" stroke-width=".6" opacity=".6"/>'
+    for x, h in ((70, 30), (80, 42), (92, 26), (178, 34), (188, 24)):
+        out += (f'<path d="M{x} {96 + (x % 7)}V{96 - h}" stroke="#4a3a28" stroke-width="1.6"/>'
+                + "".join(f'<path d="M{x} {96 - h + k * 3.2}l{s * 4.6} -2.6" stroke="#ffd98a" stroke-width="1" opacity="{.95 - k * .07:.2f}"/>' for k in range(int(h / 4)) for s in (1, -1))
+                + f'<circle cx="{x}" cy="{96 - h}" r="5" fill="url(#gw)" opacity=".6"/>')
+    out += "".join(f'<g transform="translate({R.uniform(100, 190):.0f} {R.uniform(30, 64):.0f}) scale(.5)"><path d="M-6 0C-3-2.4 3-2.6 6 0C3 2.4-3 2.4-6 0ZM-5 0L-9-2.6V2.6Z" fill="#0c1a2a"/><circle cx="3" cy="0" r="1.1" fill="#bff8ff"/></g>' for _ in range(7))
+    return out
+
+
+def pc_over():
+    """Voile : scintillement du chemin de lune (sur la scène du haut) et deux grains de plancton qui montent."""
+    R = random.Random(8)
+    css = kf("gl", (0, "opacity:0"), (50, "opacity:.9"), (100, "opacity:0")) + kf("up", (0, "transform:translateY(0);opacity:0"), (20, "opacity:.9"), (100, "transform:translateY(-60px);opacity:0"))
+    out = f"<style>{css}</style>"
+    for i in range(16):
+        t = R.random()
+        out += (f'<path d="M{306 + R.gauss(0, 8 + t * 26):.0f} {178 + t * 56:.0f}h{5 + t * 14:.0f}" stroke="#fff6d8" stroke-width="1.4" stroke-linecap="round" '
+                f'style="{loop("gl", R.uniform(1.6, 3), -R.uniform(0, 3))}"/>')
+    out += "".join(f'<g style="{loop("up", R.uniform(5, 8), -R.uniform(0, 8), "linear")}"><circle cx="{R.uniform(20, 420):.0f}" cy="{R.uniform(280, 380):.0f}" r="1.3" fill="#ffe6a8"/></g>' for _ in range(5))
+    return out
+
+
+def fx_v4():
+    """Acte 1 : la nuit tombe sur la carte, la lune se lève en haut à droite. Acte 2 : une grande manta monte du fond
+    en diagonale, passe en ombre chinoise devant la lune et sème un sillage de plancton doré qui tourbillonne.
+    Acte 3 : le plancton se disperse, la nuit se lève ; reste un mince croissant en haut à droite."""
+    R = random.Random(31)
+    md, ma = moon("e", 40)
+    d = manta_defs("e", "#ffd27a") + md + rg("dk", [(0, "#020814", .8), (.6, "#020814", .5), (1, "#020814", 0)], .6, .25, .8) + SPEC.replace('id="glo"', 'id="eglo"').replace("#aaffff", "#ffe6a8").replace("#3fd8ff", "#ffb84a")
+    # chemin de la manta (temps linéaire ↔ position)
+    pts = [(-70, 370), (20, 300), (96, 220), (150, 150), (196, 86), (260, 20), (350, -60)]
+    rot = [34, 38, 36, 34, 36, 40, 44]
+    T0, DUR = 1.0, 3.3
+    steps = [(round(i / (len(pts) - 1) * 100), f"transform:translate({x}px,{y}px) rotate({a}deg)") for i, ((x, y), a) in enumerate(zip(pts, rot))]
+    css = (FLAP + kf("ni", (0, "opacity:0"), (100, "opacity:1")) + kf("no", (0, "opacity:1"), (100, "opacity:0"))
+           + kf("mr", (0, "transform:translateY(30px) scale(.7);opacity:0"), (100, "transform:translateY(0) scale(1);opacity:1"))
+          
+           + kf("sh", (0, "opacity:1"), (100, "opacity:0"))
+           + kf("mv", *steps)
+           + kf("pk", (0, "transform:translate(0,0) scale(.3);opacity:0"), (12, "transform:translate(0,0) scale(1);opacity:1"),
+                (60, "opacity:.8"), (100, "transform:translate(var(--dx),var(--dy)) scale(.6);opacity:0"))
+           + kf("cs", (0, "opacity:0"), (100, "opacity:.3")))
+    out = f"<style>{css}</style><defs>{d}</defs>"
+    out += g(g('<rect width="360" height="340" fill="url(#dk)"/>', once("no", 1.2, 4.2)), once("ni", .8, 0))
+    out += g(stars(R, 40, 120, 360, 0, 150, 1, "#fff4d8", .8), once("no", 1, 4.3))
+    moon_g = g(g(ma, "", "translate(186 82)"), once("no", .9, 4.1))
+    out += g(moon_g, once("mr", 1.1, .1, "cubic-bezier(.2,.7,.3,1)", "186px 82px"))
+    # sillage : grains semés sur le passage (le grain i naît quand la manta passe)
+    def at(t):
+        k = min(len(pts) - 2, int(t * (len(pts) - 1)))
+        u = t * (len(pts) - 1) - k
+        (x0, y0), (x1, y1) = pts[k], pts[k + 1]
+        return x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+    for i in range(70):
+        t = .08 + .8 * i / 70
+        x, y = at(t)
+        x += R.gauss(0, 14) + 18
+        y += R.gauss(0, 10) + 26
+        a = R.uniform(0, 6.28)
+        out += (f'<g style="--dx:{math.cos(a) * 26 - 10:.0f}px;--dy:{math.sin(a) * 18 - 14:.0f}px;{once("pk", R.uniform(1.6, 2.6), T0 + t * DUR, "ease-out")}">'
+                f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(R.uniform(.8, 2.4))}" fill="url(#eglo)"/></g>')
+    # la manta : grande, ailes qui battent ; ombre portée floue décalée (profondeur)
+    body = g(g('<use href="#emanta"/>', loop("flap", 1.7)), "", "scale(1.5)")
+    out += g(g(g(body, "", "translate(26 40) scale(.9)") , "opacity:.25;filter:blur(4px)"), once("mv", DUR, T0 + .12, "linear"))
+    out += g(body, once("mv", DUR, T0, "linear"))
+    # reste : croissant fin qui respire en haut à droite
+    cres = ('<path d="M0-12A12 12 0 1 0 0 12A9 12 0 1 1 0-12Z" fill="#fff0c0"/>'
+            '<circle cx="-16" cy="10" r=".9" fill="#fff4d8"/><circle cx="10" cy="-14" r=".7" fill="#fff4d8"/>')
+    out += g(g(cres, "", "translate(306 56) rotate(-20)"), once("cs", 1, 4.8))
+    return out
+
+
+# ── v4 (2e passe) : traînée « Sillage de plancton » : une petite manta vue de dessus ouvre la marche (suit la souris),
+#    derrière elle un sillage en chevrons et des grappes de plancton bioluminescent
+from v3kit_a import raw as _raw  # noqa: E402
+
+
+def mini_manta():
+    """Manta vue de dessus, tête vers la droite : ailes en croissant, nageoires céphaliques, queue fine, liseré bioluminescent."""
+    body = ("M17 0C15 -2 12 -3 9 -3.4C6 -6 1 -13 -5 -16C-4 -10 -5 -6 -8 -2.6C-10 -1.4 -12 -.6 -13 0"
+            "C-12 .6 -10 1.4 -8 2.6C-5 6 -4 10 -5 16C1 13 6 6 9 3.4C12 3 15 2 17 0Z")
+    return _raw('<defs><radialGradient id="b" cx=".55" cy=".5" r=".6"><stop offset="0" stop-color="#2a4a6e"/><stop offset=".7" stop-color="#132a46"/><stop offset="1" stop-color="#0a1a30"/></radialGradient>'
+                '<radialGradient id="h" r=".5"><stop offset="0" stop-color="#6ff6ff" stop-opacity=".35"/><stop offset="1" stop-color="#6ff6ff" stop-opacity="0"/></radialGradient></defs>'
+                '<ellipse cx="2" rx="19" ry="17" fill="url(#h)"/>'
+                '<path d="M-12 0Q-17 .4 -22 1.4" stroke="#6ff6ff" stroke-width=".8" stroke-linecap="round" opacity=".8"/>'
+                f'<path d="{body}" fill="url(#b)" stroke="#8ff8ff" stroke-width=".7" stroke-linejoin="round"/>'
+                '<path d="M16.6 -.6C18.6 -1.6 19.4 -2.8 19 -3.6M16.6 .6C18.6 1.6 19.4 2.8 19 3.6" stroke="#8ff8ff" stroke-width=".9" fill="none" stroke-linecap="round"/>'
+                '<path d="M9 -2.4C4 -6 -1 -11 -4 -13.6M9 2.4C4 6 -1 11 -4 13.6" stroke="#d8ffff" stroke-width=".4" opacity=".6" fill="none"/>'
+                '<path d="M12 0H-8" stroke="#d8ffff" stroke-width=".5" opacity=".4"/>'
+                '<circle cx="2" cy="-6" r=".7" fill="#d8ffff" opacity=".8"/><circle cx="2" cy="6" r=".7" fill="#d8ffff" opacity=".8"/><circle cx="-2" cy="-9" r=".5" fill="#d8ffff" opacity=".6"/><circle cx="-2" cy="9" r=".5" fill="#d8ffff" opacity=".6"/>',
+                "-24 -20 46 40")
+
+
+def wake(seed):
+    """Sillage en chevrons qui s'ouvre vers l'arrière (gauche), traits fins qui s'effacent."""
+    R = random.Random(seed)
+    arcs = ""
+    for i in range(3):
+        x = 10 - i * 7
+        w = 4 + i * 4
+        arcs += f'<path d="M{x + 4:.1f} 0Q{x:.1f} {-w * .5:.1f} {x - 5:.1f} {-w:.1f}M{x + 4:.1f} 0Q{x:.1f} {w * .5:.1f} {x - 5:.1f} {w:.1f}" stroke="#7ff4ff" stroke-width="{1.1 - i * .3:.1f}" opacity="{.85 - i * .25:.2f}" fill="none" stroke-linecap="round"/>'
+    dots = "".join(f'<circle cx="{R.uniform(-12, 8):.1f}" cy="{R.uniform(-8, 8):.1f}" r="{R.uniform(.4, .9):.1f}" fill="#c8ffff" opacity="{R.uniform(.4, .9):.1f}"/>' for _ in range(4))
+    return _raw(arcs + dots, "-20 -20 40 40")
+
+
+def plankton(seed, cols=("#7ff4ff", "#9effc8", "#e0ffff")):
+    """Grappe de plancton : quelques points lumineux de tailles différentes avec un halo doux."""
+    R = random.Random(seed)
+    out = '<defs><radialGradient id="p" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#9ff8ff" stop-opacity=".8"/><stop offset="1" stop-color="#3fd8ff" stop-opacity="0"/></radialGradient></defs>'
+    x, y = 0, 0
+    for i in range(5):
+        r = R.uniform(1.2, 3.4) if i else 4.2
+        out += f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 1.3:.1f}" fill="url(#p)" opacity=".55"/><circle cx="{x:.1f}" cy="{y:.1f}" r="{r * .4:.1f}" fill="{R.choice(cols)}"/>'
+        a = R.uniform(0, 6.28)
+        x, y = x + math.cos(a) * R.uniform(4, 7), y + math.sin(a) * R.uniform(4, 7)
+        x, y = max(-12, min(12, x)), max(-12, min(12, y))
+    return _raw(out, "-20 -20 40 40")
+
+
+RM_TRAIL = {"sprites": [mini_manta(), wake(1), plankton(2), wake(3), plankton(4), plankton(5)],
+            "size": [10, 16], "vx": [0, 0], "vy": [-.06, 0], "life": [550, 900], "orient": True, "seq": True, "shrink": .25}
+
+
 def build():
     return {
         "css": "\n".join([
@@ -222,20 +432,20 @@ def build():
             pframe_css("rm-maree", top_piece(), f"0 0 {W} {H}",
                        f"{svg(side_strand(), '0 0 50 220')} right 0 top 16%/11% auto,{svg(bottom_piece(), '0 0 120 70')} right 4px bottom 4px/26% auto",
                        "#6ff6ff33", "#6ff6ff1f"),
-            pfx_css("rm-etoile", scene()),
+            fx_css("rm-etoile", fx_v4()),
+            pcard_css("rm-nocturne", pc_top(), pc_tex(), pc_detail(), pc_over(), "#030a14", detail_size="auto 36%"),
             banner_css("rm-nocturne", banner()),
             name_css("rm-dore", "#ffe6a6", [(3, "#ffb84a"), (10, "#ffc94daa"), (22, "#6ff6ff55")], True),
         ]),
         "curs": {"rm-manta": [cursor(), 7, 7]},
-        "trails": {"rm-etoiles": {"sprites": [sprite("comet"), sprite("star"), sprite("comet")], "size": [9, 16], "vx": [0, 0], "vy": [0, 0],
-                                  "life": [500, 850], "orient": True, "seq": True, "shrink": .3}},
+        "trails": {"rm-etoiles": RM_TRAIL},
         "labels": {"frame": [["rm-manta", "Manta de minuit"]], "pframe": [["rm-maree", "Courant de plancton"]],
-                   "effect": [["rm-etoile", "Étoile tombée à la mer"]], "banner": [["rm-nocturne", "Océan de minuit"]],
-                   "name": [["rm-dore", "Or de minuit"]], "cur": [["rm-manta", "Raie manta"]], "trail": [["rm-etoiles", "Comètes de plancton"]]},
+                   "effect": [["rm-etoile", "La traversée de la lune"]], "banner": [["rm-nocturne", "Océan de minuit"]],
+                   "pcard": [["rm-nocturne", "Nocturne"]], "name": [["rm-dore", "Or de minuit"]], "cur": [["rm-manta", "Raie manta"]], "trail": [["rm-etoiles", "Sillage de plancton"]]},
         "packs": {"midnight-mantas": ["Raies mantas de minuit", "Mantas dans un océan de nuit bioluminescent, lune et étoile tombée à la mer."]},
         "hero": {"mantas": ["bn-rm-nocturne", "Nouveau"]},
-        "en": {"Manta de minuit": "Midnight manta", "Courant de plancton": "Plankton current", "Étoile tombée à la mer": "Star fallen into the sea",
-               "Océan de minuit": "Midnight ocean", "Or de minuit": "Midnight gold", "Raie manta": "Manta ray", "Comètes de plancton": "Plankton comets",
+        "en": {"Manta de minuit": "Midnight manta", "Courant de plancton": "Plankton current", "La traversée de la lune": "Across the moon", "Nocturne": "Nocturne",
+               "Océan de minuit": "Midnight ocean", "Or de minuit": "Midnight gold", "Raie manta": "Manta ray", "Sillage de plancton": "Plankton wake",
                "Nouveau": "New",
                "Mantas dans un océan de nuit bioluminescent, lune et étoile tombée à la mer.":
                    "Manta rays in a glowing night ocean, the moon and a star fallen into the sea."},

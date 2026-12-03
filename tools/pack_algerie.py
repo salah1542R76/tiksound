@@ -185,14 +185,150 @@ def sprite(left):
             f'{toes}</g></svg>')
 
 
+# ── v4 : effet « Les fresques du Tassili » : une paroi de grès ocre sort de l'ombre, une lueur de torche la balaie, des peintures
+#    rupestres apparaissent sur son passage (girafe, bœufs, antilope, spirales, mains), s'animent et marchent, puis le vent de sable
+#    efface la paroi ; il reste une petite girafe ocre.
+import random as _rnd
+from v4kit_c import BAN_H, P as cP, L as cL, bez, blob, fade, noise, once, pcard_css, pfx_css, ridge, smooth, sv as csv, taper  # noqa: E402
+
+OCH, OCW = "#a8401e", "#f2e2c4"
+GIRAFE = ('<path d="M0 0L2-4L14-4L18-2L19 10H17.6L16.4 2L14 3L13 10H11.6L11 3L4 2L3.4 10H2L1.6 2L-1 1Z" fill="{c}"/>'
+          '<path d="M14-4L22-30L25-31L27-29L24-28L18-3Z" fill="{c}"/><path d="M23-31L22-34M25-31L25.4-34" stroke="{c}" stroke-width=".9"/>'
+          '<path d="M0 0L-4 6" stroke="{c}" stroke-width=".9"/>')
+BOEUF = ('<path d="M0 0C4-4 18-5 24-2L28-6L32-5L30-1L28 2L26 10H24.6L23.6 4L20 5L19 10H17.6L17 5L7 5L6 10H4.6L4 5L2 5L1 10H-.4L-.6 3Z" fill="{c}"/>'
+         '<path d="M28-6C30-11 34-12 36-10M30-6C33-9 37-8 38-6" fill="none" stroke="{c}" stroke-width="1.1"/><path d="M0 0L-3 8" stroke="{c}" stroke-width=".8"/>'
+         '<path d="M8-2C10 0 14 0 16-2" fill="none" stroke="#f2e2c4" stroke-width="1.2" opacity=".8"/>')
+ANTI = ('<path d="M0 0C4-3 12-3 16-1L20-5L22-4L20 0L19 8H18L17 2L14 3L13 8H12L12 3L5 3L4 8H3L3 2L1 2L0 8H-1L-1 1Z" fill="{c}"/>'
+        '<path d="M20-5L18-12M21-5L20-12" stroke="{c}" stroke-width=".8"/>')
+HAND = '<path d="M0 0C-3-2-4-6-3-9L-3-15C-3-16-1-16-1-15L-1-10L0-17C0-18 2-18 2-17L2-10L3-16C3-17 5-17 5-16L5-9L6-14C6-15 8-15 8-14L7-6C7-2 4 1 0 0Z" fill="{c}"/>'
+FX_DEFS = dict(DEFS, **dd(
+    '<clipPath id="xcw"><path d="' + 'M128 0H310V178C290 184 268 176 246 182C222 188 196 178 172 184L160 150C150 132 152 116 140 100C132 86 136 64 126 48C120 30 126 14 128 0Z' + '"/></clipPath>',
+    lg("xwl", "#d89a62", "#c07a44", "#9a5a30", "#6a3a1e", x2=.3, y2=1), lg("xov", ("#2a1206", 0), ("#2a1206", .75)), lg("xlt", ("#ffe2b0", .35), ("#ffe2b0", 0), x2=1, y2=.4),
+    rg("xtc", ("#ffe2a0", .7), ("#ffb35a", .3), ("#ffb35a", 0)),
+    rg("xsh", ("#1a0a04", .7), ("#1a0a04", .3), ("#1a0a04", 0), cx=.7, cy=.4, r=.7),
+    noise("xgn", .03, .35, 4, 5, (.22, .09, .03), (-.35, .6), "turbulence"), noise("xgf", .9, .9, 2, 8, (.15, .06, .02), (-.1, .45)),
+))
+EFX = ("@keyframes dark{0%{opacity:0}15%{opacity:1}80%{opacity:1}100%{opacity:0}}"
+       "@keyframes wall{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}"
+       "@keyframes torch{0%{transform:translate(-120px,30px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translate(120px,-10px);opacity:0}}"
+       "@keyframes paint{0%{opacity:0}100%{opacity:.92}}"
+       "@keyframes walk{0%{transform:none}100%{transform:translateX(var(--w))}}"
+       "@keyframes step{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px)}}"
+       "@keyframes sand{0%{transform:none;opacity:1}100%{transform:translate(-160px,-24px) skewX(-20deg);opacity:0}}"
+       "@keyframes grain{0%{transform:none;opacity:0}20%{opacity:.9}100%{transform:translate(var(--x),var(--y));opacity:0}}"
+       "@keyframes last{from{opacity:0}to{opacity:.3}}"
+       "@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
+WALL_D = "M128 0H310V178C290 184 268 176 246 182C222 188 196 178 172 184L160 150C150 132 152 116 140 100C132 86 136 64 126 48C120 30 126 14 128 0Z"
+STRATA = "".join(cL(smooth([(x, y + (x * k) % 5) for x in range(120, 320, 24)]), c, w, o) for k, (y, c, w, o) in enumerate(((22, "#6a3a1e", 1.6, .5), (40, "#f0c08a", 1, .5), (62, "#6a3a1e", 2.4, .45), (96, "#f0c08a", 1, .4), (118, "#5a2a14", 1.8, .5), (150, "#5a2a14", 2.6, .5), (166, "#f0c08a", .8, .4))))
+LEDGE = '<path d="M160 150C200 142 260 148 310 140V182C268 176 222 188 172 184Z" fill="url(#xov)"/>'
+r = _rnd.Random(41)
+cracks = "".join(cL(smooth([(x, y), (x + r.uniform(-8, 8), y + 14), (x + r.uniform(-12, 12), y + 30)]), "#3a1a0a", r.uniform(.8, 1.6), .55)
+                 for x, y in ((150, 10), (214, 0), (292, 60), (186, 104), (258, 100), (300, 130), (144, 70)))
+FIGS = [  # (gabarit, x, y, échelle, apparition, marche)
+    (GIRAFE, 168, 92, 1.5, 1.2, 20), (BOEUF, 196, 132, 1.2, 1.5, 18), (BOEUF, 246, 140, 1, 1.75, 12),
+    (ANTI, 236, 84, 1.2, 1.95, 20), (GIRAFE, 276, 110, 1, 2.15, 8),
+]
+figs = ""
+for k, (tpl, x, y, s, t0, w) in enumerate(FIGS):
+    c = OCH if k % 2 == 0 else "#7a2a10"
+    figs += (f'<g transform="translate({x} {y}) scale({s})"><g {once("paint", .5, t0, "ease-out")}><g style="--w:{w / s:.0f}px;animation:walk 1.4s ease-in-out 2.7s both">'
+             f'<g style="animation:step .35s ease-in-out 2.7s 4">' + tpl.format(c=c) + "</g></g></g></g>")
+figs += "".join(f'<g transform="translate({x} {y}) rotate({a})"><g {once("paint", .4, t0, "ease-out")}>' + HAND.format(c=c) + "</g></g>"
+                for x, y, a, t0, c in ((158, 46, -10, 1.0, OCW), (292, 40, 14, 2.3, OCH), (298, 166, -6, 2.0, OCW)))
+figs += "".join(f'<g {once("paint", .4, t0, "ease-out")}>' + cL(f"M{x} {y}m-1 0a1 1 0 1 1 2 0a3 3 0 1 1-5 0a5 5 0 1 1 8 0a7 7 0 1 1-11 0", c, 1.4) + "</g>"
+                for x, y, t0, c in ((210, 34, 1.4, OCW), (300, 86, 2.4, OCH)))
+figs += "".join(f'<g {once("paint", .3, 1.6 + k * .1, "ease-out")}><circle cx="{x}" cy="{y}" r="1.6" fill="{OCW}"/></g>' for k, (x, y) in enumerate(((180, 70), (186, 74), (192, 70), (250, 64), (256, 60))))
+grains = "".join(f'<circle cx="{r.uniform(120, 320):.0f}" cy="{r.uniform(10, 220):.0f}" r="{r.uniform(.6, 1.8):.1f}" fill="#e8b878" '
+                 f'style="--x:{r.uniform(-200, -80):.0f}px;--y:{r.uniform(-40, 10):.0f}px;animation:grain {r.uniform(1, 1.6):.1f}s ease-out {3.9 + r.uniform(0, .5):.2f}s both"/>' for _ in range(40))
+fx = (f'<rect width="300" height="300" fill="url(#xsh)" {once("dark", 5.2, 0, "linear")}/>'
+      + f'<g {once("sand", 1.2, 3.9, "cubic-bezier(.5,0,.8,.4)")}><g {once("wall", .8, .1, "ease-out", box=True)}>'
+      + f'<path d="{WALL_D}" fill="url(#xwl)" stroke="#3a1a0a" stroke-width="1.6"/><g clip-path="url(#xcw)"><rect width="320" height="200" filter="url(#xgn)"/><rect width="320" height="200" filter="url(#xgf)"/>' + STRATA + LEDGE + f'<path d="{WALL_D}" fill="url(#xlt)"/></g>' + cracks
+      + figs + f'<circle cx="200" cy="110" r="70" fill="url(#xtc)" {once("torch", 2.4, .7, "ease-in-out")}/></g></g>' + grains
+      + f'<g {once("last", 1, 4.8)}><g transform="translate(256 52) scale(.9)">' + GIRAFE.format(c=OCH) + "</g></g>")
+FX_SV = csv(fx, "0 0 300 300", FX_DEFS, EFX, "preserveAspectRatio='xMidYMid slice'", prec=0)
+
+# ── v4 : carte de profil « La Casbah au couchant » : maisons blanches en cascade jusqu'à la baie, terrasses, portes en arc,
+#    volets bleus, palmier, golfe et cap au loin ; en bas, zellige sombre aux étoiles à huit branches, cruche kabyle et jasmin.
+PC_DEFS = dd(
+    lg("psk", "#3a4e7a", "#9a8aa0", "#f0a878", "#ffd69a"),
+    rg("psn", ("#fff2c8", .9), ("#ffc070", .3), ("#ffc070", 0)),
+    lg("psea", "#7fa8c8", "#3a6a98", "#1e4470"),
+    lg("pw1", "#fff8ec", "#f4e6d0", "#e2cfb2"),
+    lg("pw2", "#b8b4c8", "#8a88a4"),
+    lg("phl", "#8a7a6a", "#5a4a3e"),
+    fade("pfd", .66, .98),
+    noise("pgr", .9, .9, 2, 6, (.3, .2, .1), (-.1, .22)),
+)
+
+
+def house(x, y, w, h, seed):
+    rr = _rnd.Random(seed)
+    sd = w * .3
+    out = (f'<path d="M{x + w} {y}l{sd:.0f} -{sd * .5:.0f}v{h}l-{sd:.0f} {sd * .5:.0f}Z" fill="#9c98b0"/>'
+           f'<path d="M{x} {y + h}V{y}l{sd:.0f} -{sd * .5:.0f}h{w}l-{sd:.0f} {sd * .5:.0f}V{y + h}Z" fill="#f5e9d6"/>'
+           f'<path d="M{x} {y}h{w}" stroke="#fffaf0"/>')
+    if rr.random() < .55:
+        dx = x + rr.uniform(.2, .6) * w
+        out += f'<path d="M{dx:.0f} {y + h}v-{h * .4:.0f}a{w * .1:.1f} {w * .1:.1f} 0 0 1 {w * .2:.1f} 0v{h * .4:.0f}Z" fill="#3a2a24"/>'
+    for _ in range(rr.randint(1, 2)):
+        wx, wy = x + rr.uniform(.1, .7) * w, y + rr.uniform(.15, .4) * h
+        out += f'<rect x="{wx:.0f}" y="{wy:.0f}" width="{w * .14:.1f}" height="{h * .2:.1f}" fill="{rr.choice(("#2f6fa8", "#1e4a7a", "#3a2a24", "#2f6fa8"))}"/>'
+    return out
+
+
+rows = ""
+for row in range(7):
+    y = 70 + row * 22
+    x0 = 300 - row * 26
+    rr = _rnd.Random(row)
+    x = x0
+    while x < 470:
+        w = rr.uniform(16, 26) + row * 2.2
+        h = rr.uniform(12, 20) + row * 1.6
+        rows += house(round(x), round(y - rr.uniform(0, 6)), round(w), round(h), row * 31 + int(x))
+        x += w * rr.uniform(.8, 1.05)
+PALM = (cP(taper(bez((0, 0), (-4, -30), (4, -56), (-2, -84), 8), 5, 3, .3, 2), "#5a3a1e")
+        + "".join(cP(f"M-2-84C{10 * c:.0f} {-96 + s * 4:.0f} {24 * c:.0f} {-90 + s * 10:.0f} {34 * c:.0f} {-74 + s * 12:.0f}C{22 * c:.0f} {-84 + s * 6:.0f} {10 * c:.0f} {-86 + s:.0f} -2 -84Z", "#2f5a2a", "#1a3a1a", .5)
+                  for c, s in ((1, 0), (-1, 0), (1, 2), (-1, 2), (.6, -2), (-.6, -2))))
+PC_TOP = ('<rect width="440" height="240" fill="url(#psk)"/><circle cx="150" cy="122" r="96" fill="url(#psn)"/><circle cx="150" cy="128" r="18" fill="#fff4d6"/>'
+          + '<path d="M-10 128Q60 118 120 124T260 126V134H-10Z" fill="#8a7aa0" opacity=".8"/>'
+          + '<rect y="132" width="440" height="108" fill="url(#psea)"/><path d="M110 140h80M124 148h52M136 156h28" stroke="#fff2c8" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>'
+          + "".join(f'<path d="M{x} {y}l12 0l-3 3h-7Z" fill="#3a2a24"/><path d="M{x + 6} {y}v-8l5 7Z" fill="#fff8ec"/>' for x, y in ((60, 170), (210, 190), (120, 210)))
+          + f'<path d="{ridge(240, 460, 92, 10, 3, 30, 260)}" fill="url(#phl)"/>'
+          + rows + f'<g transform="translate(262 236)">{PALM}</g>'
+          + '<path d="M222 240L246 224H470V240Z" fill="#c4b49a"/>'
+          + "".join(cL(smooth([(x, y), (x + 6, y - 8), (x + 14, y - 10)]), "#c0355a", 2.6, .9) for x, y in ((330, 232), (346, 236), (390, 230)))
+          + '<rect width="440" height="240" filter="url(#pgr)"/>')
+PC_TOP_SV = csv(f'<g mask="url(#pfd)">{PC_TOP}</g>', "0 0 440 240", PC_DEFS, "", "preserveAspectRatio='xMidYMax slice'", prec=0)
+star8 = "M0-14L4-6L13-5L7 1L9 10L0 6L-9 10L-7 1L-13-5L-4-6Z"
+STAR8 = "M0-15L5.5-5.5L15 0L5.5 5.5L0 15L-5.5 5.5L-15 0L-5.5-5.5Z"
+tile = '<rect width="400" height="420" fill="url(#pzt)"/>'
+MAT_DEFS = dd('<pattern id="pzt" patternUnits="userSpaceOnUse" width="80" height="80">' + "".join(f'<path d="{STAR8}" transform="translate({x} {y})" fill="{c}" stroke="#b8933a" stroke-width=".9"/><rect x="{x - 7}" y="{y - 7}" width="14" height="14" transform="rotate(45 {x} {y})" fill="none" stroke="#b8933a" stroke-width=".6"/>' for x, y, c in ((0, 0, "#0f3a30"), (80, 0, "#0f3a30"), (0, 80, "#0f3a30"), (80, 80, "#0f3a30"), (40, 40, "#12304a"), (40, 0, "#2a1a14"), (0, 40, "#2a1a14"), (80, 40, "#2a1a14"), (40, 80, "#2a1a14"))) + "</pattern>", noise("pzn", .7, .7, 2, 4, (0, 0, 0), (0, .45)), rg("pmv", ("#000", .1), ("#000", .4), ("#000", .8)))
+PC_MAT = ('<rect width="400" height="420" fill="#0d1a18"/>' + f'<g opacity=".55">{tile}</g>'
+          + '<rect width="400" height="420" filter="url(#pzn)"/><rect width="400" height="420" fill="url(#pmv)"/>')
+PC_MAT_SV = csv(PC_MAT, "0 0 400 420", MAT_DEFS, "", "preserveAspectRatio='xMidYMid slice'", prec=0)
+JUG = ('<ellipse cx="46" cy="92" rx="30" ry="4" fill="#000" opacity=".45"/>'
+       '<path d="M38 20H54L52 30C66 36 72 52 70 66C68 80 60 90 46 92C32 90 24 80 22 66C20 52 26 36 40 30Z" fill="#efe0c4" stroke="#6a3a1a" stroke-width="1.2"/>'
+       '<path d="M54 34C66 30 72 40 66 50" fill="none" stroke="#6a3a1a" stroke-width="3"/><path d="M54 34C66 30 72 40 66 50" fill="none" stroke="#efe0c4" stroke-width="1.6"/>'
+       '<path d="M25 52H67M23 70H69" stroke="#1a1010" stroke-width="1.6"/>'
+       + "".join(f'<path d="M{x} 52l5 9l5-9Z" fill="#b8401e"/><path d="M{x + 1} 70l4-7l4 7" fill="none" stroke="#1a1010" stroke-width="1"/>' for x in range(26, 66, 10))
+       + '<path d="M30 76l4 6l4-6l4 6l4-6l4 6l4-6l4 6" fill="none" stroke="#b8401e" stroke-width="1.2"/><path d="M40 30H52" stroke="#b8401e" stroke-width="2"/>'
+       + '<path d="M30 42C32 36 36 33 40 32" stroke="#fffaf0" stroke-width="2" fill="none" opacity=".7"/>'
+       + cL("M70 30C80 22 88 20 96 22", "#2a5a24", 1.2) + use("js", 84, 22, 1.4) + use("js", 94, 26, 1.1) + use("jb", 76, 24, 1.3) + use("js", 72, 14, 1))
+PC_CORNER = csv(JUG, "16 4 88 92", DEFS)
+SWEEP = csv('<rect width="60" height="10" fill="url(#g)"/>', "0 0 60 10", dd(lg("g", ("#fff2c8", 0), ("#fff2c8", .5), ("#fff2c8", 0), x2=1, y2=0)), "", "preserveAspectRatio='none'")
+PC_CSS = pcard_css("dz-defile", PC_TOP_SV, PC_MAT_SV, "#0d1a18", PC_CORNER, "right 14px bottom 48px/64px auto", SWEEP,
+                   "@keyframes dz-sweep{0%,30%{transform:translateX(-60%) skewX(-25deg);opacity:0}45%{opacity:.8}75%{transform:translateX(140%) skewX(-25deg);opacity:0}100%{opacity:0}}",
+                   f"top:0;height:calc(.8 * {BAN_H});left:30%;right:auto;width:40%;bottom:auto;", "dz-sweep 10s ease-in-out infinite")
+
 SL = "preserveAspectRatio='xMidYMin slice'"
-CSS = [
+CSS = [PC_CSS,
     f'.av.fr-dz-drapeau::before{{inset:-20%;border-radius:0;border:0;background:{S(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-dz-drapeau::after{{content:none}}',
     '.pfr.pf-dz-fanions{background:none;box-shadow:inset 0 0 0 1px #ffd27a33,inset 0 0 30px #00623322}'
     f'.pfr.pf-dz-fanions::before{{background:{S(top_svg(), "0 0 560 120", SL)} top center/100% 88px no-repeat;filter:drop-shadow(0 3px 3px #100a06aa)}}'
     f'.pfr.pf-dz-fanions::after{{background:{S(side_svg(), "0 0 40 170")} top 66px right 0/30px 128px no-repeat,{S(bottom_svg(), "0 0 100 70")} bottom 2px right 4px/96px 67px no-repeat;'
     'filter:drop-shadow(0 2px 2px #100a06aa)}',
-    f'.pfx-dz-feux::before{{background:{S(scene(), "0 0 300 300", "preserveAspectRatio=\'xMaxYMin slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-dz-feux::after{{display:none}}',
+    pfx_css("dz-feux", FX_SV),
     f'.banner.bn-dz-defile{{background:{S(banner(), "0 0 800 240", "preserveAspectRatio=\'xMidYMid slice\'")} center/cover no-repeat}}',
     '.nf-dz-eclat{color:#effff5;text-shadow:0 0 3px #12b45a,0 0 10px #12b45a,0 0 20px #d2103466;animation:dz-glow 3.4s ease-in-out infinite}'
     '@keyframes dz-glow{0%,100%{opacity:1}50%{opacity:.85}}@media (prefers-reduced-motion:reduce){.nf-dz-eclat{animation:none}}',
@@ -206,11 +342,11 @@ def build():
         "trails": {"dz-fete": {"sprites": [sprite(True), sprite(False)], "size": [8, 10], "vx": [0, 0], "vy": [0, 0], "life": [900, 1300],
                                "orient": True, "seq": True, "blend": "source-over", "shrink": 0, "alpha": .9}},
         "labels": {"frame": [["dz-drapeau", "Drapeau et jasmin"]], "pframe": [["dz-fanions", "Oasis en fête"]],
-                   "effect": [["dz-feux", "Vent du Sahara"]], "banner": [["dz-defile", "Dunes au couchant"]],
+                   "effect": [["dz-feux", "Les fresques du Tassili"]], "banner": [["dz-defile", "Dunes au couchant"]], "pcard": [["dz-defile", "La Casbah au couchant"]],
                    "name": [["dz-eclat", "Vert éclatant"]], "cur": [["dz-drapeau", "Drapeau sur mât"]], "trail": [["dz-fete", "Pas dans le sable"]]},
         "packs": {"algerie": ["Algérie", "Drapeau qui flotte, palmiers-dattiers, jasmin, roses des sables et dunes du Sahara."]},
         "hero": {"algerie": ["bn-dz-defile", "Nouveau"]},
-        "en": {"Drapeau et jasmin": "Flag and jasmine", "Oasis en fête": "Festive oasis", "Vent du Sahara": "Sahara wind",
+        "en": {"Drapeau et jasmin": "Flag and jasmine", "Oasis en fête": "Festive oasis", "Les fresques du Tassili": "The Tassili rock paintings", "La Casbah au couchant": "The Casbah at sunset",
                "Dunes au couchant": "Dunes at sunset", "Vert éclatant": "Bright green", "Drapeau sur mât": "Flag on a pole",
                "Pas dans le sable": "Footprints in the sand", "Algérie": "Algeria", "Nouveau": "New",
                "Drapeau qui flotte, palmiers-dattiers, jasmin, roses des sables et dunes du Sahara.": "Waving flag, date palms, jasmine, desert roses and Sahara dunes."},

@@ -1,4 +1,4 @@
-"""Thèmes de la boutique : inclus avec Premium, sans achat à l'unité."""
+"""Thèmes de la boutique : inclus avec Wave, sans achat à l'unité."""
 from flask import jsonify
 
 THEMES = {
@@ -16,7 +16,7 @@ LIVE_ORDER_INDEX = """CREATE UNIQUE INDEX IF NOT EXISTS ux_theme_orders_live
     ON theme_orders (user_id, theme) WHERE state IN ('pending','paid')"""
 
 
-BOUGHT = {"sakura": "Sakura", "chaton": "Chaton kawaii", "grece": "Grèce antique"}   # achetés avec des crédits, gardés même sans Premium
+BOUGHT = {"sakura": "Sakura", "chaton": "Chaton kawaii", "grece": "Grèce antique"}   # achetés avec des crédits, gardés même sans Wave
 
 
 def theme_access(active, *, premium, owned=()):
@@ -25,7 +25,7 @@ def theme_access(active, *, premium, owned=()):
 
 
 def register_theme_shop(app, *, x, body, premium_auth, err, access):
-    """access(user, thème) → theme_access de cette personne (Premium et thèmes achetés)."""
+    """access(user, thème) → theme_access de cette personne (Wave et thèmes achetés)."""
     @app.patch("/api/themes/active")
     def theme_equip():
         user, failure = premium_auth()
@@ -35,6 +35,6 @@ def register_theme_shop(app, *, x, body, premium_auth, err, access):
         if not isinstance(theme, str) or (theme and theme not in THEMES and theme not in BOUGHT):
             return err("Thème introuvable", 404)
         if theme and theme not in access(user, theme)["theme_owned"]:
-            return err("Les thèmes de la boutique sont réservés à Premium", 403)
+            return err("Les thèmes de la boutique sont réservés à Wave", 403)
         x("UPDATE users SET shop_theme=:t WHERE id=:u", t=theme, u=user.id)
         return jsonify(access(user, theme))

@@ -9,6 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from v4kit_c import BAN_H, blob, fade, noise, pcard_css  # noqa: E402
 from v3kit_c import (L, P, an, banner_css, bez, blur, dd, frame_css, g, lg, mir, name_css, offset, once, pfx_css,  # noqa: E402
                      pframe_css, pol, rg, smooth, spark, sprite, sv, taper, use, write, cursor)
 
@@ -212,10 +213,167 @@ BANNER = ('<rect width="800" height="240" fill="url(#ssky)"/>'
           + hanko(760, 200, 2, -4))
 
 SLICE = "preserveAspectRatio='xMidYMid slice'"
-CSS = [
+
+# ── v4 : effet scénarisé « Goutte et lame » : une goutte d'encre tombe, éclot en grand nuage d'encre qui boit le papier,
+#    un trait de sabre net la coupe en deux, les deux moitiés glissent et s'effacent ; il reste un petit sceau rouge.
+EFX = ("@keyframes drop{0%{transform:translateY(-110px);opacity:0}15%{opacity:1}100%{transform:none;opacity:1}}"
+       "@keyframes hit{0%,99%{opacity:1}100%{opacity:0}}"
+       "@keyframes ring{0%{transform:scale(.1);opacity:.9}100%{transform:scale(1);opacity:0}}"
+       "@keyframes bloom{0%{transform:scale(0);opacity:0}25%{opacity:1}100%{transform:scale(1);opacity:1}}"
+       "@keyframes reach{0%{transform:scale(0,.4);opacity:0}30%{opacity:1}100%{transform:none;opacity:1}}"
+       "@keyframes slash{0%{transform:scaleX(0);opacity:1}40%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}"
+       "@keyframes flash{0%{opacity:0}12%{opacity:.55}100%{opacity:0}}"
+       "@keyframes partA{0%{transform:none;opacity:1}100%{transform:translate(-26px,-52px) rotate(-6deg);opacity:0}}"
+       "@keyframes partB{0%{transform:none;opacity:1}100%{transform:translate(30px,48px) rotate(5deg);opacity:0}}"
+       "@keyframes cut{0%{transform:none;opacity:0}6%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}"
+       "@keyframes inkfly{0%{transform:scale(.2);opacity:0}15%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1);opacity:0}}"
+       "@keyframes last{from{opacity:0}to{opacity:.3}}")
+FX_DEFS = dict(DEFS, **dd(
+    rg("xik", ("#050304", 1), ("#0d0607", .97), ("#2a070b", .9), ("#5a0a12", .55)),
+    rg("xwa", ("#1a0b0d", .5), ("#3a0d12", .28), ("#3a0d12", 0)),
+))
+CX, CY, ANG = 206, 96, -24          # centre du nuage d'encre et angle de la coupe
+r = random.Random(11)
+
+
+def inkcloud():
+    out = ""
+    for k, (dx, dy, rad, d) in enumerate(((0, 0, 62, .55), (-48, -30, 34, .75), (52, 40, 40, .85), (40, -46, 28, .95), (-34, 44, 26, 1.05), (78, -6, 22, 1.15))):
+        x, y = CX + dx, CY + dy
+        out += (f'<g transform="translate({x} {y})"><g {once("bloom", 1.3, d, "cubic-bezier(.15,.75,.25,1)")}>'
+                f'<path d="{blob(0, 0, rad * 1.35, k + 40, 16, .45)}" fill="url(#xwa)"/>'
+                f'<path d="{blob(0, 0, rad, k + 1, 18, .42)}" fill="url(#xik)"/>'
+                f'<path d="{blob(-rad * .25, -rad * .3, rad * .35, k + 9, 10, .5)}" fill="#3a1216" opacity=".35"/></g></g>')
+    for k in range(9):        # coulures qui boivent le papier
+        a = r.uniform(0, 360)
+        ln = r.uniform(40, 80)
+        pts = bez((0, 0), (ln * .3, r.uniform(-8, 8)), (ln * .7, r.uniform(-10, 10)), (ln, r.uniform(-6, 6)), 6)
+        out += (f'<g transform="translate({CX} {CY}) rotate({a:.0f})"><g {once("reach", 1.1, .8 + k * .07, "cubic-bezier(.2,.8,.3,1)", origin="0 0")}>'
+                + P(taper(pts, r.uniform(6, 11), .4, .5, k + 70), "#0b0607") + f'<circle cx="{ln + 3:.0f}" cy="0" r="{r.uniform(1, 2.4):.1f}" fill="#0b0607"/></g></g>')
+    return out
+
+
+ca, sa_ = math.cos(math.radians(ANG)), math.sin(math.radians(ANG))
+nx, ny = -sa_, ca                    # normale de la coupe (vers le bas)
+half = lambda s: (f"M{CX - ca * 400 + s * nx * 0:.0f} {CY - sa_ * 400:.0f}L{CX + ca * 400:.0f} {CY + sa_ * 400:.0f}"
+                  f"L{CX + ca * 400 + s * nx * 400:.0f} {CY + sa_ * 400 + s * ny * 400:.0f}L{CX - ca * 400 + s * nx * 400:.0f} {CY - sa_ * 400 + s * ny * 400:.0f}Z")
+FX_DEFS.update(dd(f'<clipPath id="xca"><path d="{half(-1)}"/></clipPath>', f'<clipPath id="xcb"><path d="{half(1)}"/></clipPath>',
+                  f'<g id="xcl">{inkcloud()}</g>'))
+burst = ""
+for i in range(14):
+    t = r.uniform(-90, 90)
+    sx, sy = CX + ca * t, CY + sa_ * t
+    side = r.choice((-1, 1))
+    burst += (f'<g transform="translate({sx:.0f} {sy:.0f})"><use href="#spt" transform="scale({r.uniform(1.3, 2.4):.1f})" '
+              f'style="--x:{side * nx * r.uniform(30, 90) + ca * r.uniform(-30, 30):.0f}px;--y:{side * ny * r.uniform(30, 90) + 30:.0f}px;--r:{r.uniform(-280, 280):.0f}deg;'
+              f'animation:cut {r.uniform(1.8, 2.6):.1f}s cubic-bezier(.1,.7,.3,1) {2.15 + r.uniform(0, .2):.2f}s both"/></g>')
+drops = "".join(f'<circle cx="{CX + ca * (t := r.uniform(-80, 80)):.0f}" cy="{CY + sa_ * t:.0f}" r="{r.uniform(1.2, 3.2):.1f}" fill="#0b0607" '
+                f'style="--x:{r.uniform(-70, 70):.0f}px;--y:{r.uniform(-60, 80):.0f}px;animation:inkfly {r.uniform(.9, 1.5):.1f}s ease-out {2.1 + r.uniform(0, .15):.2f}s both"/>' for _ in range(16))
+SCENE = (f'<g transform="translate({CX} {CY})"><g {once("hit", .65, 0, "linear")}><path d="M0-12C3-6 5-2 5 1A5 5 0 0 1-5 1C-5-2-3-6 0-12Z" fill="#0b0607" {once("drop", .6, 0, "cubic-bezier(.5,0,.9,.5)")}/></g></g>'
+         + f'<g transform="translate({CX} {CY + 2})"><ellipse rx="44" ry="14" fill="none" stroke="#0b0607" stroke-width="2" {once("ring", .9, .62, "ease-out")}/></g>'
+         + f'<g {once("partA", 1.5, 2.2, "cubic-bezier(.3,0,.2,1)")}><use href="#xcl" clip-path="url(#xca)"/></g>'
+         + f'<g {once("partB", 1.5, 2.2, "cubic-bezier(.3,0,.2,1)")}><use href="#xcl" clip-path="url(#xcb)"/></g>'
+         + f'<rect width="300" height="300" fill="#fff4f2" {once("flash", .5, 2.08, "ease-out")}/>'
+         + f'<g transform="translate({CX} {CY}) rotate({ANG})"><g {once("slash", 1.0, 2.05, "cubic-bezier(.1,.9,.2,1)", origin="0 0")}>'
+         + '<path d="M-190 0L0-6L190 0L0 6Z" fill="url(#swh)"/><path d="M-180 0L0-1.4L180 0L0 1.4Z" fill="url(#ssl)"/></g></g>'
+         + drops + burst
+         + "".join(re.sub(r"animation:tw[^\"]*", f"animation:flash .9s ease-out {2.1 + k * .05:.2f}s both", spark(CX + ca * t, CY + sa_ * t, s, "#fff"))
+                   for k, (t, s) in enumerate(((-70, 7), (10, 10), (60, 6), (110, 5))))
+         + f'<g {once("last", 1.2, 4.2)}>{hanko(262, 40, 1.15, 6)}<g transform="translate(244 58)"><g {an("bob2", 5)}><use href="#spt" transform="scale(1.5) rotate(30)"/></g></g></g>')
+
+# ── v4 : carte de profil « Soleil d'encre » : lavis de montagnes sur papier washi, soleil rouge, cascade, pin sur l'éperon,
+#    barque ; en bas, washi teint à l'encre avec paillettes d'or (kirikane) et une tsuba ajourée de fleurs.
+PC_DEFS = dd(
+    lg("pcp", "#f4ecda", "#ece0c6", "#dccaa6"),
+    noise("pcg", .8, .8, 3, 4, (.35, .24, .14), (-.12, .3)),
+    noise("pcm", .012, .02, 3, 9, (.55, .42, .26), (-.2, .35)),
+    rg("pcs", ("#e63a32", 1), ("#cf1f26", 1), ("#a8121c", .95), ("#a8121c", 0)),
+    rg("pch", ("#ff8d6e", .45), ("#ff6d5e", .12), ("#ff6d5e", 0)),
+    lg("pm1", ("#7d7272", .55), ("#8d8380", .25), ("#8d8380", 0)),
+    lg("pm2", ("#3b3233", .85), ("#4e4445", .45), ("#4e4445", 0)),
+    lg("pm3", ("#141011", 1), ("#211a1b", .8), ("#211a1b", 0)),
+    lg("pwf", ("#fff", .95), ("#fff", .6), ("#fff", 0)),
+    rg("pmi", ("#f4ecda", .9), ("#f4ecda", .5), ("#f4ecda", 0)),
+    fade("pfd", .62, .98),
+    lg("ptk", "#3a3434", "#151213", "#050404", x2=1, y2=1),
+    lg("ptg", "#fff3c4", "#e2b04a", "#8a5a12", "#4a2c06", x2=1, y2=1),
+)
+
+
+def mt(x0, x1, base, peaks, seed, step=6):
+    rr = random.Random(seed)
+    pts = []
+    for x in range(x0, x1 + step, step):
+        h = max(hh * math.exp(-((x - px) / w) ** 2) for px, hh, w in peaks)
+        pts.append((x, base - h - rr.uniform(0, 3)))
+    return smooth(pts) + f"L{x1} {base + 80}L{x0} {base + 80}Z", pts
+
+
+def cun(pts, seed, n=10, col="#1b1516", o=.5):
+    """Rides de lavis (cun) : petits coups secs le long des pentes."""
+    rr = random.Random(seed)
+    out = ""
+    for _ in range(n):
+        x, y = rr.choice(pts[2:-2])
+        ln = rr.uniform(6, 16)
+        out += L(f"M{x:.0f} {y + 2:.0f}q{rr.uniform(-3, 3):.0f} {ln * .5:.0f} {rr.uniform(-6, 6):.0f} {ln:.0f}", col, rr.uniform(.6, 1.4), o)
+    return out
+
+
+m1, p1 = mt(0, 440, 150, ((60, 70, 34), (130, 96, 30), (200, 60, 40), (380, 84, 36), (440, 50, 30)), 1)
+m2, p2 = mt(0, 440, 178, ((20, 66, 26), (96, 50, 30), (250, 74, 34), (330, 44, 36)), 2)
+m3, p3 = mt(-10, 150, 214, ((10, 150, 32), (70, 104, 26), (128, 40, 24)), 3)
+r = random.Random(21)
+PC_TOP = ('<rect width="440" height="240" fill="url(#pcp)"/><rect width="440" height="240" filter="url(#pcm)"/>'
+          + '<circle cx="318" cy="74" r="74" fill="url(#pch)"/>' + f'<path d="{blob(318, 74, 40, 5, 20, .06)}" fill="url(#pcs)"/>'
+          + L("M296 56C302 46 312 40 324 40", "#ff9d86", 2, .5)
+          + f'<path d="{m1}" fill="url(#pm1)"/>' + cun(p1, 4, 14, "#5a4f4f", .35)
+          + '<ellipse cx="200" cy="150" rx="260" ry="16" fill="url(#pmi)"/>'
+          + f'<path d="{m2}" fill="url(#pm2)"/>' + cun(p2, 5, 16, "#211a1b", .45)
+          + '<ellipse cx="300" cy="186" rx="220" ry="18" fill="url(#pmi)"/><ellipse cx="80" cy="196" rx="140" ry="12" fill="url(#pmi)"/>'
+          + f'<path d="{m3}" fill="url(#pm3)"/>' + cun(p3, 6, 18, "#000", .6)
+          + P("M86 116C84 140 87 170 85 210L92 210C90 170 92 140 91 116Z", "url(#pwf)") + L("M88 124V200", "#fff", .7, .7)
+          + '<ellipse cx="88" cy="212" rx="22" ry="5" fill="#fff" opacity=".55"/>'
+          + '<path d="M300 240L318 196Q350 176 382 182L420 196L440 240Z" fill="#100c0d"/>'
+          + f'<g transform="translate(392 196) scale(.82)">{PINE}</g>'
+          + '<g transform="translate(222 204)"><path d="M-16 0Q0 5 16 0L12 3H-12Z" fill="#141011"/><path d="M-2 0V-12L6-1Z" fill="#2b2426"/>'
+          + '<path d="M-24 6H24" stroke="#5a4f4f" stroke-width=".8" opacity=".5"/><path d="M-14 9H14" stroke="#5a4f4f" stroke-width=".6" opacity=".35"/></g>'
+          + "".join(f'<path d="M{x} {y}q4-3 8 0q4-3 8 0" fill="none" stroke="#1b1516" stroke-width="1.3"/>' for x, y in ((236, 52), (252, 64), (220, 68)))
+          + hanko(30, 30, .95, -4)
+          + "".join(L(f"M{x} 46v{h}", "#2b2426", 1.2, .55, f'stroke-dasharray="{r.randint(3, 7)} {r.randint(2, 4)}"') for x, h in ((48, 54), (56, 40), (64, 62)))
+          + '<rect width="440" height="240" filter="url(#pcg)"/>')
+PC_TOP_SV = sv(f'<g mask="url(#pfd)">{PC_TOP}</g>', "0 0 440 240", dict(DEFS, **PC_DEFS), "", "preserveAspectRatio='xMidYMax slice'", prec=0)
+
+r = random.Random(31)
+MAT_DEFS = dd(noise("pmf", .05, .7, 2, 6, (.85, .78, .7), (-.25, .14)), noise("pmg", .7, .7, 2, 2, (0, 0, 0), (0, .45)),
+              rg("pmv", ("#000", 0), ("#000", .25), ("#000", .7)), rg("pmr", ("#7a0d16", .35), ("#7a0d16", 0)))
+PC_MAT = ('<rect width="400" height="420" fill="#141013"/><rect width="400" height="420" filter="url(#pmf)"/>'
+          + '<ellipse cx="330" cy="360" rx="160" ry="110" fill="url(#pmr)"/>'
+          + "".join(f'<rect x="{r.uniform(0, 400):.0f}" y="{r.uniform(150, 420):.0f}" width="{(s := r.uniform(1, 3.4)):.1f}" height="{s * r.uniform(.5, 1.4):.1f}" '
+                    f'transform="rotate({r.randint(0, 90)} 0 0)" fill="#d9a441" opacity="{r.uniform(.25, .7):.2f}"/>' for _ in range(70))
+          + '<rect width="400" height="420" filter="url(#pmg)"/><rect width="400" height="420" fill="url(#pmv)"/>')
+PC_MAT_SV = sv(PC_MAT, "0 0 400 420", MAT_DEFS, "", "preserveAspectRatio='xMidYMid slice'", prec=0)
+
+# tsuba : disque de fer patiné, bord d'or, ajours en fleurs de cerisier, fente centrale
+petal_hole = "".join(f'<path transform="translate(50 50) rotate({a})" d="M0-14C-7-18-8-28-3-31L0-28L3-31C8-28 7-18 0-14Z" fill="#0a0809" stroke="#000" stroke-width=".6"/>' for a in range(0, 360, 72))
+TSUBA = (brush(bez((-10, 74), (20, 64), (60, 80), (110, 66), 10), 16, 3, 91, 5)
+         + '<ellipse cx="52" cy="54" rx="40" ry="38" fill="#000" opacity=".45"/>'
+         + '<ellipse cx="50" cy="50" rx="38" ry="36" fill="url(#ptk)" stroke="url(#ptg)" stroke-width="3.2"/>'
+         + '<ellipse cx="50" cy="50" rx="34" ry="32" fill="none" stroke="#5e5656" stroke-width=".6" opacity=".7"/>'
+         + petal_hole + '<circle cx="50" cy="50" r="4" fill="url(#ptg)"/>'
+         + P("M47 36H53L54 64H46Z", "#050404", "#8a5a12", .8) + '<ellipse cx="38" cy="50" rx="3" ry="5.5" fill="#050404"/><ellipse cx="62" cy="50" rx="3" ry="5.5" fill="#050404"/>'
+         + L("M20 36C26 22 40 15 54 15", "#fff3c4", 1.4, .8) + L("M84 58C80 74 66 84 52 86", "#4a2c06", 1.4, .7)
+         + blossom(82, 22, 1.2, 10) + blossom(92, 36, .8, 40) + bud(72, 14, -30, .9) + hanko(16, 82, .7, -8))
+PC_CORNER = sv(TSUBA, "-14 4 120 94", dict(DEFS, **PC_DEFS))
+MIST = sv('<ellipse cx="160" cy="30" rx="150" ry="16" fill="url(#pmi)"/><ellipse cx="420" cy="36" rx="170" ry="14" fill="url(#pmi)"/>', "0 0 600 60",
+          PC_DEFS, "", "preserveAspectRatio='none'")
+PC_CSS = pcard_css("sa-encre", PC_TOP_SV, PC_MAT_SV, "#141013", PC_CORNER, "right 12px bottom 58px/96px auto", MIST,
+                   "@keyframes sa-mist{0%{transform:translateX(-12%);opacity:.5}50%{opacity:.85}100%{transform:translateX(12%);opacity:.5}}",
+                   f"top:calc(.56 * {BAN_H});bottom:auto;height:46px;left:-25%;right:-25%;", "sa-mist 14s ease-in-out infinite alternate")
+CSS = [PC_CSS,
     frame_css("sa-kabuto", sv(FRAME, "-20 -20 140 140", DEFS), "#f2c14e55"),
     PF_CSS,
-    pfx_css("sa-eclair", sv(SCENE, "0 0 300 300", DEFS, EFX, SLICE, prec=0)),
+    pfx_css("sa-eclair", sv(SCENE, "0 0 300 300", FX_DEFS, EFX, SLICE, prec=0)),
     banner_css("sa-encre", sv(BANNER, "0 0 800 240", DEFS, "", SLICE, prec=0)),
     name_css("sa-lame", "#fff1f1", "0 1px 0 #000a,0 0 2px #ff6b6b,0 0 9px #d7263d,0 0 20px #8a0d1a",
              ("sa-glint", "{0%,88%,100%{opacity:1}92%{opacity:.72}95%{opacity:1}}", 5)),
@@ -251,11 +409,11 @@ PACK = {
     "trails": {"sa-petales": {"sprites": [stroke_sprite("#c8182a", "#3a0408", 1), stroke_sprite("#e9dccb", "#8a7a70", 2), stroke_sprite("#8c0c18", "#ff9d9d", 3), PETAL],
                               "size": [10, 18], "vx": [-.05, .05], "vy": [-.05, .05], "life": [500, 850], "orient": True, "blend": "source-over", "alpha": .9, "shrink": .15}},
     "labels": {"frame": [["sa-kabuto", "Kuwagata d'or"]], "pframe": [["sa-oni", "Encre et cerisier"]],
-               "effect": [["sa-eclair", "Coupe de lame"]], "banner": [["sa-encre", "Soleil d'encre"]],
+               "effect": [["sa-eclair", "Goutte et lame"]], "banner": [["sa-encre", "Soleil d'encre"]], "pcard": [["sa-encre", "Lavis et tsuba"]],
                "name": [["sa-lame", "Lame rouge"]], "cur": [["sa-katana", "Katana"]], "trail": [["sa-petales", "Coup de pinceau"]]},
     "packs": {"ink-steel": ["Encre et acier", "Kuwagata d'or, coup de pinceau d'encre, cerisiers et coupe de lame."]},
     "hero": {"samourai": ["bn-sa-encre", "Nouveau"]},
-    "en": {"Kuwagata d'or": "Golden kuwagata", "Encre et cerisier": "Ink and cherry", "Coupe de lame": "Blade cut", "Soleil d'encre": "Ink sun",
+    "en": {"Kuwagata d'or": "Golden kuwagata", "Encre et cerisier": "Ink and cherry", "Goutte et lame": "Ink drop and blade", "Lavis et tsuba": "Ink wash and tsuba", "Soleil d'encre": "Ink sun",
            "Lame rouge": "Red blade", "Katana": "Katana", "Coup de pinceau": "Brush stroke", "Nouveau": "New",
            "Kuwagata d'or, coup de pinceau d'encre, cerisiers et coupe de lame.": "Golden kuwagata, ink brush stroke, cherry blossoms and a blade cut."},
 }

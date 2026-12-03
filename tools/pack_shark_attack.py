@@ -22,6 +22,61 @@ BELLY = ("M51 1.6C45 2.6 40 3.4 34 3.6L30 2.6L27 4.4L22 3.6L18 5.4C8 5.4-6 4.4-2
 GILLS = "".join(f"M{x} -4.4Q{x - 1.6} 0 {x - .6} 4.4" for x in (30, 27.6, 25.2, 22.8, 20.4))
 
 
+def _bez(P, t):
+    u = 1 - t
+    return tuple(u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d for a, b, c, d in zip(*P))
+
+
+def _teeth(P, ts, side, h0, h1, w0, w1, fill, op=1):
+    """Dents triangulaires posées le long d'un bord de mâchoire (courbe de Bézier P) ; side = côté de l'intérieur de la gueule."""
+    out = ""
+    n = len(ts)
+    for i, t in enumerate(ts):
+        x, y = _bez(P, t)
+        x2, y2 = _bez(P, min(1, t + .01))
+        tx, ty = x2 - x, y2 - y
+        L = math.hypot(tx, ty) or 1
+        tx, ty = tx / L, ty / L
+        nx, ny = -ty * side, tx * side
+        k = i / max(1, n - 1)
+        h, w = h0 + (h1 - h0) * k, w0 + (w1 - w0) * k
+        bx0, by0, bx1, by1 = x - tx * w / 2, y - ty * w / 2, x + tx * w / 2, y + ty * w / 2
+        px, py = x + nx * h + tx * w * .12, y + ny * h + ty * w * .12
+        out += (f'<path d="M{bx0:.2f} {by0:.2f}Q{x + nx * h * .5 - tx * w * .3:.2f} {y + ny * h * .5 - ty * w * .3:.2f} {px:.2f} {py:.2f}'
+                f'Q{x + nx * h * .45 + tx * w * .34:.2f} {y + ny * h * .45 + ty * w * .34:.2f} {bx1:.2f} {by1:.2f}Z" fill="{fill}" stroke="#7c766a" stroke-width=".18"{f' opacity="{op}"' if op != 1 else ""}/>')
+    return out
+
+
+UPPER = ((48.6, 3), (44, 4.6), (37, 5.8), (30, 6.4))
+LOWER = ((30.4, 7), (35, 10.4), (41, 13.8), (46, 15.4))
+
+
+def open_jaw(p):
+    """Gueule ouverte de grand blanc, sans caricature : intérieur sombre, gencives rose-gris, dents triangulaires larges en haut
+    (une seconde rangée derrière), plus fines en bas, mâchoire inférieure claire avec ses plis, pores et narine sur le museau."""
+    d = (rg(p + "mi", [(0, "#14050a"), (.6, "#3a0e16"), (1, "#6a2a32")], .3, .45, .7)
+         + lg(p + "tt", [(0, "#fffdf4"), (1, "#d9d0bc")], 0, 0, 0, 1))
+    up = " ".join(f"{x} {y}" for x, y in UPPER[1:])
+    lo = " ".join(f"{x} {y}" for x, y in LOWER[1:])
+    mouth = f"M48.6 3C{up}L30.4 7C{lo}C48.6 11 49.6 6 48.6 3Z"
+    out = f'<defs>{d}</defs><path d="{mouth}" fill="url(#{p}mi)"/>'
+    out += '<path d="M44 9.4C40 9 36 8.4 33 7.6" stroke="#8a3a44" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/>'   # langue
+    out += _teeth(UPPER, [.08 + i * .105 for i in range(8)], -1, 1.5, 1, 1.6, 1.1, "#cfc6b0", .85)                   # 2e rangée, derrière
+    out += f'<path d="M48.6 3C{up}" stroke="#b7737a" stroke-width="1.5" fill="none" stroke-linecap="round"/>'          # gencive du haut
+    out += _teeth(UPPER, [.03 + i * .107 for i in range(9)], -1, 3.5, 1.4, 2.6, 1.3, f"url(#{p}tt)")
+    out += f'<path d="M30.4 7C{lo}" stroke="#a8646c" stroke-width="1.3" fill="none" stroke-linecap="round"/>'           # gencive du bas
+    out += _teeth(LOWER, [.12 + i * .11 for i in range(8)], -1, 1.4, 2.6, 1.1, 1.6, f"url(#{p}tt)")
+    # mâchoire inférieure : peau claire, pli de la commissure, plis sous la gorge
+    out += (f'<path d="M30.4 7C35 10.4 41 13.8 46 15.4C47.6 15.9 48 17 46.8 17.8C38 18.6 28 14.4 20 10.2L24 9.6C27 8.8 29 7.8 30.4 7Z" fill="url(#{p}sv)"/>'
+            '<path d="M46 15.4C47.6 15.9 48 17 46.8 17.8C38 18.6 28 14.4 20 10.2" stroke="#0e1c28" stroke-width=".55" fill="none" stroke-opacity=".85"/>'
+            '<path d="M31 9.6C35 12.6 40 15 45.4 16.6M27 10.6C31 13.2 35 15 39 16.2" stroke="#8ea2b0" stroke-width=".35" fill="none" opacity=".7"/>'
+            '<path d="M30.4 6.6C29 6.4 27.8 6.8 27.2 7.6" stroke="#1a2c3a" stroke-width=".5" fill="none"/>')
+    # museau : narine, ampoules de Lorenzini, lèvre
+    out += ('<path d="M46.2-.2Q47.2-.9 48.2-.3" stroke="#0e1c28" stroke-width=".45" fill="none"/>'
+            + "".join(f'<circle cx="{x}" cy="{y}" r=".22" fill="#14222e" opacity=".7"/>' for x, y in ((44.6, -1.4), (45.6, .6), (43.4, .2), (47, 1.4), (42.6, -1.6), (44.2, 1.6))))
+    return out
+
+
 def shark_defs(p, mouth=False):
     """Requin ombré : dégradé dos sombre → flanc clair, ventre blanc à bord irrégulier, lumière de bord, contour fin teinté."""
     d = (lg(p + "sb", [(0, "#22384c"), (.35, "#46637a"), (.62, "#7d97aa"), (1, "#a9bdcb")], 0, 0, 0, 1)
@@ -30,11 +85,7 @@ def shark_defs(p, mouth=False):
          + f'<clipPath id="{p}sc"><path d="{BODY}"/></clipPath>')
     jaw = ""
     if mouth:
-        jaw = ('<path d="M49 2.4C44 4 38 5 31 6C37 10 43 14 47.6 16.4C49.4 11 50.4 5.6 49 2.4Z" fill="#4a0c18"/>'
-               '<path d="M47 4C43 5.4 38 6.4 33 7C38 10 42 13 46 14.6Z" fill="#8a2234" opacity=".8"/>'
-               + "".join(f'<path d="M{P(x, y)}l1.1 2.4l1.1-2.6Z" fill="#fffaf0" stroke="#9aa6ad" stroke-width=".2"/>' for x, y in ((46.4, 3.2), (43.8, 4), (41.2, 4.7), (38.6, 5.3), (36, 5.8), (33.4, 6.2)))
-               + "".join(f'<path d="M{P(x, y)}l1.1-2.6l1.2 2.4Z" fill="#fffaf0" stroke="#9aa6ad" stroke-width=".2"/>' for x, y in ((35, 9), (37.6, 10.6), (40.2, 12), (42.8, 13.4), (45.2, 14.6)))
-               + f'<path d="M31 6.6C37 10.6 43 14.6 47.6 16.6C46 18.4 40 17.4 33 13.6C30 12 28 10 28 8.4Z" fill="url(#{p}sv)" stroke="#1a2c3a" stroke-width=".5"/>')
+        jaw = open_jaw(p)
     body = (f'<path d="{PEC2}" fill="#1e3244"/>'
             f'<path d="{DORSAL}" fill="url(#{p}sf)" stroke="#0e1c28" stroke-width=".5"/><path d="M11-11C7-17 2-24-2.4-29" fill="none" stroke="#a9c4d6" stroke-width=".7" opacity=".7"/>'
             f'<path d="{DORS2}" fill="#2a4256"/>'
@@ -45,7 +96,7 @@ def shark_defs(p, mouth=False):
             f'<path d="{GILLS}" fill="none" stroke="#1a2c3a" stroke-width=".55" opacity=".7"/></g>'
             + (jaw if mouth else '<path d="M47.6 3.6C44 5 39 5.6 33.6 5.4" fill="none" stroke="#1a2c3a" stroke-width=".7" stroke-linecap="round"/>')
             + f'<path d="{BODY}" fill="none" stroke="#0e1c28" stroke-width=".6" stroke-opacity=".85"/>'
-            '<circle cx="40.4" cy="-2.6" r="1.25" fill="#05090c"/><circle cx="40.8" cy="-3" r=".4" fill="#fff"/>'
+            '<circle cx="40.4" cy="-2.6" r="1.3" fill="#2a3a46"/><circle cx="40.4" cy="-2.6" r="1.05" fill="#05090c"/><circle cx="40.8" cy="-3" r=".25" fill="#cfe0ea"/>'
             f'<path d="{PELV}" fill="#4a6478" stroke="#0e1c28" stroke-width=".4"/>'
             f'<path d="{PEC}" fill="url(#{p}sf)" stroke="#0e1c28" stroke-width=".5"/><path d="M22 8.6C17 13.6 10 19.6 4 24" fill="none" stroke="#b9d2e2" stroke-width=".6" opacity=".6"/>')
     return d + f'<g id="{p}{"sharkO" if mouth else "shark"}">{body}</g>'
@@ -80,7 +131,7 @@ def frame():
             f'<g style="{anim("head", 2.6, -1.3, origin="-12px 0")}"><g clip-path="url(#fr)">{sh}</g></g>')
     g = f"<style>{css}</style><defs>{d}</defs>"
     g += f'<g style="{anim("bob", 3.2)}"><g transform="scale(1.12)">{body}</g></g>'
-    g += bubbles(R, 8, 96, 116, 20, 44, .9, 2.4, 30, (2.2, 3.6))
+    g += bubbles(R, 8, 108, 120, 30, 50, .9, 2.4, 30, (2.2, 3.6))
     g += bubbles(R, 5, -18, 8, 30, 60, .8, 2, 30, (2.6, 4))
     return g
 
@@ -243,6 +294,161 @@ def wake(k):
                "0 0 32 24")
 
 
+# ════════════════ v4 : carte de profil « Le grand bleu » et effet « L'aileron » ════════════════
+from v4kit_d import DROP_KF, blurf, drops, fx_css, g, kf, loop, noise, once, pcard_css, puff, ridge, wave_line  # noqa: E402
+
+HAZE = '<filter id="hz"><feColorMatrix values=".62 0 0 0 0  0 .66 0 0 .08  0 0 .66 0 .17  0 0 0 1 0"/><feGaussianBlur stdDeviation=".5"/></filter>'
+SIL = f'<g id="sil" fill="#082236"><path d="{BODY}"/><path d="{DORSAL}"/><path d="{PEC}"/><path d="{PELV}"/><path d="{DORS2}"/></g>'
+
+
+def fish(x, y, s, a, c="#cfe2ee"):
+    return (f'<g transform="translate({f(x)} {f(y)}) rotate({f(a)}) scale({f(s)})"><path d="M-6 0C-3-2.4 3-2.6 6 0C3 2.4-3 2.4-6 0Z" fill="{c}"/>'
+            f'<path d="M-5.4 0L-9-2.6L-8.2 0L-9 2.6Z" fill="{c}"/><path d="M-4-.6C0-1.4 3-1.2 5.4-.2" stroke="#fff" stroke-width=".6" fill="none" opacity=".8"/></g>')
+
+
+def pc_top():
+    """Le grand bleu vu à 10 m : plafond d'eau, rayons, banc de sardines en boule à gauche,
+    grand blanc qui le guette (voilé par la profondeur), récifs en silhouettes, neige marine."""
+    R = random.Random(41)
+    d = (lg("ps", [(0, "#bff3ff"), (.1, "#3fb4e2"), (.38, "#0f6ea8"), (.75, "#073a66"), (1, "#041d36")])
+         + lg("pr", [(0, "#e8fdff", .5), (1, "#9fe6ff", 0)]) + rg("pw", [(0, "#f4feff", .95), (.5, "#9fe6ff", .4), (1, "#3fb4e2", 0)])
+         + HAZE + shark_defs("p") + blurf("b1", 1.4) + blurf("b3", 3)
+         + noise("gr", .9, 2, 4, "0 0 0 0 .8  0 0 0 0 .95  0 0 0 0 1  0 0 0 .09 0"))
+    out = f"<defs>{d}</defs><rect width='440' height='240' fill='url(#ps)'/>"
+    out += '<ellipse cx="250" cy="-6" rx="200" ry="42" fill="url(#pw)"/>'
+    for row, (y, w, o) in enumerate(((5, 1.5, .85), (12, 1.1, .6), (20, .8, .45), (29, .6, .3))):
+        dd = f"M-10 {y}" + "".join(f"Q{x - 9} {y + R.uniform(-4, 4) * (1 - row * .2):.1f} {x} {y + R.uniform(-2, 2):.1f}" for x in range(8, 470, 18))
+        out += f'<path d="{dd}" fill="none" stroke="#effdff" stroke-width="{w}" opacity="{o}"/>'
+    out += "".join(f'<path d="M{x} 0h{w}l{k + w} 240h-{w * 2.2}Z" fill="url(#pr)" opacity="{o}"/>'
+                   for x, w, k, o in ((150, 16, 30, .5), (205, 8, 20, .35), (250, 26, 6, .55), (310, 10, -16, .35), (352, 18, -36, .4)))
+    out += f'<path d="{ridge(R, -10, 160, 196, 16, 14, 260)}" fill="#0a3558" opacity=".7" filter="url(#b3)"/>'
+    out += f'<path d="{ridge(R, 300, 450, 184, 22, 12, 260)}" fill="#0a3558" opacity=".75" filter="url(#b3)"/>'
+    ball = ""
+    for i in range(64):
+        a = R.uniform(0, 6.28)
+        rr = 10 + 34 * math.sqrt(R.random())
+        x, y = 96 + rr * math.cos(a) * 1.3, 80 + rr * math.sin(a) * .75
+        far = rr > 30
+        ball += fish(x, y, R.uniform(.9, 1.35) * (.8 if far else 1), math.degrees(a) + 90 + R.uniform(-15, 15), R.choice(("#5a7a92", "#46667e")) if far else R.choice(("#c8dcea", "#e6f2f8", "#a6c0d2")))
+    out += f'<ellipse cx="96" cy="80" rx="60" ry="36" fill="#063a62" opacity=".35" filter="url(#b3)"/><g>{ball}</g>'
+    out += (f'<g filter="url(#hz)"><g transform="translate(300 128) scale(-1.55 1.55) rotate(6)"><use href="#pshark"/></g></g>'
+            '<ellipse cx="300" cy="186" rx="80" ry="7" fill="#021428" opacity=".25" filter="url(#b3)"/>')
+    rock = ('<path d="M330 240C334 214 344 200 362 196C372 186 392 184 404 192C420 190 436 200 446 214V240Z" fill="#06223a"/>'
+            '<path d="M346 206C360 200 380 198 398 202M356 220C372 214 396 214 420 220" stroke="#1d5478" stroke-width="1.4" fill="none" opacity=".7"/>'
+            '<path d="M392 194C390 176 380 166 372 160M392 194C396 178 406 170 414 166M386 182C380 178 376 172 370 172M402 180C410 176 414 170 420 170" '
+            'stroke="#c4566a" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>')
+    out += rock
+    out += "".join(f'<circle cx="{R.uniform(0, 440):.0f}" cy="{R.uniform(30, 230):.0f}" r="{R.uniform(.4, 1.3):.1f}" fill="#e8fcff" opacity="{R.uniform(.3, .8):.2f}"/>' for _ in range(70))
+    out += "<rect width='440' height='240' filter='url(#gr)'/>"
+    return out
+
+
+def pc_tex():
+    """Bas de carte : eau profonde, voile de caustiques à peine visible, grain."""
+    d = (noise("ca", ".011 .028", 2, 7, "0 0 0 0 .6  0 0 0 0 .9  0 0 0 0 1  -5 0 0 0 .55", "turbulence")
+         + noise("gn", .8, 2, 2, "0 0 0 0 .5  0 0 0 0 .8  0 0 0 0 1  0 0 0 .07 0")
+         + lg("dp", [(0, "#0a2d4c"), (.45, "#061a2e"), (1, "#030c18")]) + lg("mk", [(0, "#fff", .9), (.6, "#fff", .2), (1, "#fff", 0)])
+         + '<mask id="m"><rect width="440" height="400" fill="url(#mk)"/></mask>')
+    return (f"<defs>{d}</defs><rect width='440' height='400' fill='url(#dp)'/>"
+            "<g mask='url(#m)' opacity='.35'><rect width='440' height='400' filter='url(#ca)'/></g><rect width='440' height='400' filter='url(#gn)'/>")
+
+
+def pc_detail():
+    """Ancre ancienne couchée dans le sable, chaîne, anatifes, dent de requin, algue."""
+    d = (lg("rs", [(0, "#8a5a3a"), (.5, "#4a2c1c"), (1, "#24140c")], 0, 0, 1, 1) + lg("sd", [(0, "#3a4a58"), (1, "#141c26")])
+         + lg("kl", [(0, "#3a7a5a"), (1, "#0e2a22")]) + lg("tt", [(0, "#f4ecd8"), (1, "#9a8a68")]))
+    out = f"<defs>{d}</defs>"
+    out += '<path d="M150 18C142 44 156 64 146 92C142 104 148 118 146 140" stroke="url(#kl)" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    out += '<path d="M162 40C156 62 170 84 160 108C156 118 160 130 158 140" stroke="url(#kl)" stroke-width="3.6" fill="none" stroke-linecap="round" opacity=".8"/>'
+    out += '<path d="M0 140C30 116 80 110 120 116C150 120 180 112 200 118V140Z" fill="url(#sd)"/>'
+    anc = ('<path d="M-3-52h6v62h-6Z" fill="url(#rs)"/><rect x="-22" y="-46" width="44" height="6" rx="3" fill="#3a2214"/><rect x="-22" y="-46" width="44" height="2" rx="1" fill="#9a6a44" opacity=".7"/>'
+           '<circle cy="-60" r="8" fill="none" stroke="#5a3824" stroke-width="3.4"/><circle cy="-60" r="8" fill="none" stroke="#a87650" stroke-width="1" stroke-dasharray="6 10" opacity=".7"/>'
+           '<path d="M-32 0C-30 16-16 24 0 24C16 24 30 16 32 0" fill="none" stroke="url(#rs)" stroke-width="6" stroke-linecap="round"/>'
+           '<path d="M-38-6L-30 4L-24-4ZM38-6L30 4L24-4Z" fill="#4a2c1c" stroke="#24140c" stroke-width=".8"/>'
+           '<path d="M-26 6C-20 16-10 20 0 20" fill="none" stroke="#b07a52" stroke-width="1.2" opacity=".6"/>'
+           + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#d8d0c0" stroke="#6a6050" stroke-width=".4"/>' for x, y, r in ((2, -20, 1.6), (-1, -14, 1.2), (24, 10, 1.4), (-22, 14, 1.3), (1, -30, 1))))
+    out += f'<g transform="translate(92 112) rotate(-62)">{anc}</g>'
+    out += "".join(f'<ellipse cx="{f(30 + i * 6.4)}" cy="{f(122 - i * 1.6 + (i % 2) * 2)}" rx="3.6" ry="2.2" fill="none" stroke="#5a3a26" stroke-width="1.6"/>' for i in range(8))
+    out += '<g transform="translate(176 126) rotate(14)"><path d="M-6 4C-4-2-2-9 0-14C2-9 4-2 6 4C2 2.6-2 2.6-6 4Z" fill="url(#tt)" stroke="#5a4a30" stroke-width=".5"/><path d="M-2.6 0L-.6-10" stroke="#fff" stroke-width=".8" opacity=".8"/></g>'
+    out += '<path d="M0 140C30 126 80 122 120 126C150 128 180 124 200 128V140Z" fill="#0c141e" opacity=".8"/>'
+    return out
+
+
+def pc_over():
+    """Voile animé : caustiques qui glissent sur le haut, rares bulles."""
+    R = random.Random(13)
+    css = (kf("c1", (0, "transform:translateX(0)"), (100, "transform:translateX(-90px)")) + kf("c2", (0, "transform:translateX(-90px)"), (100, "transform:translateX(0)"))
+           + kf("bu", (0, "transform:translateY(0);opacity:0"), (12, "opacity:.8"), (100, "transform:translateY(-200px);opacity:0")))
+    net = ""
+    for y in range(20, 200, 34):
+        net += f'<path d="M-20 {y}' + "".join(f"Q{x - 15} {y + R.uniform(-12, 12):.0f} {x} {y + R.uniform(-5, 5):.0f}" for x in range(10, 580, 30)) + '" fill="none" stroke="#dffaff" stroke-width="1.2"/>'
+    bub = "".join(f'<g style="{loop("bu", R.uniform(6, 9), -R.uniform(0, 9), "linear")}"><circle cx="{R.uniform(180, 420):.0f}" cy="{R.uniform(180, 240):.0f}" r="{R.uniform(1, 2.4):.1f}" fill="none" stroke="#dffaff" stroke-width=".7"/></g>' for _ in range(6))
+    return (f"<style>{css}</style><g opacity='.08' style='{loop('c1', 14, 0, 'linear')}'>{net}</g>"
+            f"<g opacity='.06' transform='translate(0 14)'><g style='{loop('c2', 19, 0, 'linear')}'>{net}</g></g>{bub}")
+
+
+def fx_v4():
+    """Acte 1 : la ligne d'eau se tend, l'eau se teinte. Acte 2 : l'aileron sort à droite, fend la surface vers la gauche
+    (sillage en V, embruns), le corps sombre passe dessous ; il plonge, la queue claque, gerbe d'eau.
+    Acte 3 : ronds dans l'eau, l'eau se referme et s'efface ; reste un petit aileron qui tourne en haut à droite."""
+    R = random.Random(5)
+    SY = 118
+    d = (shark_defs("e") + SIL + blurf("bl", 2.4)
+         + lg("wb", [(0, "#4ac4ee", .55), (.3, "#0e6aa4", .45), (1, "#04294a", 0)])
+         + lg("wr", [(0, "#dffaff", .35), (1, "#9fe6ff", 0)]) + lg("cw", [(0, "#ffffff"), (.6, "#dffaff", .9), (1, "#7fd6ff", .5)]) + lg("fo", [(0, "#fff", .95), (.5, "#e8fcff", .6), (1, "#bff3ff", 0)], 0, 0, 1, 0)
+         + f'<clipPath id="ab"><rect x="-50" y="-50" width="460" height="{SY + 51}"/></clipPath>'
+         + f'<clipPath id="bw"><rect x="-50" y="{SY + 1}" width="460" height="300"/></clipPath>')
+    css = (kf("wi", (0, "opacity:0"), (100, "opacity:1")) + kf("wo", (0, "opacity:1"), (100, "opacity:0"))
+           + kf("sl", (0, "transform:scaleX(0);opacity:0"), (100, "transform:scaleX(1);opacity:1"))
+           + kf("sw", (0, "transform:translate(330px,46px)"), (14, "transform:translate(296px,0)"), (68, "transform:translate(118px,0)"),
+                (84, "transform:translate(84px,26px)"), (100, "transform:translate(56px,96px)"))
+           + kf("dv", (0, "transform:rotate(0)"), (68, "transform:rotate(0)"), (100, "transform:rotate(-30deg)"))
+           + kf("tl", (0, "transform:translate(0,40px) rotate(18deg);opacity:0"), (20, "opacity:1"), (55, "transform:translate(0,0) rotate(-10deg)"),
+                (80, "transform:translate(0,4px) rotate(10deg);opacity:1"), (100, "transform:translate(0,46px) rotate(30deg);opacity:0"))
+           + kf("rp", (0, "transform:scale(.15);opacity:0"), (15, "opacity:.9"), (100, "transform:scale(1.6);opacity:0"))
+           + kf("sp", (0, "transform:translateY(0);opacity:1"), (100, "transform:translateY(-8px);opacity:0"))
+           + kf("cr", (0, "transform:scale(.4,0);opacity:0"), (12, "opacity:1"), (40, "transform:scale(1,1);opacity:1"), (100, "transform:scale(1.25,.5);opacity:0"))
+           + kf("cn", (0, "opacity:0"), (100, "opacity:.28")) + kf("ci", (0, "transform:rotate(0)"), (100, "transform:rotate(1turn)"))
+           + DROP_KF)
+    out = f"<style>{css}</style><defs>{d}</defs>"
+    water = (f'<rect x="-10" y="{SY}" width="380" height="150" fill="url(#wb)"/>'
+             + "".join(f'<path d="M{x} {SY}h{w}l{k} 130h-{w * 2}Z" fill="url(#wr)"/>' for x, w, k in ((60, 10, 30), (150, 18, 20), (240, 8, 14), (300, 16, -10))))
+    out += g(g(water, once("wo", 1, 4.1)), once("wi", .8, 0))
+    surf = (f'<path d="{wave_line(-10, 370, SY, 1.6, 22)}" fill="none" stroke="#f4feff" stroke-width="1.6"/>'
+            f'<path d="{wave_line(-10, 370, SY + 3, 1.2, 30)}" fill="none" stroke="#bff3ff" stroke-width=".8" opacity=".7"/>')
+    out += g(g(surf, once("wo", 1, 4.4)), once("sl", .9, .1, "cubic-bezier(.3,.7,.3,1)", "360px 118px"))
+    sh = g(g('<use href="#eshark"/>', "", "scale(-1.6 1.6)"), once("dv", 3.3, .7, "linear", "0px 0px"))
+    shd = g(g('<use href="#sil" filter="url(#bl)" opacity=".75"/>', "", "scale(-1.6 1.6)"), once("dv", 3.3, .7, "linear", "0px 0px"))
+    wake = ('<path d="M-12 0C-6-6 6-7 14-3C30-5 52-4 70-1C52 2 30 4 14 3C4 5-6 4-12 0Z" fill="url(#fo)"/>'
+            '<path d="M10-2C28-5 46-9 64-14" fill="none" stroke="url(#fo)" stroke-width="1.6" stroke-linecap="round"/>'
+            '<path d="M10 2C30 4 50 7 70 11" fill="none" stroke="url(#fo)" stroke-width="1.4" stroke-linecap="round"/>'
+            '<path d="M-12 0C-10-4-6-7-2-8C-4-5-6-3-6 0Z" fill="#fff"/>'
+            + "".join(f'<circle cx="{14 + i * 7}" cy="{(-1) ** i * 1.4:.1f}" r="{1.6 - i * .15:.1f}" fill="#fff" opacity="{.9 - i * .1:.1f}"/>' for i in range(8)))
+    spray = "".join(f'<g style="{loop("sp", R.uniform(.4, .7), -R.uniform(0, .7), "ease-out")}"><circle cx="{R.uniform(-4, 22):.0f}" cy="{R.uniform(-9, -2):.0f}" r="{R.uniform(.7, 1.6):.1f}" fill="#fff"/></g>' for _ in range(9))
+    mv = once("sw", 3.3, .7, "cubic-bezier(.45,.1,.6,1)")
+    out += f'<g clip-path="url(#bw)">{g(g(shd, "", f"translate(0 {SY + 14})"), mv)}</g>'
+    out += f'<g clip-path="url(#ab)">{g(g(sh, "", f"translate(0 {SY + 14})"), mv)}</g>'
+    out += g(g(g(wake + spray, "", f"translate(-8 {SY})"), once("wo", .5, 3.0)), mv)
+    crown = ""
+    for i in range(11):
+        t = i / 10
+        x = 140 + (t - .5) * 50
+        h = 16 + 30 * math.sin(math.pi * t) * R.uniform(.7, 1.1)
+        lean = (t - .5) * 22
+        crown += (f'<path d="M{P(x - 3.4, SY)}C{P(x - 2, SY - h * .5)} {P(x + lean - 1.2, SY - h * .8)} {P(x + lean, SY - h)}'
+                  f'C{P(x + lean + 1.2, SY - h * .8)} {P(x + 2, SY - h * .5)} {P(x + 3.4, SY)}Z" fill="url(#cw)"/>'
+                  f'<circle cx="{f(x + lean * 1.15)}" cy="{f(SY - h - 3)}" r="{f(R.uniform(1.2, 2))}" fill="#f4feff"/>')
+    crown += f'<ellipse cx="140" cy="{SY}" rx="30" ry="4" fill="#fff" opacity=".9"/>'
+    out += g(crown, once("cr", 1, 3.6, "ease-out", f"140px {SY}px"))
+    out += drops(R, 18, 140, SY - 10, 50, 50, .8, 2.2, "#f4feff", 1.1, 3.75)
+    out += "".join(g(f'<ellipse cx="140" cy="{SY}" rx="44" ry="7" fill="none" stroke="#f4feff" stroke-width="{1.4 - i * .3:.1f}"/>', once("rp", 1.4, 3.9 + i * .3, "ease-out", f"140px {SY}px")) for i in range(3))
+    fin = ('<path d="M-8 0C-5-3-3-9-1-13C1-8 3-3 6 0Z" fill="#cfe8f6"/><path d="M-14 1Q0-2 14 1" fill="none" stroke="#fff" stroke-width="1"/>')
+    rest = (f'<ellipse rx="22" ry="5" fill="none" stroke="#dff8ff" stroke-width=".8" stroke-dasharray="5 6"/>'
+            + g(g(fin, "", "translate(20 0)"), loop("ci", 9, 0, "linear", "0px 0px")))
+    out += g(g(rest, "", "translate(302 54)"), once("cn", 1, 4.8))
+    return out
+
+
 def build():
     return {
         "css": "\n".join([
@@ -250,7 +456,8 @@ def build():
             pframe_css("rq-dents", top_piece(), f"0 0 {W} {H}",
                        f"{svg(side_stream(), '0 0 50 230')} right 2px top 18%/11% auto,{svg(bottom_piece(), '0 0 120 70')} right 4px bottom 4px/30% auto",
                        "#4ad0f033", "#4ad0f022"),
-            pfx_css("rq-aileron", scene()),
+            fx_css("rq-aileron", fx_v4()),
+            pcard_css("rq-abysses", pc_top(), pc_tex(), pc_detail(), pc_over(), "#04121f", detail_size="auto 34%"),
             banner_css("rq-abysses", banner()),
             name_css("rq-abyssal", "#9feaff", [(3, "#1b9ad6"), (10, "#1b78c0bb"), (22, "#0a4a86aa")]),
         ]),
@@ -258,11 +465,11 @@ def build():
         "trails": {"rq-bulles": {"sprites": [wake(1), wake(0)], "size": [12, 18], "vx": [0, 0], "vy": [0, 0], "life": [450, 700],
                                  "orient": True, "seq": True, "shrink": 0, "alpha": .85}},
         "labels": {"frame": [["rq-machoire", "Grand blanc en orbite"]], "pframe": [["rq-dents", "Sous la surface"]],
-                   "effect": [["rq-aileron", "Attaque des profondeurs"]], "banner": [["rq-abysses", "Le grand bleu"]],
-                   "name": [["rq-abyssal", "Bleu abyssal"]], "cur": [["rq-aileron", "Aileron"]], "trail": [["rq-bulles", "Sillage d'aileron"]]},
+                   "effect": [["rq-aileron", "L'aileron"]], "banner": [["rq-abysses", "Le grand bleu"]],
+                   "pcard": [["rq-abysses", "Le grand bleu"]], "name": [["rq-abyssal", "Bleu abyssal"]], "cur": [["rq-aileron", "Aileron"]], "trail": [["rq-bulles", "Sillage d'aileron"]]},
         "packs": {"shark-attack": ["Requin", "Un grand blanc qui rôde, la surface vue d'en dessous et une attaque dans un nuage de bulles."]},
         "hero": {"requin": ["bn-rq-abysses", "Nouveau"]},
-        "en": {"Grand blanc en orbite": "Orbiting great white", "Sous la surface": "Beneath the surface", "Attaque des profondeurs": "Strike from the deep",
+        "en": {"Grand blanc en orbite": "Orbiting great white", "Sous la surface": "Beneath the surface", "L'aileron": "The fin",
                "Le grand bleu": "The deep blue", "Bleu abyssal": "Abyssal blue", "Aileron": "Shark fin", "Sillage d'aileron": "Fin wake", "Nouveau": "New",
                "Un grand blanc qui rôde, la surface vue d'en dessous et une attaque dans un nuage de bulles.":
                    "A prowling great white, the surface seen from below and a strike in a cloud of bubbles."},

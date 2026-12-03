@@ -377,13 +377,227 @@ def scale_seg(c1, c2, c3, fin=True):
     return sprite(g, "0 0 20 20")
 
 
+
+# ═══════════════════════ v4 : carte de profil, effet scénarisé ═══════════════════════
+import random  # noqa: E402
+
+from v4kit_e import CARD_H, CARD_W, blur as kblur, full, glow as kglow, noise, path_anim, pcard_css, pfx_css as pfx4, raster, relief, svg as svg4  # noqa: E402
+
+PID = "jade-dragon"
+
+
+def tower(x, base, w, h, seed, lean=0):
+    """Pic karstique : tour irrégulière (épaules, corniches, sommet penché), jamais deux pareilles."""
+    r = random.Random(seed)
+    j = lambda k: r.uniform(-k, k)
+    top = r.uniform(.12, .3)
+    L = [(x - w * .52, base), (x - w * (.44 + j(.06)), base - h * (.3 + j(.08))), (x - w * (.36 + j(.08)) + lean * .4, base - h * (.55 + j(.06))),
+         (x - w * (.42 + j(.05)) + lean * .5, base - h * (.62 + j(.05))), (x - w * (.26 + j(.06)) + lean * .8, base - h * (.84 + j(.04))),
+         (x - w * top + lean, base - h), (x + w * (.08 + j(.06)) + lean * 1.1, base - h * (.97 + j(.03))), (x + w * (.26 + j(.06)) + lean, base - h * (.8 + j(.05))),
+         (x + w * (.36 + j(.05)) + lean * .6, base - h * (.6 + j(.08))), (x + w * (.3 + j(.05)) + lean * .5, base - h * (.5 + j(.05))),
+         (x + w * (.46 + j(.05)), base - h * (.26 + j(.08))), (x + w * .52, base)]
+    return crm(L, False, k=1 / 7) + "Z"
+
+
+def range_(x0, x1, base, wmin, wmax, hmin, hmax, seed, lean=4, cols=("#0e2a21", "#24503f", "#5a8a74"), ink=.5, sun=302):
+    """Rangée de pics : chaque tour ombrée (côté soleil clair), fissures verticales à l'encre."""
+    r = random.Random(seed)
+    out, x, k = "", x0, 0
+    while x < x1:
+        w = r.uniform(wmin, wmax)
+        h = r.uniform(hmin, hmax)
+        ln = r.uniform(-lean, lean)
+        k += 1
+        gid = f"tw{seed}_{k}"
+        lit = (1, 0) if x < sun else (0, 1)
+        out += (f'<linearGradient id="{gid}" x1="{lit[1]}" y1="0" x2="{lit[0]}" y2="0"><stop offset="0" stop-color="{cols[0]}"/>'
+                f'<stop offset=".6" stop-color="{cols[1]}"/><stop offset="1" stop-color="{cols[2]}"/></linearGradient>')
+        out += f'<path d="{tower(x, base, w, h, seed * 31 + k, ln)}" fill="url(#{gid})"/>'
+        for j in range(r.randint(2, 4)):
+            cx = x + r.uniform(-w * .3, w * .3)
+            top = base - h * r.uniform(.5, .9)
+            out += (f'<path d="M{cx:.1f} {top:.1f}q{r.uniform(-3, 3):.1f} {h * .2:.1f} {r.uniform(-2, 2):.1f} {h * .45:.1f}" stroke="{cols[0]}" '
+                    f'stroke-width="{r.uniform(.6, 1.4):.1f}" fill="none" opacity="{ink}"/>')
+        x += w * r.uniform(.5, .85)
+    return out
+
+
+def pine(x, y, s, flip=1, col="#0b241b", hi="#5a9a76"):
+    """Pin accroché à la falaise : tronc tordu, coussins d'aiguilles en éventail (traits fins), pointes claires."""
+    r = random.Random(int(x * 7 + y))
+    g = f'<g transform="translate({x} {y}) scale({s * flip} {s})">'
+    g += '<path d="M0 0C4-10 2-20 10-30C16-38 26-40 34-46" stroke="#1e140c" stroke-width="3.6" fill="none" stroke-linecap="round"/>'
+    g += '<path d="M10-30C6-36 0-38-6-44M22-40C26-48 30-50 38-56" stroke="#1e140c" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+    g += '<path d="M2-8C4-16 6-22 11-29" stroke="#8a6a4a" stroke-width=".7" fill="none" opacity=".6"/>'
+    for cx, cy, rx in ((36, -48, 15), (-5, -46, 11), (40, -58, 10), (14, -37, 9), (24, -45, 8)):
+        nd = ""
+        for i in range(int(rx * 2.4)):
+            a = math.radians(r.uniform(195, 345))
+            L = rx * r.uniform(.5, 1)
+            ox = cx + r.uniform(-rx * .4, rx * .4)
+            nd += f"M{ox:.1f} {cy + 2:.1f}l{math.cos(a) * L:.1f} {math.sin(a) * L * .5:.1f}"
+        g += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx * .9}" ry="{rx * .3}" fill="{col}"/>'
+        g += f'<path d="{nd}" stroke="{col}" stroke-width="1.1" stroke-linecap="round"/>'
+        g += f'<path d="{nd}" stroke="{hi}" stroke-width=".4" stroke-linecap="round" opacity=".55" transform="translate(0 -.6)"/>'
+    return g + "</g>"
+
+
+def crane(x, y, s, a=0):
+    return (f'<g transform="translate({x} {y}) rotate({a}) scale({s})" fill="#1c2a24">'
+            '<path d="M-14-6C-8-2-3-1 0 0C3-1 8-3 15-8C10-2 5 2 0 2C-5 2-10-1-14-6Z"/>'
+            '<path d="M0 1L-12 2.4M0 1L10 3" stroke="#1c2a24" stroke-width=".8"/><circle cx="11" cy="3" r=".9" fill="#b0302a"/></g>')
+
+
+def card_art():
+    R = random.Random(8)
+    W, H = CARD_W, CARD_H
+    d = D("c").base()
+    d.add(lg("csky", [(0, "#0b2f30"), (.35, "#2d6a5c"), (.7, "#c9b77a"), (1, "#fbe3a6")])
+          + rg("csun", [(0, "#fff7dc"), (.18, "#ffe6a4", .9), (.5, "#ffc870", .25), (1, "#ffb050", 0)])
+          + lg("cfog", [(0, "#f2f6e8", 0), (.5, "#f2f6e8", .75), (1, "#f2f6e8", 0)])
+          + lg("cp3", [(0, "#4a7c6c"), (1, "#7aa898")]) + lg("cp2", [(0, "#24503f"), (1, "#5a8a74")]) + lg("cp1", [(0, "#0e2a21"), (.6, "#1e4536"), (1, "#3a6a56")])
+          + lg("cfade", [(0, "#061712", 0), (1, "#061712", 1)]) + lg("clac", [(0, "#061712"), (.5, "#04110d"), (1, "#020806")])
+          + noise("cmist", .012, .03, 3, 5, "0 0 0 0 .96  0 0 0 0 .97  0 0 0 0 .92  0 0 0 1.5 -.55")
+          + noise("cink", .05, .25, 3, 2, "0 0 0 0 .02  0 0 0 0 .08  0 0 0 0 .06  0 0 0 1.4 -.6")
+          + noise("cweave", 1.6, .03, 1, 4, "0 0 0 0 .5  0 0 0 0 .8  0 0 0 0 .6  0 0 0 .5 -.12")
+          + noise("cweft", .03, 1.6, 1, 6, "0 0 0 0 .4  0 0 0 0 .7  0 0 0 0 .5  0 0 0 .4 -.1")
+          + kblur("cb1", 1.2) + kblur("cb3", 3) + kblur("cb6", 7))
+    g = f'<rect width="{W}" height="180" fill="url(#csky)"/>'
+    g += '<circle cx="302" cy="96" r="130" fill="url(#csun)"/><circle cx="302" cy="98" r="19" fill="#fff6d6"/>'
+    g += "".join(f'<ellipse cx="{x}" cy="{y}" rx="{w}" ry="2.2" fill="#fff0c8" opacity="{o}" filter="url(#cb3)"/>' for x, y, w, o in ((120, 46, 110, .25), (330, 62, 130, .3), (230, 80, 160, .25)))
+    # quatre plans de pics, brume entre chaque (texture de brouillard), pavillon sur un pic lointain
+    g += f'<g opacity=".7" filter="url(#cb1)">{range_(-20, 470, 150, 18, 34, 40, 92, 3, cols=("#8fb4a2", "#a9c9b4", "#e4e2b8"), ink=.2)}</g>'
+    g += '<g transform="translate(206 70)" fill="#6a8a7c" opacity=".9"><path d="M-9 0Q0-6 9 0L7 0Q0-3-7 0Z"/><rect x="-5" y="0" width="10" height="5"/><path d="M-7 5Q0 1 7 5Z"/></g>'
+    g += '<rect y="104" width="440" height="40" fill="#fff" filter="url(#cmist)" opacity=".7"/>'
+    g += range_(-30, 470, 172, 20, 40, 44, 104, 9, cols=("#3c6a5c", "#5e8e7c", "#cfd6a8"), ink=.35)
+    g += '<rect y="126" width="440" height="42" fill="url(#cfog)" opacity=".8"/>'
+    g += range_(-30, 470, 200, 24, 46, 46, 112, 21, 8, cols=("#163a2e", "#2c5c48", "#a8b88a"), ink=.5)
+    g += '<rect y="150" width="440" height="40" fill="#fff" filter="url(#cmist)" opacity=".6"/>'
+    # falaise proche à droite avec pins, et rive à gauche
+    g += f'<path d="M300 200C306 160 312 130 330 108C342 92 360 86 372 70C390 50 412 44 450 40V200Z" fill="url(#cp1)"/>'
+    g += f'<path d="M300 200C306 160 312 130 330 108C342 92 360 86 372 70C390 50 412 44 450 40V200Z" fill="#fff" filter="url(#cink)" opacity=".6"/>'
+    g += '<path d="M330 108C342 92 360 86 372 70C390 50 412 44 450 40" stroke="#ffe0a0" stroke-width="1.2" fill="none" opacity=".45"/>'
+    g += pine(368, 74, .95, -1) + pine(420, 46, .7) + pine(338, 104, .55, -1, "#123428")
+    g += f'<path d="M-10 200V150C20 140 50 150 80 160C110 170 130 186 150 200Z" fill="url(#cp1)"/>'
+    g += crane(150, 54, .7, -8) + crane(176, 46, .55, -4) + crane(196, 58, .45, -10)
+    g += '<rect y="168" width="440" height="36" fill="url(#cfog)" opacity=".55"/>'
+    # bas : laque de jade profonde, soie tissée, motif de nuages en or à peine visible
+    g += f'<rect y="196" width="{W}" height="{H - 196}" fill="url(#clac)"/>'
+    # lac au pied des pics : reflet flou qui se fond dans la laque
+    g += (f'<clipPath id="crf"><rect y="196" width="{W}" height="60"/></clipPath><g clip-path="url(#crf)" opacity=".35" filter="url(#cb3)">'
+          f'<g transform="translate(0 396) scale(1 -1)">{range_(-30, 470, 200, 24, 46, 46, 112, 21, 8, cols=("#163a2e", "#2c5c48", "#a8b88a"), ink=0)}</g></g>')
+    g += '<rect y="196" width="440" height="70" fill="url(#cfade)"/>'
+    g += "".join(f'<path d="M{x} {y}h{w}" stroke="#e8e0b0" stroke-width=".6" opacity="{o}"/>' for x, y, w, o in ((280, 202, 40, .4), (300, 208, 26, .3), (120, 206, 50, .15), (330, 214, 18, .25), (60, 212, 30, .12)))
+    g += f'<rect y="180" width="{W}" height="40" fill="url(#cfog)" opacity=".18"/>'
+    g += f'<rect y="196" width="{W}" height="{H - 196}" filter="url(#cweave)" opacity=".22"/><rect y="196" width="{W}" height="{H - 196}" filter="url(#cweft)" opacity=".18"/>'
+    return full(d.out(g), W, H)
+
+
+def card_detail():
+    d = D("q").base()
+    g = cloud(d, 52, 112, 1.5, tail=.0) + cloud(d, 92, 132, 1.25, flip=True, tail=.9) + pearl(d, 104, 70, 13)
+    g += sparkle(70, 50, 4, G4, 0) + sparkle(134, 96, 3, "#fff", 1)
+    return full(d.out(KFS + g), 150, 150)
+
+
+def card_layers():
+    """Calques animés (même cadrage que l'image) : deux bancs de brume qui glissent en sens contraires entre les pics."""
+    vb, par = f"0 0 {CARD_W} {CARD_H}", "xMaxYMin slice"
+    fog = lambda y, h, o: (f'<rect x="-40" y="{y}" width="520" height="{h}" fill="url(#m)" opacity="{o}"/>')
+    dm = '<defs><linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8ec" stop-opacity="0"/><stop offset=".5" stop-color="#f4f8ec" stop-opacity=".7"/><stop offset="1" stop-color="#f4f8ec" stop-opacity="0"/></linearGradient></defs>'
+    bg = lambda inner: f'background:{svg4(dm + inner, vb, par)} right top/cover no-repeat'
+    kf = ("@keyframes dj-f1{0%,100%{transform:translateX(-14px);opacity:.5}50%{transform:translateX(14px);opacity:1}}"
+          "@keyframes dj-f2{0%,100%{transform:translateX(12px);opacity:.9}50%{transform:translateX(-12px);opacity:.4}}")
+    return (bg(fog(116, 26, .55) + fog(176, 22, .4)) + ";animation:dj-f1 14s ease-in-out infinite",
+            bg(fog(144, 30, .5)) + ";animation:dj-f2 18s ease-in-out infinite", kf)
+
+
+
+# ── Effet v4 « Le dragon traverse les nuages » : des nuages porte-bonheur roulent, le dragon surgit de la droite et ondule
+#    à travers la carte entre les plans de nuages (le corps suit vraiment le tracé, anneau par anneau), en chassant sa perle ;
+#    les nuages se dissipent, il reste une petite perle en haut à droite.
+def blen(pts):
+    return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+
+
+def cubic_pts(p0, p1, p2, p3, n=40):
+    return [tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * e for a, b, c, e in zip(p0, p1, p2, p3)) for t in [i / n for i in range(n + 1)]]
+
+
+def dragon_scene():
+    d = D("x").base()
+    segs = [((470, 168), (410, 40), (350, 210), (282, 112)), ((282, 112), (226, 32), (176, 70), (118, 30)), ((118, 30), (90, 10), (60, -20), (20, -70))]
+    dpath = f"M{segs[0][0][0]} {segs[0][0][1]}" + "".join(f"C{s[1][0]} {s[1][1]} {s[2][0]} {s[2][1]} {s[3][0]} {s[3][1]}" for s in segs)
+    L = sum(blen(cubic_pts(*s)) for s in segs)
+    DUR, T0, N, GAP = 3.2, 1.0, 40, 4.4
+    lag = GAP / (L / DUR)
+    d.add(lg("xsg", [(0, J0), (.18, J1), (.42, J2), (.6, J3), (.7, J4), (.74, G3), (1, G1)], 0, 0, 0, 1)
+          + rg("xglow", [(0, "#fff3c8", .6), (1, "#ffd36a", 0)]) + '<filter id="xbl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>')
+    kf = ("@keyframes go{from{offset-distance:0%}to{offset-distance:100%}}"
+          "@keyframes roll{0%{transform:translateX(90px);opacity:0}100%{transform:none;opacity:1}}"
+          "@keyframes rollb{0%{transform:translateX(-60px);opacity:0}100%{transform:none;opacity:1}}"
+          "@keyframes away{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-40px)}}"
+          "@keyframes awayr{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(50px)}}"
+          "@keyframes wav{0%,100%{transform:translateY(-2px)}50%{transform:translateY(2px)}}"
+          "@keyframes halo{0%{opacity:0}30%{opacity:1}100%{opacity:0}}"
+          "@keyframes end{from{opacity:0}to{opacity:.3}}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}"
+          "@keyframes mw{0%{transform:rotate(-3deg)}100%{transform:rotate(4deg)}}@keyframes wk{0%{transform:rotate(-6deg)}100%{transform:rotate(7deg)}}"
+          "@keyframes pp{0%,100%{opacity:.7;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}"
+          "@keyframes fl{0%{transform:scale(.85) rotate(-6deg)}100%{transform:scale(1.1) rotate(6deg)}}@keyframes glow{0%,100%{opacity:.75}50%{opacity:1}}")
+
+    def mover(inner, i, extra_delay=0):
+        return (f'<g style="offset-path:path(&quot;{dpath}&quot;);offset-rotate:auto;offset-distance:0%;'
+                f'animation:go {DUR}s cubic-bezier(.35,.1,.6,.9) {T0 + i * lag + extra_delay:.3f}s 1 both"><g transform="scale(-1 -1)">{inner}</g></g>')
+
+    def seg(w, i):
+        """Anneau du corps vu de profil (dos en haut, ventre doré en bas), écailles, nageoire dorsale un anneau sur deux."""
+        g = ""
+        if i % 2 == 0 and i < N - 3:
+            h = w * .9 + 2
+            g += f'<path d="M-4 {-w * .8:.1f}Q-1 {-w - h * .6:.1f} 5 {-w - h:.1f}Q2 {-w - h * .3:.1f} 4 {-w * .8:.1f}Z" fill="url(#xfin)" stroke="{G0}" stroke-width=".5"/>'
+        g += f'<rect x="-5.2" y="{-w:.1f}" width="10.4" height="{2 * w:.1f}" rx="{min(4, w):.1f}" fill="url(#xsg)"/>'
+        g += f'<path d="M-3.6 {-w * .45:.1f}A3 3 0 0 1 2.4 {-w * .45:.1f}M-2 {-w * .05:.1f}A3 3 0 0 1 4 {-w * .05:.1f}" stroke="{J0}" stroke-width=".5" fill="none" opacity=".6"/>'
+        g += f'<path d="M-3.4 {w * .62:.1f}H3.4" stroke="{G0}" stroke-width=".6" opacity=".7"/>'
+        return g
+    body = ""
+    for i in range(N - 1, 0, -1):
+        t = i / (N - 1)
+        w = max(2.2, 12 * min(1, (t + .1) / .3) * (1 - t) ** .6 + 1.5)
+        inner = seg(w, i)
+        if i in (6, 21):
+            inner = claw(d, 0, w * .6, -10, 1.1) + inner
+        if i == N - 1:
+            inner += f'<path d="M0 0Q14-10 22-4Q14 0 22 6Q12 8 0 2Z" fill="url(#xmane)" stroke="{G0}" stroke-width=".6"/>'
+        body += mover(inner, i)
+    d.add(lg("xfin", [(0, G3), (.5, G2), (1, "#b8561a")], 0, 0, 0, 1))
+    body += mover(f'<g transform="scale(-1 1)">{head(d, 1.15)}</g>', 0)
+    pearl_ = mover(pearl(d, 0, 0, 8), 0, -.32)
+    # nuages : fond (flous), moyen, devant (le dragon passe derrière)
+    back = (f'<g filter="url(#xbl)" opacity=".75" style="animation:rollb 1.2s cubic-bezier(.2,.8,.2,1) both">'
+            + cloud(d, 240, 70, 1.4, back=True) + cloud(d, 350, 150, 1.6, back=True, flip=True) + cloud(d, 170, 150, 1.1, back=True) + "</g>")
+    mid = f'<g style="animation:roll 1.1s cubic-bezier(.2,.8,.2,1) .15s both">{cloud(d, 300, 120, 1.25, flip=True)}{cloud(d, 380, 60, 1)}</g>'
+    front = f'<g style="animation:roll 1s cubic-bezier(.2,.8,.2,1) .35s both"><g style="animation:wav 3s ease-in-out infinite">{cloud(d, 236, 108, 1.15)}{cloud(d, 360, 156, 1.2, flip=True)}</g></g>'
+    halo = f'<circle cx="300" cy="110" r="120" fill="url(#xglow)" style="animation:halo 4.2s ease-out .4s both"/>'
+    g = (f'<g style="animation:away 1s ease-in 4.4s both">{halo}{back}{mid}</g>'
+         f'{pearl_}{body}'
+         f'<g style="animation:awayr 1s ease-in 4.3s both">{front}</g>')
+    g += (f'<g style="animation:end 1s ease-out 5s both"><g transform="translate(372 40)"><g style="animation:bob 4s ease-in-out infinite">'
+          f'{cloud(d, 4, 10, .45, tail=.5)}{pearl(d, -6, 0, 5, flames=False)}</g></g></g>')
+    return d.out(g), kf
+
+def card_images():
+    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", PID)
+    raster(card_art(), os.path.join(out, "pcd-dj-montagnes.webp"), CARD_W, CARD_H)
+    raster(card_detail(), os.path.join(out, "pcd-dj-montagnes-d.webp"), 150, 150, alpha=True)
+
 def build():
     v = "dj"
     css = [
         frame_css(f"{v}-dragon", frame_art(), "-26 -26 152 152", "#5fe0a0aa"),
         pframe_css(),
-        pfx_css(f"{v}-envol", scene_art()),
+        pfx4(f"{v}-envol", *dragon_scene(), vb="100 0 300 260"),
         banner_css(f"{v}-montagnes", banner_art()),
+        pcard_css(f"{v}-montagnes", PID, *card_layers()),
         f'.nf-{v}-jade{{color:#c4f7da;text-shadow:0 1px 0 #0008,0 0 3px #1fae78,0 0 10px #2bd08f,0 0 18px #e0b04a66;animation:dj-jade 4s ease-in-out infinite}}'
         f'@keyframes dj-jade{{0%,100%{{opacity:1}}50%{{opacity:.86}}}}@media (prefers-reduced-motion:reduce){{.nf-{v}-jade{{animation:none}}}}',
     ]
@@ -394,16 +608,18 @@ def build():
                                      "size": [8, 11], "vx": [-.05, .05], "vy": [-.05, .05], "life": [520, 820],
                                      "orient": True, "seq": True, "blend": "source-over", "alpha": .95, "shrink": .7}},
         "labels": {"frame": [[f"{v}-dragon", "Dragon lové"]], "pframe": [[f"{v}-nuages", "Mer de nuages"]],
-                   "effect": [[f"{v}-envol", "Envol du dragon"]], "banner": [[f"{v}-montagnes", "Montagnes de brume"]],
+                   "effect": [[f"{v}-envol", "Envol du dragon"]], "banner": [[f"{v}-montagnes", "Montagnes de brume"]], "pcard": [[f"{v}-montagnes", "Pics de jade à l'aube"]],
                    "name": [[f"{v}-jade", "Jade lumineux"]], "cur": [[f"{v}-perle", "Perle de feu"]], "trail": [[f"{v}-ecailles", "Ruban d'écailles"]]},
         "packs": {"jade-dragon": ["Dragon de jade", "Dragon de jade et d'or, mer de nuages, perle de feu et montagnes de brume."]},
         "hero": {"jade": [f"bn-{v}-montagnes", "Nouveau"]},
         "en": {"Dragon de jade": "Jade Dragon", "Dragon lové": "Coiled dragon", "Mer de nuages": "Sea of clouds", "Envol du dragon": "Dragon takes flight",
-               "Montagnes de brume": "Misty mountains", "Jade lumineux": "Glowing jade", "Perle de feu": "Flaming pearl",
+               "Montagnes de brume": "Misty mountains", "Pics de jade à l'aube": "Jade peaks at dawn", "Jade lumineux": "Glowing jade", "Perle de feu": "Flaming pearl",
                "Ruban d'écailles": "Scale ribbon", "Nouveau": "New",
                "Dragon de jade et d'or, mer de nuages, perle de feu et montagnes de brume.": "A jade and gold dragon, a sea of clouds, a flaming pearl and misty mountains."},
     }
 
 
 if __name__ == "__main__":
+    if "--no-img" not in sys.argv:
+        card_images()
     write("jade-dragon", "pack_jade_dragon.py", build())

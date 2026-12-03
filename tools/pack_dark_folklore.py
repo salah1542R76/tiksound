@@ -8,6 +8,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from v4kit_c import BAN_H, blob, fade, noise, pcard_css  # noqa: E402
 from v3kit_c import (L, P, an, banner_css, bez, blur, dd, frame_css, g, lg, mir, name_css, offset, once, pfx_css,  # noqa: E402
                      pframe_css, rg, smooth, spark, sprite, sv, taper, use, write, cursor)
 
@@ -264,20 +265,126 @@ BANNER = ('<rect width="800" height="240" fill="url(#fsk)"/>'
           + big_tree(400, 214)
           + bark(bez((-10, 240), (20, 140), (10, 60), (40, -10), 12), 46, 20, 90) + bark(bez((60, 60), (90, 50), (120, 60), (170, 40), 8), 9, 1, 91)
           + bark(bez((810, 240), (770, 140), (790, 60), (760, -10), 12), 50, 22, 92) + bark(bez((760, 70), (720, 60), (690, 72), (640, 50), 8), 9, 1, 93)
-          + moss(120, 56, 7, 40, 94) + moss(700, 66, 7, 46, 95) + moss(30, 90, 6, 36, 96)
+          + moss(120, 56, 7, 40, 94) + moss(700, 66, 7, 46, 95)
           + '<path d="M0 222Q120 206 240 216T480 214T700 218T800 212V240H0Z" fill="#06140f" stroke="#16201d" stroke-width="2"/>'
           + "".join(f'<g {an("dr", 9 + i * 3, i * 2)}><ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#fmn)" opacity=".35"/></g>'
                     for i, (cx, cy, rx, ry) in enumerate(((240, 222, 200, 22), (580, 220, 220, 24), (400, 236, 260, 16))))
           + fern(300, 230, -30, 1.4, "#1f5a44") + fern(510, 232, 20, 1.5, "#1f5a44") + fern(150, 234, -10, 1.3, "#1a4a3a") + fern(650, 234, 30, 1.3, "#1a4a3a")
-          + "".join(flower(x, y, s, i * 37) for i, (x, y, s) in enumerate(((320, 226, 1.4), (346, 232, 1), (474, 230, 1.2), (500, 224, 1.5), (200, 230, 1), (620, 228, 1.1), (90, 232, .9), (720, 230, 1))))
+          + "".join(flower(x, y, s, i * 37) for i, (x, y, s) in enumerate(((320, 226, 1.4), (500, 224, 1.5), (620, 228, 1.1))))
           + mush(270, 228, 1.3, -6, 0) + mush(286, 230, .9, 8, 1) + mush(540, 230, 1.2, 6, .6) + mush(556, 232, .8, -10, 2)
           + wisp(300, 150, 1.6, 0) + wisp(520, 130, 1.4, 1.3) + wisp(340, 192, 1.1, .6) + wisp(470, 190, 1.2, 2.1) + wisp(170, 120, 1, 1.7) + wisp(660, 150, 1, .9))
 
+# ── v4 : effet « Le cerf blanc » : la brume monte du bas, un cerf pâle sort de la brume ramure la première, deux yeux de chouette
+#    s'ouvrent dans l'arbre, la chouette s'envole au-dessus de la carte, le cerf se dissout ; il reste une phalène discrète.
+EFX = ("@keyframes gone{0%,76%{opacity:1}100%{opacity:0}}@keyframes fin{from{opacity:0}to{opacity:1}}"
+       "@keyframes fogup{from{transform:translateY(90px);opacity:0}to{transform:none;opacity:1}}"
+       "@keyframes rise{0%{transform:translateY(70px);opacity:0}35%{opacity:.25}100%{transform:none;opacity:1}}"
+       "@keyframes melt{0%{transform:none;opacity:1}100%{transform:translateY(26px) scale(1.04,.96);opacity:0}}"
+       "@keyframes blink{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}"
+       "@keyframes eyeoff{0%{opacity:1}100%{opacity:0}}"
+       "@keyframes owl{0%{transform:translate(250px,54px) scale(.5);opacity:0}8%{opacity:1}100%{transform:translate(-40px,-30px) scale(1.25);opacity:1}}"
+       "@keyframes wingf{0%,100%{transform:scaleY(1)}50%{transform:scaleY(-.55)}}"
+       "@keyframes last{from{opacity:0}to{opacity:.3}}")
+FX_DEFS = dict(DEFS, **dd(
+    lg("xsg", ("#f4fffd", .98), ("#cfeee8", .9), ("#7fb9b1", .55), ("#7fb9b1", 0)),
+    rg("xfg", ("#d8f4ee", .75), ("#bfe6df", .38), ("#bfe6df", 0)),
+    lg("xtr", "#0a1c20", "#06141a", "#030b0e"),
+))
+STAG = ('<path d="M-14 26C-20 50-32 80-46 130H46C32 80 20 50 14 26Z" fill="url(#xsg)"/><g transform="scale(1.75)">'
+        '<path d="M-12-22C-15-10-11 6-7 18C-4 25 4 25 7 18C11 6 15-10 12-22C6-27-6-27-12-22Z" fill="url(#xsg)" stroke="#5e8f88" stroke-width=".7"/>'
+        + "".join(f'<path transform="scale({sx} 1)" d="M-10-16C-17-27-29-30-36-26C-31-17-21-12-10-11Z" fill="url(#xsg)" stroke="#5e8f88" stroke-width=".6"/>'
+                  f'<path transform="scale({sx} 1)" d="M-13-16C-19-22-26-25-31-25" stroke="#9cc9c2" stroke-width=".8" fill="none"/>' for sx in (1, -1))
+        + '<path d="M-4 19C-2 22 2 22 4 19C2 17-2 17-4 19Z" fill="#2c4a46"/><path d="M-11-4C-9 4-7 10-5 15M11-4C9 4 7 10 5 15M-6-16L-4-12M6-16L4-12M-2-18L0-14L2-18" stroke="#6f9e97" stroke-width=".6" fill="none"/><ellipse cx="-7" cy="-6" rx="4.4" ry="3" fill="#3e6863" opacity=".5"/><ellipse cx="7" cy="-6" rx="4.4" ry="3" fill="#3e6863" opacity=".5"/><path d="M0-20V8" stroke="#ffffff" stroke-width="1.4" opacity=".55"/>'
+        + "".join(f'<ellipse cx="{x}" cy="-6" rx="2.4" ry="1.6" fill="{TEAL}"/><circle cx="{x}" cy="-6" r="5" fill="url(#fwg)"/>' for x in (-7, 7)) + '</g>'
+        + f'<g transform="translate({-16 - 27 * 1.7:.1f} {-36 - 13 * 1.7:.1f}) scale(1.7)">{ANT_L}</g>'
+        + f'<g transform="translate({16 + 27 * 1.7:.1f} {-36 - 13 * 1.7:.1f}) scale(-1.7 1.7)">{ANT_R}</g>')
+OWL_WING = '<path d="M0 0C-8-10-22-16-36-12C-30-8-30-4-34 0C-28 0-26 4-30 7C-20 6-10 5 0 4Z" fill="#0b1d22" stroke="#4d7f78" stroke-width=".6"/><path d="M-6-2L-30-9M-8 1L-31-1M-8 3L-27 6" stroke="#2c4a46" stroke-width=".6"/>'
+OWL = (f'<g {an("wingf", .5, 0, origin="0 0", tf="ease-in-out")}>{OWL_WING}{mir(OWL_WING, 0)}</g>'
+       '<path d="M-6-8C-7 0-5 8 0 11C5 8 7 0 6-8C4-11-4-11-6-8Z" fill="#0d2228" stroke="#4d7f78" stroke-width=".6"/>'
+       '<path d="M-6-9L-5-13L-2-9M6-9L5-13L2-9" fill="#0d2228"/><circle cx="-2.6" cy="-5" r="1.5" fill="#ffd76a"/><circle cx="2.6" cy="-5" r="1.5" fill="#ffd76a"/>')
+TREE = (P(taper([(286, 310), (282, 200), (290, 110), (284, -10)], 34, 24, .2, 61), "url(#xtr)", OL, .8)
+        + P(taper(bez((286, 64), (262, 54), (240, 60), (214, 46), 8), 9, 1.4, .3, 62), "url(#xtr)", OL, .7)
+        + P(taper(bez((284, 150), (262, 140), (250, 124), (236, 120), 6), 7, 1, .3, 63), "url(#xtr)", OL, .6)
+        + moss(250, 58, 6, 26, 64, False) + L("M298 300L300 120L296 0", TEAL, 1, .25))
+FOG = "".join(f'<g {once("fogup", 1.4 + i * .25, i * .15, "cubic-bezier(.2,.8,.2,1)")}><g {an("dr", 7 + i * 2, i)}><path d="{blob(cx, cy, rr, 50 + i, 12, .3)}" transform="translate(0 {cy * .62:.0f}) scale(1 .38)" fill="url(#xfg)"/></g></g>'
+              for i, (cx, cy, rr) in enumerate(((210, 250, 120), (120, 270, 110), (260, 200, 110), (190, 180, 90), (300, 150, 80))))
+SCENE = (f'<g {once("gone", 5, 0, "linear")}>'
+         f'<g {once("fin", 1)}><rect width="300" height="300" fill="#04100f" opacity=".3"/></g>'
+         + f'<g {once("fin", 1, .1)}>{TREE}</g>'
+         + f'<g {once("melt", 1.3, 3.2, "ease-in")}><g transform="translate(196 150)"><g {once("rise", 1.8, .7, "cubic-bezier(.2,.7,.2,1)")}>{STAG}</g></g></g>'
+         + FOG
+         + f'<g transform="translate(250 54)"><g {once("eyeoff", .2, 2.75, "linear")}>'
+         + "".join(f'<g transform="translate({x} 0)"><g {once("blink", .25, 1.7 + k * .02, "ease-out", box=True)}><circle r="5" fill="url(#fwg)"/><circle r="2.3" fill="#ffd76a"/><circle r="1" fill="#1a1205"/></g></g>' for k, x in enumerate((-4, 4)))
+         + '</g></g>'
+         + f'<g {once("owl", 1.8, 2.75, "cubic-bezier(.4,0,.6,1)")}>{OWL}</g>'
+         + "</g>"
+         + f'<g {once("last", 1, 4.6)}>{moth(262, 50, .9, 0)}</g>')
+
+# ── v4 : carte de profil « Cercle de pierres » : clairière de menhirs sous la lune, chouette sur un vieux chêne, brume ;
+#    en bas, écorce sombre moussue, et champignons lumineux + fougère en bas à droite.
+PC_DEFS = dd(
+    lg("pst", "#8d968f", "#59625d", "#2b322f", "#151a18", x2=.8, y2=1),
+    lg("pgr", "#0d201b", "#071310"),
+    rg("pmn", ("#f4fbff", .7), ("#cfe9f5", .2), ("#cfe9f5", 0)),
+    lg("pmi", ("#bdeee4", 0), ("#bdeee4", .45), ("#bdeee4", 0), x2=1, y2=0),
+    fade("pfd", .66, .98),
+    noise("pgn", .9, .9, 2, 4, (0, 0, 0), (0, .35)),
+)
+
+
+def menhir(x, y, w, h, seed, rune=False):
+    rr = random.Random(seed)
+    d = f"M{x - w / 2:.0f} {y}C{x - w * .6:.0f} {y - h * .5:.0f} {x - w * .4 + rr.uniform(-3, 3):.0f} {y - h:.0f} {x + rr.uniform(-3, 3):.0f} {y - h:.0f}C{x + w * .5:.0f} {y - h * .95:.0f} {x + w * .6:.0f} {y - h * .4:.0f} {x + w / 2:.0f} {y}Z"
+    out = P(d, "url(#pst)", "#0b0f0e", .9) + L(f"M{x - w * .3:.0f} {y - h * .2:.0f}Q{x - w * .35:.0f} {y - h * .7:.0f} {x - w * .05:.0f} {y - h * .92:.0f}", "#c7d3cc", 1, .45)
+    out += "".join(L(f"M{x + rr.uniform(-w * .3, w * .3):.0f} {y - rr.uniform(.2, .8) * h:.0f}l{rr.uniform(-4, 4):.0f} {rr.uniform(3, 8):.0f}", "#0b0f0e", .7, .6) for _ in range(2))
+    out += f'<path d="{blob(x, y - h + 4, w * .32, seed, 8, .5)}" fill="#3d6b52" opacity=".85"/>'
+    if rune:
+        out += L(f"M{x} {y - h * .55}m-5 0a5 5 0 1 1 5 5a3 3 0 1 1-3-3", TEAL, 1.2, .8) + f'<circle cx="{x}" cy="{y - h * .5:.0f}" r="10" fill="url(#fwg)" opacity=".6"/>'
+    return out
+
+
+OWL_SIT = ('<path d="M0-16C-8-16-10-8-9 0C-8 8-4 13 0 14C4 13 8 8 9 0C10-8 8-16 0-16Z" fill="#0b1a1d" stroke="#3d6b66" stroke-width=".7"/>'
+           '<path d="M-8-14L-7-20L-3-15M8-14L7-20L3-15" fill="#0b1a1d"/><path d="M-6 0C-4 6 4 6 6 0" stroke="#2a4a46" stroke-width=".7" fill="none"/>'
+           '<circle cx="-3.4" cy="-8" r="3.4" fill="url(#fwg)"/><circle cx="3.4" cy="-8" r="3.4" fill="url(#fwg)"/><circle cx="-3.4" cy="-8" r="1.7" fill="#ffd76a"/><circle cx="3.4" cy="-8" r="1.7" fill="#ffd76a"/>'
+           '<circle cx="-3.4" cy="-8" r=".7" fill="#1a1205"/><circle cx="3.4" cy="-8" r=".7" fill="#1a1205"/>')
+oak = [(404, 250), (396, 180), (408, 110), (398, 40)]
+PC_TOP = ('<rect width="440" height="240" fill="url(#fsk)"/>'
+          + "".join(f'<circle cx="{x}" cy="{y}" r="{s}" fill="#e6fffb" opacity="{o}"/>' for x, y, s, o in ((40, 30, 1.2, .8), (90, 18, .8, .6), (150, 44, 1, .7), (210, 20, .7, .5), (250, 50, .9, .6), (370, 22, 1, .7), (20, 70, .7, .5), (120, 80, .6, .4)))
+          + '<circle cx="300" cy="66" r="110" fill="url(#pmn)"/><circle cx="300" cy="66" r="30" fill="#eef8ff"/>'
+          + '<circle cx="290" cy="58" r="6" fill="#d3e6f2"/><circle cx="310" cy="78" r="4" fill="#d3e6f2"/><circle cx="313" cy="54" r="2.6" fill="#dbeaf5"/>'
+          + pines(176, 0, 40, 76, "#173a3f", 13, 440) + '<rect y="146" width="440" height="34" fill="url(#pmi)"/>'
+          + pines(196, 0, 56, 96, "#0c2429", 15, 440)
+          + '<path d="M0 214Q110 196 220 204T440 200V240H0Z" fill="url(#pgr)"/>'
+          + '<ellipse cx="200" cy="208" rx="120" ry="16" fill="#1d4f4b" opacity=".5"/>'
+          + menhir(118, 206, 20, 46, 1) + menhir(286, 204, 18, 40, 2) + menhir(158, 214, 26, 70, 3) + menhir(244, 214, 28, 78, 4, True) + menhir(200, 220, 34, 92, 5)
+          + '<rect y="196" width="440" height="30" fill="url(#pmi)" opacity=".8"/>'
+          + bark(oak, 40, 22, 71) + bark(bez((402, 70), (370, 60), (346, 72), (318, 58), 8), 10, 1.4, 72) + bark(bez((400, 130), (420, 116), (430, 110), (446, 96), 6), 9, 2, 73)
+          + f'<g transform="translate(352 54) scale(1.05)">{OWL_SIT}</g>'
+                    + "".join(f'<use href="#fwp" transform="translate({x} {y}) scale({s})"/>' for x, y, s in ((182, 150, .7), (272, 130, .55), (90, 160, .5)))
+          + fern(60, 238, -30, 1.3, "#1f5a44") + fern(330, 240, 20, 1.4, "#1a4a3a") + fern(150, 240, 10, 1.1, "#1a4a3a")
+          + '<rect width="440" height="240" filter="url(#pgn)" opacity=".5"/>')
+PC_TOP_SV = sv(f'<g mask="url(#pfd)">{PC_TOP}</g>', "0 0 440 240", dict(DEFS, **PC_DEFS), "", "preserveAspectRatio='xMidYMax slice'", prec=0)
+r = random.Random(5)
+MAT_DEFS = dd(noise("pwd", .012, .22, 3, 7, (.35, .3, .22), (-.25, .38), "turbulence"), noise("pwn", .8, .8, 2, 3, (0, 0, 0), (0, .4)),
+              rg("pmv", ("#000", 0), ("#000", .3), ("#000", .75)), rg("pml", ("#5fae86", .5), ("#5fae86", 0)))
+PC_MAT = ('<rect width="400" height="420" fill="#0c1411"/><rect width="400" height="420" filter="url(#pwd)"/>'
+          + "".join(f'<circle cx="{r.uniform(0, 400):.0f}" cy="{r.uniform(160, 420):.0f}" r="{r.uniform(4, 14):.0f}" fill="url(#pml)" opacity="{r.uniform(.2, .5):.2f}"/>' for _ in range(6))
+          + '<rect width="400" height="420" filter="url(#pwn)"/><rect width="400" height="420" fill="url(#pmv)"/>')
+PC_MAT_SV = sv(PC_MAT, "0 0 400 420", MAT_DEFS, "", "preserveAspectRatio='xMidYMid slice'", prec=0)
+CORNER = (bark(bez((0, 84), (30, 76), (70, 82), (110, 72), 8), 14, 6, 81)
+          + "".join(f'<use href="#fmu" transform="translate({x} {y}) rotate({a}) scale({s})"/>' for x, y, a, s in ((44, 78, -8, 1.9), (60, 80, 6, 1.4), (30, 80, -16, 1.1), (74, 78, 10, 1), (86, 76, 14, .7)))
+          + flower(98, 62, 1.1, 20) + flower(12, 64, .8, 50) + '<use href="#fwp" transform="translate(70 30) scale(.8)"/>')
+PC_CORNER = sv(CORNER, "-4 10 120 80", DEFS)
+WISP = sv('<use href="#fwp" transform="translate(20 24)"/>', "0 0 40 40", DEFS)
+PC_CSS = pcard_css("fo-clairiere", PC_TOP_SV, PC_MAT_SV, "#0c1411", PC_CORNER, "right 10px bottom 52px/100px auto", WISP,
+                   "@keyframes fo-wisp{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}50%{transform:translate(-60px,-18px)}85%{opacity:.9}100%{transform:translate(-120px,6px);opacity:0}}",
+                   f"top:calc(.5 * {BAN_H});left:auto;right:8%;width:30px;height:30px;bottom:auto;", "fo-wisp 11s ease-in-out infinite")
+
 SLICE = "preserveAspectRatio='xMidYMid slice'"
-CSS = [
+CSS = [PC_CSS,
     frame_css("fo-ramure", sv(FRAME, "-20 -20 140 140", DEFS), "#4df5d866"),
     PF_CSS,
-    pfx_css("fo-brume", sv(SCENE, "0 0 300 300", DEFS, EFX, SLICE, prec=0)),
+    pfx_css("fo-brume", sv(SCENE, "0 0 300 300", FX_DEFS, EFX, SLICE, prec=0)),
     banner_css("fo-clairiere", sv(BANNER, "0 0 800 240", DEFS, "", SLICE, prec=0)),
     name_css("fo-feu", "#dffcf6", "0 1px 0 #0008,0 0 3px #7ff7e4,0 0 9px #2fe3c6,0 0 20px #1aa89a99",
              ("fo-flick", "{0%,100%{opacity:1}46%{opacity:1}50%{opacity:.78}54%{opacity:1}80%{opacity:.9}}", 4.5)),
@@ -309,11 +416,11 @@ PACK = {
     "curs": {"fo-follet": [CURSOR, 2, 2]},
     "trails": {"fo-lueurs": {"sprites": [dot(TEAL, 1), dot(PALE, 2), PETAL], "size": [5, 11], "vx": [-.2, .2], "vy": [-.3, .02], "life": [550, 950]}},
     "labels": {"frame": [["fo-ramure", "Ramure aux feux follets"]], "pframe": [["fo-sousbois", "Sous-bois de minuit"]],
-               "effect": [["fo-brume", "Ronde des feux follets"]], "banner": [["fo-clairiere", "Clairière du vieil arbre"]],
+               "effect": [["fo-brume", "Le cerf blanc"]], "banner": [["fo-clairiere", "Clairière du vieil arbre"]], "pcard": [["fo-clairiere", "Cercle de pierres"]],
                "name": [["fo-feu", "Feu follet"]], "cur": [["fo-follet", "Feu follet"]], "trail": [["fo-lueurs", "Lueurs de la forêt"]]},
     "packs": {"dark-folklore": ["Folklore sombre", "Ramure d'os, sous-bois de minuit, feux follets et fleurs de lune."]},
     "hero": {"folklore": ["bn-fo-clairiere", "Nouveau"]},
-    "en": {"Ramure aux feux follets": "Wisp-lit antlers", "Sous-bois de minuit": "Midnight undergrowth", "Ronde des feux follets": "Wisp dance",
+    "en": {"Ramure aux feux follets": "Wisp-lit antlers", "Sous-bois de minuit": "Midnight undergrowth", "Le cerf blanc": "The white stag", "Cercle de pierres": "Stone circle",
            "Clairière du vieil arbre": "Old tree clearing", "Feu follet": "Will-o'-the-wisp", "Lueurs de la forêt": "Forest glimmers", "Nouveau": "New",
            "Ramure d'os, sous-bois de minuit, feux follets et fleurs de lune.": "Bone antlers, midnight undergrowth, will-o'-the-wisps and moonflowers."},
 }

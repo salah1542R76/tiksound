@@ -1080,7 +1080,7 @@ def test_admin_dashboard_numbers(live, mk):
     boss.open("#profil")
     boss.page.wait_for_selector("#adm-stats .stg b")
     txt = boss.page.inner_text("#adm-stats")
-    assert "inscrits" in txt and "Premium" in txt
+    assert "inscrits" in txt and "Wave" in txt
 
 
 # ═══════════════════════════ Distorted ═══════════════════════════
@@ -1376,26 +1376,26 @@ def test_profile_cosmetics_locked_for_free_and_saved_for_premium(live, mk):
     free.seed(tracks(2)); free.open()
     free.page.wait_for_function("ME && PAYWALL===true")
     free.ev("renderProf()")
-    free.ev("setCos('banner','galaxie')")
+    free.ev("setCos('frame','wave-crete')")
     free.page.wait_for_selector("#gen:not([hidden])")
-    assert free.ev("(ME.cos||{}).banner||''") == ""
+    assert free.ev("(ME.cos||{}).frame||''") == ""
     p = opened(mk, tracks(2), premium=True)
     p.ev("renderProf()")
-    p.ev("setCos('banner','galaxie')"); p.ev("setCos('frame','lune')"); p.ev("setCos('pframe','roses')")
-    p.page.wait_for_function("ME.cos && ME.cos.pframe==='roses' && COSP===null")
-    assert p.ev("ME.cos") == {"banner": "galaxie", "frame": "lune", "pframe": "roses"}
+    p.ev("setCos('frame','wave-crete')"); p.ev("setCos('pframe','wave-houle')")
+    p.page.wait_for_function("ME.cos && ME.cos.pframe==='wave-houle' && COSP===null")
+    assert p.ev("ME.cos") == {"frame": "wave-crete", "pframe": "wave-houle"}
     html = p.ev("document.querySelector('.pbox').outerHTML")
-    assert "bn-galaxie" in html and "fr-lune" in html and "pf-roses" in html and "ub-beta" in html
+    assert "fr-wave-crete" in html and "pf-wave-houle" in html and "ub-beta" in html
 
 
 def test_visitors_see_the_cosmetics_of_a_premium_profile(live, mk):
     p = opened(mk, tracks(2), premium=True)
-    p.ev("setCos('banner','holo')"); p.ev("setCos('frame','lune')")
-    p.page.wait_for_function("ME.cos && ME.cos.frame==='lune' && COSP===null")
+    p.ev("setCos('pframe','wave-houle')"); p.ev("setCos('frame','wave-crete')")
+    p.page.wait_for_function("ME.cos && ME.cos.frame==='wave-crete' && COSP===null")
     v = opened(mk, tracks(2))
     v.ev("viewUser('payeur')")
-    v.page.wait_for_selector(".pbox .banner.bn-holo")
-    assert v.page.locator(".pbox .av.fr-lune").count() == 1
+    v.page.wait_for_selector(".pbox .pfr.pf-wave-houle")
+    assert v.page.locator(".pbox .av.fr-wave-crete").count() == 1
 
 
 def test_profile_page_is_light_and_customize_opens_on_the_profile_tab(live, mk):
@@ -1409,7 +1409,7 @@ def test_profile_page_is_light_and_customize_opens_on_the_profile_tab(live, mk):
     c.page.wait_for_selector("section[data-v=perso]:not([hidden])")
     assert c.ev("PZ.tab") == "profil"
     tx = c.page.inner_text("#pzp").lower()
-    for w in ("Bio", "Couleur du profil", "Bandeau", "Décoration d'avatar", "Effet de profil", "Thème du profil", "Style du pseudo", "Cadre du profil"):
+    for w in ("Bio", "Couleur du profil", "Décoration d'avatar", "Effet de profil", "Thème du profil", "Style du pseudo", "Cadre du profil"):
         assert w.lower() in tx, w
 
 
@@ -1425,19 +1425,17 @@ def free_logged(mk, n=2):
 def test_free_user_can_try_cosmetics_in_the_preview_without_saving(live, mk):
     c = free_logged(mk)
     c.ev("openCustom('profil')")
-    c.page.click("#pzp .pzt:has(.bn-holo)")
-    c.page.click("#pzp .pzt:has(.fr-aureole)")
-    c.page.click("#pzp .pzt:has(.pfx-neige)")
-    assert c.ev("PV") == {"banner": "holo", "frame": "aureole", "effect": "neige"}
-    assert c.page.locator("#pzv .pbox .banner.bn-holo").count() == 1
-    assert c.page.locator("#pzv .pbox .av.fr-aureole").count() == 1 and c.page.locator("#pzv .pbox .pfx-neige").count() == 1
+    c.page.click("#pzp .pzt:has(.fr-wave-crete)")
+    c.page.click("#pzp .pzt:has(.pfx-wave-chill)")
+    assert c.ev("PV") == {"frame": "wave-crete", "effect": "wave-chill"}
+    assert c.page.locator("#pzv .pbox .av.fr-wave-crete").count() == 1 and c.page.locator("#pzv .pbox .pfx-wave-chill").count() == 1
     assert c.page.locator("#pzv .pzv-try").is_visible()
     assert c.page.locator("#gen:not([hidden])").count() == 0                # pas de blocage : on essaie librement
     c.page.wait_for_timeout(600)
     assert c.ctx.request.get(live.base + "/api/auth/me").json()["cos"] == {}
     c.ev("location.hash='profil'")
     c.page.wait_for_selector("#profil-content .pbox")
-    assert c.page.locator("#profil-content .bn-holo").count() == 0          # le vrai profil ne change pas
+    assert c.page.locator("#profil-content .fr-wave-crete").count() == 0    # le vrai profil ne change pas
     c.ev("openCustom('profil')")
     c.page.click("#pzv .pzv-try .chip:has-text('Retirer')")
     assert c.ev("PV") == {} and c.page.locator("#pzv .pzv-try").count() == 0
@@ -1446,18 +1444,14 @@ def test_free_user_can_try_cosmetics_in_the_preview_without_saving(live, mk):
 def test_premium_free_colours_for_banner_decoration_and_card_theme(live, mk):
     c = opened(mk, tracks(2), premium=True)
     c.ev("openCustom('profil')")
-    c.page.click("#pzp .pzt:has(.bn-degrade)")
+    c.page.click("#pzp .pzt:has(.fr-wave-crete)")
     c.ev("window.__box=document.querySelector('#pzv .pbox')")
-    c.ev("const i=document.querySelector('#pzp input[aria-label=\"Couleur 1 du bandeau\"]'); i.value='#ff0000'; i.dispatchEvent(new Event('input'))")
-    assert "--b1: #ff0000" in c.ev("document.querySelector('#pzv .pbox').getAttribute('style')")
-    assert c.ev("window.__box.isConnected") is True                         # mise à jour en direct, sans tout redessiner
-    c.ev("const i=document.querySelector('#pzp input[aria-label=\"Couleur 1 du bandeau\"]'); i.dispatchEvent(new Event('change'))")
     c.ev("cosColor('fc','#00ff00',1); cosPair('#111111','#222222')")
     c.page.wait_for_function("COSP===null")
     got = c.ctx.request.get(live.base + "/api/auth/me").json()["cos"]
-    assert got == {"banner": "degrade", "bc1": "#ff0000", "fc": "#00ff00", "t1": "#111111", "t2": "#222222"}
+    assert got == {"frame": "wave-crete", "fc": "#00ff00", "t1": "#111111", "t2": "#222222"}
     assert c.page.locator("#pzv .pbox.pth").count() == 1
-    assert c.ev("getComputedStyle(document.querySelector('#pzv .banner')).backgroundImage").count("rgb(255, 0, 0)") == 1
+    assert c.page.locator("#pzp .pzt:has(.bn-degrade), #pzp .pzt:has(.bn-galaxie)").count() == 0   # anciens bandeaux Premium retirés
 
 
 def test_avatar_decoration_scales_with_its_size_and_takes_its_colour(live, mk):
@@ -1469,14 +1463,14 @@ def test_avatar_decoration_scales_with_its_size_and_takes_its_colour(live, mk):
 
 def test_profile_effect_layer_shows_on_profile_and_stops_when_motion_is_reduced(live, mk):
     c = opened(mk, tracks(1), premium=True)
-    c.ev("setCos('effect','neige'); setCos('name','neon')")
+    c.ev("setCos('effect','wave-chill'); setCos('name','wave-ecume')")
     c.ev("location.hash='profil'")
-    c.page.wait_for_selector("#profil-content .pbox .pfx.pfx-neige")
-    assert c.page.locator("#profil-content .pname .nf-neon").count() == 1
-    anim = "getComputedStyle(document.querySelector('#profil-content .pfx'),'::before').animationName"
-    assert c.ev(anim) != "none"
+    c.page.wait_for_selector("#profil-content .pbox .pfx.pfx-wave-chill")
+    assert c.page.locator("#profil-content .pname .nf-wave-ecume").count() == 1
+    shown = "getComputedStyle(document.querySelector('#profil-content .pfx')).display!=='none' && getComputedStyle(document.querySelector('#profil-content .pfx'),'::before').backgroundImage!=='none'"
+    assert c.ev(shown) is True
     c.ev("setUI('motion',false)")
-    assert c.ev(anim) == "none"
+    assert c.ev(shown) is False                                              # effet SVG animé de l'intérieur : caché
 
 
 def test_trail_and_cursor_colours_are_premium_and_applied(live, mk):
@@ -2240,7 +2234,7 @@ def _vip(live, mk):
     vip = mk()
     vip.signup("vip@example.com", "vip_au_long_pseudo")
     make_premium(live, "vip@example.com")
-    vip.ctx.request.patch(live.base + "/api/auth/me", data={"cos": {"frame": "lune"}})
+    vip.ctx.request.patch(live.base + "/api/auth/me", data={"cos": {"frame": "wave-crete"}})
     free = mk()
     free.signup("free@example.com", "simple")
     for c, n in ((vip, 1), (free, 2)):
@@ -2259,7 +2253,7 @@ def test_explore_shows_who_is_premium(live, mk):
     assert c.ev("(()=>{ const b=document.querySelector('.user-card .pbadge'), r=b.getBoundingClientRect(), t=b.closest('.m').getBoundingClientRect();"
                 " return r.width>20 && r.right<=t.right+1; })()"), "le badge est coupé par un pseudo trop long"
     assert vip.locator(".av.prem").count() == 1                         # avatar entouré d'une lueur
-    assert vip.locator(".av.fr-lune").count() == 1                  # et sa décoration d'avatar
+    assert vip.locator(".av.fr-wave-crete").count() == 1                  # et sa décoration d'avatar
     simple = c.page.locator(".user-card:has-text('@simple')")
     assert simple.locator(".pbadge").count() == 0 and simple.locator(".av.prem").count() == 0
     c.page.wait_for_selector("#posts-wrap .post")
@@ -2281,13 +2275,13 @@ def test_no_premium_mark_when_subscriptions_are_off(live, mk):
 def test_new_premium_decorations_can_be_picked_and_shown(live, mk):
     c = opened(mk, tracks(1), premium=True)
     c.ev("openCustom('profil')")
-    for kind, value in (("banner", "galaxie"), ("frame", "chat-noir"), ("effect", "paillettes"), ("name", "neon"), ("pframe", "roses")):
+    for kind, value in (("frame", "wave-crete"), ("effect", "wave-chill"), ("name", "wave-ecume"), ("pframe", "wave-houle")):
         c.page.click(f"#perso [onclick=\"pickCos('{kind}','{value}')\"]")
-    c.page.wait_for_function("ME.cos && ME.cos.pframe==='roses'")
+    c.page.wait_for_function("ME.cos && ME.cos.pframe==='wave-houle'")
     prev = c.page.locator("#pzv")
-    for sel in (".banner.bn-galaxie", ".av.fr-chat-noir", ".pfx.pfx-paillettes", ".nf-neon", ".pfr.pf-roses"):
+    for sel in (".av.fr-wave-crete", ".pfx.pfx-wave-chill", ".nf-wave-ecume", ".pfr.pf-wave-houle"):
         assert prev.locator(sel).count() >= 1, sel
-    for sel in (".banner.bn-galaxie", ".av.fr-chat-noir::before", ".pfx-paillettes::before", ".pfr.pf-roses::before"):
+    for sel in (".av.fr-wave-crete::before", ".pfx-wave-chill::before", ".pfr.pf-wave-houle::before"):
         el = sel.split("::")[0]
         bg = c.ev(f"getComputedStyle(document.querySelector('#pzv {el}'){',' + repr('::' + sel.split('::')[1]) if '::' in sel else ''}).backgroundImage")
         assert bg and bg != "none", sel
@@ -2446,8 +2440,7 @@ def test_username_font_and_colour_show_on_the_profile(live, mk):
     st = c.ev("getComputedStyle(document.querySelector('#pzv .disp'))")
     assert c.ev("getComputedStyle(document.querySelector('#pzv .disp')).fontFamily").find("Press Start") >= 0
     assert c.ev("getComputedStyle(document.querySelector('#pzv .disp')).color") == "rgb(255, 0, 170)"
-    for v in ("degrade", "brille", "or"):
-        assert c.page.locator(f"#perso [onclick=\"pickCos('name','{v}')\"]").count() == 1
+    assert c.page.locator("#perso [onclick=\"pickCos('name','wave-ecume')\"]").count() == 1
 
 
 def test_any_background_colour_can_be_chosen(live, mk):
@@ -3023,8 +3016,8 @@ def test_free_account_only_tries_cosmetics_when_the_server_has_no_paywall(live, 
     c.signup("f@example.com", "freddy")
     c.seed(tracks(1)); c.open()
     c.page.wait_for_function("PAYWALL===false && !!ME")
-    c.ev("openCustom('profil'); pickCos('banner','aurore')")
-    assert c.ev("[!!(ME.cos||{}).banner, PV.banner]") == [False, "aurore"]  # le serveur refuserait : essai dans l'aperçu
+    c.ev("openCustom('profil'); pickCos('frame','wave-crete')")
+    assert c.ev("[!!(ME.cos||{}).frame, PV.frame]") == [False, "wave-crete"]  # le serveur refuserait : essai dans l'aperçu
 
 
 def test_premium_lock_messages_are_whole_translated_sentences(live, mk):
@@ -3032,14 +3025,14 @@ def test_premium_lock_messages_are_whole_translated_sentences(live, mk):
     c.ev("setUI('trail','x'); openCustom('effets')")
     c.page.locator("#pzp button.acc.custom").first.click()
     c.page.wait_for_timeout(100)
-    assert "Les couleurs personnalisées font partie de Premium" in toasts(c)
+    assert "Les couleurs personnalisées font partie de Wave" in toasts(c)
     e = mk(locale="en-US")
     e.seed(tracks(1)); e.open(); e.page.wait_for_function("PAYWALL===true")
     e.ev("openCustom('effets')")
     e.page.locator("#pzp button.acc.custom").first.click()
     e.page.wait_for_timeout(100)
     t = toasts(e)
-    assert "part of Premium" in t and not FR_LEAK.search(t), t
+    assert "part of Wave" in t and not FR_LEAK.search(t), t
     e.ev("closeSh('gen'); navigator.clipboard.writeText=async()=>{}; showQR('https://tikwave.fr/x','QR')")
     e.page.locator("#genb .btn").first.click()
     e.page.wait_for_timeout(100)

@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from christmas_shop import DDL as CHRISTMAS_DDL, XMAS_VALUES, owned_items, owned_values, register_christmas_shop
 from quests import DDL as QUESTS_DDL, register_quests
 from social import DDL as SOCIAL_DDL, register_social
+from gifts import DDL as GIFTS_DDL, register_gifts, stripe_grant
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -86,6 +87,7 @@ STATIQUE = {
     "lang-en.js":           "text/javascript",
     "sw.js":                "text/javascript",
     "theme-shop.css":       "text/css",
+    "wave-cos.css":         "text/css",
     "icon-192.png":         "image/png",
     "icon-512.png":         "image/png",
     "icon-maskable-512.png": "image/png",
@@ -287,6 +289,7 @@ def init_db():
     stmts.extend(CHRISTMAS_DDL)
     stmts.extend(QUESTS_DDL)
     stmts.extend(SOCIAL_DDL)
+    stmts.extend(GIFTS_DDL)
     for s in stmts:
         if not IS_SQLITE:  # PostgreSQL : REAL = 4 octets, trop peu précis pour un horodatage
             s = re.sub(r"\bREAL\b", "DOUBLE PRECISION", s)
@@ -302,7 +305,8 @@ def init_db():
                          ("cancel_at_end", "INTEGER DEFAULT 0"), ("stripe_customer_id", "TEXT DEFAULT ''"),
                          ("stripe_sub_id", "TEXT DEFAULT ''"), ("gift_until", "BIGINT DEFAULT 0"),
                          ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''"), ("credits", "INTEGER DEFAULT 0"),
-                         ("friend_policy", "TEXT DEFAULT ''"), ("notif_off", "TEXT DEFAULT ''")]:
+                         ("friend_policy", "TEXT DEFAULT ''"), ("notif_off", "TEXT DEFAULT ''"),
+                         ("wave_anchor", "BIGINT DEFAULT 0")]:
             if col not in cols:
                 try: x(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
                 except Exception: pass
@@ -370,7 +374,7 @@ def require_auth():
     return u, None
 
 
-# ── Premium : qui a droit à quoi ─────────────────────────────────────────────
+# ── Wave : qui a droit à quoi ─────────────────────────────────────────────
 def paywall_on():
     """Pubs + abonnement actifs seulement si Stripe (clés secrète et publique + tarif) ET le stockage en ligne (R2) sont configurés."""
     return bool(STRIPE_KEY and STRIPE_PRICE and STRIPE_PUB and R2_OK)
@@ -379,7 +383,7 @@ def is_admin(row):
     return (getattr(row, "email", "") or "").lower() in ADMIN_EMAILS
 
 def premium_state(row, now=None):
-    """Premium = admin, OU clé d'accès (gift_until), OU abonnement Stripe (premium_until + marge)."""
+    """Wave = admin, OU clé d'accès (gift_until), OU abonnement Stripe (premium_until + marge)."""
     now = time.time() if now is None else now
     pu = int(getattr(row, "premium_until", 0) or 0)
     gu = int(getattr(row, "gift_until", 0) or 0)
@@ -392,7 +396,7 @@ def premium_state(row, now=None):
     return {"premium": exp > now, "premium_until": pu, "premium_exp": exp, "src": src}
 
 def request_premium():
-    """L'utilisateur du cookie courant est-il Premium ? (anonyme = gratuit)"""
+    """L'utilisateur du cookie courant est-il Wave ? (anonyme = gratuit)"""
     u = current_user()
     row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"]) if u else None
     return bool(row and premium_state(row)["premium"])
@@ -503,22 +507,22 @@ UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean",
            "cur": ("def", "star", "heart", "ring", "arrow", "moon", "note", "diamond", "bolt", "plus"),
            "amb": ("off", "stars", "petals", "snow", "fireflies")}
 UI_BOOL = ("grain", "motion", "autoAcc", "viz", "navl", "glow")
-# Cosmétiques de profil (Premium) : bandeau, cadre de l'avatar, badge à côté du pseudo
-COS_BANNER = ("aurore", "galaxie", "holo", "degrade")
+# Cosmétiques de profil (Wave) : bandeau, cadre de l'avatar, badge à côté du pseudo
+COS_BANNER = ()      # anciens cosmétiques Premium retirés (3 déc. 2026) : seul le set Wave reste
 # Décorations d'avatar dessinées (SVG autour de la photo, comme sur Discord) et cadres de la carte de profil
-COS_FRAME = ("chat-noir", "lune", "aureole")
-COS_PFRAME = ("roses",)
-COS_EFFECT = ("etoiles", "neige", "aurore", "paillettes")
-COS_NAME = ("degrade", "brille", "neon", "or")
+COS_FRAME = ("wave-crete",)      # set exclusif Wave (wave-cos.css)
+COS_PFRAME = ("wave-houle",)
+COS_EFFECT = ("wave-chill",)
+COS_NAME = ("wave-ecume",)
 COS_BADGE = ("⭐", "🔥", "🌸", "⚡", "👑", "💎", "🎧", "🌙", "🦋", "🍒", "👾", "🪩", "🎵", "🌈", "🚀", "🍀", "🐉", "❄️")
 COS_COLORS = ("bc1", "bc2", "fc", "t1", "t2", "nc")     # couleurs libres : bandeau (2), décoration, thème du profil (2)
 
 def clean_cos(d, owned=()):
-    """owned : objets de Noël (emplacement, valeur) autorisés en plus de la liste Premium."""
+    """owned : objets de Noël (emplacement, valeur) autorisés en plus de la liste Wave."""
     out = {}
     if not isinstance(d, dict):
         return out
-    for k, allowed in (("banner", COS_BANNER), ("frame", COS_FRAME), ("pframe", COS_PFRAME),
+    for k, allowed in (("banner", COS_BANNER), ("frame", COS_FRAME), ("pframe", COS_PFRAME), ("pcard", ()),
                        ("effect", COS_EFFECT), ("name", COS_NAME), ("nfont", UI_KEYS["font"])):
         if d.get(k) in allowed or (k, d.get(k)) in owned:
             out[k] = d[k]
@@ -566,7 +570,7 @@ def clean_ui(d, owned=()):
     return out
 
 def visible_cos(row, premium):
-    """Cosmétiques affichés : tout si Premium, sinon seulement les objets de Noël (achetés, vérifiés à l'enregistrement)."""
+    """Cosmétiques affichés : tout si Wave, sinon seulement les objets de Noël (achetés, vérifiés à l'enregistrement)."""
     try: c = clean_cos(json.loads(getattr(row, "cosm", "") or "{}"), XMAS_VALUES)
     except Exception: c = {}
     return c if premium else {k: v for k, v in c.items() if (k, v) in XMAS_VALUES or k in ("hb", "bo")}
@@ -584,7 +588,7 @@ def badge_tiers(row):
     have = {"ecoute": n("SELECT SUM(value) AS n FROM quest_progress WHERE user_id=:u AND quest='daymin'"),
             "createur": n("SELECT COUNT(*) AS n FROM posts WHERE user_id=:u"),
             "quetes": n("SELECT COUNT(*) AS n FROM quest_claims WHERE user_id=:u"),
-            "collec": len(owned_items(q, row.id))}
+            "collec": len([i for i in owned_items(q, row.id) if not i.startswith("banner:")])}
     return {k: sum(have[k] >= s for s in steps) for k, steps in TIERS.items() if have[k] >= steps[0]}
 
 def user_badges(row, ps, tiers=None):
@@ -592,6 +596,8 @@ def user_badges(row, ps, tiers=None):
     out = []
     if (getattr(row, "created", None) or "") < BETA_UNTIL:
         out.append("beta")
+    if ps["premium"] and ps["src"] != "admin":
+        out.append("wave")
     if getattr(row, "stripe_customer_id", "") or ps["src"] == "stripe":
         out.append("supporter")
     if q1("SELECT 1 FROM user_items WHERE user_id=:u", u=row.id):
@@ -605,7 +611,7 @@ def order_badges(badges, cos):
     return sorted(badges, key=lambda b: pos.get(b, len(pos) + badges.index(b)))
 
 def list_badge(r):
-    """Dans les listes (Explorer, recherche) : membre Premium ou non, et sa décoration d'avatar."""
+    """Dans les listes (Explorer, recherche) : membre Wave ou non, et sa décoration d'avatar."""
     premium = premium_state(r)["premium"]
     c = visible_cos(r, premium)
     cos = {k: c[k] for k in ("frame", "fc") if k in c}
@@ -629,7 +635,7 @@ def user_json(row, private=True):
         d.update(user_themes(row, getattr(row, "shop_theme", "") or ""))
     ps = premium_state(row)
     d["premium"] = ps["premium"]
-    d["cos"] = visible_cos(row, ps["premium"])     # Premium : visibles tant que l'abonnement est actif
+    d["cos"] = visible_cos(row, ps["premium"])     # Wave : visibles tant que l'abonnement est actif
     hidden = set(d["cos"].get("hb", "").split(","))
     tiers = badge_tiers(row)
     d["badges"] = order_badges([b for b in user_badges(row, ps, tiers) if private or b not in hidden], d["cos"])
@@ -887,6 +893,11 @@ def me():
     row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
     if not row:
         return err("Utilisateur introuvable", 404)
+    try:
+        GIFTS["wave_tick"](row)                      # Wave offert : crédits du mois versés à la première visite
+        row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
+    except Exception:
+        log.exception("Crédits Wave : échec")
     return jsonify(user_json(row))
 
 
@@ -921,7 +932,7 @@ def update_me():
         if any((k, v) not in mine for k, v in cos.items() if k not in ("hb", "bo")):
             me_row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
             if not (me_row and premium_state(me_row)["premium"]):
-                return err("Les cosmétiques sont réservés à Premium", 403)
+                return err("Les cosmétiques sont réservés à Wave", 403)
         fields.append("cosm=:cosm"); params["cosm"] = json.dumps(cos, ensure_ascii=False)
     if d.get("friend_policy") in ("everyone", "nobody"):
         fields.append("friend_policy=:fp"); params["fp"] = d["friend_policy"]
@@ -941,7 +952,7 @@ def update_me():
             elif gif and base64.b64decode(v.split(",", 1)[1][:16] + "==")[:4] != b"GIF8":
                 return err("Image invalide ou trop lourde")
             elif gif and not premium_state(q1("SELECT * FROM users WHERE id=:id", id=u["sub"]))["premium"]:
-                return err("Les GIF animés sont réservés à Premium", 403)
+                return err("Les GIF animés sont réservés à Wave", 403)
             fields.append(f"{col}=:{col}"); params[col] = v
             params["imgv"] = f"{time.time():.0f}"
     if "imgv" in params:
@@ -973,7 +984,7 @@ def user_img(username, kind):
         return "", 404
     row = q1(f"SELECT {col} AS img, email, premium_until, gift_until FROM users WHERE lower(username)=:u", u=username.lower())
     m = re.match(r"^data:(image/(?:jpeg|png|webp|gif));base64,(.+)$", (row.img if row else "") or "")
-    if not m or (m.group(1) == "image/gif" and not premium_state(row)["premium"]):   # GIF animé : seulement pendant Premium
+    if not m or (m.group(1) == "image/gif" and not premium_state(row)["premium"]):   # GIF animé : seulement pendant Wave
         return "", 404
     resp = make_response(base64.b64decode(m.group(2)))
     resp.headers["Content-Type"] = m.group(1)
@@ -1601,6 +1612,20 @@ def stripe_create_checkout(customer_id, user_id, base_url):
         return_url=f"{base_url}/?premium=success")
     return s.client_secret
 
+def stripe_create_wave_checkout(sender, recipient, months, amount, currency, message, base_url):
+    """Cadeau Wave : paiement unique (mode payment), jamais d'abonnement. Le webhook crée le cadeau grâce aux métadonnées."""
+    plural = "s" if months > 1 else ""
+    s = _stripe().checkout.Session.create(
+        ui_mode="form", mode="payment", submit_type="auto", automatic_tax={"enabled": False},
+        integration_identifier="custom_embedded_web_0001",
+        line_items=[{"quantity": 1, "price_data": {"currency": currency, "unit_amount": amount,
+                     "product_data": {"name": f"TikWave Wave : {months} mois offert{plural}"}}}],
+        client_reference_id=sender.id,
+        metadata={"kind": "wave_gift", "sender": sender.id, "recipient": recipient.id, "months": str(months),
+                  "message": message[:200]},
+        return_url=f"{base_url}/?gift=sent")
+    return s.client_secret
+
 def stripe_create_portal(customer_id, return_url):
     return _stripe().billing_portal.Session.create(customer=customer_id, return_url=return_url).url
 
@@ -1627,7 +1652,7 @@ def stripe_checkout():
         return err("Trop d'essais, réessaie plus tard", 429)
     row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
     if is_admin(row):
-        return err("Tu es administrateur : le Premium est déjà actif", 409)
+        return err("Tu es administrateur : Wave est déjà actif", 409)
     if (row.plan_status or "") in ("active", "trialing") and int(row.premium_until or 0) + PREMIUM_GRACE > time.time():
         return err("Tu as déjà un abonnement : gère-le depuis ton profil", 409, portal=True)
     try:
@@ -1738,6 +1763,20 @@ def stripe_webhook():
         assert isinstance(obj, dict)
     except Exception:
         return err("Évènement illisible", 400)
+    if etype == "checkout.session.completed" and obj.get("mode") == "payment" and (obj.get("metadata") or {}).get("kind") == "wave_gift":
+        try:
+            with engine.begin() as c:
+                c.execute(text("INSERT INTO stripe_events (id,type,created) VALUES (:i,:t,:c)"),
+                          {"i": eid, "t": etype, "c": now_iso()})
+                made = GIFTS["wave_gift_paid"](c, obj)
+        except IntegrityError:
+            return jsonify(ok=True, duplicate=True)
+        except Exception:
+            log.exception("Webhook Stripe %s (%s) : cadeau Wave en échec, Stripe réessaiera", etype, eid)
+            return err("Traitement impossible", 500)
+        if made:
+            SOCIAL["notify"](made[0], "gift", made[1], made[2])
+        return jsonify(ok=True, gift=bool(made))
     if etype not in STRIPE_EVENTS or (etype == "checkout.session.completed" and obj.get("mode") != "subscription"):
         return jsonify(ok=True, ignored=True)
     if q1("SELECT id FROM stripe_events WHERE id=:i", i=eid):
@@ -1751,6 +1790,7 @@ def stripe_webhook():
         return jsonify(ok=True, unknown_user=True)
     sub_id = obj.get("id") if etype.startswith("customer.subscription.") else sub_id_from(obj)
     sub_id = sub_id or row.stripe_sub_id or None            # facture sans abonnement : on relit l'abonnement courant
+    granted = False
     if not sub_id:
         return jsonify(ok=True, ignored=True)
     try:
@@ -1758,16 +1798,21 @@ def stripe_webhook():
         with engine.begin() as c:
             c.execute(text("INSERT INTO stripe_events (id,type,created) VALUES (:i,:t,:c)"),
                       {"i": eid, "t": etype, "c": now_iso()})
-            apply_subscription(c, row, sub)
+            live = apply_subscription(c, row, sub) and str(sub.get("status") or "") in ("active", "trialing")
+            # 1 000 crédits Wave par facture vraiment payée (une seule fois par facture, même si Stripe renvoie l'évènement)
+            if etype == "invoice.paid" and live and obj.get("id") and int(obj.get("amount_paid") or 0) > 0:
+                granted = stripe_grant(c, row.id, str(obj["id"]))
     except IntegrityError:
         return jsonify(ok=True, duplicate=True)             # deux envois simultanés du même évènement
     except Exception:
         log.exception("Webhook Stripe %s (%s) : échec, Stripe réessaiera", etype, eid)
         return err("Traitement impossible", 500)
+    if granted:
+        SOCIAL["notify"](row.id, "wave_credits", row.id, str(obj["id"]))
     return jsonify(ok=True)
 
 
-# ── Clés d'accès (Premium offert) ────────────────────────────────────────────
+# ── Clés d'accès (Wave offert) ────────────────────────────────────────────
 KEY_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"      # sans 0 O 1 I L : pas de confusion à la dictée
 
 def new_access_key():
@@ -1792,7 +1837,7 @@ def require_admin():
     return row, None
 
 def user_themes(row, active):
-    """Thèmes d'hiver avec Premium, plus les thèmes achetés avec des crédits (Sakura, Chaton)."""
+    """Thèmes d'hiver avec Wave, plus les thèmes achetés avec des crédits (Sakura, Chaton)."""
     owned = {v for k, v in owned_values(q, row.id) if k == "theme"}
     return theme_access(active, premium=not paywall_on() or premium_state(row)["premium"], owned=owned)
 
@@ -1812,6 +1857,10 @@ def user_card(r):
             "pic": pic_url_ver(r), **list_badge(r)}
 
 SOCIAL = register_social(app, q=q, q1=q1, x=x, err=err, require_auth=require_auth, limited=limited, user_card=user_card)
+GIFTS = register_gifts(app, engine=engine, q=q, q1=q1, body=body, err=err, require_auth=require_auth, limited=limited,
+                       user_card=user_card, notify=SOCIAL["notify"], blocked_between=SOCIAL["blocked_between"],
+                       premium_state=premium_state, paywall_on=lambda: paywall_on(), wave_price=lambda: premium_price(),
+                       create_wave_checkout=lambda *a: stripe_create_wave_checkout(*a), public_base=public_base)
 
 
 def key_json(r, users=()):
@@ -1869,17 +1918,17 @@ def redeem_key():
     if gift_on and row.gift_key_id == kr.id:
         return jsonify(ok=True, already=True, **user_json(row))
     if is_admin(row):
-        return err("Tu es administrateur : le Premium est déjà actif", 409)
+        return err("Tu es administrateur : Wave est déjà actif", 409)
     if gift_on:
-        return err("Tu as déjà un accès Premium offert", 409)
+        return err("Tu as déjà un accès Wave offert", 409)
     with engine.begin() as c:
         res = c.execute(text("UPDATE access_keys SET uses=uses+1 WHERE id=:i AND revoked=0 "
                              "AND (max_uses=0 OR uses<max_uses)"), {"i": kr.id})
         if res.rowcount != 1:
             return err("Cette clé a déjà été utilisée le nombre maximum de fois", 409)
         until = FOREVER if not kr.days else int(time.time()) + int(kr.days) * 86400
-        c.execute(text("UPDATE users SET gift_until=:g, gift_key_id=:k WHERE id=:u"),
-                  {"g": until, "k": kr.id, "u": row.id})
+        c.execute(text("UPDATE users SET gift_until=:g, gift_key_id=:k, wave_anchor=:a WHERE id=:u"),
+                  {"g": until, "k": kr.id, "a": int(time.time()), "u": row.id})
     return jsonify(ok=True, **user_json(q1("SELECT * FROM users WHERE id=:id", id=row.id)))
 
 

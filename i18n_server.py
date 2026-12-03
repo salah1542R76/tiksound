@@ -26,6 +26,18 @@ def T(fr, **kw):
 
 
 EN = {
+    "Cadeau déjà ouvert": "Gift already opened",
+    "Cadeau introuvable": "Gift not found",
+    "Cadeau invalide": "Invalid gift",
+    "Cette personne l'a déjà": "This person already has it",
+    "Choisis entre 50 et 2000 crédits": "Choose between 50 and 2000 credits",
+    "Durée invalide": "Invalid duration",
+    "Impossible d'offrir un cadeau à cette personne": "You can't send a gift to this person",
+    "Trop de cadeaux envoyés, réessaie plus tard": "Too many gifts sent, try again later",
+    "Tu as déjà offert beaucoup de crédits aujourd'hui": "You've already given a lot of credits today",
+    "Tu ne peux pas t'offrir un cadeau à toi-même": "You can't send a gift to yourself",
+    "Un cadeau Wave ne peut pas être refusé": "A Wave gift can't be declined",
+    "Un cadeau identique l'attend déjà": "The same gift is already waiting for them",
     "Tu ne peux pas te suivre toi-même": "You can't follow yourself",
     "Action impossible avec ce compte": "This action isn't possible with this account",
     "Trop d'actions d'un coup, patiente un peu": "Too many actions at once, please wait a moment",
@@ -97,10 +109,10 @@ EN = {
     "Utilisateur introuvable": "User not found",
     "Couleur invalide": "Invalid color",
     "Avatar invalide": "Invalid avatar",
-    "Les cosmétiques sont réservés à Premium": "Cosmetics are for Premium members only",
-    "Les thèmes de la boutique sont réservés à Premium": "Theme shop themes are for Premium members only",
+    "Les cosmétiques sont réservés à Wave": "Cosmetics are for Wave members only",
+    "Les thèmes de la boutique sont réservés à Wave": "Theme shop themes are for Wave members only",
     "Image invalide ou trop lourde": "Invalid image, or too large",
-    "Les GIF animés sont réservés à Premium": "Animated GIFs are for Premium members only",
+    "Les GIF animés sont réservés à Wave": "Animated GIFs are for Wave members only",
     "Mot de passe incorrect": "Wrong password",
     "Impossible de résilier ton abonnement pour le moment : ton compte n'a pas été supprimé. Réessaie dans un instant.":
         "We couldn't cancel your subscription right now, so your account was not deleted. Try again in a moment.",
@@ -121,7 +133,7 @@ EN = {
     # abonnement et clés
     "L'abonnement n'est pas disponible pour le moment": "Subscription isn't available right now",
     "Trop d'essais, réessaie plus tard": "Too many tries, try again later",
-    "Tu es administrateur : le Premium est déjà actif": "You're an administrator: Premium is already active",
+    "Tu es administrateur : Wave est déjà actif": "You're an administrator: Wave is already active",
     "Tu as déjà un abonnement : gère-le depuis ton profil": "You already have a subscription: manage it from your profile",
     "Le paiement est momentanément indisponible, réessaie dans un instant": "Payment is temporarily unavailable, try again in a moment",
     "Aucun abonnement à gérer": "No subscription to manage",
@@ -138,7 +150,7 @@ EN = {
     "Réservé à l'administrateur": "Administrator only",
     "Clé introuvable": "Key not found",
     "Clé invalide ou expirée": "Invalid or expired key",
-    "Tu as déjà un accès Premium offert": "You already have gifted Premium access",
+    "Tu as déjà un accès Wave offert": "You already have gifted Wave access",
     "Cette clé a déjà été utilisée le nombre maximum de fois": "This key has already been used the maximum number of times",
     # signalements
     "Trop de signalements envoyés, réessaie plus tard": "Too many reports sent, try again later",

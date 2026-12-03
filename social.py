@@ -235,4 +235,5 @@ def register_social(app, *, q, q1, x, err, require_auth, limited, user_card):
         for r in q("SELECT follower FROM follows WHERE followee=:u ORDER BY created DESC LIMIT :n", u=author_id, n=FAN_OUT):
             notify(r.follower, "post", author_id, post_id)
 
-    return {"relation": relation, "counts": counts, "notify_post": notify_post, "blocked_between": blocked_between}
+    return {"relation": relation, "counts": counts, "notify_post": notify_post, "blocked_between": blocked_between,
+            "notify": notify}

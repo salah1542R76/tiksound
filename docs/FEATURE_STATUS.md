@@ -1,4 +1,4 @@
-# État des fonctionnalités (1er décembre 2026)
+# État des fonctionnalités (2 décembre 2026)
 
 ## Terminé et testé (tests automatiques + vérifié à l'écran)
 - Extraction TikTok, YouTube (avec cookies sur Render), SoundCloud, Spotify ; secours SoundCloud fidèle (même version, même artiste).
@@ -17,6 +17,14 @@
 - Social : suivre / ne plus suivre, demandes d'amis (envoyer, accepter, refuser, annuler, retirer), blocage, notifications
   (cloche, non lues, marquer comme lu), filtre Explorer « Abonnements ». Tests : `tests/test_social.py`.
 
+
+## Refonte v4 (2 décembre 2026, PAS ENCORE EN LIGNE : attend la validation du propriétaire)
+- Premium renommé **Wave** (textes, logo, badge « Membre Wave », page avec tous les avantages). Abonnements et prix inchangés.
+- 1 000 crédits par mois de Wave payé ou offert, sans double versement, historique et date du prochain versement.
+- Cadeaux : objets, packs, crédits, Wave 1/3/12 mois (paiement unique). Boîte animée, message, merci, refus remboursé, historique.
+- Bandeaux tout faits remplacés par des cartes de profil illustrées ; achats existants gardés.
+- Curseurs : anneau au survol des boutons et au clic.
+- Dessins des packs refaits (voir `docs/REFONTE_V4_HANDOFF.md`).
 
 ## Planifié (rien de fait)
 - 25 packs supplémentaires (voir `docs/RELEASE_CALENDAR.md`) : concepts seulement.

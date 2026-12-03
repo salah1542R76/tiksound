@@ -192,14 +192,127 @@ def sprite(col, hi):
             f'<path d="M-11 -1.4C-6 -5.4 0 -5.4 5 -1.6" fill="none" stroke="{hi}" stroke-width="1.2" stroke-linecap="round" opacity=".9"/></svg>')
 
 
+# ── v4 : effet « Aube sur le cratère » : l'aube rougit, la crête du cratère Ramon monte du bas, le soleil se lève derrière, un
+#    bouquetin de Nubie s'avance sur la crête et s'arrête, un vol de grues migratrices traverse le ciel ; tout s'apaise.
+import random as _rnd
+from v4kit_c import BAN_H, P as cP, L as cL, bez, blob, fade, noise, once, pcard_css, pfx_css, ridge, smooth, sv as csv, taper  # noqa: E402
+
+IBEX = ('<path d="M2-6L-4-14L-10-12L-14-8L-14.6-5L-9-4.6L-8-2L-9.6 3.4L-5-1L2 4L2.6 18H4.8L6 8.4L10 9L10.8 18H13L14 9.4L28 9.4L29 18H31.2L32 9.2L35 8L36 18H38.2L38.6 2C38.6-3 36.6-4.4 34-4.6L40-7L35.6-5.6C24-7.4 14-7.4 8-5.4Z" fill="url(#xib)"/>'
+        + cP(taper(bez((-5, -13), (0, -28), (17, -32), (22, -15), 10), 4.4, 1, 0), "url(#xib)")
+        + "".join(cL(f"M{x:.1f} {y:.1f}l2.6-1.2", "#f7c27a", .7, .8) for x, y in bez((-4, -16), (0, -27), (14, -30), (19, -18), 8)[1:-1])
+        + '<path d="M-1-13L3-17L3-12Z" fill="url(#xib)"/>'
+        + cL("M-14-8L-10-12L-4-14L2-6C10-6 24-7 34-4.6", "#ffc77a", 1, .9))
+CRANE_W = '<path d="M-2 0C2-9 10-14 18-16C12-8 7-3 4 0Z" fill="#1d1416"/>'
+CRANE = (f'<g style="transform-origin:0 0;animation:flap .55s ease-in-out infinite alternate">{CRANE_W}</g>'
+         '<path d="M-16 -1.4Q-8 -.6 0 0Q8 .8 20 2.6" fill="none" stroke="#1d1416" stroke-width="1.8" stroke-linecap="round"/><circle cx="-16" cy="-1.4" r="1.4" fill="#1d1416"/>'
+         '<path d="M-17-1.4L-21-.8" stroke="#1d1416" stroke-width=".9"/><path d="M14 1.8L26 4" stroke="#1d1416" stroke-width=".7"/>')
+FX_DEFS = dict(DEFS, **dd(
+    rg("xdv", ("#3a0f14", .55), ("#7a2a1a", .35), ("#ff9a5a", 0), cx=.75, cy=.55, r=.75),
+    rg("xsn", ("#fffbe6", 1), ("#ffd27a", .9), ("#ff8a3a", .5), ("#ff8a3a", 0)),
+    lg("xrm", "#6a2a22", "#3a1614", "#1a0a0c"),
+    lg("xib", "#3a1a12", "#1a0c0a"),
+    lg("xry", ("#ffd9a0", .5), ("#ffd9a0", 0)),
+))
+EFX = ("@keyframes veil{0%{opacity:0}18%{opacity:1}78%{opacity:1}100%{opacity:0}}"
+       "@keyframes rimup{0%{transform:translateY(80px)}100%{transform:none}}"
+       "@keyframes sunup{0%{transform:translateY(46px);opacity:0}30%{opacity:1}100%{transform:none;opacity:1}}"
+       "@keyframes rays{0%{opacity:0;transform:rotate(-8deg)}40%{opacity:1}100%{opacity:.7;transform:rotate(4deg)}}"
+       "@keyframes walk{0%{transform:translateX(90px)}100%{transform:none}}"
+       "@keyframes step{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px)}}"
+       "@keyframes fly{0%{transform:translate(0,0)}100%{transform:translate(-400px,-50px)}}"
+       "@keyframes flap{0%{transform:scaleY(1)}100%{transform:scaleY(-.5)}}"
+       "@keyframes gone{0%,74%{opacity:1}100%{opacity:0}}"
+       "@keyframes last{from{opacity:0}to{opacity:.3}}"
+       "@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
+rim_d = ridge(168, 330, 196, 10, 4, 14, 320)
+fx = (f'<g {once("gone", 5, 0, "linear")}>'
+      f'<rect width="300" height="300" fill="url(#xdv)" {once("veil", 5, 0, "linear")}/>'
+      + f'<g transform="translate(246 190)"><g {once("rays", 2.6, .4)}>' + "".join(f'<path transform="rotate({a})" d="M-4 0L0-150L4 0Z" fill="url(#xry)"/>' for a in range(-80, 81, 16)) + "</g></g>"
+      + f'<g {once("sunup", 1.6, .2, "cubic-bezier(.2,.8,.3,1)")}><circle cx="246" cy="188" r="46" fill="url(#xsn)"/><circle cx="246" cy="188" r="20" fill="#fff6d8"/></g>'
+      + f'<g {once("rimup", 1, 0, "cubic-bezier(.2,.8,.3,1)")}><path d="{rim_d}" fill="url(#xrm)"/>'
+      + cL(smooth([(x, 196 - _rr4.uniform(0, 10)) for _rr4 in [_rnd.Random(4)] for x in range(168, 345, 14)]), "#ffb36a", 1.4, .9)
+      + '<path d="M176 212L210 204L240 214L270 206L310 214" stroke="#8a3a26" stroke-width="1" fill="none" opacity=".7"/>'
+      + '<path d="M180 226L210 220L240 228L280 220" stroke="#8a3a26" stroke-width=".8" fill="none" opacity=".5"/>'
+      + f'<g transform="translate(200 176) scale(1.15)"><g {once("walk", 1.6, 1.0, "cubic-bezier(.3,.6,.4,1)")}><g style="animation:step .4s ease-in-out 1s 4">{IBEX}</g></g></g></g>')
+r = _rnd.Random(6)
+for k, (dx, dy) in enumerate(((0, 0), (16, -9), (16, 9), (32, -18), (32, 18), (48, -27), (48, 27), (64, 36))):
+    fx += (f'<g transform="translate({320 + dx} {70 + dy}) scale({.8 - k * .03:.2f})"><g style="animation:fly 2.6s linear {1.7 + k * .03:.2f}s both">'
+           + CRANE.replace("animation:flap .55s ease-in-out infinite", f"animation:flap .55s ease-in-out {-k * .17:.2f}s infinite") + "</g></g>")
+fx += "</g>"
+fx += f'<g {once("last", 1, 4.7)}><g transform="translate(266 44) scale(.7)">{CRANE}</g></g>'
+FX_SV = csv(fx, "0 0 300 300", FX_DEFS, EFX, "preserveAspectRatio='xMidYMid slice'", prec=0)
+
+# ── v4 : carte de profil « Oliveraie de Galilée » : collines dorées en terrasses plantées d'oliviers, lac qui scintille au soleil
+#    couchant, vieil olivier noueux au premier plan, anémones rouges dans l'herbe ; en bas, bois d'olivier veiné, bouquet d'anémones.
+PC_DEFS = dd(
+    lg("psk", "#2a4a7a", "#7aa0c8", "#f2c49a", "#ffdcae"),
+    rg("psn", ("#fff6d8", .9), ("#ffd08a", .35), ("#ffd08a", 0)),
+    lg("ph1", "#b9a98a", "#8f8a6c"), lg("ph2", "#9a9a5a", "#6e7a42"), lg("ph3", "#6f7a3a", "#4a5a2a"),
+    lg("plk", "#9cc4e0", "#4a7aa8", "#2a5480"),
+    lg("ptr", "#6a5a48", "#3a2e24", "#1e1812", x2=1, y2=0),
+    rg("pol", ("#a9b89a", 1), ("#7a8f6a", 1), ("#4f6446", 1), cx=.4, cy=.35, r=.7),
+    fade("pfd", .66, .98),
+    noise("pgr", .9, .9, 2, 2, (.2, .15, .05), (-.1, .25)),
+    '<g id="pan"><g fill="#d81f26" stroke="#7a0a10" stroke-width=".4">' + "".join(f'<ellipse cy="-3.2" rx="2.6" ry="3.4" transform="rotate({a})"/>' for a in range(0, 360, 60)) + '</g><circle r="1.8" fill="#1a1012"/><circle r="2.8" fill="none" stroke="#1a1012" stroke-width=".5" stroke-dasharray=".4 .8"/></g>',
+)
+
+
+def olive(x, y, s, seed):
+    rr = _rnd.Random(seed)
+    out = cP(f"M{x - 1.4 * s:.1f} {y}L{x - .6 * s:.1f} {y - 7 * s:.1f}L{x + .8 * s:.1f} {y - 7 * s:.1f}L{x + 1.6 * s:.1f} {y}Z", "#3a2e24")
+    for k in range(4):
+        out += f'<path d="{blob(x + rr.uniform(-5, 5) * s, y - (9 + rr.uniform(0, 4)) * s, (5 + rr.uniform(0, 2)) * s, seed * 7 + k, 9, .5)}" fill="url(#pol)"/>'
+    return out
+
+
+hills = ""
+for k, (y, amp, fill, n, sc) in enumerate(((150, 26, "url(#ph1)", 0, 0), (176, 22, "url(#ph2)", 14, .7), (204, 20, "url(#ph3)", 12, 1))):
+    hills += f'<path d="{ridge(-20, 460, y, amp, 30 + k, 40, 260)}" fill="{fill}"/>'
+    hills += "".join(cL(f"M{x} {y + 6 + j * 8}q30-4 60 0", "#3a3a1a", .6, .35) for j in range(2) for x in range(-10 + k * 13, 440, 70))
+    hills += "".join(olive(20 + i * 38 + (k * 11) % 20, y + 8 + (i % 3) * 4, sc, 100 + k * 20 + i) for i in range(n))
+trunk = [(392, 244), (384, 200), (396, 168), (386, 130)]
+OLD = (cP(taper(trunk, 34, 14, .5, 3), "url(#ptr)", "#120c08", .8) + cL(smooth([(p[0] - 8, p[1]) for p in trunk]), "#9a8a72", 1.4, .5)
+       + cP(taper(bez((386, 136), (360, 118), (340, 112), (318, 96), 8), 9, 2, .4, 4), "url(#ptr)", "#120c08", .6)
+       + cP(taper(bez((388, 132), (408, 110), (420, 100), (446, 92), 8), 9, 2, .4, 5), "url(#ptr)", "#120c08", .6)
+       + "".join(f'<path d="{blob(x, y, rr_, 200 + i, 11, .45)}" fill="url(#pol)" stroke="#3a4a32" stroke-width=".5"/>'
+                 for i, (x, y, rr_) in enumerate(((320, 92, 18), (346, 80, 22), (378, 70, 24), (410, 78, 22), (436, 88, 18), (360, 104, 16), (400, 100, 18), (300, 104, 12))))
+       + "".join(f'<ellipse cx="{x}" cy="{y}" rx="2.4" ry="1.4" fill="#2a2a3a" transform="rotate({a} {x} {y})"/>' for x, y, a in ((330, 100, 30), (352, 92, -20), (392, 86, 40), (420, 94, -30), (372, 110, 10))))
+PC_TOP = ('<rect width="440" height="240" fill="url(#psk)"/><circle cx="250" cy="118" r="90" fill="url(#psn)"/><circle cx="250" cy="122" r="16" fill="#fff4d6"/>'
+          + "".join(cL(f"M{x} {y}q5-3 10 0q5-3 10 0", "#3a2a2a", 1.1, .7) for x, y in ((150, 54), (170, 66), (134, 70)))
+          + f'<path d="{ridge(-20, 460, 134, 18, 21, 50, 260)}" fill="#9aa0b8" opacity=".75"/>'
+          + '<path d="M-10 150Q120 136 250 140T460 146V170Q250 162 -10 172Z" fill="url(#plk)"/>'
+          + '<path d="M200 146h100M214 152h72M228 158h44" stroke="#fff4d6" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>'
+          + hills + OLD
+          + "".join(use("pan", x, y, s) for x, y, s in ((300, 226, 1.1), (322, 232, .9), (276, 234, .8), (346, 228, 1), (230, 236, .7), (360, 236, .8)))
+          + "".join(cL(f"M{x} {y + 3}v8", "#3a5a2a", .8) for x, y in ((300, 226), (322, 232), (346, 228)))
+          + '<rect width="440" height="240" filter="url(#pgr)"/>')
+PC_TOP_SV = csv(f'<g mask="url(#pfd)">{PC_TOP}</g>', "0 0 440 240", PC_DEFS, "", "preserveAspectRatio='xMidYMax slice'", prec=0)
+MAT_DEFS = dd(noise("pwd", .006, .09, 4, 12, (.55, .42, .28), (-.3, .42), "turbulence"), noise("pwn", .8, .8, 2, 3, (0, 0, 0), (0, .35)),
+              rg("pmv", ("#000", 0), ("#000", .3), ("#000", .75)))
+PC_MAT = ('<rect width="400" height="420" fill="#1c140e"/><rect width="400" height="420" filter="url(#pwd)"/>'
+          + '<rect width="400" height="420" filter="url(#pwn)"/><rect width="400" height="420" fill="url(#pmv)"/>')
+PC_MAT_SV = csv(PC_MAT, "0 0 400 420", MAT_DEFS, "", "preserveAspectRatio='xMidYMid slice'", prec=0)
+SPRIG = (cL("M10 70C30 60 50 52 80 30", "#4a3a2a", 1.6)
+         + "".join(f'<path d="M0 0C4-3 11-3 15 0C11 3 4 3 0 0Z" fill="url(#pol)" stroke="#3a4a32" stroke-width=".4" transform="translate({x} {y}) rotate({a})"/>'
+                   for x, y, a in ((20, 64, -60), (24, 64, 30), (36, 56, -70), (40, 56, 20), (52, 48, -60), (56, 47, 30), (66, 40, -50), (70, 38, 10)))
+         + "".join(f'<ellipse cx="{x}" cy="{y}" rx="2.6" ry="1.8" fill="#2a2a3a"/>' for x, y in ((30, 62), (46, 54), (62, 44)))
+         + "".join(cL(f"M{x} {y}C{x + 2} {y + 14} {x - 4} {y + 26} {44} 80", "#3a5a2a", 1) for x, y in ((40, 36), (58, 28), (26, 44), (70, 50)))
+         + use("pan", 40, 36, 2.6) + use("pan", 58, 28, 2.2) + use("pan", 26, 44, 1.9) + use("pan", 70, 50, 1.8)
+         + '<path d="M36 74Q44 70 52 74L50 86H38Z" fill="#c9a06a" stroke="#6a4a2a" stroke-width=".8"/><path d="M38 78H50" stroke="#2f5fd6" stroke-width="1.4"/>')
+PC_CORNER = csv(SPRIG, "4 14 84 76", PC_DEFS)
+BIRDS = csv(''.join(cL(f"M{x} {y}q4-3 8 0q4-3 8 0", "#3a2a2a", 1.2, .8) for x, y in ((4, 8), (22, 4), (14, 14))), "0 0 44 20", {})
+PC_CSS = pcard_css("il-defile", PC_TOP_SV, PC_MAT_SV, "#1c140e", PC_CORNER, "right 12px bottom 50px/80px auto", BIRDS,
+                   "@keyframes il-birds{0%{transform:translate(0,0);opacity:0}10%{opacity:.85}90%{opacity:.85}100%{transform:translate(-340px,-14px);opacity:0}}",
+                   f"top:calc(.18 * {BAN_H});left:auto;right:-50px;width:44px;height:20px;bottom:auto;", "il-birds 16s linear infinite")
+
 SL = "preserveAspectRatio='xMidYMin slice'"
-CSS = [
+CSS = [PC_CSS,
     f'.av.fr-il-drapeau::before{{inset:-20%;border-radius:0;border:0;background:{S(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-il-drapeau::after{{content:none}}',
     '.pfr.pf-il-fanions{background:none;box-shadow:inset 0 0 0 1px #8fc0ff33,inset 0 0 30px #1f5fd61c}'
     f'.pfr.pf-il-fanions::before{{background:{S(top_svg(), "0 0 560 120", SL)} top center/100% 88px no-repeat;filter:drop-shadow(0 3px 3px #06102eaa)}}'
     f'.pfr.pf-il-fanions::after{{background:{S(side_svg(), "0 0 40 170")} top 66px right 0/30px 128px no-repeat,{S(bottom_svg(), "0 0 100 70")} bottom 2px right 4px/96px 67px no-repeat;'
     'filter:drop-shadow(0 2px 2px #06102eaa)}',
-    f'.pfx-il-feux::before{{background:{S(scene(), "0 0 300 300", "preserveAspectRatio=\'xMaxYMin slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-il-feux::after{{display:none}}',
+    pfx_css("il-feux", FX_SV),
     f'.banner.bn-il-defile{{background:{S(banner(), "0 0 800 240", "preserveAspectRatio=\'xMidYMid slice\'")} center/cover no-repeat}}',
     '.nf-il-eclat{color:#eaf3ff;text-shadow:0 0 3px #3b82f6,0 0 10px #3b82f6,0 0 20px #8fc0ffaa;animation:il-glow 3.4s ease-in-out infinite}'
     '@keyframes il-glow{0%,100%{opacity:1}50%{opacity:.85}}@media (prefers-reduced-motion:reduce){.nf-il-eclat{animation:none}}',
@@ -210,11 +323,11 @@ PACK = {
     "trails": {"il-fete": {"sprites": [sprite("#2f6fe0", "#cfe4ff"), sprite("#ffffff", "#ffffff"), sprite("#2f6fe0", "#cfe4ff"), sprite("#ffffff", "#ffffff")],
                            "size": [9, 12], "vx": [-.05, .05], "vy": [-.05, .05], "life": [500, 800], "orient": True, "seq": True, "blend": "source-over", "shrink": 0, "alpha": .95}},
     "labels": {"frame": [["il-drapeau", "Drapeau et rubans"]], "pframe": [["il-fanions", "Grenadier en fête"]],
-               "effect": [["il-feux", "Cœur de lumières"]], "banner": [["il-defile", "Plage au coucher du soleil"]],
+               "effect": [["il-feux", "Aube sur le cratère"]], "banner": [["il-defile", "Plage au coucher du soleil"]], "pcard": [["il-defile", "Oliveraie de Galilée"]],
                "name": [["il-eclat", "Bleu lumineux"]], "cur": [["il-drapeau", "Drapeau sur mât"]], "trail": [["il-fete", "Ruban bleu et blanc"]]},
     "packs": {"israel": ["Israël", "Drapeau qui flotte, rubans bleu et blanc, grenades et cœur de lumières."]},
     "hero": {"israel": ["bn-il-defile", "Nouveau"]},
-    "en": {"Drapeau et rubans": "Flag and ribbons", "Grenadier en fête": "Festive pomegranate branch", "Cœur de lumières": "Heart of lights",
+    "en": {"Drapeau et rubans": "Flag and ribbons", "Grenadier en fête": "Festive pomegranate branch", "Aube sur le cratère": "Dawn over the crater", "Oliveraie de Galilée": "Galilee olive grove",
            "Plage au coucher du soleil": "Sunset beach", "Bleu lumineux": "Bright blue", "Drapeau sur mât": "Flag on a pole",
            "Ruban bleu et blanc": "Blue and white ribbon", "Israël": "Israel", "Nouveau": "New",
            "Drapeau qui flotte, rubans bleu et blanc, grenades et cœur de lumières.": "Waving flag, blue and white ribbons, pomegranates and a heart of lights."},

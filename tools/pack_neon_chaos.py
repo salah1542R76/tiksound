@@ -285,13 +285,216 @@ def px_sprite(cells, col):
     return sprite(g, "0 0 20 20")
 
 
+
+# ═══════════════════════ v4 : carte de profil, effet scénarisé ═══════════════════════
+import random  # noqa: E402
+
+from v4kit_e import CARD_H, CARD_W, blur as kblur, full, glow as kglow, noise, pcard_css, pfx_css as pfx4, raster, relief, svg as svg4  # noqa: E402
+
+PID = "neon-chaos"
+VP = (292, 104)          # point de fuite de la ruelle
+
+
+def bricks(x0, y0, x1, y1, bw, bh, seed, col="#2a1418", mortar="#0c0608"):
+    r = random.Random(seed)
+    g = f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" fill="{mortar}"/>'
+    y, row = y0, 0
+    while y < y1:
+        x = x0 - (bw / 2 if row % 2 else 0)
+        while x < x1:
+            c = mix(col, "#000000", r.uniform(0, .45)) if r.random() > .08 else mix(col, "#6a3a30", .4)
+            g += f'<rect x="{x + .6:.1f}" y="{y + .6:.1f}" width="{bw - 1.2:.1f}" height="{bh - 1.2:.1f}" fill="{c}"/>'
+            x += bw
+        y += bh
+        row += 1
+    return g
+
+
+def card_art():
+    R = random.Random(13)
+    W, H = CARD_W, CARD_H
+    d = (lg("nsk", [(0, "#05060c"), (1, "#121226")])
+         + lg("nfl", [(0, "#0b0c14"), (1, "#020204")])
+         + rg("nmg", [(0, MG, .55), (1, MG, 0)]) + rg("ngr", [(0, GR, .5), (1, GR, 0)]) + rg("ncy", [(0, CY, .5), (1, CY, 0)])
+         + rg("nwin", [(0, "#ffcf8a"), (1, "#c86a2a")])
+         + lg("nfade", [(0, "#000", 0), (1, "#000", .8)])
+         + noise("nasph", .9, .9, 3, 5, "0 0 0 0 .6  0 0 0 0 .62  0 0 0 0 .7  0 0 0 1.1 -.45")
+         + noise("nwet", .004, .16, 2, 8, "0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2 -1.2")
+         + noise("nsteam", .02, .05, 3, 4, "0 0 0 0 .9  0 0 0 0 .9  0 0 0 0 1  0 0 0 1.3 -.5")
+         + kblur("nb1", 1.2) + kblur("nb3", 3) + kblur("nb8", 8) + kglow("ngl", 2.5)
+         + f'<filter id="nrefl" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.5 7"/></filter>')
+    g = f"<defs>{d}</defs>"
+    g += f'<rect width="{W}" height="{H}" fill="url(#nsk)"/>'
+    # mur du fond (briques), fenêtre éclairée, enseigne en vague cyan
+    g += f'<g>{bricks(232, 36, 352, 150, 12, 6, 2, "#26161c")}</g>'
+    g += '<rect x="250" y="56" width="26" height="34" fill="url(#nwin)"/><path d="M263 56V90M250 73H276" stroke="#2a1a14" stroke-width="2"/>'
+    g += '<rect x="246" y="52" width="34" height="42" fill="none" stroke="#120a0a" stroke-width="3"/><rect x="250" y="56" width="26" height="34" fill="#ffd8a0" opacity=".3" filter="url(#nb3)"/>'
+    g += '<rect x="300" y="64" width="34" height="18" fill="#3a3a44" stroke="#14141a"/><path d="M302 68h30M302 72h30M302 76h30" stroke="#22222a"/>'
+    wave = "M298 112C304 104 310 104 316 112S328 120 334 112S346 104 350 110"
+    g += f'<g filter="url(#ngl)">{neon(wave, CY, 2.2)}</g><ellipse cx="324" cy="112" rx="40" ry="16" fill="url(#ncy)"/>'
+    # murs latéraux en perspective (gauche : escalier de secours ; droite : enseignes)
+    g += f'<path d="M0 0L232 36L232 150L0 210Z" fill="#160c10"/>'
+    g += f'<clipPath id="nlw"><path d="M0 0L232 36L232 150L0 210Z"/></clipPath><g clip-path="url(#nlw)" opacity=".75">'
+    for i in range(16):
+        y = i * 14
+        g += f'<path d="M0 {y}L232 {36 + y * .52:.1f}" stroke="#0a0508" stroke-width="1.2"/>'
+    g += "</g>"
+    for k in range(3):
+        x0, y0 = 40 + k * 60, 40 + k * 9
+        g += (f'<path d="M{x0} {y0}L{x0 + 46} {y0 + 7}M{x0} {y0 + 30}L{x0 + 46} {y0 + 37}M{x0 + 4} {y0 + 30}L{x0 + 40} {y0 + 7}" stroke="#05030a" stroke-width="2.2"/>'
+              f'<path d="M{x0} {y0 + 30}L{x0 + 46} {y0 + 37}" stroke="#4a3a5a" stroke-width=".6"/>')
+    # graffiti sur le mur gauche (traits de bombe, coulures), petite flèche néon, benne en contre-jour
+    tag = "M70 128C80 112 96 112 98 124C100 136 86 140 92 128C98 116 116 114 120 126C124 138 112 142 116 132C122 120 140 118 146 128"
+    g += f'<path d="{tag}" stroke="{GR}" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/><path d="{tag}" stroke="#d8ffc8" stroke-width="1.2" fill="none" opacity=".5"/>'
+    g += "".join(f'<path d="M{x} {y}v{h}" stroke="{GR}" stroke-width="1.6" stroke-linecap="round" opacity=".5"/>' for x, y, h in ((84, 132, 16), (104, 134, 24), (122, 138, 12), (140, 132, 20)))
+    g += f'<path d="M60 150C80 146 120 140 160 140" stroke="{MG}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".35"/>'
+    g += f'<g filter="url(#ngl)">{neon("M180 92H204M196 84L204 92L196 100", GR, 1.6)}</g>'
+    g += '<path d="M6 214L8 176L72 168L76 204Z" fill="#07060a" stroke="#1e1a26" stroke-width="1"/><path d="M4 176L74 166L78 160L4 170Z" fill="#0c0a12" stroke="#2a2434"/>'
+    g += f'<path d="M8 178L72 170" stroke="{MG}" stroke-width=".8" opacity=".5"/>'
+    g += f'<path d="M440 -10L352 36L352 150L440 230Z" fill="#120a0e"/>'
+    g += f'<clipPath id="nrw"><path d="M440 -10L352 36L352 150L440 230Z"/></clipPath><g clip-path="url(#nrw)" opacity=".7">'
+    for i in range(18):
+        y = -10 + i * 14
+        g += f'<path d="M440 {y}L352 {36 + (y + 10) * .48:.1f}" stroke="#08040a" stroke-width="1.2"/>'
+    g += "</g>"
+    # enseigne verticale (cœur brisé magenta + éclair vert) sur le mur droit, avec sa lueur sur la brique
+    g += '<ellipse cx="402" cy="70" rx="60" ry="70" fill="url(#nmg)"/>'
+    g += '<path d="M380 22L424 12V124L380 118Z" fill="#0a0610" stroke="#2a2030" stroke-width="1.5"/><path d="M372 26H380M372 104H380" stroke="#3a3040" stroke-width="2"/>'
+    g += f'<g filter="url(#ngl)" transform="translate(402 50) scale(.95)">{neon(HEART, MG, 2)}{neon("M0-9-3-4 1-1-2 3 0 9", "#fff", .8)}</g>'
+    g += f'<g filter="url(#ngl)">{neon("M406 76L396 92H404L398 108", GR, 2.2)}</g><ellipse cx="402" cy="94" rx="22" ry="20" fill="url(#ngr)"/>'
+    # câbles et fils qui pendent, lampes
+    for x0, y0, x1, y1, sag in ((0, 20, 440, 6, 26), (60, 0, 400, 30, 20), (150, 30, 352, 60, 12)):
+        g += f'<path d="M{x0} {y0}Q{(x0 + x1) / 2} {max(y0, y1) + sag} {x1} {y1}" stroke="#030205" stroke-width="1.4" fill="none"/>'
+    g += '<path d="M210 38V50" stroke="#030205"/><circle cx="210" cy="52" r="3" fill="#ffe2a8" filter="url(#ngl)"/><ellipse cx="210" cy="70" rx="24" ry="20" fill="#ffd28a" opacity=".12" filter="url(#nb8)"/>'
+    # sol mouillé : asphalte, flaques qui reflètent les néons
+    g += f'<path d="M0 210L232 150H352L440 230V{H}H0Z" fill="url(#nfl)"/>'
+    g += f'<path d="M0 210L232 150H352L440 230V{H}H0Z" filter="url(#nasph)" opacity=".35"/>'
+    for cx, cy, rx, ry in ((300, 176, 46, 8), (380, 200, 50, 10), (150, 200, 70, 10), (260, 226, 60, 9)):
+        g += f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="#0c1020"/>'
+    g += f'<g filter="url(#nrefl)" opacity=".55"><rect x="398" y="168" width="9" height="60" fill="{MG}"/><rect x="398" y="196" width="8" height="30" fill="{GR}"/>'
+    g += f'<rect x="304" y="160" width="40" height="12" fill="{CY}" opacity=".6"/><rect x="252" y="160" width="22" height="40" fill="#ffc890" opacity=".6"/></g>'
+    g += f'<rect y="150" width="{W}" height="120" fill="#fff" filter="url(#nwet)" opacity=".05"/>'
+    # vapeur d'une bouche d'égout, pluie
+    g += '<ellipse cx="190" cy="186" rx="22" ry="5" fill="#05050a" stroke="#2a2a34"/>'
+    g += '<rect x="150" y="96" width="90" height="96" fill="#fff" filter="url(#nsteam)" opacity=".18"/>'
+    g += "".join(f'<path d="M{x:.0f} {y:.0f}l-3 12" stroke="#b8c8ff" stroke-width=".6" opacity="{R.uniform(.15, .45):.2f}"/>' for x, y in ((R.uniform(0, 440), R.uniform(0, 200)) for _ in range(90)))
+    # bas lisible : asphalte sombre, reflets étirés, grain
+    g += f'<rect y="230" width="{W}" height="{H - 230}" fill="url(#nfade)"/>'
+    g += f'<g filter="url(#nrefl)" opacity=".18"><rect x="398" y="260" width="10" height="120" fill="{MG}"/><rect x="316" y="250" width="20" height="90" fill="{CY}"/></g>'
+    return full(g, W, H)
+
+
+def card_detail():
+    """Bas droite : bombe de peinture couchée, flaque de peinture vert acide qui coule, autocollant cœur brisé."""
+    W, H = 150, 130
+    d = lg("dc", [(0, "#8a8a96"), (.4, "#e8e8f0"), (.7, "#9a9aa8"), (1, "#3a3a46")], 0, 0, 0, 1) + kblur("db", 2) + kglow("dg", 2)
+    g = f"<defs>{d}</defs>"
+    g += '<ellipse cx="84" cy="122" rx="62" ry="7" fill="#000" opacity=".7" filter="url(#db)"/>'
+    g += f'<path d="M30 118C44 108 70 112 90 116C110 120 132 112 146 118C140 126 40 128 30 118Z" fill="{GR}" opacity=".9"/>'
+    g += f'<path d="M40 117C60 113 80 116 96 118" stroke="#eaffd0" stroke-width="1.2" fill="none" opacity=".7"/>'
+    g += ('<g transform="translate(70 104) rotate(-12)"><rect x="-34" y="-10" width="60" height="20" rx="6" fill="url(#dc)" stroke="#1a1a22"/>'
+          f'<rect x="-14" y="-10" width="22" height="20" fill="{MG}" opacity=".85"/><rect x="26" y="-6" width="8" height="12" rx="2" fill="#2a2a34"/>'
+          '<rect x="34" y="-2" width="3" height="4" fill="#111"/><path d="M-30-6H22" stroke="#fff" stroke-width="1.2" opacity=".6"/></g>')
+    g += f'<g transform="translate(36 86) rotate(-14) scale(.9)" filter="url(#dg)">{neon(HEART, MG, 1.6)}</g>'
+    return full(g, W, H)
+
+
+def card_layers():
+    """::before = l'enseigne qui grésille (lueur magenta qui vacille par à-coups) ; ::after = pluie qui tombe (motif en boucle)."""
+    vb, par = f"0 0 {CARD_W} {CARD_H}", "xMaxYMin slice"
+    dm = f'<defs><radialGradient id="m"><stop offset="0" stop-color="{MG}" stop-opacity=".55"/><stop offset="1" stop-color="{MG}" stop-opacity="0"/></radialGradient></defs>'
+    sign = dm + f'<ellipse cx="402" cy="62" rx="54" ry="64" fill="url(#m)"/><g transform="translate(402 50) scale(.95)">{neon(HEART, "#ffb8f2", 1.2)}</g>'
+    R = random.Random(2)
+    rain = "".join(f'<path d="M{R.uniform(0, 60):.0f} {R.uniform(0, 60):.0f}l-2 9" stroke="#c8d4ff" stroke-width=".7" opacity="{R.uniform(.2, .5):.2f}"/>' for _ in range(5))
+    kf = ("@keyframes nc-buzz{0%,100%{opacity:.25}8%{opacity:1}9%{opacity:.1}11%{opacity:.9}40%{opacity:.6}62%{opacity:1}63%{opacity:.05}65%{opacity:.85}}"
+          "@keyframes nc-rain{from{transform:translateY(0)}to{transform:translateY(60px)}}")
+    return (f'background:{svg4(sign, vb, par)} right top/cover no-repeat;animation:nc-buzz 3.4s steps(1) infinite',
+            f'top:-60px;background:{svg4(rain, "0 0 60 60")} 0 0/60px 60px repeat;opacity:.45;animation:nc-rain .7s linear infinite', kf)
+
+
+
+# ── Effet v4 « Court-circuit » : une enseigne néon en forme de radiocassette s'allume tube par tube en grésillant,
+#    surchauffe, le boîtier crache des étincelles et les tubes sautent un à un (fumée), puis le courant revient d'un coup :
+#    tout se rallume dans un flash et les haut-parleurs battent la mesure ; calme, une petite note néon reste en haut à droite.
+def tl(points, total):
+    """Images clés d'opacité à partir de (instant, valeur)."""
+    return "".join(f"{min(100, t / total * 100):.2f}%{{opacity:{o}}}" for t, o in points)
+
+
+def short_scene():
+    R = random.Random(5)
+    TOT = 4.4
+    tubes = [  # (tracé, couleur, épaisseur)
+        ("M262 62V48Q262 40 270 40H330Q338 40 338 48V62", GR, 2.4),
+        ("M250 62H350Q362 62 362 74V122Q362 134 350 134H250Q238 134 238 122V74Q238 62 250 62Z", MG, 2.6),
+        ("M250 100A18 18 0 1 1 286 100A18 18 0 1 1 250 100ZM262 100A6 6 0 1 1 274 100A6 6 0 1 1 262 100Z", CY, 2.2),
+        ("M314 100A18 18 0 1 1 350 100A18 18 0 1 1 314 100ZM326 100A6 6 0 1 1 338 100A6 6 0 1 1 326 100Z", CY, 2.2),
+        ("M290 70H310Q313 70 313 73V84Q313 87 310 87H290Q287 87 287 84V73Q287 70 290 70ZM294 80H306", GR, 1.8),
+    ]
+    kf = ""
+    g = ""
+    # fond : lueur sur le mur quand c'est allumé
+    d = (rg("sg", [(0, MG, .45), (.5, MG, .12), (1, MG, 0)]) + rg("sf", [(0, "#ffffff", 1), (.3, "#ffd8f6", .7), (1, MG, 0)])
+         + rg("sm", [(0, "#8a8a9a", .5), (1, "#8a8a9a", 0)]) + '<filter id="sb" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>')
+    kf += "@keyframes wall{" + tl([(0, 0), (1.1, .9), (1.5, 1), (1.8, .4), (2.4, 0), (2.9, 1), (3.3, .8), (TOT, .8)], TOT) + "}"
+    g += f'<ellipse cx="300" cy="96" rx="130" ry="90" fill="url(#sg)" style="animation:wall {TOT}s linear both"/>'
+    # câbles et boîtier électrique
+    g += '<path d="M262 40L256 0M338 40L344 0" stroke="#2a2630" stroke-width="1.2"/>'
+    g += '<path d="M362 90C380 90 384 60 382 40" stroke="#1a1820" stroke-width="2" fill="none"/>'
+    g += ('<g transform="translate(372 18)"><rect width="20" height="24" rx="2" fill="#2e2c36" stroke="#0e0d12"/><rect x="2" y="2" width="16" height="6" fill="#3e3c48"/>'
+          f'<circle cx="10" cy="15" r="3" fill="#18161e"/><path d="M6 19h8" stroke="#55525e"/></g>')
+    # tubes : éteints (verre gris), puis allumés selon leur propre chronologie
+    for k, (dd_, col, w) in enumerate(tubes):
+        on = .3 + .2 * k
+        cut = 1.75 + .14 * k
+        pts = [(0, 0), (on, 0), (on + .03, 1), (on + .08, .15), (on + .12, 1), (on + .18, .3), (on + .24, 1), (1.4, 1), (cut, 1), (cut + .03, 0), (cut + .06, .8), (cut + .09, 0),
+               (2.9, 0), (2.92, 1), (TOT, 1)]
+        kf += f"@keyframes t{k}{{{tl(pts, TOT)}}}"
+        g += f'<path d="{dd_}" fill="none" stroke="#3a3442" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
+        g += f'<path d="{dd_}" fill="none" stroke="#7a7088" stroke-width="{w * .3:.1f}" opacity=".6" stroke-linecap="round"/>'
+        beat = ' style="transform-box:fill-box;transform-origin:center;animation:beat .4s ease-out 3.1s 3 both"' if col == CY else ""
+        g += f'<g style="animation:t{k} {TOT}s linear both"><g{beat}>{neon(dd_, col, w)}</g></g>'
+    kf += "@keyframes beat{0%{transform:scale(1)}30%{transform:scale(1.09)}100%{transform:scale(1)}}"
+    # surchauffe : étincelles qui jaillissent du boîtier et retombent
+    kf += ("@keyframes spark{0%{opacity:0;transform:translate(0,0)}5%{opacity:1}45%{transform:translate(var(--x),var(--y))}"
+           "100%{opacity:0;transform:translate(calc(var(--x)*1.5),calc(var(--y) + 70px))}}"
+           "@keyframes zap{0%,100%{opacity:0}10%,30%{opacity:1}20%{opacity:.2}}"
+           "@keyframes smoke{0%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:.6}100%{opacity:0;transform:translate(var(--x),-46px) scale(1.8)}}"
+           "@keyframes flash{0%{opacity:0;transform:scale(.3)}20%{opacity:1}100%{opacity:0;transform:scale(2)}}"
+           "@keyframes ring{0%{opacity:0;transform:scale(.4)}5%{opacity:.9}100%{opacity:0;transform:scale(1.8)}}"
+           "@keyframes calm{to{opacity:0}}@keyframes end{from{opacity:0}to{opacity:.3}}@keyframes hum{0%,100%{opacity:1}50%{opacity:.7}}")
+    for i in range(16):
+        a = math.radians(R.uniform(150, 390))
+        L = R.uniform(18, 46)
+        g += (f'<g transform="translate(382 30)"><path d="M0 0l2.4 -1" stroke="#fff6c0" stroke-width="1.6" stroke-linecap="round" '
+              f'style="--x:{math.cos(a) * L:.0f}px;--y:{math.sin(a) * L - 12:.0f}px;animation:spark {R.uniform(.7, 1.1):.2f}s cubic-bezier(.2,.6,.6,1) {1.7 + R.uniform(0, .6):.2f}s both"/></g>')
+    g += f'<circle cx="382" cy="30" r="14" fill="url(#sf)" style="animation:zap .5s linear 1.7s 2 both"/>'
+    g += f'<path d="M376 24l6 6-5 1 7 7" stroke="#fff" stroke-width="1.2" fill="none" style="animation:zap .5s linear 1.8s 2 both"/>'
+    for i in range(5):
+        g += (f'<ellipse cx="{378 + R.uniform(-4, 6):.0f}" cy="22" rx="8" ry="6" fill="url(#sm)" filter="url(#sb)" '
+              f'style="--x:{R.uniform(-16, 8):.0f}px;transform-box:fill-box;transform-origin:center;animation:smoke 1.6s ease-out {2.2 + i * .18:.2f}s both"/>')
+    # retour du courant : flash et onde
+    g += f'<circle cx="300" cy="96" r="60" fill="url(#sf)" style="transform-box:fill-box;transform-origin:center;animation:flash .7s ease-out 2.88s both"/>'
+    g += f'<rect x="234" y="58" width="132" height="80" rx="16" fill="none" stroke="#ffd8f6" stroke-width="2" style="transform-box:fill-box;transform-origin:center;animation:ring .8s ease-out 2.9s both"/>'
+    out = f"<defs>{d}</defs>" + f'<g style="animation:calm .9s ease-in {TOT}s both">{g}</g>'
+    # fin : petite note néon en haut à droite
+    note = "M376 52V26L392 22V46M372 52A4 3 0 1 1 380 52A4 3 0 1 1 372 52M388 46A4 3 0 1 1 396 46A4 3 0 1 1 388 46"
+    out += f'<g style="animation:end 1s ease-out {TOT + .5}s both"><g style="animation:hum 3s ease-in-out infinite">{neon(note, GR, 1.4)}</g></g>'
+    return out, kf
+
+def card_images():
+    out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packs", PID)
+    raster(card_art(), os.path.join(out, "pcd-nc-ruelle.webp"), CARD_W, CARD_H)
+    raster(card_detail(), os.path.join(out, "pcd-nc-ruelle-d.webp"), 150, 130, alpha=True)
+
 def build():
     v = "nc"
     css = [
         frame_css(f"{v}-glitch", frame_art(), "-26 -26 152 152", "#ff2bd6aa"),
         pframe_css(),
-        pfx_css(f"{v}-surtension", scene_art()),
+        pfx4(f"{v}-surtension", *short_scene(), vb="150 0 260 210"),
         banner_css(f"{v}-ruelle", banner_art()),
+        pcard_css(f"{v}-ruelle", PID, *card_layers()),
         f'.nf-{v}-acide{{color:#b8ff5a;text-shadow:-1.5px 0 #ff2bd6cc,1.5px 0 #2bf3ffaa,0 0 6px #39ff6a,0 0 16px #39ff6a88;animation:nc-acide 3.6s steps(1) infinite}}'
         f'@keyframes nc-acide{{0%,90%,94%,100%{{opacity:1}}92%{{opacity:.55}}}}@media (prefers-reduced-motion:reduce){{.nf-{v}-acide{{animation:none}}}}',
     ]
@@ -302,15 +505,17 @@ def build():
                                                px_sprite([(7, 7, 5, 5)], "#fff"), px_sprite([(3, 6, 6, 3), (10, 11, 7, 3)], GR)],
                                    "size": [5, 10], "vx": [-.6, .6], "vy": [-.3, .3], "life": [260, 560], "shrink": 0, "alpha": .95}},
         "labels": {"frame": [[f"{v}-glitch", "Cœur glitché"]], "pframe": [[f"{v}-graffiti", "Mur de graffitis"]],
-                   "effect": [[f"{v}-surtension", "Surtension"]], "banner": [[f"{v}-ruelle", "Ruelle néon"]],
+                   "effect": [[f"{v}-surtension", "Court-circuit"]], "banner": [[f"{v}-ruelle", "Ruelle néon"]], "pcard": [[f"{v}-ruelle", "Ruelle sous la pluie"]],
                    "name": [[f"{v}-acide", "Vert acide"]], "cur": [[f"{v}-eclair", "Éclair néon"]], "trail": [[f"{v}-pixels", "Pixels glitch"]]},
         "packs": {"neon-chaos": ["Chaos néon", "Graffitis qui coulent, glitch, cœurs brisés et éclairs vert et magenta."]},
         "hero": {"neon": [f"bn-{v}-ruelle", "Nouveau"]},
-        "en": {"Chaos néon": "Neon Chaos", "Cœur glitché": "Glitched heart", "Mur de graffitis": "Graffiti wall", "Surtension": "Overload",
-               "Ruelle néon": "Neon alley", "Vert acide": "Acid green", "Éclair néon": "Neon bolt", "Pixels glitch": "Glitch pixels", "Nouveau": "New",
+        "en": {"Chaos néon": "Neon Chaos", "Cœur glitché": "Glitched heart", "Mur de graffitis": "Graffiti wall", "Court-circuit": "Short circuit",
+               "Ruelle néon": "Neon alley", "Ruelle sous la pluie": "Rainy neon alley", "Vert acide": "Acid green", "Éclair néon": "Neon bolt", "Pixels glitch": "Glitch pixels", "Nouveau": "New",
                "Graffitis qui coulent, glitch, cœurs brisés et éclairs vert et magenta.": "Dripping graffiti, glitches, broken hearts and green and magenta lightning."},
     }
 
 
 if __name__ == "__main__":
+    if "--no-img" not in sys.argv:
+        card_images()
     write("neon-chaos", "pack_neon_chaos.py", build())

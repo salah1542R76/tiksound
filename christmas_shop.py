@@ -85,6 +85,17 @@ PACKS = {
     "jade-dragon": ("frame:dj-dragon", "pframe:dj-nuages", "effect:dj-envol", "banner:dj-montagnes", "name:dj-jade", "cur:dj-perle", "trail:dj-ecailles"),
     "neon-chaos": ("frame:nc-glitch", "pframe:nc-graffiti", "effect:nc-surtension", "banner:nc-ruelle", "name:nc-acide", "cur:nc-eclair", "trail:nc-pixels"),
 }
+# Bandeaux tout faits retirés de la vente (choix du propriétaire, 12/2026) : chacun est remplacé par une carte de profil
+# illustrée ("pcard:<même valeur>"). Ceux qui avaient le bandeau (seul ou dans un pack) le gardent et reçoivent la carte.
+LEGACY_BANNERS = {}
+for _p, _v in list(PACKS.items()):
+    _old = [i for i in _v if i.startswith("banner:")]
+    if _old:
+        LEGACY_BANNERS[_p] = _old[0]
+        PACKS[_p] = tuple("pcard:" + i.split(":", 1)[1] if i.startswith("banner:") else i for i in _v)
+for _k in [k for k in ITEMS if k.startswith("banner:")]:
+    ITEMS["pcard:" + _k.split(":", 1)[1]] = ITEMS.pop(_k)
+LEGACY = set(LEGACY_BANNERS.values())
 PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500,
                "israel": 500, "algerie": 500, "uhq": 500, "pole-position": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500, "ancient-greece": 500, "rl-drop": 600, "frog-pond": 500, "retro-future": 500, "crystal-cavern": 500, "jade-dragon": 500, "neon-chaos": 500}
 # (id, nom, limitée dans le temps, préfixe des objets) : l'ordre est celui de la boutique
@@ -120,7 +131,7 @@ RELEASES = {"christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packs")
 NOW = time.time            # remplacé par une horloge simulée dans les tests
 LIMITED = {i for i in ITEMS if i.split(":", 1)[1].startswith("xm-")} | {"christmas-magic", "frozen-aurora"}
-XMAS_VALUES = {tuple(item.split(":", 1)) for item in ITEMS}   # tous les objets à crédits (pas seulement Noël)
+XMAS_VALUES = {tuple(item.split(":", 1)) for item in set(ITEMS) | LEGACY}   # tous les objets à crédits, anciens bandeaux compris
 
 DDL = (
     """CREATE TABLE IF NOT EXISTS user_items (
@@ -185,6 +196,10 @@ def _expand(rows):
     out = set()
     for row in rows:
         out.update(PACKS.get(row.item, (row.item,)))
+        if row.item in LEGACY_BANNERS:                 # pack acheté avant le retrait des bandeaux : il garde le sien
+            out.add(LEGACY_BANNERS[row.item])
+        if row.item in LEGACY:                         # bandeau acheté seul : la carte qui le remplace est offerte
+            out.add("pcard:" + row.item.split(":", 1)[1])
     return out
 
 
@@ -265,6 +280,13 @@ def register_christmas_shop(app, *, engine, q, q1, body, err, require_auth, requ
         if pack not in live_packs(q):                   # pack futur ou désactivé : comme s'il n'existait pas
             return "", 404
         return send_from_directory(ASSETS, pack + ".js", mimetype="text/javascript", max_age=3600)
+
+    @app.get("/packs/<pack>/<name>")
+    def pack_image(pack, name):
+        """Images d'un pack (rendus 3D en WebP, packs/<id>/…) : seulement après sa sortie, seulement des images."""
+        if pack not in live_packs(q) or not re.fullmatch(r"[a-z0-9-]{1,40}\.(webp|png|avif)", name):
+            return "", 404
+        return send_from_directory(os.path.join(ASSETS, pack), name, max_age=7 * 86400, mimetype="image/" + name.rsplit(".", 1)[1])   # Windows ne connaît pas toujours .webp
 
     @app.post("/api/shop/christmas/buy")
     def christmas_buy():

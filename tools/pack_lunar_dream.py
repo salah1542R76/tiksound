@@ -7,7 +7,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from v3kit_d import (FX_STYLE, an, blur, cloud, dd, mass, f1, lg, line, rg, spark, star5, sv, twinkle, use, write)  # noqa: E402
+from v3kit_d import (FX_STYLE, an, blur, cloud, dd, mass, f1, lg, line, raw_svg, rg, spark, star5, sv, twinkle, use, write)  # noqa: E402
+from v4kit_b import fx_css, pcard_css, svg as svg4  # noqa: E402
 
 OL = "#7a4214"          # contour teinté du croissant (brun doré)
 
@@ -176,6 +177,59 @@ def banner():
 
 BSTYLE = "@keyframes sho2{0%{transform:none;opacity:0}3%{opacity:1}14%{transform:translate(-300px,155px);opacity:0}100%{opacity:0;transform:translate(-300px,155px)}}"
 
+
+# ── v4 : effet scénarisé « le mobile de la nuit » ─────────────────────────────
+#    Deux rideaux de nuages s'écartent, la lune descend au bout de son fil, les étoiles descendent une à une à des fils de
+#    longueurs différentes et s'allument en se balançant, une étoile filante passe, puis tout remonte dans les cintres.
+V4KF = ("@keyframes curl{0%{transform:none}100%{transform:translateX(-150px)}}@keyframes curr{0%{transform:none}100%{transform:translateX(160px)}}"
+        "@keyframes dn{0%{transform:translateY(-200px)}70%{transform:translateY(5px)}100%{transform:none}}"
+        "@keyframes upx{0%{transform:none}100%{transform:translateY(-260px)}}"
+        "@keyframes lit{0%{opacity:.25}60%{opacity:1}100%{opacity:1}}"
+        "@keyframes swg{0%{transform:rotate(-7deg)}100%{transform:rotate(7deg)}}"
+        "@keyframes sh3{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(-230px,120px);opacity:0}}"
+        "@keyframes calm2{0%{opacity:0}100%{opacity:.28}}")
+
+
+def mobile_piece(x, y, L, inner, dl, sw, up):
+    """Objet suspendu : descend (dn) au bout de son fil, se balance, remonte (upx) à la fin."""
+    return (f'<g transform="translate({f1(x)} 0)"><g style="animation:dn 1.1s cubic-bezier(.3,.7,.4,1) {f1(dl)}s both, upx .9s ease-in {f1(up)}s forwards">'
+            f'<g style="transform-origin:0px 0px;animation:swg {f1(sw)}s ease-in-out {f1(-dl)}s infinite alternate">'
+            f'<path d="M0 0V{f1(y + L)}" stroke="#fff1c4" stroke-opacity=".75" stroke-width=".9"/><g transform="translate(0 {f1(y + L)})">{inner}</g></g></g></g>')
+
+
+def scene4():
+    g = '<g style="animation:fxout 1s ease-in 4.8s both">'
+    g += '<rect width="300" height="300" fill="url(#vei)" style="animation:inn 1s ease-out both"/>'
+    g += "".join(f'<g style="opacity:0;animation:inn .6s ease-out {f1(.6 + i * .07)}s both">' + twinkle(x, y, s, "#fff", 2.2 + i % 3 * .5, i * .3) + "</g>"
+                 for i, (x, y, s) in enumerate(((140, 60, 2), (270, 150, 1.8), (180, 170, 1.6), (120, 130, 1.4), (250, 200, 2), (210, 120, 1.6))))
+    g += mobile_piece(226, 40, 88, use("mhalo", 0, 0, 1.8) + use("moon", 0, 0, 1.6, -14), .9, 4.2, 4.1)
+    for k, (x, L, s) in enumerate(((150, 70, 1.1), (180, 130, .9), (276, 96, 1.15), (204, 176, .8), (292, 160, .85), (126, 120, .8))):
+        star = f'<g style="opacity:.25;animation:lit .6s ease-out {f1(1.9 + k * .22)}s both"><circle r="11" fill="url(#org)"/>' + use("st", 0, 0, s * 1.6) + "</g>"
+        g += mobile_piece(x, 40, L, star, 1.3 + k * .22, 2.6 + k % 3 * .5, 4 + k * .05)
+    g += '<g transform="translate(300 64) scale(1.3)"><g style="opacity:0;animation:sh3 1.2s ease-in 3.2s both">' + use("shs") + "</g></g>"
+    g += f'<g style="animation:curl 1.4s cubic-bezier(.6,0,.3,1) .4s both">' + cloud(mass(80, 210, 112, 26, 44, 7, 3), "url(#cb)", "#fffaf0", "#5b4ea6", 2) + "</g>"
+    g += f'<g style="animation:curr 1.4s cubic-bezier(.6,0,.3,1) .4s both">' + cloud(mass(190, 330, 106, 26, 46, 8, 3), "url(#cb)", "#fffaf0", "#5b4ea6", 2) + "</g>"
+    g += "</g>"
+    g += ('<g style="opacity:0;animation:calm2 1.2s ease-out 5.2s both">' + f'<g {an("bob", 6)}>' + use("moon", 268, 74, .42, -10) + "</g>"
+          + twinkle(246, 64, 2.4, "#fff", 3) + "</g>")
+    return g
+
+
+def pcard_bottom():
+    R = __import__("random").Random(6)
+    return "".join(f'<circle cx="{R.randint(0, 260)}" cy="{R.randint(0, 260)}" r="{R.choice((.4, .6, .8))}" fill="#fff" opacity="{R.choice((.2, .35, .5))}"/>' for _ in range(26))
+
+
+def pcard_corner():
+    """Bas droite : constellation du lièvre de lune en fil d'or, deux étoiles suspendues."""
+    pts = ((20, 120), (44, 98), (72, 104), (92, 80), (122, 86), (112, 116), (86, 128), (140, 60))
+    seg = ((0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 2), (4, 7))
+    g = "".join(f'<path d="M{pts[i][0]} {pts[i][1]}L{pts[j][0]} {pts[j][1]}" stroke="#e9c87a" stroke-width=".8" stroke-dasharray="2.4 1.6" opacity=".7"/>' for i, j in seg)
+    g += "".join(f'<circle cx="{x}" cy="{y}" r="5" fill="url(#org)"/>' + spark(x, y, 3.4 if k % 3 else 4.6, "#fff6d6") for k, (x, y) in enumerate(pts))
+    g += hanging(150, 0, 28, .9, .4) + hanging(126, 0, 12, .6, 1.2)
+    return g
+
+
 CSS = [
     f'.av.fr-lu-croissant::before{{inset:-20%;border-radius:0;border:0;background:{S(FRAME, "-20 -20 140 140")} center/100% 100% no-repeat;{FRAME_CSS}}}.fr-lu-croissant::after{{content:none}}',
     '.pfr.pf-lu-nuit{background:none;box-shadow:inset 0 0 0 1px #c9bdf233,inset 0 0 30px #8f80cf22}'
@@ -183,7 +237,13 @@ CSS = [
     'filter:drop-shadow(0 0 5px #ffe9a866) drop-shadow(0 3px 3px #0d083088)}'
     f'.pfr.pf-lu-nuit::after{{background:{S(side_svg(), "0 0 40 200")} top 70px right 2px/30px 150px no-repeat,{S(bottom_svg(), "0 0 110 70")} bottom 2px right 4px/104px 66px no-repeat;'
     'filter:drop-shadow(0 0 4px #ffe9a866)}',
-    f'.pfx-lu-etoiles::before{{background:{S(scene(), "0 0 300 300", "preserveAspectRatio=\'xMaxYMin slice\'")} center/cover no-repeat;animation:none;top:0;bottom:0}}.pfx-lu-etoiles::after{{display:none}}',
+    fx_css("lu-etoiles", raw_svg(scene4(), "0 0 300 300", DEFS, STYLE + V4KF), "0 0 300 300", "xMaxYMid slice"),
+    pcard_css("lu-ciel",
+              f"{svg4(raw_svg(pcard_corner(), '0 0 170 140', DEFS, STYLE), '0 0 170 140')} right 4px bottom 2px/170px 140px no-repeat,"
+              f"{svg4(pcard_bottom(), '0 0 260 260')} 0 0/260px 260px,radial-gradient(80% 60% at 85% 100%,#2a1f5c,#0000 70%),linear-gradient(#120e30,#0a0820)",
+              raw_svg(banner(), "0 0 800 240", DEFS, STYLE + BSTYLE), "0 0 800 240", top_par="xMidYMid slice",
+              after="background:radial-gradient(30% 22% at 50% 30%,#ffe9a81c,#0000 70%)", after_anim="lupulse 6s ease-in-out infinite alternate",
+              kf="@keyframes lupulse{from{opacity:.5}to{opacity:1}}"),
     f'.banner.bn-lu-ciel{{background:{sv(banner(), "0 0 800 240", DEFS, STYLE + BSTYLE, "preserveAspectRatio=\'xMidYMid slice\'")} center/cover no-repeat}}',
     '.nf-lu-astral{color:#fff4cf;text-shadow:0 0 2px #ffd36a,0 0 9px #c4a8ff,0 0 20px #8f6bffaa;animation:lu-glow 4s ease-in-out infinite}'
     '@keyframes lu-glow{0%,100%{opacity:1}50%{opacity:.86}}@media (prefers-reduced-motion:reduce){.nf-lu-astral{animation:none}}',
@@ -191,11 +251,11 @@ CSS = [
 PACK = {
     "css": "\n".join(CSS),
     "labels": {"frame": [["lu-croissant", "Croissant de lune"]], "pframe": [["lu-nuit", "Mer de nuages"]],
-               "effect": [["lu-etoiles", "Pluie d'étoiles"]], "banner": [["lu-ciel", "Lever de lune"]],
+               "effect": [["lu-etoiles", "Le mobile de la nuit"]], "banner": [["lu-ciel", "Lever de lune"]], "pcard": [["lu-ciel", "Lever de lune"]],
                "name": [["lu-astral", "Astral"]]},
     "packs": {"lunar-dream": ["Lunar Dream", "Croissant doré, mer de nuages et étoiles suspendues."]},
     "hero": {"celeste": ["bn-lu-ciel", "Toute l'année"]},
-    "en": {"Croissant de lune": "Crescent moon", "Mer de nuages": "Sea of clouds", "Pluie d'étoiles": "Star shower",
+    "en": {"Le mobile de la nuit": "Night mobile", "Croissant de lune": "Crescent moon", "Mer de nuages": "Sea of clouds", "Pluie d'étoiles": "Star shower",
            "Lever de lune": "Moonrise", "Astral": "Astral",
            "Croissant doré, mer de nuages et étoiles suspendues.": "Golden crescent, sea of clouds and hanging stars."},
 }

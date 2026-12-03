@@ -11,8 +11,8 @@ def test_free_account_is_sent_to_premium(mk, live, monkeypatch):
     page = c.open("#boutique")
     expect(page.locator(".shop-card")).to_have_count(3)
     page.get_by_role("button", name="Frozen Night").click()
-    expect(page.locator(".shop-detail")).to_contain_text("Inclus avec Premium")
-    expect(page.locator(".shop-detail").get_by_role("button", name="Passer Premium")).to_be_visible()
+    expect(page.locator(".shop-detail")).to_contain_text("Inclus avec Wave")
+    expect(page.locator(".shop-detail").get_by_role("button", name="Passer à Wave")).to_be_visible()
     assert page.locator(".shop-detail").get_by_role("button", name="Équiper").count() == 0
 
 
