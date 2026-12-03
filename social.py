@@ -1,5 +1,7 @@
 """Abonnements (suivre), amis, blocage et notifications. Tout est vérifié côté serveur."""
+import logging
 import secrets
+import threading
 import time
 
 from flask import jsonify, request
@@ -21,6 +23,9 @@ DDL = (
     "CREATE INDEX IF NOT EXISTS ix_notif_user ON notifications (user_id, created)",
 )
 PAGE = 30
+# Colonnes lues par user_card / list_badge ; la photo (base64, jusqu'à ~2 Mo) n'est jamais chargée, seulement son existence
+CARD = ("u.id,u.username,u.color,u.avatar,u.email,u.premium_until,u.gift_until,u.cosm,u.imgv,"
+        "(CASE WHEN COALESCE(u.avatar_img,'')<>'' THEN '1' ELSE '' END) AS avatar_img")
 FAN_OUT = 500          # au-delà, les abonnés ne sont pas prévenus un par un de chaque publication
 
 
@@ -187,14 +192,14 @@ def register_social(app, *, q, q1, x, err, require_auth, limited, user_card):
         t = target(username)
         if not t:
             return err("Utilisateur introuvable", 404)
-        return jsonify(people("SELECT u.* FROM follows f JOIN users u ON u.id=f.follower WHERE f.followee=:u ORDER BY f.created DESC", u=t.id))
+        return jsonify(people("SELECT " + CARD + " FROM follows f JOIN users u ON u.id=f.follower WHERE f.followee=:u ORDER BY f.created DESC", u=t.id))
 
     @app.get("/api/social/<username>/following")
     def following(username):
         t = target(username)
         if not t:
             return err("Utilisateur introuvable", 404)
-        return jsonify(people("SELECT u.* FROM follows f JOIN users u ON u.id=f.followee WHERE f.follower=:u ORDER BY f.created DESC", u=t.id))
+        return jsonify(people("SELECT " + CARD + " FROM follows f JOIN users u ON u.id=f.followee WHERE f.follower=:u ORDER BY f.created DESC", u=t.id))
 
     @app.get("/api/social/friends")
     def friends():
@@ -205,18 +210,18 @@ def register_social(app, *, q, q1, x, err, require_auth, limited, user_card):
         def side(sql):
             return [user_card(r) for r in q(sql + " LIMIT 200", u=uid)]
         return jsonify(
-            friends=side("SELECT u.* FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester=:u THEN f.addressee ELSE f.requester END "
+            friends=side("SELECT " + CARD + " FROM friendships f JOIN users u ON u.id = CASE WHEN f.requester=:u THEN f.addressee ELSE f.requester END "
                          "WHERE f.state='friends' AND (f.requester=:u OR f.addressee=:u) ORDER BY u.username"),
-            received=side("SELECT u.* FROM friendships f JOIN users u ON u.id=f.requester WHERE f.addressee=:u AND f.state='pending' ORDER BY f.created DESC"),
-            sent=side("SELECT u.* FROM friendships f JOIN users u ON u.id=f.addressee WHERE f.requester=:u AND f.state='pending' ORDER BY f.created DESC"),
-            blocked=side("SELECT u.* FROM blocks b JOIN users u ON u.id=b.blocked WHERE b.blocker=:u ORDER BY b.created DESC"))
+            received=side("SELECT " + CARD + " FROM friendships f JOIN users u ON u.id=f.requester WHERE f.addressee=:u AND f.state='pending' ORDER BY f.created DESC"),
+            sent=side("SELECT " + CARD + " FROM friendships f JOIN users u ON u.id=f.addressee WHERE f.requester=:u AND f.state='pending' ORDER BY f.created DESC"),
+            blocked=side("SELECT " + CARD + " FROM blocks b JOIN users u ON u.id=b.blocked WHERE b.blocker=:u ORDER BY b.created DESC"))
 
     @app.get("/api/notifications")
     def notifications():
         uid, e = me()
         if e:
             return e
-        rows = q("SELECT n.id AS nid, n.kind, n.ref, n.created AS ncreated, n.seen, u.* FROM notifications n "
+        rows = q("SELECT n.id AS nid, n.kind, n.ref, n.created AS ncreated, n.seen, " + CARD + " FROM notifications n "
                  "JOIN users u ON u.id=n.actor WHERE n.user_id=:u ORDER BY n.created DESC LIMIT 50", u=uid)
         unread = q1("SELECT COUNT(*) AS n FROM notifications WHERE user_id=:u AND seen=0", u=uid).n
         return jsonify(unread=unread, items=[{"id": r.nid, "kind": r.kind, "ref": r.ref, "created": r.ncreated,
@@ -231,9 +236,15 @@ def register_social(app, *, q, q1, x, err, require_auth, limited, user_card):
         return jsonify(ok=True, unread=0)
 
     def notify_post(author_id, post_id):
-        """Prévient les abonnés d'une nouvelle publication (au plus FAN_OUT, les plus récents)."""
-        for r in q("SELECT follower FROM follows WHERE followee=:u ORDER BY created DESC LIMIT :n", u=author_id, n=FAN_OUT):
-            notify(r.follower, "post", author_id, post_id)
+        """Prévient les abonnés d'une nouvelle publication (au plus FAN_OUT, les plus récents), en arrière-plan."""
+        def run():
+            try:
+                for r in q("SELECT follower FROM follows WHERE followee=:u ORDER BY created DESC LIMIT :n", u=author_id, n=FAN_OUT):
+                    notify(r.follower, "post", author_id, post_id)
+            except Exception:
+                logging.getLogger("tiksound").exception("Notifications de publication : échec")
+        notify_post.thread = threading.Thread(target=run, daemon=True)     # le test l'attend avec .join()
+        notify_post.thread.start()
 
     return {"relation": relation, "counts": counts, "notify_post": notify_post, "blocked_between": blocked_between,
             "notify": notify}

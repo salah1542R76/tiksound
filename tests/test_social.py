@@ -54,6 +54,7 @@ def test_following_feed_and_post_notification(app, make_client, signup):
     b.post("/api/posts", json={"url": "https://www.tiktok.com/@b/video/1", "title": "Son de Bob"})
     feed = a.get("/api/posts?following=1").get_json()["posts"]
     assert [p["title"] for p in feed] == ["Son de Bob"]
+    app.SOCIAL["notify_post"].thread.join(5)             # prévenus en arrière-plan
     assert "post" in [i["kind"] for i in a.get("/api/notifications").get_json()["items"]]
 
 

@@ -139,6 +139,8 @@ EN = {
     "Le paiement est momentanément indisponible, réessaie dans un instant": "Payment is temporarily unavailable, try again in a moment",
     "Aucun abonnement à gérer": "No subscription to manage",
     "Le portail est momentanément indisponible, réessaie dans un instant": "The billing portal is temporarily unavailable, try again in a moment",
+    "Achat impossible pour le moment, réessaie dans un instant": "Purchase isn't possible right now, try again in a moment",
+    "Serveur occupé, réessaie dans un instant": "Server busy, try again in a moment",
     "Webhook non configuré": "Webhook not configured",
     "Signature invalide": "Invalid signature",
     "Évènement illisible": "Unreadable event",

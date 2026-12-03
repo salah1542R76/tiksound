@@ -1,4 +1,4 @@
-const C = "tk-v42";
+const C = "tk-v43";
 // Coquille de l'appli gardée dès l'installation : elle s'ouvre hors ligne après une seule visite. lang-en.js suit le N de tk-vN (même ?v=N que index.html).
 const SHELL = ["/", "/manifest.webmanifest", "/lang-en.js?v=" + C.slice(4), "/favicon.svg", "/favicon.ico", "/icon-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u =>
@@ -15,9 +15,11 @@ self.addEventListener("fetch", e => {
     const net = fetch(r).then(keep);
     e.waitUntil(net.catch(() => {}));
     e.respondWith(Promise.race([net, new Promise(ok => setTimeout(ok, 3000))])
-      .then(res => res || caches.match("/").then(h => h || net))
+      .then(res => res && res.ok ? res : caches.match("/").then(h => h || res || net))   // erreur 5xx pendant un redémarrage : la copie gardée
       .catch(() => caches.match("/").then(h => h || Response.error())));
     return;
   }
-  e.respondWith(caches.match(r).then(hit => { const net = fetch(r).then(keep).catch(() => hit); return hit || net; }));
+  const net = fetch(r).then(keep);
+  e.waitUntil(net.catch(() => {}));                 // la mise à jour de la copie va au bout même si l'iPhone endort le service worker
+  e.respondWith(caches.match(r).then(hit => hit || net));
 });

@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 import christmas_shop as shop
+from social import CARD
 
 WAVE_CREDITS = 1000                 # crédits offerts par mois de Wave payé ou offert
 PERIOD = 30 * 86400                 # un « mois » de Wave offert = 30 jours
@@ -114,8 +115,18 @@ def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user
             return None, e
         return q1("SELECT * FROM users WHERE id=:u", u=u["sub"]), None
 
-    def gift_json(g, side):
-        other = q1("SELECT * FROM users WHERE id=:u", u=g.sender if side == "in" else g.recipient)
+    def others(gs, side):
+        """Les autres personnes de ces cadeaux, en une seule requête (colonnes de carte, sans photo)."""
+        ids = sorted({g.sender if side == "in" else g.recipient for g in gs})
+        if not ids:
+            return {}
+        rows = q("SELECT " + CARD + " FROM users u WHERE u.id IN (" + ",".join(f":i{n}" for n in range(len(ids))) + ")",
+                 **{f"i{n}": v for n, v in enumerate(ids)})
+        return {r.id: r for r in rows}
+
+    def gift_json(g, side, known=None):
+        known = others([g], side) if known is None else known
+        other = known.get(g.sender if side == "in" else g.recipient)
         return {"id": g.id, "kind": g.kind, "ref": g.ref, "amount": g.amount, "months": g.months,
                 "message": g.message or "", "status": g.status, "thanked": bool(g.thanked), "created": g.created,
                 "user": user_card(other) if other else None}
@@ -141,7 +152,8 @@ def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user
         wave_tick(row)
         rec = q("SELECT * FROM gifts WHERE recipient=:u ORDER BY created DESC LIMIT 60", u=row.id)
         sent = q("SELECT * FROM gifts WHERE sender=:u ORDER BY created DESC LIMIT 60", u=row.id)
-        return jsonify(received=[gift_json(g, "in") for g in rec], sent=[gift_json(g, "out") for g in sent],
+        ri, so = others(rec, "in"), others(sent, "out")
+        return jsonify(received=[gift_json(g, "in", ri) for g in rec], sent=[gift_json(g, "out", so) for g in sent],
                        pending=sum(1 for g in rec if g.status == "pending"))
 
     def find_recipient(sender, name):
@@ -188,8 +200,9 @@ def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user
         gid = "g_" + secrets.token_hex(10)
         with engine.begin() as conn:
             if kind == "credits":
+                conn.execute(text("UPDATE users SET credits=credits WHERE id=:u"), {"u": row.id})   # verrou : deux envois ne cumulent pas le plafond
                 sent = conn.execute(text("SELECT COALESCE(SUM(amount),0) AS s FROM gifts WHERE sender=:u AND kind='credits' "
-                                         "AND created>=:d AND status<>'refused'"),
+                                         "AND created>=:d AND status NOT IN ('refused','void')"),
                                     {"u": row.id, "d": time.strftime("%Y-%m-%d", time.gmtime())}).fetchone().s
                 if int(sent or 0) + amount > CREDIT_DAY_CAP:
                     return err("Tu as déjà offert beaucoup de crédits aujourd'hui", 429)

@@ -3337,3 +3337,22 @@ def test_rl_drop_partner_code_card_on_wave_page(live, mk):
     c.page.wait_for_selector("#genb .wv-ptn code")
     assert c.page.locator("#genb .wv-ptn code").inner_text() == "TWRL-ABCD-EFGH"
     assert "RL Drop" in c.page.locator("#genb .wv-ptn").inner_text()
+
+
+def test_shop_icon_is_in_the_phone_header_and_everything_fits(live, mk):
+    c = mk(**PHONE)
+    c.open()
+    c.ev("['header-bell','premb','inst'].forEach(i=>document.getElementById(i).hidden=false)")   # pire cas : connecté, sans Wave, app installable
+    assert c.page.locator("#header-shop").is_visible()
+    assert c.ev("Math.max(...[...document.querySelectorAll('.hdr>*')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().right))") <= 375
+
+
+def test_wave_shows_only_the_round_logo_in_header_and_profile(live, mk):
+    c = opened(mk, tracks(1), premium=True)
+    c.page.wait_for_selector("#premb.on .wvi svg")
+    assert c.ev("document.getElementById('premb').innerText.trim()") == ""        # pas de texte « Wave », juste le logo
+    c.ev("location.hash='profil'")
+    c.page.wait_for_selector("#profil-content .pname .pbadge.wvb svg")
+    assert c.ev("document.querySelector('#profil-content .pname .pbadge').innerText.trim()") == ""
+    if __import__("os").environ.get("SHOT"):
+        c.page.locator("#profil-content .pname").screenshot(path=__import__("os").environ["SHOT"])

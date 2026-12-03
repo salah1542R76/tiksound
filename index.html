@@ -212,7 +212,7 @@ html[data-motion=off] .prem-btn::after{animation:none;display:none}
 .prem-btn.on{background:transparent;color:#ffc861;box-shadow:none;border:1px solid var(--br2)}.prem-btn.on::after{display:none}
 @media(max-width:520px){.prem-btn{height:36px;padding:0 12px;font-size:13px}}
 /* petits téléphones : « S'abonner » devient une icône (le texte reste lu par les lecteurs d'écran) pour que le bouton don reste visible */
-@media(max-width:430px){.hdr:has(#inst:not([hidden])) #premt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media(max-width:520px){#premt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.bar .hdr{gap:6px}.prem-btn{padding:0 10px}.hdr .icon-btn{width:36px;height:36px}.hdr:has(#inst:not([hidden])) #header-custom{display:none}}   /* boutique visible aussi sur téléphone : tout tient en 375 px */
 @media(max-width:359px){#premt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}header .bar{gap:8px}.bar .hdr{gap:6px}.prem-btn{padding:0 10px}.hdr .icon-btn{width:36px;height:36px}.hdr .don{padding:8px 10px}.bar .logo{font-size:19px;gap:6px}}
 #splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:var(--bg);transition:opacity .4s;pointer-events:none}
 #splash.out{opacity:0}
@@ -390,6 +390,7 @@ nav a.on{background:var(--ac);color:var(--on);font-weight:500;box-shadow:0 4px 1
   .prem-btn{padding-inline:12px}
 }
 @media(min-width:761px) and (max-width:900px){
+  #header-shop{display:none}   /* petite tablette : la barre de liens prend la place, boutique dans Profil ; visible sur téléphone */
   header .bar{padding-inline:12px;gap:8px}
   .bar .logo{font-size:19px}
   nav a{padding-inline:9px;font-size:14px}
@@ -776,7 +777,6 @@ html.playing .np-viz i{animation-play-state:running}
 .th.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .thp{width:100%;aspect-ratio:1.3;border-radius:10px;display:flex;align-items:flex-end;gap:4px;padding:6px;border:1px solid #8883}
 .thp i{flex:1;height:40%;border-radius:4px}.thp i:last-child{height:70%}
-@media(max-width:900px){#header-shop{display:none}}   /* petit écran : la boutique reste dans Profil et Personnaliser */
 #header-bell{position:relative;overflow:visible}#header-bell>.rip{display:none}   /* .icon-btn coupe ce qui dépasse : le compteur rouge était tronqué */
 #header-bell[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#f23f43;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;line-height:1}
 .row.notif{display:flex;align-items:center;gap:10px;width:100%;text-align:left}.row.notif.new{background:color-mix(in oklab,var(--ac) 10%,transparent)}
@@ -939,7 +939,7 @@ button,a{-webkit-tap-highlight-color:transparent}
 .redeem input{flex:1 1 180px;min-width:0;padding:12px 14px;border-radius:14px;border:1px solid var(--br2);background:transparent;color:inherit;font-size:16px;text-transform:uppercase;letter-spacing:1px}
 .redeem .fld-err{flex-basis:100%}
 .keyform{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.keyform input,.keyform select{padding:11px 13px;border-radius:14px;border:1px solid var(--br2);background:transparent;color:inherit;font-size:15px}
+.keyform input,.keyform select{padding:11px 13px;border-radius:14px;border:1px solid var(--br2);background:transparent;color:inherit;font-size:16px}
 .keyform input{flex:1 1 160px;min-width:0}
 .keycode{font:700 22px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;text-align:center;padding:18px;border-radius:var(--r);border:1px dashed var(--br2);margin:14px 0;user-select:all;word-break:break-all}
 .key-row .rv{opacity:.55}
@@ -987,7 +987,9 @@ button,a{-webkit-tap-highlight-color:transparent}
 @media(max-width:520px){.sp-review-row{grid-template-columns:1fr}.sp-review-row .chip{justify-self:start}}
 
 /* ── Wave : logo, badge, page d'abonnement ── */
-.wvm{flex:none;filter:drop-shadow(0 1px 2px #0369a166)}.pbadge .wvm rect{fill:#fff}.pbadge .wvm path{stroke:#fff}   /* sur la pastille bleue, le logo bleu ne se voyait pas */
+.wvm{flex:none;filter:drop-shadow(0 1px 2px #0369a166)}.pbadge.wvb{width:22px;height:22px;padding:0!important;justify-content:center;border-radius:50%;flex:none}
+.prem-btn.on{width:40px;padding:0!important;justify-content:center;border-radius:50%;background:linear-gradient(135deg,#0a2540,#0f4c75 60%,#1479b8);border:1px solid #6fd6ff40}.prem-btn.on>[data-i],.prem-btn.on #premt{display:none}.prem-btn:not(.on) .wvi{display:none}.prem-btn .wvi .wvm rect{fill:#fff}.prem-btn .wvi .wvm path{stroke:#fff}
+@media(max-width:520px){.prem-btn.on{width:36px;height:36px}}.pbadge .wvm rect{fill:#fff}.pbadge .wvm path{stroke:#fff}   /* sur la pastille bleue, le logo bleu ne se voyait pas */
 .pbadge{background:linear-gradient(135deg,#0a2540,#0f4c75 60%,#1479b8)!important;color:#e6f8ff!important;border:1px solid #6fd6ff40;box-shadow:inset 0 1px 0 #ffffff26}
 .av.prem{box-shadow:0 0 0 2px #5fd3ff,0 0 calc(var(--avs,44px)*.32) color-mix(in oklab,#39c6ff 55%,transparent)!important}
 .wv-hero{position:relative;display:flex;align-items:center;gap:14px;padding:18px;margin:-4px 0 14px;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 0% 0%,#1479b833,transparent 60%),linear-gradient(160deg,#071a2e,#0b2742 55%,#06111d);border:1px solid #6fd6ff2e}
@@ -1280,7 +1282,7 @@ html[data-motion=off] .gfx *{animation:none!important}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=42"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=43"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1527,9 +1529,10 @@ function xmAssets(list){
   (list||[]).forEach(id=>{ if(XM_ASSETS.has(id)) return; XM_ASSETS.add(id);
     const sc=document.createElement("script"); sc.src="/packs/"+encodeURIComponent(id)+".js"; sc.async=true; document.head.appendChild(sc); });
 }
+let XMG=0;                                  // une réponse partie avant un achat ne doit pas l'effacer
 async function xmLoad(){
-  XMAS.loaded=true;
-  try{ const d=await api("/api/shop/christmas"); XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]};
+  XMAS.loaded=true; const g=++XMG;
+  try{ const d=await api("/api/shop/christmas"); if(g!==XMG) return; XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]};
     XM_ALL=d.assets||[]; XM_ALL.forEach(id=>(XMAS.packs[id]?.items||[]).forEach(i=>{ XM_PFX[i.split(":")[1]]=id; }));
     xmNeed(Object.assign({cur:uiv("cur"),trail:uiv("trail"),tc:(WINTER_THEMES[shopActive()]||{}).cursor},cosOf(ME)));
     if(location.hash==="#boutique"||pzOn()) xmAssets(XM_ALL); }
@@ -1563,7 +1566,7 @@ function xmPackCard(id,p){
 function dcEdge(n){ const w=n.parentElement, m=n.scrollWidth-n.clientWidth; w.classList.toggle("l",n.scrollLeft>4); w.classList.toggle("r",n.scrollLeft<m-4); }
 function dcNav(b,d){ const n=b.parentElement.querySelector(".dc-nav"); n.scrollBy({left:d*n.clientWidth*.8}); }
 function dcWheel(e,n){ if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||n.scrollWidth<=n.clientWidth) return; const before=n.scrollLeft; n.scrollLeft+=e.deltaY; if(n.scrollLeft!==before) e.preventDefault(); }
-addEventListener("resize",()=>document.querySelectorAll(".dc-nav").forEach(dcEdge));
+let DCR=0; addEventListener("resize",()=>{ if(!DCR) DCR=requestAnimationFrame(()=>{ DCR=0; document.querySelectorAll(".dc-nav").forEach(dcEdge); }); });
 const xmGlow=b=>b?`<span class="dc-glow banner bn-${b}" aria-hidden="true"></span>`:"";
 function xmItemCard(id,glow){
   const [k,v]=id.split(/:(.*)/), price=XMAS.items[id];
@@ -1774,7 +1777,7 @@ function questBeat(){
 setInterval(questBeat,60000);
 async function xmBuy(id,btn){
   if(!ME) return openAuth();
-  btn.disabled=true;
+  btn.disabled=true; XMG++;
   try{
     const d=await api("/api/shop/christmas/buy",{method:"POST",body:{item:id}});
     XMAS.owned=new Set(d.owned||[]); XMAS.credits=d.credits; ME.credits=d.credits;
@@ -2816,11 +2819,11 @@ function setStorage(sel){
 }
 function updatePremUI(){
   applyUI();
-  const b=$("#premb"); if(b){ b.hidden=!PAYWALL; b.classList.toggle("on",PAYWALL&&premActive()); $("#premt").textContent=PAYWALL&&premActive()?"Wave":_t("S'abonner"); }
+  const b=$("#premb"); if(b){ b.hidden=!PAYWALL; b.classList.toggle("on",PAYWALL&&premActive()); $("#premt").textContent=PAYWALL&&premActive()?"Wave":_t("S'abonner"); if(!b.querySelector(".wvi")) b.insertAdjacentHTML("beforeend",`<span class="wvi" role="img" aria-label="Wave">${waveMark(20)}</span>`); }   // abonné : seulement le logo Wave
   adsenseSync(); pillSync();
   const t=$("#tip-store"); if(t) t.textContent=PAYWALL&&!isPrem()?_t("Avec la version gratuite, les nouveaux sons s'écoutent en ligne. Wave : sons sur ton appareil et mode hors ligne."):_t("Les sons sont stockés sur ton appareil : ils marchent hors ligne.");
 }
-const pBadge=()=>`<span class="pbadge" title="Wave">${waveMark(13)}Wave</span>`;
+const pBadge=()=>`<span class="pbadge wvb" title="Wave" role="img" aria-label="Wave">${waveMark(14)}</span>`;   // pastille ronde avec le logo, comme Nitro sur Discord
 const premDate=sec=>new Date(sec*1000).toLocaleDateString(LOC,{day:"numeric",month:"long",year:"numeric"});
 function premStatus(){
   if(!ME||!premActive()) return "";
@@ -5251,7 +5254,8 @@ async function syncLibrary(manual){
 let libraryPoll=0;
 setInterval(()=>{
   if(!ME||SYNC.busy||document.hidden||!navigator.onLine) return;
-  const localChange=!S.sync||S.sync.uid!==ME.id||JSON.stringify(libSnap())!==S.sync.hash;
+  const noPos=h=>String(h).replace(/,"pos":\d+/g,"");      // la position d'écoute bouge toutes les 2 s : envoyée au tour de 30 s, pas toutes les 6 s
+  const localChange=!S.sync||S.sync.uid!==ME.id||noPos(JSON.stringify(libSnap()))!==noPos(S.sync.hash);
   if(localChange||Date.now()-libraryPoll>=30000){ libraryPoll=Date.now(); syncLibrary(false); }
 },6000);
 addEventListener("online",()=>{ if(ME) syncLibrary(false); });
@@ -5482,6 +5486,7 @@ let NOTIF={unread:0,items:[]};
 async function notifLoad(){
   if(!ME) return;
   try{ NOTIF=await api("/api/notifications"); }catch(e){ return; }
+  if(!ME) return;                            // déconnecté pendant la requête
   const b=$("#header-bell"); if(b){ b.hidden=false; b.dataset.n=NOTIF.unread>9?"9+":NOTIF.unread||""; }
   if(NOTIF.items.some(n=>!n.seen&&n.kind==="gift")) giftCheck();
 }

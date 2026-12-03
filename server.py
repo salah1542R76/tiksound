@@ -13,7 +13,7 @@ from music_match import distinct_catalog_tracks, normalize, rank_search, version
 from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
-from christmas_shop import DDL as CHRISTMAS_DDL, XMAS_VALUES, owned_items, owned_values, register_christmas_shop
+from christmas_shop import DDL as CHRISTMAS_DDL, grant as CHRISTMAS_GRANT, XMAS_VALUES, owned_items, owned_values, register_christmas_shop
 from quests import DDL as QUESTS_DDL, register_quests
 from social import DDL as SOCIAL_DDL, register_social
 from gifts import DDL as GIFTS_DDL, register_gifts, stripe_grant
@@ -1027,6 +1027,15 @@ def delete_me():
         c.execute(text("DELETE FROM libraries WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM spotify_import_tokens WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM theme_orders WHERE user_id=:u"), p)
+        # cadeaux en attente pour cette personne : l'expéditeur récupère ses crédits (comme un refus)
+        for g in c.execute(text("SELECT id,sender,cost FROM gifts WHERE recipient=:u AND status='pending'"), p).fetchall():
+            if c.execute(text("UPDATE gifts SET status='refused' WHERE id=:i AND status='pending'"), {"i": g.id}).rowcount == 1 and g.cost:
+                CHRISTMAS_GRANT(c, g.sender, g.cost, "remboursement cadeau")
+        for sql in ("DELETE FROM follows WHERE follower=:u OR followee=:u",
+                    "DELETE FROM friendships WHERE requester=:u OR addressee=:u",
+                    "DELETE FROM blocks WHERE blocker=:u OR blocked=:u",
+                    "DELETE FROM notifications WHERE user_id=:u OR actor=:u"):
+            c.execute(text(sql), p)
         c.execute(text("DELETE FROM users WHERE id=:u"), p)
     resp = make_response(jsonify(ok=True))
     resp.delete_cookie("tk_sess")
@@ -1653,7 +1662,7 @@ def stripe_checkout():
         return err("L'abonnement n'est pas disponible pour le moment", 503)
     if limited("checkout:" + u["sub"], 20, 3600):
         return err("Trop d'essais, réessaie plus tard", 429)
-    row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
+    row = q1("SELECT id,email,premium_until,plan_status,stripe_customer_id FROM users WHERE id=:id", id=u["sub"])
     if is_admin(row):
         return err("Tu es administrateur : Wave est déjà actif", 409)
     if (row.plan_status or "") in ("active", "trialing") and int(row.premium_until or 0) + PREMIUM_GRACE > time.time():
@@ -1836,7 +1845,7 @@ def to_int(v, default, lo, hi):
 def require_admin():
     u, e = require_auth()
     if e: return None, e
-    row = q1("SELECT * FROM users WHERE id=:id", id=u["sub"])
+    row = q1("SELECT id,email FROM users WHERE id=:id", id=u["sub"])
     if not is_admin(row):
         return None, err("Réservé à l'administrateur", 403)
     return row, None
@@ -1849,7 +1858,7 @@ def user_themes(row, active):
 def require_theme_access():
     u, e = require_auth()
     if e: return None, e
-    return q1("SELECT * FROM users WHERE id=:id", id=u["sub"]), None
+    return q1("SELECT id,email,premium_until,gift_until FROM users WHERE id=:id", id=u["sub"]), None
 
 register_theme_shop(app, x=x, body=body, premium_auth=require_theme_access, err=err, access=user_themes)
 register_christmas_shop(app, engine=engine, q=q, q1=q1, body=body, err=err,
@@ -2778,6 +2787,7 @@ def extract():
 PREFETCH_MAX, PREFETCH_QUEUE_MAX = 50, 300
 # Une conversion à la fois : l'offre gratuite de Render (512 Mo) ne tient pas deux téléchargements YouTube en parallèle
 _CONVERSIONS = threading.BoundedSemaphore(1)
+_WAITING, _WAITING_LOCK, WAITING_MAX = [0], threading.Lock(), 4      # demandes qui attendent leur tour (sinon elles occupent les 16 fils)
 os.environ.setdefault("DENO_V8_FLAGS", "--max-old-space-size=160")   # moteur JavaScript de YouTube : mémoire plafonnée
 _pf_q, _pf_lock, _pf_thread = collections.deque(), threading.Lock(), [None]
 
@@ -2874,8 +2884,18 @@ def extraire(b, online, forced):
             return jsonify(**m)
         except Exception:
             pass
-    if not _CONVERSIONS.acquire(timeout=75):       # on attend son tour au lieu de refuser tout de suite
-        return err("Trop de demandes, réessaie dans un instant", 503, retry=True)
+    if not _CONVERSIONS.acquire(blocking=False):
+        with _WAITING_LOCK:
+            if _WAITING[0] >= WAITING_MAX:         # la file est pleine : refus immédiat, les fils restent libres
+                return err("Serveur occupé, réessaie dans un instant", 503, retry=True)
+            _WAITING[0] += 1
+        try:
+            got = _CONVERSIONS.acquire(timeout=75)  # on attend son tour au lieu de refuser tout de suite
+        finally:
+            with _WAITING_LOCK:
+                _WAITING[0] -= 1
+        if not got:
+            return err("Trop de demandes, réessaie dans un instant", 503, retry=True)
     uid = uuid.uuid4().hex
     try:
         return convert_file(url, key, online, forced, uid, kind=kind, title_in=title_in, author_in=author_in, want=want)

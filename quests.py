@@ -102,10 +102,18 @@ def beat(engine, uid, url, fx, now=None):
     now = time.time() if now is None else now
     week, _, _ = week_bounds(now)
     day = paris_day(now)
+    try:                                     # première ligne : un doublon simultané n'est pas une erreur
+        with engine.begin() as conn:
+            if not conn.execute(text("SELECT 1 FROM quest_progress WHERE user_id=:u AND week='-' AND quest='beat'"), {"u": uid}).fetchone():
+                conn.execute(text("INSERT INTO quest_progress (user_id, week, quest, value) VALUES (:u,'-','beat',0)"), {"u": uid})
+    except IntegrityError:
+        pass
     with engine.begin() as conn:
-        if now - _value(conn, uid, "-", "beat") < BEAT_GAP or _value(conn, uid, day, "daymin") >= DAY_CAP:
+        # l'écart de BEAT_GAP et le plafond du jour sont réservés atomiquement : la ligne « beat » verrouille cette personne
+        took = conn.execute(text("UPDATE quest_progress SET value=:n WHERE user_id=:u AND week='-' AND quest='beat' AND value<=:l"),
+                            {"n": int(now), "u": uid, "l": now - BEAT_GAP})
+        if took.rowcount != 1 or _value(conn, uid, day, "daymin") >= DAY_CAP:
             return False
-        _bump(conn, uid, "-", "beat", value=int(now))
         _bump(conn, uid, day, "daymin")
         _bump(conn, uid, week, "listen30")
         if fx:

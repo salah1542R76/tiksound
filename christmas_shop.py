@@ -1,5 +1,6 @@
 """Boutique à crédits (Noël, Sakura, Chaton kawaii) : objets possédés et achat atomique côté serveur."""
 import calendar
+import logging
 import os
 import re
 import secrets
@@ -7,6 +8,7 @@ import time
 
 from flask import jsonify, send_from_directory
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 # Dates de la collection (incluses, heure de Paris) : réglables sur Render sans toucher au code.
 START = os.environ.get("XMAS_START", "2026-12-01")
@@ -300,8 +302,11 @@ def register_christmas_shop(app, *, engine, q, q1, body, err, require_auth, requ
             return err("La collection de Noël n'est plus en vente", 410)
         try:
             result = buy(engine, u["sub"], item)
-        except Exception:                                  # course perdue sur la clé primaire : rien n'a été débité
+        except IntegrityError:                             # course perdue sur la clé primaire : rien n'a été débité
             result = "owned"
+        except Exception:
+            logging.getLogger("tiksound").exception("Achat boutique : échec")
+            return err("Achat impossible pour le moment, réessaie dans un instant", 500)
         if result == "unknown":
             return err("Objet introuvable", 404)
         if result == "owned":
