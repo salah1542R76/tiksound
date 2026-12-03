@@ -1451,7 +1451,8 @@ def test_premium_free_colours_for_banner_decoration_and_card_theme(live, mk):
     got = c.ctx.request.get(live.base + "/api/auth/me").json()["cos"]
     assert got == {"frame": "wave-crete", "fc": "#00ff00", "t1": "#111111", "t2": "#222222"}
     assert c.page.locator("#pzv .pbox.pth").count() == 1
-    assert c.page.locator("#pzp .pzt:has(.bn-degrade), #pzp .pzt:has(.bn-galaxie)").count() == 0   # anciens bandeaux Premium retirés
+    assert c.page.locator("#pzp .pzt:has(.banner)").count() == 0             # plus aucun bandeau à choisir (3 déc. 2026)
+    assert "bn-" not in c.ev("bannerHTML({username:'ana',cos:{banner:'lu-ciel'}})")   # ni affiché sur un profil
 
 
 def test_avatar_decoration_scales_with_its_size_and_takes_its_colour(live, mk):

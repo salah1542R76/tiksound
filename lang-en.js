@@ -453,7 +453,6 @@ window.TK_EN={
 "Visibles par tous ceux qui ouvrent ton profil.": "Visible to everyone who opens your profile.",
 "Touche-les pour les essayer dans l'aperçu. Pour les afficher sur ton profil, passe à Wave.": "Tap them to try them in the preview. To show them on your profile, get Wave.",
 "Bandeau": "Banner",
-"Couleurs du bandeau": "Banner colors",
 "Décoration d'avatar": "Avatar decoration",
 "Couleur de la décoration": "Decoration color",
 "Effet de profil": "Profile effect",
@@ -463,8 +462,6 @@ window.TK_EN={
 "Style du pseudo": "Username style",
 "Normal": "Normal",
 "Badge": "Badge",
-"Couleur 1 du bandeau": "Banner color 1",
-"Couleur 2 du bandeau": "Banner color 2",
 "Thème {0} et {1}": "Theme {0} and {1}",
 "Couleur 1 du thème": "Theme color 1",
 "Couleur 2 du thème": "Theme color 2",
@@ -1386,7 +1383,6 @@ window.TK_EN={
 "Tes anciens bandeaux": "Your old banners",
 "Tes sons restent sur ton appareil.": "Your sounds stay on your device.",
 "Thèmes d'hiver inclus": "Winter themes included",
-"Ton ancien bandeau s'affiche à la place.": "Your old banner shows instead.",
 "Ton message (facultatif)": "Your message (optional)",
 "Ton solde : {0} crédits": "Your balance: {0} credits",
 "Total": "Total",
@@ -1412,5 +1408,7 @@ window.TK_EN={
 "Crête d'écume": "Foam crest",
 "Houle nacrée": "Pearl swell",
 "Just Chill": "Just Chill",
-"Écume": "Sea foam"
+"Écume": "Sea foam",
+"Collections précédentes": "Previous collections",
+"Collections suivantes": "Next collections"
 };

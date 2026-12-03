@@ -38,7 +38,6 @@ def test_old_premium_cosmetics_are_gone_and_only_the_wave_set_is_offered(app, ma
     old = {"banner": "galaxie", "frame": "lune", "pframe": "roses", "effect": "aurore", "name": "degrade"}
     for k, v in old.items():                                            # retirés le 3 déc. 2026 : refusés en silence
         assert c.patch("/api/auth/me", json={"cos": {k: v}}).get_json()["cos"] == {}, (k, v)
-    assert app.COS_BANNER == ()
     for k, lst in (("frame", app.COS_FRAME), ("pframe", app.COS_PFRAME), ("effect", app.COS_EFFECT), ("name", app.COS_NAME)):
         assert lst and all(v.startswith("wave-") for v in lst)
 

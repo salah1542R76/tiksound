@@ -189,8 +189,16 @@ html[data-shop-theme="sakura"] .np-viz i {background:linear-gradient(#ffc2d9,#ff
 html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff9cc4)}
 /* Boutique façon Discord : une bannière par collection, des cartes qui montrent l'objet porté, légèrement de travers */
 .dc-col {margin:0 0 38px;scroll-margin-top:120px}
-.dc-nav {position:sticky;top:64px;z-index:5;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -4px 22px;padding:10px 4px;
-  background:linear-gradient(var(--bg,#0f0f12) 70%,transparent)}
+/* Barre des collections : défile à la molette, au doigt et avec les flèches ; fondu sur le bord qui cache encore des collections */
+.dc-navw {position:sticky;top:64px;z-index:5;margin:0 -4px 22px;background:linear-gradient(var(--bg,#0f0f12) 70%,transparent)}
+.dc-nav {display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 4px;scroll-behavior:smooth;overscroll-behavior-x:contain;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent)}
+.dc-navw.l .dc-nav {--fl:48px}.dc-navw.r .dc-nav {--fr:48px}
+.dc-arr {position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff26;background:#1b1b22ee;
+  color:#fff;display:none;place-items:center;cursor:pointer;font-size:18px;line-height:1}
+.dc-arr:hover {background:#2a2a34}.dc-arr.p {left:2px}.dc-arr.n {right:2px}
+.dc-navw.l .dc-arr.p,.dc-navw.r .dc-arr.n {display:grid}
+@media (hover:none) {.dc-arr {display:none!important}}
 .dc-nav::-webkit-scrollbar {display:none}
 .dc-chip {flex:none;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid #ffffff1a;background:#1b1b22;
   color:#fff;font-weight:600;font-size:13px;line-height:1;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
@@ -272,7 +280,7 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
   .dc-pack .dc-stage {height:220px}
   .dc-tilt.a {transform:translateX(-30%) scale(.62) rotate(-4deg)}
   .dc-pack .dc-stage > .dc-av {left:2%}
-  .dc-nav {top:56px}
+  .dc-navw {top:56px}
   .dc-stage > .dc-glow {filter:none;inset:0;opacity:.2}
   .dc-tilt.a,.dc-pack .dc-stage > .dc-av {filter:none}
   .dc-tilt.c {display:none}

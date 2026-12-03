@@ -1279,7 +1279,7 @@ html[data-motion=off] .gfx *{animation:none!important}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=40"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=41"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1390,7 +1390,7 @@ function loadShopStyle(){
   const link=document.createElement("link");
   link.id="shop-css";
   link.rel="stylesheet";
-  link.href="/theme-shop.css?v=11";
+  link.href="/theme-shop.css?v=12";
   document.head.appendChild(link);
 }
 // Fonds plein écran des thèmes d'hiver : une vraie scène (sapins, montagnes, cristaux, aurore) et une neige de vrais flocons
@@ -1558,6 +1558,11 @@ function xmPackCard(id,p){
       <span class="dc-price">❄ ${p.price}${off>0?` <em>(-${off} %)</em>`:""}</span>${xmAction(id,p.price,owned)}</div></article>`;
 }
 // fond de carte : le bandeau de la collection, flouté, comme les cartes de la boutique Discord
+// Barre des collections : la molette verticale fait défiler sur le côté, les flèches avancent d'un écran, le fondu montre ce qui reste
+function dcEdge(n){ const w=n.parentElement, m=n.scrollWidth-n.clientWidth; w.classList.toggle("l",n.scrollLeft>4); w.classList.toggle("r",n.scrollLeft<m-4); }
+function dcNav(b,d){ const n=b.parentElement.querySelector(".dc-nav"); n.scrollBy({left:d*n.clientWidth*.8}); }
+function dcWheel(e,n){ if(Math.abs(e.deltaY)<=Math.abs(e.deltaX)||n.scrollWidth<=n.clientWidth) return; const before=n.scrollLeft; n.scrollLeft+=e.deltaY; if(n.scrollLeft!==before) e.preventDefault(); }
+addEventListener("resize",()=>document.querySelectorAll(".dc-nav").forEach(dcEdge));
 const xmGlow=b=>b?`<span class="dc-glow banner bn-${b}" aria-hidden="true"></span>`:"";
 function xmItemCard(id,glow){
   const [k,v]=id.split(/:(.*)/), price=XMAS.items[id];
@@ -1565,6 +1570,7 @@ function xmItemCard(id,glow){
     <div class="dc-foot"><b>${esc(xmLabel(k,v))}</b><span class="a">${XM_KIND[k]}</span><span class="dc-price">❄ ${price}</span>${xmAction(id,price,XMAS.owned.has(id))}</div></article>`;
 }
 function xmShopHTML(){
+  requestAnimationFrame(()=>document.querySelectorAll(".dc-nav").forEach(dcEdge));   // flèches et fondu une fois la barre affichée
   xmAssets(XM_ALL);
   const cols=(XMAS.collections||[]).map(c=>{
     const [hero,when]=XM_HERO[c.id]||["",""];
@@ -1579,7 +1585,7 @@ function xmShopHTML(){
     return `<button type="button" class="dc-chip" onclick="document.getElementById('col-${c.id}')?.scrollIntoView({behavior:'smooth',block:'start'})">${b?`<i class="banner bn-${b}"></i>`:""}${esc(_t(c.name))}</button>`; }).join("");
   return `<div class="xm-head"><div><h2 class="shop-h2">${_t("Collections")}</h2><p class="a">${_t("Achetées avec les crédits des quêtes, gardées pour toujours, même sans Wave.")}</p></div>
     ${ME?`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="xm-bal">❄ ${_t("{0} crédits",XMAS.credits)}</span><button class="btn alt sm" onclick="openGiftHistory()">${I("gift",15)}${_t("Cadeaux")}</button></span>`:`<button class="btn sm" onclick="openAuth()">${_t("Se connecter")}</button>`}</div>
-    ${ME?`<div id="quests" class="gcard">${questsHTML()}</div>`:""}<nav class="dc-nav" aria-label="${_t("Collections")}">${nav}</nav>${cols}`;
+    ${ME?`<div id="quests" class="gcard">${questsHTML()}</div>`:""}<div class="dc-navw"><button type="button" class="dc-arr p" aria-label="${_t("Collections précédentes")}" onclick="dcNav(this,-1)">‹</button><nav class="dc-nav" aria-label="${_t("Collections")}" onscroll="dcEdge(this)" onwheel="dcWheel(event,this)">${nav}</nav><button type="button" class="dc-arr n" aria-label="${_t("Collections suivantes")}" onclick="dcNav(this,1)">›</button></div>${cols}`;
 }
 
 // ── Wave (l'abonnement) : logo, page, crédits du mois ; cadeaux entre utilisateurs (envoi, boîte animée, historique)
@@ -2351,7 +2357,6 @@ function pzPanel(tab){
 }
 
 // ── Onglet Profil : identité (gratuit) + cosmétiques façon Discord (Wave, essayables)
-const COSB=[];   // anciens bandeaux Premium retirés (3 déc. 2026, demande du propriétaire)
 const COSF=[["wave-crete",_t("Crête d'écume")]];
 const COSPF=[["wave-houle",_t("Houle nacrée")]];
 const COSE=[["wave-chill",_t("Just Chill")]];
@@ -2450,11 +2455,8 @@ function pzProfil(K){
         <label for="stt">${_t("Humeur du moment")}</label><input id="stt" maxlength="40" placeholder="${_t("ex : 🎧 en boucle sur du lofi")}" value="${esc(ME.status||"")}" onblur="saveStatus()"></div></div>
     <h4>${_t("Couleur de l'avatar")}</h4><div class="swr">${COL.map((cc,i)=>`<button class="sw ${i==ME.color?"on":""}" style="background:${cc}" onclick="setColor(${i})" aria-label="${_t("Couleur {0}",i+1)}"></button>`).join("")}</div>
     <h4>${_t("Couleur du profil")}</h4><div class="accs">${ACCENTS.map(([n,cc])=>`<button class="acc ${(ME.accent||"").toLowerCase()===cc?"on":""}" style="--c:${cc}" title="${n}" aria-label="${n}" onclick="setProfAccent('${cc}')"></button>`).join("")}<label class="acc custom ${ME.accent&&!accOn?"on":""}" style="--c:${esc(ME.accent||"#888888")}" title="${_t("Couleur personnalisée")}">${I("plus",16)}<input type="color" value="${esc(ME.accent||"#b9a4ff")}" onchange="setProfAccent(this.value)" aria-label="${_t("Couleur du profil personnalisée")}"></label><button class="chip ${ME.accent?"":"on"}" onclick="setProfAccent('')">${_t("Auto")}</button></div>
-    <h4>${_t("Image de bannière")}</h4><div class="pzc" style="margin-top:0"><button class="btn alt sm" onclick="bannerMenu()">${I("up2",16)}${ME.ban?_t("Changer l'image"):_t("Ajouter une image")}</button><span class="a">${c.banner?_t("Ton ancien bandeau s'affiche à la place."):_t("Elle s'affiche en haut de ta carte, devant ta carte de profil.")}</span></div>`)+
+    <h4>${_t("Image de bannière")}</h4><div class="pzc" style="margin-top:0"><button class="btn alt sm" onclick="bannerMenu()">${I("up2",16)}${ME.ban?_t("Changer l'image"):_t("Ajouter une image")}</button><span class="a">${_t("Elle s'affiche en haut de ta carte, devant ta carte de profil.")}</span></div>`)+
   box(`${_t("Cosmétiques")} ${pBadge()}`,P_?_t("Visibles par tous ceux qui ouvrent ton profil."):_t("Touche-les pour les essayer dans l'aperçu. Pour les afficher sur ton profil, passe à Wave."),`
-    ${(()=>{ const mine=[...COSB,...XM.banner.filter(([v])=>c.banner===v||xmOwn("banner",v))];     // bandeaux de pack retirés de la vente : seulement ceux qu'on a gardés ; ceux de Wave restent
-      return mine.length?`<h4>${_t("Bandeau")}</h4><div class="pzg" style="${vars}">${t("banner","",`<span class="none">${I("x",18)}</span>`,_t("Aucun"))}${mine.map(([v,l])=>t("banner",v,`<span class="banner bn-${v}"></span>`,l)).join("")}</div>
-    <div class="pzc"><span class="a">${_t("Couleurs du bandeau")}</span>${col("bc1",_t("Couleur 1 du bandeau"),"#7c5cff")}${col("bc2",_t("Couleur 2 du bandeau"),"#ff5fa2")}${c.bc1||c.bc2?`<button class="chip" onclick="cosClear('bc1','bc2')">${_t("D'origine")}</button>`:""}</div>`:""; })()}
     <h4>${_t("Décoration d'avatar")}</h4><div class="pzg sm">${t("frame","",`<span class="pzav">${avatarHTML(Object.assign({},me,{cos:{}}),46)}</span>`,_t("Aucune"))}${[...COSF,...XM.frame].map(([v,l])=>t("frame",v,`<span class="pzav">${avatarHTML(Object.assign({},me,{cos:{frame:v,fc:c.fc}}),46)}</span>`,l)).join("")}</div>
     ${(ME.badges||[]).length?`<h4>${_t("Badges")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Touche un badge pour l'afficher ou le cacher sur ton profil. Les flèches changent leur ordre.")}</p><div class="pzc bord" style="margin-top:0">${ME.badges.filter(k=>BADGES[k]).map((k,i,all)=>{const shown=!(c.hb||"").split(",").includes(k);return `<span class="bchip"><button class="chip ${shown?"on":""}" aria-pressed="${shown}" onclick="toggleBadge('${k}')">${badgeIcon(ME,k)}${esc(badgeTitle(ME,k))}</button><button class="bmv" ${i?"":"disabled"} onclick="moveBadge('${k}',-1)" aria-label="${_t("Avancer le badge")}">‹</button><button class="bmv" ${i<all.length-1?"":"disabled"} onclick="moveBadge('${k}',1)" aria-label="${_t("Reculer le badge")}">›</button></span>`;}).join("")}</div>`:""}
     <h4>${_t("Cadre du profil")}</h4><div class="pzg sm">${t("pframe","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${[...COSPF,...XM.pframe].map(([v,l])=>t("pframe",v,`<span class="pzfx"><span class="pfr pf-${v}"></span></span>`,l)).join("")}</div>
@@ -4544,9 +4546,8 @@ function avatarHTML(u, size=44){
 const accOf=u=>(u&&u.accent)||COL[(u&&u.color)||0]||COL[0];
 const accStyle=u=>{ const a=accOf(u); return `--ac:${a};--act:${a};--on:${lum(a)>.42?"#0b0b0c":"#ffffff"}`; };
 function bannerHTML(u){
-  const bn=cosOf(u).banner;                                  // bandeau Wave choisi : il passe devant l'image
   const a=accOf(u), bg=u.ban?`url('/api/img/${encodeURIComponent(u.username)}/b?v=${encodeURIComponent(u.ban)}')`:`linear-gradient(120deg,${a},color-mix(in oklab,${a} 35%,#000))`;
-  return `<div class="banner ${bn?"bn-"+bn:u.ban?"":"dflt"}" ${bn?"":`style="background-image:${bg}"`}></div>`;
+  return `<div class="banner ${u.ban?"":"dflt"}" style="background-image:${bg}"></div>`;     // plus aucun bandeau (3 déc. 2026) : seulement l'image choisie
 }
 function card(t, key, i, actions=true){
   const c=q[qi]===t.id, pl=c&&!au.paused&&!!au.src, src=cvSrc(t);

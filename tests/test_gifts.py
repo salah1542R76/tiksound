@@ -33,14 +33,16 @@ def test_banners_are_no_longer_sold_and_cards_replace_them(app, make_client, sig
     assert c.post("/api/shop/christmas/buy", json={"item": "banner:mn-skyline"}).status_code == 404
 
 
-def test_old_banner_owners_keep_it_and_get_the_card(app, make_client, signup):
+def test_old_banner_owners_keep_the_card_and_banners_are_gone_everywhere(app, make_client, signup):
     c = make_client(); signup(c, "a@example.com", "alice")
     uid = app.q1("SELECT id FROM users WHERE email='a@example.com'").id
     app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'banner:lu-ciel','x'),(:u,'miami-nights','x')", u=uid)
     owned = set(c.get("/api/shop/christmas").get_json()["owned"])
     assert {"banner:lu-ciel", "pcard:lu-ciel", "banner:mn-skyline", "pcard:mn-skyline"} <= owned
     assert c.patch("/api/auth/me", json={"cos": {"banner": "mn-skyline", "pcard": "lu-ciel"}}).status_code == 200
-    assert c.get("/api/auth/me").get_json()["cos"] == {"banner": "mn-skyline", "pcard": "lu-ciel"}
+    assert c.get("/api/auth/me").get_json()["cos"] == {"pcard": "lu-ciel"}       # bandeaux retirés partout (3 déc. 2026)
+    app.x("UPDATE users SET cosm=:c WHERE id=:u", c='{"banner": "lu-ciel"}', u=uid)  # bandeau déjà équipé avant : plus affiché
+    assert "banner" not in c.get("/api/auth/me").get_json()["cos"]
 
 
 def test_card_needs_to_be_owned(two):

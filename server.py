@@ -508,7 +508,6 @@ UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean",
            "amb": ("off", "stars", "petals", "snow", "fireflies")}
 UI_BOOL = ("grain", "motion", "autoAcc", "viz", "navl", "glow")
 # Cosmétiques de profil (Wave) : bandeau, cadre de l'avatar, badge à côté du pseudo
-COS_BANNER = ()      # anciens cosmétiques Premium retirés (3 déc. 2026) : seul le set Wave reste
 # Décorations d'avatar dessinées (SVG autour de la photo, comme sur Discord) et cadres de la carte de profil
 COS_FRAME = ("wave-crete",)      # set exclusif Wave (wave-cos.css)
 COS_PFRAME = ("wave-houle",)
@@ -522,7 +521,8 @@ def clean_cos(d, owned=()):
     out = {}
     if not isinstance(d, dict):
         return out
-    for k, allowed in (("banner", COS_BANNER), ("frame", COS_FRAME), ("pframe", COS_PFRAME), ("pcard", ()),
+    for k, allowed in (("frame", COS_FRAME),       # plus aucun bandeau (3 déc. 2026) : retirés partout, la carte de profil les remplace
+                       ("pframe", COS_PFRAME), ("pcard", ()),
                        ("effect", COS_EFFECT), ("name", COS_NAME), ("nfont", UI_KEYS["font"])):
         if d.get(k) in allowed or (k, d.get(k)) in owned:
             out[k] = d[k]
