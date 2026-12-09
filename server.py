@@ -500,10 +500,10 @@ def username_problem(u, exclude_email=None, exclude_uid=None):
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 IMG_RE = re.compile(r"^data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$")
-UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean", "contraste", "bordeaux", "pastel", "synth", "perso"),
+UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean", "contraste", "bordeaux", "pastel", "synth", "studio", "perso"),
            "bg": ("aurora", "cover", "mesh", "plain", "image", "vagues", "etoiles", "degrade"),
            "cover": ("square", "round", "vinyl"),
-           "font": ("dm", "outfit", "space", "nunito", "syne", "mono", "atkinson", "poppins", "lexend", "playfair", "caveat", "pixel"),
+           "font": ("sys", "dm", "outfit", "space", "nunito", "syne", "mono", "atkinson", "poppins", "lexend", "playfair", "caveat", "pixel"),
            "card": ("glass", "flat", "line"), "npbg": ("cover", "accent", "plain"),
            "trail": ("off", "spark", "star", "flower", "flame", "bolt", "heart", "note", "bubble"),   # + ceux achetés (clean_ui, owned)
            "cur": ("def", "star", "heart", "ring", "arrow", "moon", "note", "diamond", "bolt", "plus"),

@@ -1,4 +1,4 @@
-const C = "tk-v44";
+const C = "tk-v45";
 // Coquille de l'appli gardée dès l'installation : elle s'ouvre hors ligne après une seule visite. lang-en.js suit le N de tk-vN (même ?v=N que index.html).
 const SHELL = ["/", "/manifest.webmanifest", "/lang-en.js?v=" + C.slice(4), "/favicon.svg", "/favicon.ico", "/icon-192.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u =>
@@ -19,6 +19,7 @@ self.addEventListener("fetch", e => {
       .catch(() => caches.match("/").then(h => h || Response.error())));
     return;
   }
+  if (u.searchParams.has("v")) { e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(keep))); return; }   // fichier versionné (?v=N) : la copie gardée ne change jamais, pas besoin du réseau
   const net = fetch(r).then(keep);
   e.waitUntil(net.catch(() => {}));                 // la mise à jour de la copie va au bout même si l'iPhone endort le service worker
   e.respondWith(caches.match(r).then(hit => hit || net));

@@ -1,6 +1,11 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Nouveau thème Studio":"New Studio theme",
+  "Noir profond, vert vif et boutons ronds. Choisis-le dans Personnaliser > Thème.":"Deep black, bright green and round buttons. Pick it in Customize > Theme.",
+  "Un TikWave plus sobre":"A calmer TikWave",
+  "Les nouveaux venus partent d'une interface simple et calme. Tes réglages à toi ne changent pas.":"Newcomers start from a simple, calm interface. Your own settings stay the same.",
+  "Système":"System",
   "Partenariat RL Drop":"RL Drop partnership",
   "Voici ton code à mettre sur RL Drop pour avoir 5 € de caisse gratuitement.":"Here is your code to enter on RL Drop for €5 of free cases.",
   "Ton code de 5 € de caisse t'attend sur la page Wave.":"Your €5 case code is waiting on the Wave page.",

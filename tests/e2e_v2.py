@@ -522,7 +522,7 @@ def test_premium_user_gets_premium_looks(live, mk):
 def test_premium_looks_fall_back_when_premium_ends(live, mk):
     c = opened(mk, tracks(1), ui={"theme": "bordeaux", "bg": "etoiles", "font": "playfair", "accent2": "#ff00aa"})
     assert c.ev("document.documentElement.dataset.theme") == "dark"
-    assert c.ev("document.documentElement.dataset.bg") == "aurora"
+    assert c.ev("document.documentElement.dataset.bg") == "plain"
     assert css(c, "--acg") == "none"
     assert c.ev("S.ui.theme") == "bordeaux"                   # le choix est gardé pour un futur abonnement
 
@@ -534,7 +534,7 @@ def test_interface_size_card_style_and_viz(live, mk):
     assert c.ev("getComputedStyle(document.body).zoom") == "1.2"
     h = c.ev("[document.documentElement.dataset.card, document.documentElement.dataset.viz, document.documentElement.dataset.navl]")
     assert h == ["line", "off", "off"]
-    assert c.ev("getComputedStyle(document.querySelector('.eq')).display") == "none"
+    assert c.ev("getComputedStyle(document.querySelector('.np-viz')).display") == "none"
 
 
 def test_home_sections_can_be_hidden(live, mk):
@@ -1280,8 +1280,10 @@ def wiggle(c, n=14):
 
 def test_defaults_free_trail_and_default_cursor(live, mk):
     c = opened(mk, tracks(2))
-    assert c.ev("[S.ui.trail,S.ui.cur,S.ui.amb,S.ui.glow]") == ["spark", "def", "off", False]
+    assert c.ev("[S.ui.trail,S.ui.cur,S.ui.amb,S.ui.glow]") == ["off", "def", "off", False]
     wiggle(c)
+    assert c.ev("TR.p.length") == 0                                # nouveau venu : aucune traînée par défaut (look sobre)
+    c.ev("setUI('trail','spark')"); wiggle(c)
     assert c.ev("TR.p.length") > 0                                 # la traînée gratuite marche sans abonnement
     assert c.ev("document.documentElement.classList.contains('cur')") is False
 
@@ -1291,7 +1293,7 @@ def test_all_four_other_trails_cursors_ambiances_and_glow_are_premium(live, mk):
     for k, bad in (("amb", ["stars", "petals", "snow", "fireflies"]), ("glow", [True])):    # traînées et curseurs : boutique
         for v in bad:
             c.ev(f"setUI({k!r},{'true' if v is True else repr(v)})")
-            assert c.ev(f"S.ui.{k}") == {"trail": "spark", "cur": "def", "amb": "off", "glow": False}[k], (k, v)
+            assert c.ev(f"S.ui.{k}") == {"trail": "off", "cur": "def", "amb": "off", "glow": False}[k], (k, v)
     c.page.wait_for_selector("#gen:not([hidden])")                # chaque refus ouvre la fenêtre Premium
 
 
@@ -1480,7 +1482,7 @@ def test_trail_and_cursor_colours_are_premium_and_applied(live, mk):
     free.page.wait_for_selector("#gen:not([hidden])")
     assert free.ev("S.ui.curc") == ""
     c = opened(mk, tracks(1), premium=True)
-    c.ev("setUI('trc','#ff0000')")
+    c.ev("setUI('trail','spark');setUI('trc','#ff0000')")
     wiggle(c)
     assert c.ev("TRC") == "#ff0000"
     c.ev("setUI('trc','rainbow')")
@@ -2403,7 +2405,7 @@ def test_customize_can_cancel_or_save_changes(live, mk):
 def test_glass_effect_blurs_the_cards(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(2), paywall=False)
-    c.ev("setUI('blur',26)")
+    c.ev("setUI('card','glass');setUI('blur',26)")
     c.page.wait_for_selector(".gcard", state="attached")
     assert "blur(" in c.ev("getComputedStyle(document.querySelector('.gcard')).backdropFilter")
 
@@ -2778,16 +2780,9 @@ def test_ambiance_is_drawn_behind_the_page(live, mk):
     assert c.ev("getComputedStyle(document.getElementById('amb')).zIndex") == "-1"
 
 
-def test_equalizer_bars_animate_transform_not_height(live, mk):
-    c = opened(mk, tracks(2))
-    props = c.ev("[...new Set(document.querySelector('.eq i').getAnimations().flatMap(a=>a.effect.getKeyframes().flatMap(k=>Object.keys(k))))]")
-    assert "transform" in props and "height" not in props
-
-
 def test_animations_pause_while_the_screen_is_off(live, mk):
     c = opened(mk, tracks(2))
     c.ev("Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}); document.dispatchEvent(new Event('visibilitychange'))")
-    assert c.ev("getComputedStyle(document.querySelector('.eq i')).animationPlayState") == "paused"
     assert c.ev("getComputedStyle(document.getElementById('premb'),'::after').animationPlayState") == "paused"
 
 
@@ -3044,9 +3039,9 @@ def test_pickers_highlight_what_is_really_shown_after_premium_ends(live, mk):
     c = opened(mk, tracks(1), ui={"theme": "synth", "font": "pixel", "bg": "vagues"})
     c.ev("openCustom('theme')")
     assert "'dark'" in c.ev("document.querySelector('#pzp .th.on').getAttribute('onclick')")
-    assert "'dm'" in c.ev("document.querySelector('#pzp .fonts .on').getAttribute('onclick')")
+    assert "'sys'" in c.ev("document.querySelector('#pzp .fonts .on').getAttribute('onclick')")
     c.ev("pzTab('fond')")
-    assert "aurora" in c.ev("document.querySelector('#pzp .seg .on').getAttribute('onclick')")
+    assert "plain" in c.ev("document.querySelector('#pzp .seg .on').getAttribute('onclick')")
 
 
 def test_removing_your_published_sound_asks_first(live, mk):
@@ -3371,3 +3366,18 @@ def test_shop_stays_light_offscreen_cards_paused_and_no_useless_redraw(live, mk)
     c.ev("document.querySelector('#theme-shop .shop-card').scrollIntoView()")
     page.wait_for_function("!document.querySelector('#theme-shop .shop-card').classList.contains('dc-off')")
     assert not c.logs
+
+
+def test_newcomer_starts_sober_and_studio_theme_is_green_with_its_own_icons(live, mk):
+    c = opened(mk, tracks(1))
+    h = c.ev("[document.documentElement.dataset.bg, document.documentElement.dataset.grain, S.ui.trail, S.ui.font, document.documentElement.dataset.card]")
+    assert h == ["plain", "off", "off", "sys", "flat"]
+    assert not c.ev("[...document.styleSheets].some(s=>(s.href||'').includes('fonts.googleapis'))")   # aucune police à télécharger
+    assert c.ev("document.querySelector('.eq')") is None
+    old = c.ev("document.querySelector('header nav a[href=\"#accueil\"] .ic').innerHTML")
+    c.ev("setUI('theme','studio')")
+    assert c.ev("getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()") == "#1ed760"
+    c.page.wait_for_function("getComputedStyle(document.body).backgroundColor==='rgb(18, 18, 18)'")
+    assert c.ev("document.querySelector('header nav a[href=\"#accueil\"] .ic .f')") is not None
+    c.ev("setUI('theme','dark')")
+    assert c.ev("document.querySelector('header nav a[href=\"#accueil\"] .ic').innerHTML") == old
