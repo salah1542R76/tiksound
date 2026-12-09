@@ -61,6 +61,15 @@ def stripe_grant(conn, user_id, invoice_id):
     return True
 
 
+TENURE = (1, 2, 4, 6, 12)            # mois de Wave → palier du badge (couleur), comme les badges d'ancienneté Nitro
+
+
+def wave_tier(q1, user_id):
+    """Palier d'ancienneté 0-5 : chaque mois payé ou offert a laissé une ligne dans wave_grants (facture ou période)."""
+    n = int(q1("SELECT COUNT(*) AS n FROM wave_grants WHERE user_id=:u", u=user_id).n or 0)
+    return sum(1 for t in TENURE if n >= t)
+
+
 def add_wave_months(conn, row, months, now=None):
     """Wave offert : prolonge gift_until. Une nouvelle période offerte repart de maintenant pour les crédits mensuels."""
     now = int(time.time() if now is None else now)

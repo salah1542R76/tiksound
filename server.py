@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from christmas_shop import DDL as CHRISTMAS_DDL, grant as CHRISTMAS_GRANT, XMAS_VALUES, owned_items, owned_values, register_christmas_shop
 from quests import DDL as QUESTS_DDL, register_quests
 from social import DDL as SOCIAL_DDL, register_social
-from gifts import DDL as GIFTS_DDL, register_gifts, stripe_grant
+from gifts import DDL as GIFTS_DDL, register_gifts, stripe_grant, wave_tier
 import partner
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
 
@@ -638,6 +638,7 @@ def user_json(row, private=True):
     ps = premium_state(row)
     d["premium"] = ps["premium"]
     d["cos"] = visible_cos(row, ps["premium"])     # Wave : visibles tant que l'abonnement est actif
+    d["wave_tier"] = wave_tier(q1, row.id) if ps["premium"] and ps["src"] != "admin" else 0   # couleur du badge Wave (ancienneté)
     hidden = set(d["cos"].get("hb", "").split(","))
     tiers = badge_tiers(row)
     d["badges"] = order_badges([b for b in user_badges(row, ps, tiers) if private or b not in hidden], d["cos"])
@@ -3026,6 +3027,8 @@ def ads_file(f):
 @app.get("/audio/<path:f>")
 def audio(f):
     return send_from_directory("audio", f, max_age=3600, conditional=True)
+
+STATIQUE.update({f"badges/wave-t{i}{z}.webp": "image/webp" for i in range(6) for z in ("", "@64")})   # badge Wave 3D (Blender), un par palier d'ancienneté
 
 @app.get("/<path:f>")
 def statique(f):

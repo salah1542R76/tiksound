@@ -3347,12 +3347,27 @@ def test_shop_icon_is_in_the_phone_header_and_everything_fits(live, mk):
     assert c.ev("Math.max(...[...document.querySelectorAll('.hdr>*')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().right))") <= 375
 
 
-def test_wave_shows_only_the_round_logo_in_header_and_profile(live, mk):
+def test_wave_shows_only_the_3d_sticker_in_header_and_profile(live, mk):
     c = opened(mk, tracks(1), premium=True)
-    c.page.wait_for_selector("#premb.on .wvi svg")
+    c.page.wait_for_selector("#premb.on .wvi img[src*='/badges/wave-t']")
     assert c.ev("document.getElementById('premb').innerText.trim()") == ""        # pas de texte « Wave », juste le logo
     c.ev("location.hash='profil'")
-    c.page.wait_for_selector("#profil-content .pname .pbadge.wvb svg")
-    assert c.ev("document.querySelector('#profil-content .pname .pbadge').innerText.trim()") == ""
+    c.page.wait_for_selector("#profil-content .pname img.pbadge.wvb")
+    assert c.ev("document.querySelector('#profil-content .pname img.pbadge').naturalWidth") == 64     # le rendu 3D est bien servi
     if __import__("os").environ.get("SHOT"):
         c.page.locator("#profil-content .pname").screenshot(path=__import__("os").environ["SHOT"])
+
+
+def test_shop_stays_light_offscreen_cards_paused_and_no_useless_redraw(live, mk):
+    c = mk(**PHONE)
+    page = c.open("#boutique")
+    page.wait_for_selector(".dc-pack")
+    page.wait_for_timeout(1500)                                                   # les fichiers des packs arrivent : un seul redessin regroupé
+    c.ev("document.querySelector('.dc-pack').dataset.keep='1'; render()")
+    assert c.ev("document.querySelector('.dc-pack').dataset.keep") == "1"        # render() sans changement ne reconstruit pas la boutique
+    page.wait_for_function("document.querySelector('#theme-shop .dc-card:last-of-type').classList.contains('dc-off')")   # carte loin de l'écran : animations en pause
+    assert c.ev("getComputedStyle(document.querySelector('.dc-nav')).position") != "fixed"            # la barre des collections n'est plus collée sous les onglets
+    assert c.ev("document.querySelectorAll('#theme-shop .pfx[style*=\"--fxu\"]').length") == 0       # pas de copie blob: des effets dans la boutique
+    c.ev("document.querySelector('#theme-shop .shop-card').scrollIntoView()")
+    page.wait_for_function("!document.querySelector('#theme-shop .shop-card').classList.contains('dc-off')")
+    assert not c.logs

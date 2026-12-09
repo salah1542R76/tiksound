@@ -193,6 +193,8 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
 .dc-navw {position:sticky;top:64px;z-index:5;margin:0 -4px 22px;background:linear-gradient(var(--bg,#0f0f12) 70%,transparent)}
 .dc-nav {display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 4px;scroll-behavior:smooth;overscroll-behavior-x:contain;
   -webkit-mask:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent)}
+/* la barre est un <nav> : sur téléphone, la règle « nav » de la barre d'onglets de l'appli la collait en bas de l'écran (cachée sous les onglets) avec un flou de fond recalculé sans arrêt */
+.dc-nav {position:relative;inset:auto;z-index:auto;justify-content:flex-start;background:var(--card);border:1px solid var(--br);border-radius:99px;-webkit-backdrop-filter:none;backdrop-filter:none}
 .dc-navw.l .dc-nav {--fl:48px}.dc-navw.r .dc-nav {--fr:48px}
 .dc-arr {position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff26;background:#1b1b22ee;
   color:#fff;display:none;place-items:center;cursor:pointer;font-size:18px;line-height:1}
@@ -217,6 +219,13 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
 /* plus de 200 cartes animées : le navigateur ne dessine que celles à l'écran (gros gain sur téléphone) */
 .dc-card {content-visibility:auto;contain-intrinsic-size:auto 300px}
 .dc-pack {contain-intrinsic-size:auto 360px}
+/* cartes de profil miniatures (verre dépoli) : leur fond est déjà le halo flouté, le second flou coûtait cher pour un rendu identique */
+.dc-stage .gcard {-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* hors de l'écran, les cartes des thèmes d'hiver (maquettes animées) et les bandeaux des collections ne tournent plus : ils occupaient le processeur en permanence, tout en bas de la page */
+.shop-card {content-visibility:auto;contain-intrinsic-size:auto 300px}
+.dc-hero {content-visibility:auto;contain-intrinsic-size:auto 170px}
+/* posée par shopWatch (index.html) sur les cartes loin de l'écran */
+.dc-off,.dc-off *,.dc-off *::before,.dc-off *::after {animation-play-state:paused!important}
 .dc-pack {grid-column:span 2}
 .dc-stage {position:relative;height:180px;display:grid;place-items:center;overflow:hidden;isolation:isolate;
   background:radial-gradient(120% 90% at 50% 0,#ffffff10,#0000 60%),#101015}

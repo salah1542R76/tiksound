@@ -315,7 +315,7 @@ def crate(k, root):
     lid.location = (0, -H * 1.05, -ZL)
     prism("lidbody", H * 1.05, C * 1.05, ZL + .005, ZT, M["lid"], lid, .035, inset=(.13, -.045))
     # intérieur lumineux (vu seulement quand le couvercle s'ouvre)
-    glow = prism("inner", H * .9, C * .9, ZL - .06, ZL - .04, mat("innerglow", (0, 0, 0), emit=col, es=2.2), root, 0, smooth=0)
+    glow = prism("inner", H * .9, C * .9, ZL - .06, ZL - .04, mat("innerglow", (0, 0, 0), emit=col, es=.9), root, 0, smooth=0)
     ld = bpy.data.lights.new("innerL", "POINT")
     ld.color, ld.energy, ld.shadow_soft_size = col, 0, .4
     il = link(bpy.data.objects.new("innerL", ld), root)
@@ -430,6 +430,286 @@ def wheel(m_tire, m_rim, m_glow, parent):
     return w
 
 
+
+def ball(m_panel, m_seam, parent=None, r=1.0, name="ball", gap=.955, n=6, m_pent=None):
+    """Ballon à panneaux : icosaèdre tronqué (12 pentagones + 20 hexagones) projeté sur la sphère, chaque panneau bombé et
+    un peu rétréci ; une sphère lumineuse dessous apparaît dans les joints."""
+    src = bmesh.new()
+    bmesh.ops.create_icosphere(src, subdivisions=1, radius=1)
+    bmesh.ops.bevel(src, geom=list(src.verts), offset=33.3, offset_type="PERCENT", affect="VERTICES", segments=1)
+    bm = bmesh.new()
+    pent = []
+    for fc in src.faces:
+        vs = [v.co.copy() for v in fc.verts]
+        f0 = len(bm.faces)
+        c = sum(vs, Vector()) / len(vs)
+        vs = [c + (v - c) * gap for v in vs]
+        grid = {}
+        def P(i, a_, b_):
+            key = (i, a_, b_) if 0 < b_ < n - a_ or b_ == 0 and a_ == 0 else None
+            p_ = c + (vs[i] - c) * (a_ / n) + (vs[(i + 1) % len(vs)] - c) * (b_ / n)
+            k = tuple(round(x, 5) for x in p_)
+            if k not in grid:
+                grid[k] = bm.verts.new(p_.normalized() * r)
+            return grid[k]
+        for i in range(len(vs)):
+            for a_ in range(n):
+                for b_ in range(n - a_):
+                    q = [P(i, a_, b_), P(i, a_ + 1, b_), P(i, a_, b_ + 1)]
+                    if len(set(q)) == 3:
+                        try:
+                            bm.faces.new(q)
+                        except ValueError:
+                            pass
+                    if b_ < n - a_ - 1:
+                        q = [P(i, a_ + 1, b_), P(i, a_ + 1, b_ + 1), P(i, a_, b_ + 1)]
+                        if len(set(q)) == 3:
+                            try:
+                                bm.faces.new(q)
+                            except ValueError:
+                                pass
+        if len(vs) == 5:
+            pent.append((f0, len(bm.faces)))
+    src.free()
+    bm.faces.ensure_lookup_table()
+    for f0, f1 in pent:
+        for i in range(f0, f1):
+            bm.faces[i].material_index = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = link(bpy.data.objects.new(name, me), parent)
+    ob.data.materials.append(m_panel)
+    ob.data.materials.append(m_pent or m_panel)
+    for poly_ in ob.data.polygons:
+        poly_.use_smooth = True
+    core = prim("uv_sphere", (0, 0, 0), (0, 0, 0), m_seam, ob, segments=48, ring_count=24, radius=r * .985)
+    return ob
+
+
+def gold_ball_mats():
+    return (mat("ballgold", (1, .7, .3), 1, .3, .3), mat("ballseam", (0, 0, 0), emit=(1, .72, .32), es=3.5),
+            mat("ballpent", (.012, .01, .012), .2, .12, 1))
+
+
+def ball_still(res=256):
+    """Ballon doré seul, vu de face (pour la décoration Exotique qui le fait tourner en CSS, et l'effet)."""
+    sc = setup(res, (1, .85, .55))
+    pm, sm, pn = gold_ball_mats()
+    light("under", (0, -3, -3), 260, 3, (1, .8, .5))
+    ob = ball(pm, sm, m_pent=pn)
+    ob.rotation_euler = (RAD(18), RAD(8), RAD(12))
+    cd = camera(8, 0, 0, 70)
+    cd.data.type = "ORTHO"
+    cd.data.ortho_scale = 2.16
+    render(os.path.join(OUT, "ball.png"))
+
+
+def parts_still(k="g", res=320):
+    """Caisse Exotique en deux morceaux (corps ouvert / couvercle seul), même caméra : l'effet les anime séparément."""
+    sc = setup(res, RIM[k])
+    sc.cycles.samples = 48
+    root = bpy.data.objects.new("root", None)
+    link(root, None)
+    piv, il, glow = crate(k, root)
+    root.rotation_euler.z = RAD(-24)
+    cd = camera(8.2, 18, .78, 70)
+    lid_objs = set()
+    def walk(o):
+        for c in o.children:
+            lid_objs.add(c)
+            walk(c)
+    walk(piv)
+    il.data.energy = 14
+    for o in lid_objs:
+        o.hide_render = True
+    render(os.path.join(OUT, "body.png"))
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            o.hide_render = o not in lid_objs
+    il.data.energy = 0
+    render(os.path.join(OUT, "lid.png"))
+    for o in bpy.data.objects:
+        o.hide_render = False
+    render(os.path.join(OUT, "closed.png"))
+
+
+def mini_crate(k="m", res=256):
+    sc = setup(res, RIM[k])
+    root = bpy.data.objects.new("root", None)
+    link(root, None)
+    crate(k, root)
+    root.rotation_euler.z = RAD(-32)
+    camera(6.4, 20, .62)
+    render(os.path.join(OUT, f"mini-{k}.png"))
+
+
+def cluster(res_x=1200, res_y=520):
+    """Amas du cadre de profil : trois caisses empilées de travers, l'Exotique ouverte au centre, ballon doré, éclats."""
+    sc = reset()
+    sc.render.resolution_x, sc.render.resolution_y = res_x, res_y
+    sc.cycles.samples = 56
+    studio((1, .7, .8))
+    roots = {}
+    for k, loc, rot, s in (("r", (-3.55, .6, 0), (0, 0, RAD(-34)), .9),
+                           ("g", (0, 0, 0), (0, 0, RAD(-14)), 1.08),
+                           ("m", (3.45, .5, .12), (RAD(-6), RAD(8), RAD(38)), .94)):
+        root = bpy.data.objects.new("root" + k, None)
+        link(root, None)
+        piv, il, glow = crate(k, root)
+        root.location, root.rotation_euler, root.scale = loc, rot, (s, s, s)
+        roots[k] = (piv, il)
+    piv, il = roots["g"]
+    piv.rotation_euler.x = -RAD(24)
+    il.data.energy = 70
+    pm, sm, pn = gold_ball_mats()
+    b = ball(pm, sm, r=.5, m_pent=pn)
+    b.location = (-1.75, -1.25, .5)
+    b.rotation_euler = (RAD(30), 0, RAD(20))
+    # éclats d'obsidienne et d'or posés autour
+    gem = mat("shardg", (1, .6, .15), .4, .08, emit=(1, .6, .2), es=1.2)
+    obs = mat("shardm", (.02, .01, .02), .6, .1, 1, emit=(1, .1, .7), es=.6)
+    for i, (x, y, z, s, m_) in enumerate(((1.5, -1.3, .12, .16, gem), (-.9, -1.5, .08, .1, gem), (2.2, -1.1, .1, .12, obs),
+                                          (-2.4, -1.0, .06, .09, obs), (.9, -1.7, .05, .08, gem), (4.9, -.6, .1, .13, obs))):
+        o = prim("ico_sphere", (x, y, z), (RAD(i * 37), RAD(i * 21), RAD(i * 53)), m_, None, smooth=0, subdivisions=1, radius=s)
+        o.scale = (1, .6, 1.8)
+    cd = camera(14, 13, .9, 70)
+    cd.data.type = "ORTHO"
+    cd.data.ortho_scale = 10.4
+    render(os.path.join(OUT, "cluster.png"))
+
+
+def arena(res_x=960, res_y=380):
+    """Arène de foot-voiture fermée, la nuit : pelouse à bandes, lignes et pastilles de boost lumineuses, parois courbes,
+    dôme à alvéoles, but encadré de néon, ballon géant au centre. Créations originales (aucune arène existante)."""
+    sc = reset()
+    sc.render.resolution_x, sc.render.resolution_y = res_x, res_y
+    sc.render.film_transparent = False
+    sc.cycles.samples = 64
+    sc.world.node_tree.nodes["Background"].inputs[1].default_value = .05
+    nt = None
+    # pelouse : bandes de tonte (texture à vagues) + saleté légère
+    turf = mat("turf", (.02, .09, .07), 0, .85)
+    nt = turf.node_tree
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    wv.wave_profile = "SAW"
+    wv.inputs["Scale"].default_value = .9
+    wv.inputs["Distortion"].default_value = 0
+    nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+    rp = nt.nodes.new("ShaderNodeValToRGB")
+    rp.color_ramp.interpolation = "CONSTANT"
+    rp.color_ramp.elements[0].color = (.008, .04, .036, 1)
+    rp.color_ramp.elements[1].position = .5
+    rp.color_ramp.elements[1].color = (.016, .07, .058, 1)
+    nt.links.new(wv.outputs["Fac"], rp.inputs[0])
+    nt.links.new(rp.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    bpy.ops.mesh.primitive_plane_add(size=1)
+    fl = bpy.context.active_object
+    fl.scale = (34, 52, 1)
+    fl.data.materials.append(turf)
+    line = mat("line", (0, 0, 0), emit=(.75, .95, 1), es=2.2)
+    def strip(dims, loc, m=line, rz=0):
+        return box("ln", dims, loc, rz, m, None, 0, 1)
+    strip((26, .09, .01), (0, 0, .01))
+    for sx in (-1, 1):
+        strip((.09, 44, .01), (sx * 13, 0, .01))
+    prim("torus", (0, 0, .01), (0, 0, 0), line, None, smooth=0, major_radius=4.2, minor_radius=.05, major_segments=64, minor_segments=4).scale = (1, 1, .1)
+    for y in (16, -16):
+        strip((10, .09, .01), (0, y, .01))
+    # pastilles de boost (dorées, petites et grandes)
+    pad = mat("pad", (0, 0, 0), emit=(1, .45, .08), es=2.4)
+    padr = mat("padr", (.1, .1, .11), 1, .3)
+    for x, y, big in ((-10, -6, 1), (10, -6, 1), (-10, 9, 1), (10, 9, 1), (0, -9, 0), (-5, 3, 0), (5, 3, 0), (0, 12, 0), (-7, -2, 0), (7, -2, 0)):
+        r = 1.0 if big else .45
+        prim("cylinder", (x, y, .03), (0, 0, 0), padr, None, vertices=32, radius=r * 1.25, depth=.06)
+        prim("cylinder", (x, y, .07), (0, 0, 0), pad, None, vertices=32, radius=r, depth=.04)
+    # parois : bord courbe (quart de tube) le long des côtés et au fond, puis mur vertical
+    wall = mat("wall", (.014, .017, .028), .5, .4)
+    trim = mat("trimL", (0, 0, 0), emit=(1, .15, .65), es=3.5)
+    trimg = mat("trimG", (0, 0, 0), emit=(1, .55, .12), es=3.5)
+    for sx in (-1, 1):
+        o = prim("cylinder", (sx * 17, 0, 3), (RAD(90), 0, 0), wall, None, vertices=48, radius=3, depth=52)
+        strip((.12, 52, .12), (sx * 14.6, 0, 1.1), trim if sx < 0 else trimg)
+        box("w", (.4, 52, 9), (sx * 20, 0, 6.5), 0, wall, None, .02)
+        strip((.15, 52, .15), (sx * 19.7, 0, 9.5), trim if sx < 0 else trimg)
+    box("end", (40, .4, 12), (0, 26.2, 6), 0, wall, None, .02)
+    groove = mat("groove", (.002, .002, .003), 0, .9)
+    for z in (3.2, 6.4, 8.6):
+        strip((40, .05, .06), (0, 25.95, z), groove)
+    for x in range(-18, 19, 4):
+        if abs(x) > 7:
+            strip((.06, .05, 12), (x, 25.95, 6), groove)
+    for sx in (-1, 1):
+        for y in range(-24, 26, 4):
+            strip((.05, .06, 9), (sx * 19.78, y, 6.5), groove)
+    # but : ouverture sombre, cadre néon, filet
+    box("goalin", (12, .6, 5.4), (0, 25.9, 2.7), 0, mat("void", (.002, .002, .004), 0, 1), None, 0)
+    gf = mat("goalf", (0, 0, 0), emit=(1, .2, .7), es=9)
+    strip((12.6, .35, .35), (0, 25.5, 5.6), gf)
+    for sx in (-1, 1):
+        strip((.35, .35, 5.6), (sx * 6.2, 25.5, 2.8), gf)
+    net = mat("net", (0, 0, 0), emit=(1, .3, .75), es=.5)
+    for i in range(1, 12):
+        strip((.03, .03, 5.3), (-6 + i, 25.7, 2.7), net)
+    for j in range(1, 6):
+        strip((12, .03, .03), (0, 25.7, j * .9), net)
+    # tribunes au-dessus des murs : foule = points lumineux (bruit seuillé en émission)
+    crowd = mat("crowd", (.01, .012, .02), 0, .9)
+    nt = crowd.node_tree
+    vn = nt.nodes.new("ShaderNodeTexVoronoi")
+    vn.inputs["Scale"].default_value = 34
+    rp = nt.nodes.new("ShaderNodeValToRGB")
+    rp.color_ramp.elements[0].position = .0
+    rp.color_ramp.elements[0].color = (1, .85, .7, 1)
+    rp.color_ramp.elements[1].position = .07
+    rp.color_ramp.elements[1].color = (0, 0, 0, 1)
+    nt.links.new(vn.outputs["Distance"], rp.inputs[0])
+    nt.links.new(rp.outputs[0], nt.nodes["Principled BSDF"].inputs["Emission Color"])
+    nt.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 5
+    for sx in (-1, 1):
+        o = box("st", (8, 56, .3), (sx * 24, 0, 13), 0, crowd, None, 0)
+        o.rotation_euler = (0, RAD(sx * -32), 0)
+    o = box("st2", (48, 8, .3), (0, 30.5, 15), 0, crowd, None, 0)
+    o.rotation_euler = (RAD(32), 0, 0)
+    # dôme à alvéoles : icosphère tronquée, arêtes en fil lumineux discret
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1)
+    bmesh.ops.bevel(bm, geom=list(bm.verts), offset=33.3, offset_type="PERCENT", affect="VERTICES", segments=1)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < .05], context="VERTS")
+    me = bpy.data.meshes.new("dome")
+    bm.to_mesh(me)
+    bm.free()
+    dome = link(bpy.data.objects.new("dome", me), None)
+    dome.scale = (30, 40, 26)
+    dome.location.z = 8
+    wf = dome.modifiers.new("wf", "WIREFRAME")
+    wf.thickness = .0035
+    dome.data.materials.append(mat("domew", (0, 0, 0), emit=(.35, .45, .7), es=.45))
+    # projecteurs sur l'anneau du dôme
+    lamp = mat("lamp", (0, 0, 0), emit=(1, .95, .85), es=30)
+    for x, y in ((-16, 18), (16, 18), (-19, 4), (19, 4), (-8, 27), (8, 27)):
+        box("lp", (2.2, .5, 1), (x, y, 19), 0, lamp, None, 0)
+    # ballon géant au centre, panneaux d'acier clair, joints dorés
+    bp, bs, bn = mat("bpanel", (.75, .77, .82), 1, .34, .3), mat("bseam", (0, 0, 0), emit=(1, .6, .2), es=5), mat("bpent", (.02, .02, .025), .3, .15, 1)
+    b = ball(bp, bs, r=2.3, m_pent=bn)
+    b.location = (0, 6, 4.2)
+    b.rotation_euler = (RAD(20), RAD(10), RAD(30))
+    light("arenaKey", (0, -6, 18), 3800, 10, (1, .95, .88), (0, 8, 0))
+    light("ballKey", (-6, -2, 9), 1800, 3, (1, .9, .8), (0, 6, 4))
+    light("ballRim", (6, 14, 7), 1500, 3, (1, .4, .8), (0, 6, 4))
+    cd = bpy.data.cameras.new("cam")
+    cd.lens = 22
+    cam = bpy.data.objects.new("cam", cd)
+    bpy.context.scene.collection.objects.link(cam)
+    cam.location = (0, -20, 5.2)
+    d = Vector((0, 8, 5)) - cam.location
+    cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
+    sc.camera = cam
+    render(os.path.join(OUT, "arena.png"))
+
+
 def render(path):
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
@@ -512,18 +792,16 @@ def shelf(res_x=960, res_y=280):
     render(os.path.join(OUT, "shelf.png"))
 
 
-if MODE in ("test",):
+if MODE == "ball":
+    ball_still()
+elif MODE == "parts":
+    parts_still()
+elif MODE == "mini":
+    mini_crate()
+elif MODE == "cluster":
+    cluster()
+elif MODE == "arena":
+    arena()
+elif MODE == "test":
     for k in "rgm":
         turntable(k, 24, 320, only=[0])
-elif MODE.startswith("spin"):
-    for k in (MODE[4:] or "rgm"):
-        turntable(k, 24, 320)
-elif MODE == "seq":
-    sequence()
-elif MODE == "shelf":
-    shelf()
-elif MODE == "all":
-    for k in "rgm":
-        turntable(k, 24, 320)
-    sequence()
-    shelf()

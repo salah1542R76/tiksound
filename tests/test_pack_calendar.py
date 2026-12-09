@@ -119,6 +119,20 @@ def test_miami_nights_ships_its_cursor_and_trail_on_december_14(app, make_client
 
 def test_every_pack_is_on_sale_and_has_its_drawings(app, make_client):
     shop = make_client().get("/api/shop/christmas").get_json()
-    assert set(shop["packs"]) == set(christmas_shop.PACKS)
+    assert set(shop["packs"]) == set(christmas_shop.PACKS) - christmas_shop.RETIRED
     weekly = {p for p in christmas_shop.PACKS if (christmas_shop.os.path.isfile(christmas_shop.os.path.join(christmas_shop.ASSETS, p + ".js")))}
     assert len(weekly) >= 22 and set(shop["assets"]) == weekly     # les packs de base peuvent aussi avoir leur fichier (v4)
+
+
+def test_retired_pack_is_no_longer_sold_but_owners_keep_it(app, make_client, signup):
+    c = make_client(); signup(c, "r@example.com", "rita")
+    app.x("UPDATE users SET credits=5000 WHERE email='r@example.com'")
+    shop = c.get("/api/shop/christmas").get_json()
+    assert "retro-future" not in shop["packs"] and "frame:rf-casque" not in shop["items"]
+    assert c.post("/api/shop/christmas/buy", json={"item": "retro-future"}).status_code == 404
+    uid = app.q1("SELECT id FROM users WHERE email='r@example.com'").id
+    app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'retro-future','x')", u=uid)
+    shop = c.get("/api/shop/christmas").get_json()
+    assert "frame:rf-casque" in shop["owned"] and "frame:rf-casque" in shop["items"]    # l'acheteur le voit toujours
+    assert c.patch("/api/auth/me", json={"cos": {"frame": "rf-casque"}}).get_json()["cos"].get("frame") == "rf-casque"
+    assert make_client().get("/packs/retro-future.js").status_code == 200                  # ses dessins restent servis

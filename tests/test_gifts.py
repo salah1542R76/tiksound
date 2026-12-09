@@ -28,7 +28,7 @@ def test_banners_are_no_longer_sold_and_cards_replace_them(app, make_client, sig
     shop = c.get("/api/shop/christmas").get_json()
     assert not [i for i in shop["items"] if i.startswith("banner:")]
     assert "pcard:mn-skyline" in shop["items"] and "pcard:mn-skyline" in shop["packs"]["miami-nights"]["items"]
-    assert sum(len(p["items"]) for p in shop["packs"].values()) == sum(len(v) for v in christmas_shop.PACKS.values())
+    assert sum(len(p["items"]) for p in shop["packs"].values()) == sum(len(v) for k, v in christmas_shop.PACKS.items() if k not in christmas_shop.RETIRED)
     credit(app, "a@example.com", 1000)
     assert c.post("/api/shop/christmas/buy", json={"item": "banner:mn-skyline"}).status_code == 404
 
@@ -199,8 +199,24 @@ def test_wave_gift_is_paid_once_then_opened_without_card(app, S, two, make_clien
 
 def test_pack_images_are_served_only_for_a_live_pack_and_a_safe_name(app, make_client):
     c = make_client()
-    r = c.get("/packs/rl-drop/import-spin.webp")
+    r = c.get("/packs/rl-drop/ballon.webp")
     assert r.status_code == 200 and r.headers["Content-Type"] == "image/webp" and len(r.data) > 1000
     assert c.get("/packs/rl-drop/x.js").status_code == 404
     assert c.get("/packs/rl-drop/..%2Fserver.py").status_code == 404
-    assert c.get("/packs/pas-un-pack/import-spin.webp").status_code == 404
+    assert c.get("/packs/pas-un-pack/ballon.webp").status_code == 404
+
+
+def test_wave_badge_colour_follows_months_of_wave(app, two, make_client):
+    a, _ = two
+    app.x("UPDATE users SET gift_until=:g WHERE email='a@example.com'", g=app.FOREVER)
+    uid = app.q1("SELECT id FROM users WHERE email='a@example.com'").id
+    app.x("UPDATE users SET wave_anchor=:n WHERE id=:u", n=int(time.time()), u=uid)     # pas de versement automatique ici
+    seen = []
+    for months in (0, 1, 2, 3, 4, 6, 11, 12, 30):
+        app.x("DELETE FROM wave_grants WHERE user_id=:u", u=uid)
+        for i in range(months):
+            app.x("INSERT INTO wave_grants (user_id,k,created) VALUES (:u,:k,'x')", u=uid, k=f"inv:{i}")
+        seen.append(make_client().get("/api/users/alice").get_json()["wave_tier"])
+    assert seen == [0, 1, 2, 2, 3, 4, 4, 5, 5]
+    app.x("UPDATE users SET gift_until=0 WHERE id=:u", u=uid)
+    assert make_client().get("/api/users/alice").get_json()["wave_tier"] == 0           # plus abonné : pas de badge

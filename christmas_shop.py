@@ -178,10 +178,13 @@ def live_packs(q, now=None):
     return {p for p, s in schedule(q).items() if s["day"] and not s["disabled"] and monday_ts(s["day"]) <= now}
 
 
+RETIRED = {"retro-future"}          # retirés de la vente (8 déc. 2026, demande du propriétaire) : ceux qui l'ont le gardent et le voient
+
+
 def hidden(live):
-    """Objets et packs invisibles : packs pas sortis, leurs pièces, et les objets seuls d'une collection sans pack sorti."""
-    out = {p for p in PACKS if p not in live}
-    shown = {i for p in live for i in PACKS[p]}
+    """Objets et packs invisibles : packs pas sortis ou retirés, leurs pièces, et les objets seuls d'une collection sans pack sorti."""
+    out = {p for p in PACKS if p not in live or p in RETIRED}
+    shown = {i for p in live - RETIRED for i in PACKS[p]}
     for item in ITEMS:
         if any(item in v for v in PACKS.values()):
             if item not in shown:
