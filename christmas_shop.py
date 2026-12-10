@@ -256,6 +256,7 @@ def catalog(q, owned=(), now=None):
     """Ce que la boutique montre : seulement les packs sortis (et ce que la personne possède déjà)."""
     live = live_packs(q, now)
     off = hidden(live) - set(owned)
+    kept = {p: list(PACKS[p]) for p in live & RETIRED if any(i in owned for i in PACKS[p])}
     themes = {"sk-": "theme:sakura", "ch-": "theme:chaton", "gr-": "theme:grece"}
     def of(prefix):
         return [i for i in ITEMS if (i.split(":", 1)[1].startswith(prefix) or i == themes.get(prefix)) and i not in off]
@@ -266,7 +267,8 @@ def catalog(q, owned=(), now=None):
             "items": {k: v for k, v in ITEMS.items() if k not in off},
             "packs": {k: {"price": PACK_PRICES[k], "items": list(v)} for k, v in PACKS.items() if k not in off},
             "collections": [c for c in cols if c["items"] or c["packs"]],
-            "assets": sorted(p for p in live if p not in off and os.path.isfile(os.path.join(ASSETS, p + ".js")))}   # pack retiré : son fichier n'est plus téléchargé par la boutique (sauf pour qui l'a)
+            "assets": sorted(p for p in live if (p not in off or p in kept) and os.path.isfile(os.path.join(ASSETS, p + ".js"))),
+            "kept": kept}   # pack retiré dont la personne a des objets : ses dessins restent chargés (sans le remettre en vente)   # pack retiré : son fichier n'est plus téléchargé par la boutique (sauf pour qui l'a)
 
 
 def register_christmas_shop(app, *, engine, q, q1, body, err, require_auth, require_admin):

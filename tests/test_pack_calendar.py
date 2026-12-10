@@ -134,5 +134,8 @@ def test_retired_pack_is_no_longer_sold_but_owners_keep_it(app, make_client, sig
     app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'retro-future','x')", u=uid)
     shop = c.get("/api/shop/christmas").get_json()
     assert "frame:rf-casque" in shop["owned"] and "frame:rf-casque" in shop["items"]    # l'acheteur le voit toujours
+    assert "retro-future" in shop["assets"] and "frame:rf-casque" in shop["kept"]["retro-future"]   # et ses dessins se chargent (noms et aperçus)
+    assert "retro-future" not in shop["packs"]                                            # sans être remis en vente
+    assert "retro-future" not in make_client().get("/api/shop/christmas").get_json()["assets"]   # les autres ne le téléchargent pas
     assert c.patch("/api/auth/me", json={"cos": {"frame": "rf-casque"}}).get_json()["cos"].get("frame") == "rf-casque"
     assert make_client().get("/packs/retro-future.js").status_code == 200                  # ses dessins restent servis

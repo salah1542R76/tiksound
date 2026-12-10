@@ -59,3 +59,19 @@ def test_free_account_buys_and_wears_a_christmas_pack(mk, live, monkeypatch):
     expect(page.locator("#quests .q-row")).to_have_count(10)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not c.logs
+
+
+def test_owner_of_a_retired_pack_still_sees_its_names_and_drawings(mk, live, monkeypatch):
+    monkeypatch.setattr(live.app, "paywall_on", lambda: True)
+    c = mk(viewport={"width": 1100, "height": 900})
+    c.signup("uhq@example.com", "uhqowner")
+    uid = live.app.q1("SELECT id FROM users WHERE email='uhq@example.com'").id
+    live.app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'uhq','x')", u=uid)
+    page = c.open("#boutique")
+    card = page.locator(".dc-item").filter(has=page.locator("text=Décoration d'avatar")).filter(has_not_text="uq-casque")
+    page.wait_for_selector("#col-uhq")
+    page.evaluate("document.getElementById('col-uhq').scrollIntoView()")
+    page.wait_for_function("XM_ASSETS.has('uhq')")                                    # le fichier du pack retiré se charge pour son propriétaire
+    expect(page.locator("#col-uhq")).not_to_contain_text("uq-casque")                 # vrai nom, pas la clé brute
+    expect(page.locator("#col-uhq")).not_to_contain_text("uq-micro")
+    assert card.count() >= 1

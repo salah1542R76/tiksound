@@ -1,4 +1,4 @@
-const C = "tk-v46";
+const C = "tk-v47";
 // Coquille de l'appli gardée dès l'installation : elle s'ouvre hors ligne après une seule visite. lang-en.js suit le N de tk-vN (même ?v=N que index.html).
 const SHELL = ["/", "/manifest.webmanifest", "/lang-en.js?v=" + C.slice(4), "/favicon.svg", "/favicon.ico", "/icon-192.png"];
 // La page "/" est obligatoire : sans elle l'installation échoue et l'ancienne version (avec sa copie) reste en place. Le reste est facultatif.

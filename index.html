@@ -1288,7 +1288,7 @@ html[data-motion=off] .gfx *{animation:none!important}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=46"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=47"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1558,7 +1558,7 @@ let XMG=0;                                  // une réponse partie avant un acha
 async function xmLoad(){
   XMAS.loaded=true; const g=++XMG;
   try{ const d=await api("/api/shop/christmas"); if(g!==XMG) return; XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]};
-    XM_ALL=d.assets||[]; XM_ALL.forEach(id=>(XMAS.packs[id]?.items||[]).forEach(i=>{ XM_PFX[i.split(":")[1]]=id; }));
+    XM_ALL=d.assets||[]; XM_ALL.forEach(id=>(XMAS.packs[id]?.items||[]).forEach(i=>{ XM_PFX[i.split(":")[1]]=id; })); Object.entries(d.kept||{}).forEach(([id,its])=>its.forEach(i=>{ XM_PFX[i.split(":")[1]]=id; }));   // pack retiré qu'on possède
     xmNeed(Object.assign({cur:uiv("cur"),trail:uiv("trail"),tc:(WINTER_THEMES[shopActive()]||{}).cursor},cosOf(ME)));
     if(pzOn()) xmAssets(XM_ALL); }
   catch(e){ return; }
