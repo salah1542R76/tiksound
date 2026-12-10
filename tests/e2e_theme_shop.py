@@ -51,7 +51,7 @@ def test_free_account_buys_and_wears_a_christmas_pack(mk, live, monkeypatch):
     live.app.x("UPDATE users SET credits=600, daily_last=:d WHERE email='noel@example.com'", d=live.app.paris_day(time.time()))
     page = c.open("#boutique")
     expect(page.locator(".xm-bal")).to_contain_text("600")
-    expect(page.locator(".dc-item")).to_have_count(sum(len(v) for p, v in christmas_shop.PACKS.items() if p not in christmas_shop.RETIRED) + len(set(christmas_shop.ITEMS) - {i for v in christmas_shop.PACKS.values() for i in v} - set(christmas_shop.EVENT_ITEMS)))   # tous les packs en vente (sauf retirés)
+    expect(page.locator(".dc-item")).to_have_count(sum(len(v) for p, v in christmas_shop.PACKS.items() if p not in (set(christmas_shop.RETIRED) | {p for p, d in christmas_shop.RELEASES.items() if christmas_shop.monday_ts(d) > __import__('time').time()})) + len(set(christmas_shop.ITEMS) - {i for v in christmas_shop.PACKS.values() for i in v} - set(christmas_shop.EVENT_ITEMS)))   # tous les packs en vente (sauf retirés)
     page.locator(".dc-pack").filter(has_text="Christmas Magic").get_by_role("button", name="500 crédits").click()
     expect(page.locator(".xm-bal")).to_contain_text("100")
     page.locator(".dc-pack").filter(has_text="Christmas Magic").get_by_role("button", name="Équiper").click()

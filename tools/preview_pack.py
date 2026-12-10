@@ -35,6 +35,9 @@ def main():
             url = r.request.url
             if url.rstrip("/") == "http://tk.test" or url.startswith("http://tk.test/?"):
                 return r.fulfill(body=html, content_type="text/html; charset=utf-8")
+            if "/packs/" in url and not url.split("?")[0].endswith(".js"):     # images du pack (packs/<id>/<nom>.webp)
+                fp = os.path.join(ROOT, "packs", *url.split("/packs/", 1)[1].split("?")[0].split("/"))
+                return r.fulfill(path=fp) if os.path.isfile(fp) else r.fulfill(status=404, body="")
             if "/packs/" in url:
                 return r.fulfill(body=js, content_type="text/javascript")
             if "/api/shop/christmas" in url:

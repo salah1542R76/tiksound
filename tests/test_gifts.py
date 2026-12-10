@@ -28,7 +28,7 @@ def test_banners_are_no_longer_sold_and_cards_replace_them(app, make_client, sig
     shop = c.get("/api/shop/christmas").get_json()
     assert not [i for i in shop["items"] if i.startswith("banner:")]
     assert "pcard:mn-skyline" in shop["items"] and "pcard:mn-skyline" in shop["packs"]["miami-nights"]["items"]
-    assert sum(len(p["items"]) for p in shop["packs"].values()) == sum(len(v) for k, v in christmas_shop.PACKS.items() if k not in christmas_shop.RETIRED)
+    assert sum(len(p["items"]) for p in shop["packs"].values()) == sum(len(v) for k, v in christmas_shop.PACKS.items() if k not in (set(christmas_shop.RETIRED) | {p for p, d in christmas_shop.RELEASES.items() if christmas_shop.monday_ts(d) > christmas_shop.NOW()}))
     credit(app, "a@example.com", 1000)
     assert c.post("/api/shop/christmas/buy", json={"item": "banner:mn-skyline"}).status_code == 404
 

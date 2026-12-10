@@ -36,6 +36,16 @@ Tous ces packs (7 objets : décoration, cadre, effet en 3 temps, bandeau, pseudo
 
 Objets seuls en plus : bois de renne, couronne de houx, curseur sucre d'orge, couronne de fleurs, patounes, pseudos rose et bonbon.
 
+## Packs de saison (programmés, dessinés par `tools/pack_seasons.py`, 11 déc. 2026)
+Sortie automatique 3 semaines avant la fête, puis en vente toute l'année (l'admin peut décaler ou désactiver).
+
+| Pack | Sortie | Contenu | Prix |
+|---|---|---|---|
+| Saint-Valentin | lundi 25/01/2027 | couronne de cœurs, guirlande de cœurs, cœur battant, ville en rose, pseudo rose tendre, flèche d'amour, pluie de cœurs | 500 |
+| Printemps | lundi 22/03/2027 | bouquet de tulipes, prairie fleurie, éclosion, collines au printemps, pseudo lilas, tulipe, pétales au vent | 500 |
+| Été | lundi 21/06/2027 | soleil et coquillages, bord de plage, lever de soleil, coucher sur la mer, pseudo corail, étoile de mer, reflets d'été | 500 |
+| Halloween | lundi 18/10/2027 | citrouilles et chauves-souris, nuit des citrouilles, la citrouille s'allume, pleine lune, lueur de citrouille, bonbon d'Halloween, braises et chauves-souris | 500 |
+
 ## Demandés le 1er décembre (d'après les captures de la boutique Discord du propriétaire)
 Créations originales seulement : pas de Toy Story, Hello Kitty, Palworld, logo Discord ni nom « GTA VI » (Miami Nights
 reprend l'ambiance sous un nom original). Pack « YOU » : F1, vitesse et fumée, sans cannabis ni cocaïne (appli ouverte aux mineurs).

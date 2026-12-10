@@ -47,6 +47,10 @@ ITEMS = {
     "frame:gr-laurier": 300, "pframe:gr-temple": 300, "effect:gr-olympe": 250, "banner:gr-acropole": 200, "name:gr-or": 100, "cur:gr-trident": 150, "trail:gr-olivier": 150, "theme:grece": 400,
     "frame:gn-nenuphar": 300, "pframe:gn-mare": 300, "effect:gn-lucioles": 250, "banner:gn-etang": 200, "name:gn-menthe": 100, "cur:gn-grenouille": 150, "trail:gn-lucioles": 150,
     "frame:cr-amethyste": 300, "pframe:cr-geode": 300, "effect:cr-eclat": 250, "banner:cr-grotte": 200, "name:cr-prisme": 100, "cur:cr-cristal": 150, "trail:cr-eclats": 150,
+    "frame:sv-coeurs": 300, "pframe:sv-guirlande": 300, "effect:sv-battement": 250, "banner:sv-ville": 200, "name:sv-rose": 100, "cur:sv-fleche": 150, "trail:sv-coeurs": 150,
+    "frame:pv-tulipes": 300, "pframe:pv-prairie": 300, "effect:pv-eclosion": 250, "banner:pv-collines": 200, "name:pv-lilas": 100, "cur:pv-tulipe": 150, "trail:pv-petales": 150,
+    "frame:ee-soleil": 300, "pframe:ee-plage": 300, "effect:ee-lever": 250, "banner:ee-couchant": 200, "name:ee-corail": 100, "cur:ee-etoile": 150, "trail:ee-reflets": 150,
+    "frame:hw-citrouilles": 300, "pframe:hw-veillee": 300, "effect:hw-envol": 250, "banner:hw-lune": 200, "name:hw-lueur": 100, "cur:hw-bonbon": 150, "trail:hw-braises": 150,
     "frame:dj-dragon": 300, "pframe:dj-nuages": 300, "effect:dj-envol": 250, "banner:dj-montagnes": 200, "name:dj-jade": 100, "cur:dj-perle": 150, "trail:dj-ecailles": 150,
 }
 PACKS = {
@@ -75,6 +79,10 @@ PACKS = {
     "ancient-greece": ("frame:gr-laurier", "pframe:gr-temple", "effect:gr-olympe", "banner:gr-acropole", "name:gr-or", "cur:gr-trident", "trail:gr-olivier", "theme:grece"),
     "frog-pond": ("frame:gn-nenuphar", "pframe:gn-mare", "effect:gn-lucioles", "banner:gn-etang", "name:gn-menthe", "cur:gn-grenouille", "trail:gn-lucioles"),
     "crystal-cavern": ("frame:cr-amethyste", "pframe:cr-geode", "effect:cr-eclat", "banner:cr-grotte", "name:cr-prisme", "cur:cr-cristal", "trail:cr-eclats"),
+    "saint-valentin": ("frame:sv-coeurs", "pframe:sv-guirlande", "effect:sv-battement", "banner:sv-ville", "name:sv-rose", "cur:sv-fleche", "trail:sv-coeurs"),
+    "spring-garden": ("frame:pv-tulipes", "pframe:pv-prairie", "effect:pv-eclosion", "banner:pv-collines", "name:pv-lilas", "cur:pv-tulipe", "trail:pv-petales"),
+    "summer-beach": ("frame:ee-soleil", "pframe:ee-plage", "effect:ee-lever", "banner:ee-couchant", "name:ee-corail", "cur:ee-etoile", "trail:ee-reflets"),
+    "halloween-night": ("frame:hw-citrouilles", "pframe:hw-veillee", "effect:hw-envol", "banner:hw-lune", "name:hw-lueur", "cur:hw-bonbon", "trail:hw-braises"),
     "jade-dragon": ("frame:dj-dragon", "pframe:dj-nuages", "effect:dj-envol", "banner:dj-montagnes", "name:dj-jade", "cur:dj-perle", "trail:dj-ecailles"),
 }
 # Bandeaux tout faits retirés de la vente (choix du propriétaire, 12/2026) : chacun est remplacé par une carte de profil
@@ -94,7 +102,7 @@ EVENTS = {"nouvel-an-2027": {"name": "Nouvel An 2027", "start": os.environ.get("
 EVENT_ITEMS = {i for e in EVENTS.values() for i in e["items"]}
 ITEMS.update({i: 0 for i in EVENT_ITEMS if not i.startswith("event:")})   # valeurs portables (style du pseudo) ; prix 0 jamais utilisé : pas en vente
 MYSTERY_PRICE = 200
-PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500,
+PACK_PRICES = {"saint-valentin": 500, "spring-garden": 500, "summer-beach": 500, "halloween-night": 500, "christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500,
                "israel": 500, "algerie": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500, "ancient-greece": 500, "frog-pond": 500, "crystal-cavern": 500, "jade-dragon": 500}
 # (id, nom, limitée dans le temps, préfixe des objets) : l'ordre est celui de la boutique
 COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura", False, "sk-"),
@@ -114,10 +122,15 @@ COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura
                ("grece", "Grèce antique", False, "gr-"),
                ("mare", "Mare enchantée", False, "gn-"),
                ("cristal", "Grotte de cristal", False, "cr-"),
-               ("dragon", "Dragon de jade", False, "dj-"))
+               ("dragon", "Dragon de jade", False, "dj-"),
+               ("valentin", "Saint-Valentin", False, "sv-"),
+               ("printemps", "Printemps", False, "pv-"),
+               ("ete", "Été", False, "ee-"),
+               ("halloween", "Halloween", False, "hw-"))
 # Calendrier des sorties : un pack sort un lundi à 00:00 heure de Paris (tous en vente depuis le 30/11/2026, choix du propriétaire). Date par défaut ici, l'admin peut la changer
 # (table pack_releases). Un pack sans date, désactivé ou futur n'apparaît nulle part et ne s'achète pas.
-RELEASES = {"christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
+# Packs de saison : en vente à partir de leur lundi (3 semaines avant la fête), puis toute l'année ; l'admin peut décaler ou désactiver.
+RELEASES = {"saint-valentin": "2027-01-25", "spring-garden": "2027-03-22", "summer-beach": "2027-06-21", "halloween-night": "2027-10-18", "christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
             "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-11-30",
             "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30", "ancient-greece": "2026-11-30", "frog-pond": "2026-11-30", "crystal-cavern": "2026-11-30", "jade-dragon": "2026-11-30"}
 # Dessins et libellés des nouveaux packs : packs/<id>.js, servi seulement une fois le pack sorti (jamais avant).

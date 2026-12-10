@@ -119,8 +119,9 @@ def test_miami_nights_ships_its_cursor_and_trail_on_december_14(app, make_client
 
 def test_every_pack_is_on_sale_and_has_its_drawings(app, make_client):
     shop = make_client().get("/api/shop/christmas").get_json()
-    assert set(shop["packs"]) == set(christmas_shop.PACKS) - christmas_shop.RETIRED
-    weekly = {p for p in christmas_shop.PACKS if p not in christmas_shop.RETIRED and (christmas_shop.os.path.isfile(christmas_shop.os.path.join(christmas_shop.ASSETS, p + ".js")))}
+    soon = (set(christmas_shop.RETIRED) | {p for p, d in christmas_shop.RELEASES.items() if christmas_shop.monday_ts(d) > christmas_shop.NOW()})   # packs de saison programmés plus tard : pas encore visibles
+    assert set(shop["packs"]) == set(christmas_shop.PACKS) - soon
+    weekly = {p for p in christmas_shop.PACKS if p not in soon and (christmas_shop.os.path.isfile(christmas_shop.os.path.join(christmas_shop.ASSETS, p + ".js")))}
     assert len(weekly) >= 17 and set(shop["assets"]) == weekly     # les packs de base peuvent aussi avoir leur fichier (v4)
 
 
