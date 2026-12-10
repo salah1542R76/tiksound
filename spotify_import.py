@@ -139,6 +139,119 @@ def _entity(node):
     return None
 
 
+# ── Deezer et Apple Music : mêmes résultats que Spotify (titres à vérifier, convertis en cherchant le même titre) ──
+DZ_PATH = re.compile(r"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(playlist|album|track)/(\d{1,15})/?")
+AM_PATH = re.compile(r"/([a-z]{2})/(playlist|album|song)/(?:[^/]+/)?((?:pl\.)?[A-Za-z0-9.\-]{1,64})/?")
+
+
+def parse_other_url(raw):
+    """Lien Deezer ou Apple Music → (service, type, identifiant, pays) ; jamais d'adresse choisie par l'utilisateur."""
+    if not isinstance(raw, str) or len(raw) > 600:
+        return None
+    try:
+        url = urlsplit(raw.strip())
+    except ValueError:
+        return None
+    if url.scheme != "https":
+        return None
+    if url.netloc in ("www.deezer.com", "deezer.com"):
+        m = DZ_PATH.fullmatch(url.path)
+        return ("deezer", m.group(1), m.group(2), "") if m else None
+    if url.netloc == "music.apple.com":
+        m = AM_PATH.fullmatch(url.path)
+        if not m:
+            return None
+        cc, kind, ident = m.groups()
+        track = re.search(r"(?:^|&)i=(\d{1,15})(?:&|$)", url.query or "")
+        if kind == "album" and track:
+            return "apple", "song", track.group(1), cc
+        if kind in ("album", "song") and not ident.isdigit():
+            return None
+        return "apple", kind, ident, cc
+    return None
+
+
+def _get_json(url, user_agent="Mozilla/5.0"):
+    req = Request(url, headers={"User-Agent": user_agent, "Accept": "application/json"})
+    with build_opener(NoRedirect()).open(req, timeout=12) as response:
+        return json.loads(response.read(4_000_000).decode("utf8", "ignore"))
+
+
+def _dz_track(t, cover=""):
+    if not isinstance(t, dict) or not t.get("id") or not t.get("title") or t.get("readable") is False:
+        return None
+    album = t.get("album") or {}
+    return {"url": f"https://www.deezer.com/track/{int(t['id'])}", "title": str(t.get("title") or "")[:120],
+            "author": str((t.get("artist") or {}).get("name") or "")[:60], "cover": str(album.get("cover_medium") or cover or "")[:500],
+            "duration": max(0, min(36000, int(t.get("duration") or 0))), "isrc": str(t.get("isrc") or "")[:12]}
+
+
+def read_deezer(kind, ident):
+    d = _get_json(f"https://api.deezer.com/{kind}/{ident}")
+    if not isinstance(d, dict) or d.get("error"):
+        raise ValueError("Deezer : contenu introuvable")
+    if kind == "track":
+        items, name, cover = [d], d.get("title"), (d.get("album") or {}).get("cover_medium")
+    else:
+        items = ((d.get("tracks") or {}).get("data") or [])
+        name, cover = d.get("title"), d.get("picture_medium") or d.get("cover_medium")
+    tracks = [x for x in (_dz_track(t, cover if kind == "album" else "") for t in items[:TRACK_LIMIT]) if x]
+    if not tracks:
+        raise ValueError("Deezer : aucun titre lisible")
+    return {"name": str(name or "Deezer")[:40], "sid": f"deezer:{kind}:{ident}", "source_url": f"https://www.deezer.com/{kind}/{ident}",
+            "cover": str(cover or "")[:500], "tracks": tracks, "unavailable": len(items) - len(tracks), "truncated": len(items) > TRACK_LIMIT}
+
+
+def _iso_seconds(v):
+    m = re.fullmatch(r"P(?:T)?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", str(v or ""))
+    return sum(int(x or 0) * k for x, k in zip(m.groups(), (3600, 60, 1))) if m else 0
+
+
+def read_apple(kind, ident, cc):
+    cc = cc if re.fullmatch(r"[a-z]{2}", cc or "") else "us"
+    if kind in ("album", "song"):
+        d = _get_json(f"https://itunes.apple.com/lookup?id={ident}&entity=song&country={cc}&limit=300")
+        rows = [r for r in d.get("results") or [] if isinstance(r, dict)]
+        head = next((r for r in rows if r.get("wrapperType") == "collection"), rows[0] if rows else {})
+        songs = [r for r in rows if r.get("wrapperType") == "track" and r.get("kind") == "song"]
+        tracks = [{"url": f"https://music.apple.com/{cc}/song/{int(r['trackId'])}", "title": str(r.get("trackName") or "")[:120],
+                   "author": str(r.get("artistName") or "")[:60], "cover": str(r.get("artworkUrl100") or "").replace("100x100", "300x300")[:500],
+                   "duration": max(0, min(36000, int(r.get("trackTimeMillis") or 0) // 1000)), "isrc": ""}
+                  for r in songs[:TRACK_LIMIT] if r.get("trackId") and r.get("trackName")]
+        name = head.get("collectionName") or head.get("trackName") or "Apple Music"
+        cover = str(head.get("artworkUrl100") or "").replace("100x100", "300x300")
+    else:                                             # playlist : les titres sont dans les données structurées de la page publique
+        req = Request(f"https://music.apple.com/{cc}/playlist/{ident}", headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "fr,en;q=0.8"})
+        with build_opener(NoRedirect()).open(req, timeout=12) as response:
+            html = response.read(4_000_000).decode("utf8", "ignore")
+        data = None
+        for block in re.findall(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S):
+            try:
+                j = json.loads(block)
+            except ValueError:
+                continue
+            if isinstance(j, dict) and j.get("@type") == "MusicPlaylist":
+                data = j
+                break
+        if not data:
+            raise ValueError("Apple Music : playlist illisible")
+        items = data.get("track") or []
+        tracks = []
+        for t in items[:TRACK_LIMIT]:
+            m = re.search(r"/song/(?:[^/]+/)?(\d{1,15})", str(t.get("url") or ""))
+            if not m or not t.get("name"):
+                continue
+            by = t.get("byArtist") or {}
+            author = by.get("name") if isinstance(by, dict) else ", ".join(a.get("name", "") for a in by if isinstance(a, dict)) if isinstance(by, list) else ""
+            tracks.append({"url": f"https://music.apple.com/{cc}/song/{m.group(1)}", "title": str(t["name"])[:120], "author": str(author or "")[:60],
+                           "cover": "", "duration": _iso_seconds(t.get("duration")), "isrc": ""})
+        name, cover = data.get("name") or "Apple Music", (data.get("image") if isinstance(data.get("image"), str) else "")
+    if not tracks:
+        raise ValueError("Apple Music : aucun titre")
+    return {"name": str(name)[:40], "sid": f"apple:{kind}:{ident}", "source_url": f"https://music.apple.com/{cc}/{kind}/{ident}",
+            "cover": cover[:500] if str(cover).startswith("https://") else "", "tracks": tracks, "unavailable": 0, "truncated": False}
+
+
 def read_embed(kind, ident, user_agent="Mozilla/5.0"):
     """Titres d'un contenu public lus sur la page d'intégration Spotify, sans clé développeur.
     shortcut: la page ne liste qu'une partie des grandes playlists (~100 titres), les clés officielles lèvent cette limite."""
@@ -293,6 +406,17 @@ def register_spotify_import(app, *, x, q1, auth, user, body, err, limited, ip, l
             return err("Trop d'imports d'un coup, patiente un peu", 429)
         data = body()
         raw = data.get("url")
+        other = parse_other_url(raw)
+        if other:
+            service, okind, oid, cc = other
+            try:
+                result = read_deezer(okind, oid) if service == "deezer" else read_apple(okind, oid, cc)
+            except HTTPError as error:
+                return err("Trop d'imports d'un coup, patiente un peu", 429) if error.code == 429 else err("Impossible de lire ce lien. Vérifie qu'il est public.", 502)
+            except (URLError, OSError, ValueError, KeyError, TypeError, AttributeError):
+                return err("Impossible de lire ce lien. Vérifie qu'il est public.", 502)
+            library_matches(result["tracks"], candidate_list(data.get("library"), allowed, 500))
+            return jsonify(result)
         target = parse_spotify_url(resolve_short(raw) if isinstance(raw, str) and len(raw) <= 600 else raw)
         if not target:
             return err("Lien Spotify invalide (playlist, album ou titre)")

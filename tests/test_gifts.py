@@ -199,10 +199,10 @@ def test_wave_gift_is_paid_once_then_opened_without_card(app, S, two, make_clien
 
 def test_pack_images_are_served_only_for_a_live_pack_and_a_safe_name(app, make_client):
     c = make_client()
-    r = c.get("/packs/rl-drop/ballon.webp")
+    r = c.get("/packs/crystal-cavern/pcd-cr-grotte.webp")
     assert r.status_code == 200 and r.headers["Content-Type"] == "image/webp" and len(r.data) > 1000
-    assert c.get("/packs/rl-drop/x.js").status_code == 404
-    assert c.get("/packs/rl-drop/..%2Fserver.py").status_code == 404
+    assert c.get("/packs/crystal-cavern/x.js").status_code == 404
+    assert c.get("/packs/crystal-cavern/..%2Fserver.py").status_code == 404
     assert c.get("/packs/pas-un-pack/ballon.webp").status_code == 404
 
 

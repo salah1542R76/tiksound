@@ -13,9 +13,11 @@ from music_match import distinct_catalog_tracks, normalize, rank_search, version
 from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
+import christmas_shop
 from christmas_shop import DDL as CHRISTMAS_DDL, grant as CHRISTMAS_GRANT, XMAS_VALUES, owned_items, owned_values, register_christmas_shop
-from quests import DDL as QUESTS_DDL, register_quests
-from social import DDL as SOCIAL_DDL, register_social
+from quests import DDL as QUESTS_DDL, paris_day, register_quests, week_bounds
+from social import CARD as SOCIAL_CARD, DDL as SOCIAL_DDL, register_social
+import community
 from gifts import DDL as GIFTS_DDL, register_gifts, stripe_grant, wave_tier
 import partner
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
@@ -108,11 +110,13 @@ USER_RE = re.compile(r"^[A-Za-z0-9_-]{3,24}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 TT_RE = re.compile(r"^https?://([a-z0-9-]+\.)*tiktok\.com/", re.I)
 SPT_RE = re.compile(r"^https://open\.spotify\.com/track/[A-Za-z0-9]{22}$")
+# Titres Deezer / Apple Music (import de playlists) : convertis comme Spotify, en cherchant le même titre sur YouTube puis SoundCloud
+CAT_RE = re.compile(r"^https://(?:www\.deezer\.com/track/\d{1,15}|music\.apple\.com/[a-z]{2}/song/\d{1,15})$")
 # Résultats de la recherche de sons : une vidéo YouTube ou un titre SoundCloud (pas de playlist / album)
 FIND_URL_RE = re.compile(r"^https://(?:(?:www\.|m\.|music\.)?youtube\.com/watch\?v=[\w-]{11}(?:&[^\s]*)?|youtu\.be/[\w-]{11}"
                          r"|(?:www\.|m\.)?soundcloud\.com/(?!sets/|discover|search|stream)[\w-]+/(?!sets/)[\w-]+/?)$")
 def ok_url(u):
-    return bool(TT_RE.match(u) or SPT_RE.match(u) or FIND_URL_RE.match(u))
+    return bool(TT_RE.match(u) or SPT_RE.match(u) or CAT_RE.match(u) or FIND_URL_RE.match(u))
 
 def provider_link(raw):
     """Normalize single public provider tracks without following user-controlled redirects."""
@@ -142,6 +146,14 @@ def provider_link(raw):
             return "soundcloud", url, ""
     if host == "open.spotify.com" and SPT_RE.fullmatch("https://open.spotify.com" + path):
         return "spotify", "https://open.spotify.com" + path, ""
+    if host in ("www.deezer.com", "deezer.com"):
+        m = re.fullmatch(r"(?:/[a-z]{2}(?:-[a-z]{2})?)?/track/(\d{1,15})", path)
+        if m:
+            return "spotify", "https://www.deezer.com/track/" + m.group(1), ""     # « spotify » = catalogue : même titre cherché ailleurs
+    if host == "music.apple.com":
+        m = re.fullmatch(r"/([a-z]{2})/song/(?:[^/]+/)?(\d{1,15})", path)
+        if m:
+            return "spotify", f"https://music.apple.com/{m.group(1)}/song/{m.group(2)}", ""
     return None
 
 
@@ -292,6 +304,7 @@ def init_db():
     stmts.extend(SOCIAL_DDL)
     stmts.extend(GIFTS_DDL)
     stmts.extend(partner.DDL)
+    stmts.extend(community.DDL)
     for s in stmts:
         if not IS_SQLITE:  # PostgreSQL : REAL = 4 octets, trop peu précis pour un horodatage
             s = re.sub(r"\bREAL\b", "DOUBLE PRECISION", s)
@@ -308,7 +321,7 @@ def init_db():
                          ("stripe_sub_id", "TEXT DEFAULT ''"), ("gift_until", "BIGINT DEFAULT 0"),
                          ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''"), ("credits", "INTEGER DEFAULT 0"),
                          ("friend_policy", "TEXT DEFAULT ''"), ("notif_off", "TEXT DEFAULT ''"),
-                         ("wave_anchor", "BIGINT DEFAULT 0"), ("sess_v", "INTEGER DEFAULT 0")]:
+                         ("wave_anchor", "BIGINT DEFAULT 0"), ("sess_v", "INTEGER DEFAULT 0")] + community.USER_COLS:
             if col not in cols:
                 try: x(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
                 except Exception: pass
@@ -515,13 +528,14 @@ UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean",
            "trail": ("off", "spark", "star", "flower", "flame", "bolt", "heart", "note", "bubble"),   # + ceux achetés (clean_ui, owned)
            "cur": ("def", "star", "heart", "ring", "arrow", "moon", "note", "diamond", "bolt", "plus"),
            "amb": ("off", "stars", "petals", "snow", "fireflies")}
-UI_BOOL = ("grain", "motion", "autoAcc", "viz", "navl", "glow")
+UI_BOOL = ("grain", "motion", "autoAcc", "viz", "navl", "glow", "hourTheme")
 # Cosmétiques de profil (Wave) : bandeau, cadre de l'avatar, badge à côté du pseudo
 # Décorations d'avatar dessinées (SVG autour de la photo, comme sur Discord) et cadres de la carte de profil
 COS_FRAME = ("wave-crete",)      # set exclusif Wave (wave-cos.css)
 COS_PFRAME = ("wave-houle",)
 COS_EFFECT = ("wave-chill",)
 COS_NAME = ("wave-ecume",)
+COS_PBG = ("aurore", "vagues", "etoiles", "neon", "braise")   # fonds de profil animés (Wave)
 COS_BADGE = ("⭐", "🔥", "🌸", "⚡", "👑", "💎", "🎧", "🌙", "🦋", "🍒", "👾", "🪩", "🎵", "🌈", "🚀", "🍀", "🐉", "❄️")
 COS_COLORS = ("bc1", "bc2", "fc", "t1", "t2", "nc")     # couleurs libres : bandeau (2), décoration, thème du profil (2)
 
@@ -532,7 +546,7 @@ def clean_cos(d, owned=()):
         return out
     for k, allowed in (("frame", COS_FRAME),       # plus aucun bandeau (3 déc. 2026) : retirés partout, la carte de profil les remplace
                        ("pframe", COS_PFRAME), ("pcard", ()),
-                       ("effect", COS_EFFECT), ("name", COS_NAME), ("nfont", UI_KEYS["font"])):
+                       ("effect", COS_EFFECT), ("name", COS_NAME), ("nfont", UI_KEYS["font"]), ("pbg", COS_PBG)):
         if d.get(k) in allowed or (k, d.get(k)) in owned:
             out[k] = d[k]
     for k in COS_COLORS:
@@ -609,10 +623,27 @@ def user_badges(row, ps, tiers=None):
         out.append("wave")
     if getattr(row, "stripe_customer_id", "") or ps["src"] == "stripe":
         out.append("supporter")
-    if q1("SELECT 1 FROM user_items WHERE user_id=:u", u=row.id):
+    if q1("SELECT 1 FROM user_items WHERE user_id=:u AND item NOT LIKE 'event:%'", u=row.id):
         out.append("noel2026")
+    if q1("SELECT 1 FROM user_items WHERE user_id=:u AND item='event:ny2027'", u=row.id):
+        out.append("ny2027")
     tiers = badge_tiers(row) if tiers is None else tiers
-    return out + [k for k in ("quetes", "createur", "ecoute", "collec") if k in tiers]
+    return out + [k for k in ("quetes", "createur", "ecoute", "collec") if k in tiers] + secret_badges(row)
+
+
+SECRET_BADGES = ("fidele", "genereux", "bavard", "populaire")   # succès secrets : montrés « ??? » tant qu'ils ne sont pas gagnés
+
+def secret_badges(row):
+    out = []
+    if int(getattr(row, "daily_streak", 0) or 0) >= 30:
+        out.append("fidele")
+    if int(q1("SELECT COUNT(*) AS n FROM gifts WHERE sender=:u AND status='opened'", u=row.id).n or 0) >= 5:
+        out.append("genereux")
+    if int(q1("SELECT COUNT(*) AS n FROM post_comments WHERE user_id=:u", u=row.id).n or 0) >= 50:
+        out.append("bavard")
+    if q1("SELECT 1 FROM posts p WHERE p.user_id=:u AND (SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id)>=25", u=row.id):
+        out.append("populaire")
+    return out
 
 def order_badges(badges, cos):
     """Ordre choisi par la personne (cos.bo), les autres à la suite dans l'ordre habituel."""
@@ -657,6 +688,8 @@ def user_json(row, private=True):
                  credits=int(getattr(row, "credits", 0) or 0),
                  friend_policy=getattr(row, "friend_policy", "") or "everyone",
                  notif_off=[k for k in (getattr(row, "notif_off", "") or "").split(",") if k],
+                 np_off=bool(getattr(row, "np_off", 0)), lb_off=bool(getattr(row, "lb_off", 0)), pmusic=getattr(row, "pmusic", "") or "",
+                 daily_streak=int(getattr(row, "daily_streak", 0) or 0),
                  partner_code=partner.code_of(q1, row.id))
     return d
 
@@ -760,7 +793,7 @@ def register():
         return err("L'envoi d'email n'est pas configuré sur le serveur (ajoute BREVO_API_KEY ou RESEND_API_KEY et MAIL_FROM).", 503)
     code = new_code()
     store_code(email, "register", code, ukey=username.lower(),
-               payload=json.dumps({"username": username, "pw_hash": hash_pw(pw)}))
+               payload=json.dumps({"username": username, "pw_hash": hash_pw(pw), "ref": str(d.get("ref") or "")[:30]}))
     if not mail_code(email, code, "register", username):
         x("DELETE FROM codes WHERE email=:e AND purpose='register'", e=email)
         return err("Impossible d'envoyer l'email de vérification. Réessaie plus tard.", 502)
@@ -794,6 +827,9 @@ def verify():
     except Exception:
         return err("Ce pseudo ou cet email vient d'être utilisé. Recommence.", 409)
     x("DELETE FROM codes WHERE email=:e AND purpose='register'", e=email)
+    sponsor = q1("SELECT id FROM users WHERE lower(username)=:u", u=str(data.get("ref") or "").lower()) if data.get("ref") else None
+    if sponsor and sponsor.id != uid:
+        x("UPDATE users SET ref_by=:r WHERE id=:u", r=sponsor.id, u=uid)
     log.info("Nouveau compte vérifié : %s", username)
     return login_response(q1("SELECT * FROM users WHERE id=:id", id=uid), 201)
 
@@ -949,7 +985,15 @@ def update_me():
         fields.append("friend_policy=:fp"); params["fp"] = d["friend_policy"]
     if isinstance(d.get("notif_off"), list):
         fields.append("notif_off=:no")
-        params["no"] = ",".join(k for k in d["notif_off"] if k in ("follow", "friend_request", "friend_accept", "post"))
+        params["no"] = ",".join(k for k in d["notif_off"] if k in ("follow", "friend_request", "friend_accept", "post", "comment", "mention"))
+    if "pmusic" in d:
+        pm = str(d.get("pmusic") or "")[:64]
+        if pm and not q1("SELECT 1 FROM posts WHERE id=:i AND user_id=:u", i=pm, u=u["sub"]):
+            return err("Choisis un de tes sons publiés", 400)
+        fields.append("pmusic=:pm"); params["pm"] = pm
+    for key in ("np_off", "lb_off"):
+        if key in d:
+            fields.append(f"{key}=:{key}"); params[key] = 1 if d[key] else 0
     if "status" in d:
         fields.append("status=:status"); params["status"] = re.sub(r"\s+", " ", str(d["status"] or "")).strip()[:40]
     for key, col, limit, glimit in (("pic", "avatar_img", 220_000, 1_400_000), ("ban", "banner_img", 650_000, 1_900_000)):
@@ -1106,7 +1150,7 @@ def feed():
 
 @app.get("/api/users/<username>")
 def get_user(username):
-    row = q1("SELECT id,email,username,color,avatar,bio,created,avatar_img,banner_img,imgv,accent,status,banner_color,cosm,premium_until,gift_until FROM users WHERE lower(username)=:u", u=username.lower())
+    row = q1("SELECT id,email,username,color,avatar,bio,created,avatar_img,banner_img,imgv,accent,status,banner_color,cosm,premium_until,gift_until,np,np_at,np_off,pmusic,daily_streak FROM users WHERE lower(username)=:u", u=username.lower())
     if not row: return err("Utilisateur introuvable", 404)
     cu = current_user()
     lk = liked_set(cu["sub"] if cu else None)
@@ -1119,7 +1163,10 @@ def get_user(username):
         s["tracks"] = [dict(t, cover=live_cover(t.get("cover"))) for t in tr]
         playlists.append(s)
     pub = user_json(row, private=False)
-    pub.update(playlists=playlists, likes=sum(p["likes"] for p in playlists), **SOCIAL["counts"](row.id),
+    prow = q(POST_SELECT + "WHERE p.user_id=:uid ORDER BY p.created DESC, p.id DESC LIMIT 60", uid=row.id)
+    posts = with_extras([post_json(r, cu, post_likes_of(cu, prow)) for r in prow], cu)
+    pm = next((p for p in posts if p["id"] == getattr(row, "pmusic", "")), None)
+    pub.update(playlists=playlists, posts=posts, np=COMMUNITY["np_of"](row), pmusic=pm, likes=sum(p["likes"] for p in playlists), **SOCIAL["counts"](row.id),
                relation=SOCIAL["relation"](cu["sub"] if cu else None, row.id))
     return jsonify(pub)
 
@@ -1259,6 +1306,13 @@ def post_likes_of(cu, rows):
         return {r[0] for r in c.execute(text("SELECT post_id FROM post_likes WHERE user_id=:u AND post_id IN :ids")
                                        .bindparams(bindparam("ids", expanding=True)), {"u": cu["sub"], "ids": [r.id for r in rows]})}
 
+def with_extras(posts, cu):
+    ex = COMMUNITY["extras"]([p["id"] for p in posts], cu["sub"] if cu else None)
+    for p in posts:
+        p.update(ex.get(p["id"], {}))
+    return posts
+
+
 def post_json(r, cu, mine):
     result = {"id": r.id, "url": r.url, "title": r.title or T("Son TikTok"), "author": r.author or "", "cover": live_cover(r.cover),
               "duration": r.duration or 0, "created": r.created, "username": r.username, "color": r.color or 0, "pic": r.pic or "",
@@ -1283,6 +1337,15 @@ def published_audio(raw):
 
 
 
+@app.get("/api/posts/<pid>")
+def get_post(pid):
+    rows = q(POST_SELECT + "WHERE p.id=:i", i=pid)
+    if not rows:
+        return err("Publication introuvable", 404)
+    cu = current_user()
+    return jsonify(with_extras([post_json(rows[0], cu, post_likes_of(cu, rows))], cu)[0])
+
+
 @app.get("/api/posts")
 def list_posts():
     try: off = max(0, int(request.args.get("offset", 0)))
@@ -1297,7 +1360,7 @@ def list_posts():
     more = len(rows) > n
     rows = rows[:n]
     mine = post_likes_of(cu, rows)
-    return jsonify(more=more, posts=[post_json(r, cu, mine) for r in rows])
+    return jsonify(more=more, posts=with_extras([post_json(r, cu, mine) for r in rows], cu))
 
 
 REC_N = 20
@@ -1353,7 +1416,7 @@ def recs():
     mine, lk = post_likes_of(cu, rows), (liked_set(cu["sub"]) if cu and pls else set())
     # JSON écrit à la main (post_json / pl_summary) : l'e-mail lu par list_badge ne sort jamais
     return jsonify(mode="match" if rows and rows[0].score > 0 else "trend", more=more,
-                   posts=[post_json(r, cu, mine) for r in rows], playlists=[pl_summary(r, lk) for r in pls])
+                   posts=with_extras([post_json(r, cu, mine) for r in rows], cu), playlists=[pl_summary(r, lk) for r in pls])
 
 
 def editable_audio_key(track_url, remote):
@@ -1437,8 +1500,8 @@ def like_post(pid):
 
 
 # ── Bibliothèque synchronisée entre appareils ────────────────────────────────
-FX_RATES = {"1", "0.75", "1.25", "1.5", "2", "slowed", "spedup", "uslow", "uspeed", "slowrev"}
-FX_EQS = {"flat", "bass", "voice", "bassmax", "treble", "warm", "lofi", "night", "custom"}
+FX_RATES = {"1", "0.75", "1.25", "1.5", "2", "slowed", "spedup", "uslow", "uspeed", "slowrev", "nightcore", "daycore", "chipmunk", "vapor"}
+FX_EQS = {"flat", "bass", "voice", "bassmax", "treble", "warm", "lofi", "night", "water", "custom"}
 
 
 def clean_audio_fx(raw):
@@ -1461,6 +1524,8 @@ def clean_audio_fx(raw):
     for field in ("rev", "dist"):
         if field in raw:
             fx[field] = to_int(raw[field], 0, 0, 100)
+    if raw.get("d8"):
+        fx["d8"] = 1
     return fx
 
 
@@ -1896,6 +1961,23 @@ def user_card(r):
             "pic": pic_url_ver(r), **list_badge(r)}
 
 SOCIAL = register_social(app, q=q, q1=q1, x=x, err=err, require_auth=require_auth, limited=limited, user_card=user_card)
+COMMUNITY = community.register_community(app, engine=engine, q=q, q1=q1, x=x, err=err, require_auth=require_auth, current_user=current_user,
+                                         limited=limited, user_card=user_card, card_cols=SOCIAL_CARD, notify=SOCIAL["notify"],
+                                         blocked_between=SOCIAL["blocked_between"], ok_url=ok_url, grant=CHRISTMAS_GRANT,
+                                         paris_day=paris_day, week_bounds=week_bounds)
+
+
+def refund_removed_packs():
+    """Packs supprimés (christmas_shop.REMOVED) : chaque acheteur est remboursé une fois et prévenu."""
+    try:
+        for uid, total in christmas_shop.refund_removed(engine):
+            SOCIAL["notify"](uid, "shop_refund", uid, f"removed:{total}")
+            log.info("packs retirés : %s crédits rendus à %s", total, uid)
+    except Exception as e:
+        log.warning("refund_removed: %s", e)
+
+
+refund_removed_packs()
 GIFTS = register_gifts(app, engine=engine, q=q, q1=q1, body=body, err=err, require_auth=require_auth, limited=limited,
                        user_card=user_card, notify=SOCIAL["notify"], blocked_between=SOCIAL["blocked_between"],
                        premium_state=premium_state, paywall_on=lambda: paywall_on() and bool(STRIPE_WH), wave_price=lambda: premium_price(),
@@ -2015,12 +2097,18 @@ def preview_for(args):
         u = q1("SELECT username,bio,avatar_img,imgv FROM users WHERE lower(username)=:u", u=uname.lower())
         if u:
             img = f"{base}/api/img/{u.username}/a" if getattr(u, "avatar_img", "") else ""
-            return og_tags(T("@{pseudo} sur TIKWAVE", pseudo=u.username), u.bio or T("Ses playlists de sons TikTok."), img, f"{base}/?u={u.username}")
+            return og_tags(T("@{pseudo} sur TIKWAVE", pseudo=u.username), u.bio or T("Ses playlists de sons TikTok."), img, f"{base}/@{u.username}")
     return og_tags(T("TIKWAVE · les sons TikTok, sans la vidéo"), T("Colle un lien TikTok, garde uniquement le son et écoute-le en playlist, écran éteint."))
 
+@app.get("/@<username>")
+def profil_court(username):
+    """Lien court d'un profil : tikwave.fr/@pseudo (même page, aperçu du profil)."""
+    return accueil(username[:24])
+
+
 @app.get("/")
-def accueil():
-    try: tags = preview_for(request.args)
+def accueil(short_user=None):
+    try: tags = preview_for({"u": short_user} if short_user else request.args)
     except Exception:
         log.exception("aperçu de lien"); tags = ""
     r = make_response(index_html().replace("<!--og-->", tags, 1))
@@ -2032,7 +2120,7 @@ def accueil():
 
 # Le navigateur choisit la langue de l'appli installée (nom des raccourcis, description)
 MANIFEST_EN = {"lang": "en", "description": "Your TikTok sounds in playlists, without the video."}
-SHORTCUTS_EN = ["Add a sound", "My sounds", "Explore"]
+SHORTCUTS_EN = ["Add a sound", "My sounds", "Explore", "Resume listening", "Shop"]
 
 @app.get("/manifest.webmanifest")
 def manifest():

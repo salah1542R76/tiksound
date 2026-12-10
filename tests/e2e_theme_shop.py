@@ -46,10 +46,12 @@ def test_free_account_buys_and_wears_a_christmas_pack(mk, live, monkeypatch):
     monkeypatch.setattr(christmas_shop, "is_open", lambda now=None: True)
     c = mk(viewport={"width": 390, "height": 760}, is_mobile=True, has_touch=True)
     c.signup("noel@example.com", "noeluser")
-    live.app.x("UPDATE users SET credits=600 WHERE email='noel@example.com'")
+    import time
+    # bonus du jour déjà pris : il ne vient pas fausser le solde
+    live.app.x("UPDATE users SET credits=600, daily_last=:d WHERE email='noel@example.com'", d=live.app.paris_day(time.time()))
     page = c.open("#boutique")
     expect(page.locator(".xm-bal")).to_contain_text("600")
-    expect(page.locator(".dc-item")).to_have_count(sum(len(v) for p, v in christmas_shop.PACKS.items() if p not in christmas_shop.RETIRED) + len(set(christmas_shop.ITEMS) - {i for v in christmas_shop.PACKS.values() for i in v}))   # tous les packs en vente (sauf retirés)
+    expect(page.locator(".dc-item")).to_have_count(sum(len(v) for p, v in christmas_shop.PACKS.items() if p not in christmas_shop.RETIRED) + len(set(christmas_shop.ITEMS) - {i for v in christmas_shop.PACKS.values() for i in v} - set(christmas_shop.EVENT_ITEMS)))   # tous les packs en vente (sauf retirés)
     page.locator(".dc-pack").filter(has_text="Christmas Magic").get_by_role("button", name="500 crédits").click()
     expect(page.locator(".xm-bal")).to_contain_text("100")
     page.locator(".dc-pack").filter(has_text="Christmas Magic").get_by_role("button", name="Équiper").click()
@@ -60,18 +62,3 @@ def test_free_account_buys_and_wears_a_christmas_pack(mk, live, monkeypatch):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not c.logs
 
-
-def test_owner_of_a_retired_pack_still_sees_its_names_and_drawings(mk, live, monkeypatch):
-    monkeypatch.setattr(live.app, "paywall_on", lambda: True)
-    c = mk(viewport={"width": 1100, "height": 900})
-    c.signup("uhq@example.com", "uhqowner")
-    uid = live.app.q1("SELECT id FROM users WHERE email='uhq@example.com'").id
-    live.app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'uhq','x')", u=uid)
-    page = c.open("#boutique")
-    card = page.locator(".dc-item").filter(has=page.locator("text=Décoration d'avatar")).filter(has_not_text="uq-casque")
-    page.wait_for_selector("#col-uhq")
-    page.evaluate("document.getElementById('col-uhq').scrollIntoView()")
-    page.wait_for_function("XM_ASSETS.has('uhq')")                                    # le fichier du pack retiré se charge pour son propriétaire
-    expect(page.locator("#col-uhq")).not_to_contain_text("uq-casque")                 # vrai nom, pas la clé brute
-    expect(page.locator("#col-uhq")).not_to_contain_text("uq-micro")
-    assert card.count() >= 1

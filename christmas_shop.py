@@ -35,8 +35,6 @@ ITEMS = {
     # Packs hebdomadaires (créations originales, dessins dans packs/<id>.js, générés par tools/pack_<id>.py)
     "frame:il-drapeau": 300, "pframe:il-fanions": 300, "effect:il-feux": 250, "banner:il-defile": 200, "name:il-eclat": 100, "cur:il-drapeau": 150, "trail:il-fete": 150,
     "frame:dz-drapeau": 300, "pframe:dz-fanions": 300, "effect:dz-feux": 250, "banner:dz-defile": 200, "name:dz-eclat": 100, "cur:dz-drapeau": 150, "trail:dz-fete": 150,
-    "frame:uq-casque": 300, "pframe:uq-setup": 300, "effect:uq-allume": 250, "banner:uq-bureau": 200, "name:uq-rgb": 100, "cur:uq-micro": 150, "trail:uq-touches": 150,
-    "frame:po-damier": 300, "pframe:po-grille": 300, "effect:po-depart": 250, "banner:po-circuit": 200, "name:po-pole": 100, "cur:po-monoplace": 150, "trail:po-vitesse": 150,
     "frame:fo-ramure": 300, "pframe:fo-sousbois": 300, "effect:fo-brume": 250, "banner:fo-clairiere": 200, "name:fo-feu": 100, "cur:fo-follet": 150, "trail:fo-lueurs": 150,
     "frame:sa-kabuto": 300, "pframe:sa-oni": 300, "effect:sa-eclair": 250, "banner:sa-encre": 200, "name:sa-lame": 100, "cur:sa-katana": 150, "trail:sa-petales": 150,
     "frame:ma-ailes": 300, "pframe:ma-ruban": 300, "effect:ma-etoile": 250, "banner:ma-nuit": 200, "name:ma-poussiere": 100, "cur:ma-baguette": 150, "trail:ma-eclats": 150,
@@ -47,12 +45,9 @@ ITEMS = {
     "frame:rm-manta": 300, "pframe:rm-maree": 300, "effect:rm-etoile": 250, "banner:rm-nocturne": 200, "name:rm-dore": 100, "cur:rm-manta": 150, "trail:rm-etoiles": 150,
     "frame:au-renard": 300, "pframe:au-sous-bois": 300, "effect:au-rayon": 250, "banner:au-couchant": 200, "name:au-braise": 100, "cur:au-erable": 150, "trail:au-feuilles": 150,
     "frame:gr-laurier": 300, "pframe:gr-temple": 300, "effect:gr-olympe": 250, "banner:gr-acropole": 200, "name:gr-or": 100, "cur:gr-trident": 150, "trail:gr-olivier": 150, "theme:grece": 400,
-    "frame:rl-import": 300, "frame:rl-exotique": 300, "frame:rl-marche-noir": 300, "pframe:rl-drop": 300, "effect:rl-ouverture": 250, "banner:rl-arene": 200, "name:rl-exotique": 100, "cur:rl-caisse": 150, "trail:rl-etincelles": 150,
     "frame:gn-nenuphar": 300, "pframe:gn-mare": 300, "effect:gn-lucioles": 250, "banner:gn-etang": 200, "name:gn-menthe": 100, "cur:gn-grenouille": 150, "trail:gn-lucioles": 150,
-    "frame:rf-casque": 300, "pframe:rf-cockpit": 300, "effect:rf-hyperespace": 250, "banner:rf-station": 200, "name:rf-holo": 100, "cur:rf-fusee": 150, "trail:rf-propulsion": 150,
     "frame:cr-amethyste": 300, "pframe:cr-geode": 300, "effect:cr-eclat": 250, "banner:cr-grotte": 200, "name:cr-prisme": 100, "cur:cr-cristal": 150, "trail:cr-eclats": 150,
     "frame:dj-dragon": 300, "pframe:dj-nuages": 300, "effect:dj-envol": 250, "banner:dj-montagnes": 200, "name:dj-jade": 100, "cur:dj-perle": 150, "trail:dj-ecailles": 150,
-    "frame:nc-glitch": 300, "pframe:nc-graffiti": 300, "effect:nc-surtension": 250, "banner:nc-ruelle": 200, "name:nc-acide": 100, "cur:nc-eclair": 150, "trail:nc-pixels": 150,
 }
 PACKS = {
     "christmas-magic": ("frame:xm-bonnet", "pframe:xm-guirlande", "effect:xm-flocons", "banner:xm-magic", "name:xm-sucre",
@@ -68,8 +63,6 @@ PACKS = {
                      "cur:mn-voiture", "trail:mn-neon"),
     "israel": ("frame:il-drapeau", "pframe:il-fanions", "effect:il-feux", "banner:il-defile", "name:il-eclat", "cur:il-drapeau", "trail:il-fete"),
     "algerie": ("frame:dz-drapeau", "pframe:dz-fanions", "effect:dz-feux", "banner:dz-defile", "name:dz-eclat", "cur:dz-drapeau", "trail:dz-fete"),
-    "uhq": ("frame:uq-casque", "pframe:uq-setup", "effect:uq-allume", "banner:uq-bureau", "name:uq-rgb", "cur:uq-micro", "trail:uq-touches"),
-    "pole-position": ("frame:po-damier", "pframe:po-grille", "effect:po-depart", "banner:po-circuit", "name:po-pole", "cur:po-monoplace", "trail:po-vitesse"),
     "dark-folklore": ("frame:fo-ramure", "pframe:fo-sousbois", "effect:fo-brume", "banner:fo-clairiere", "name:fo-feu", "cur:fo-follet", "trail:fo-lueurs"),
     "ink-steel": ("frame:sa-kabuto", "pframe:sa-oni", "effect:sa-eclair", "banner:sa-encre", "name:sa-lame", "cur:sa-katana", "trail:sa-petales"),
     "starlight-magic": ("frame:ma-ailes", "pframe:ma-ruban", "effect:ma-etoile", "banner:ma-nuit", "name:ma-poussiere", "cur:ma-baguette", "trail:ma-eclats"),
@@ -80,12 +73,9 @@ PACKS = {
     "midnight-mantas": ("frame:rm-manta", "pframe:rm-maree", "effect:rm-etoile", "banner:rm-nocturne", "name:rm-dore", "cur:rm-manta", "trail:rm-etoiles"),
     "autumn-leaves": ("frame:au-renard", "pframe:au-sous-bois", "effect:au-rayon", "banner:au-couchant", "name:au-braise", "cur:au-erable", "trail:au-feuilles"),
     "ancient-greece": ("frame:gr-laurier", "pframe:gr-temple", "effect:gr-olympe", "banner:gr-acropole", "name:gr-or", "cur:gr-trident", "trail:gr-olivier", "theme:grece"),
-    "rl-drop": ("frame:rl-import", "frame:rl-exotique", "frame:rl-marche-noir", "pframe:rl-drop", "effect:rl-ouverture", "banner:rl-arene", "name:rl-exotique", "cur:rl-caisse", "trail:rl-etincelles"),
     "frog-pond": ("frame:gn-nenuphar", "pframe:gn-mare", "effect:gn-lucioles", "banner:gn-etang", "name:gn-menthe", "cur:gn-grenouille", "trail:gn-lucioles"),
-    "retro-future": ("frame:rf-casque", "pframe:rf-cockpit", "effect:rf-hyperespace", "banner:rf-station", "name:rf-holo", "cur:rf-fusee", "trail:rf-propulsion"),
     "crystal-cavern": ("frame:cr-amethyste", "pframe:cr-geode", "effect:cr-eclat", "banner:cr-grotte", "name:cr-prisme", "cur:cr-cristal", "trail:cr-eclats"),
     "jade-dragon": ("frame:dj-dragon", "pframe:dj-nuages", "effect:dj-envol", "banner:dj-montagnes", "name:dj-jade", "cur:dj-perle", "trail:dj-ecailles"),
-    "neon-chaos": ("frame:nc-glitch", "pframe:nc-graffiti", "effect:nc-surtension", "banner:nc-ruelle", "name:nc-acide", "cur:nc-eclair", "trail:nc-pixels"),
 }
 # Bandeaux tout faits retirés de la vente (choix du propriétaire, 12/2026) : chacun est remplacé par une carte de profil
 # illustrée ("pcard:<même valeur>"). Ceux qui avaient le bandeau (seul ou dans un pack) le gardent et reçoivent la carte.
@@ -98,16 +88,20 @@ for _p, _v in list(PACKS.items()):
 for _k in [k for k in ITEMS if k.startswith("banner:")]:
     ITEMS["pcard:" + _k.split(":", 1)[1]] = ITEMS.pop(_k)
 LEGACY = set(LEGACY_BANNERS.values())
+# Événements : objets offerts (jamais vendus) à qui se connecte pendant la période, gardés pour toujours (heure de Paris)
+EVENTS = {"nouvel-an-2027": {"name": "Nouvel An 2027", "start": os.environ.get("NY_START", "2026-12-29"), "end": os.environ.get("NY_END", "2027-01-05"),
+                             "items": ("name:ev-minuit", "event:ny2027")}}
+EVENT_ITEMS = {i for e in EVENTS.values() for i in e["items"]}
+ITEMS.update({i: 0 for i in EVENT_ITEMS if not i.startswith("event:")})   # valeurs portables (style du pseudo) ; prix 0 jamais utilisé : pas en vente
+MYSTERY_PRICE = 200
 PACK_PRICES = {"christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500,
-               "israel": 500, "algerie": 500, "uhq": 500, "pole-position": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500, "ancient-greece": 500, "rl-drop": 600, "frog-pond": 500, "retro-future": 500, "crystal-cavern": 500, "jade-dragon": 500, "neon-chaos": 500}
+               "israel": 500, "algerie": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500, "ancient-greece": 500, "frog-pond": 500, "crystal-cavern": 500, "jade-dragon": 500}
 # (id, nom, limitée dans le temps, préfixe des objets) : l'ordre est celui de la boutique
 COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura", False, "sk-"),
                ("chaton", "Chaton kawaii", False, "ch-"), ("celeste", "Céleste", False, "lu-"),
                ("miami", "Miami Nights", False, "mn-"),
                ("israel", "Israël", False, "il-"),
                ("algerie", "Algérie", False, "dz-"),
-               ("uhq", "UHQ Setup", False, "uq-"),
-               ("f1", "Pole Position", False, "po-"),
                ("folklore", "Folklore sombre", False, "fo-"),
                ("samourai", "Encre et acier", False, "sa-"),
                ("magie", "Magie étoilée", False, "ma-"),
@@ -118,17 +112,14 @@ COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura
                ("mantas", "Raies mantas de minuit", False, "rm-"),
                ("automne", "Feuillage d'automne", False, "au-"),
                ("grece", "Grèce antique", False, "gr-"),
-               ("rldrop", "RL DROP", False, "rl-"),
                ("mare", "Mare enchantée", False, "gn-"),
-               ("retro", "Rétrofuturisme", False, "rf-"),
                ("cristal", "Grotte de cristal", False, "cr-"),
-               ("dragon", "Dragon de jade", False, "dj-"),
-               ("neon", "Chaos néon", False, "nc-"))
+               ("dragon", "Dragon de jade", False, "dj-"))
 # Calendrier des sorties : un pack sort un lundi à 00:00 heure de Paris (tous en vente depuis le 30/11/2026, choix du propriétaire). Date par défaut ici, l'admin peut la changer
 # (table pack_releases). Un pack sans date, désactivé ou futur n'apparaît nulle part et ne s'achète pas.
 RELEASES = {"christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
             "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-11-30",
-            "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "uhq": "2026-11-30", "pole-position": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30", "ancient-greece": "2026-11-30", "rl-drop": "2026-11-30", "frog-pond": "2026-11-30", "retro-future": "2026-11-30", "crystal-cavern": "2026-11-30", "jade-dragon": "2026-11-30", "neon-chaos": "2026-11-30"}
+            "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30", "ancient-greece": "2026-11-30", "frog-pond": "2026-11-30", "crystal-cavern": "2026-11-30", "jade-dragon": "2026-11-30"}
 # Dessins et libellés des nouveaux packs : packs/<id>.js, servi seulement une fois le pack sorti (jamais avant).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packs")
 NOW = time.time            # remplacé par une horloge simulée dans les tests
@@ -178,12 +169,12 @@ def live_packs(q, now=None):
     return {p for p, s in schedule(q).items() if s["day"] and not s["disabled"] and monday_ts(s["day"]) <= now}
 
 
-RETIRED = {"retro-future", "rl-drop", "neon-chaos", "uhq", "pole-position"}   # retirés de la vente (8 et 10 déc. 2026, demande du propriétaire) : ceux qui l'ont le gardent et le voient
+RETIRED = set()                     # packs retirés de la vente mais gardés par leurs acheteurs (aucun en ce moment)
 
 
 def hidden(live):
     """Objets et packs invisibles : packs pas sortis ou retirés, leurs pièces, et les objets seuls d'une collection sans pack sorti."""
-    out = {p for p in PACKS if p not in live or p in RETIRED}
+    out = {p for p in PACKS if p not in live or p in RETIRED} | EVENT_ITEMS
     shown = {i for p in live - RETIRED for i in PACKS[p]}
     for item in ITEMS:
         if any(item in v for v in PACKS.values()):
@@ -235,7 +226,7 @@ def grant(conn, user_id, delta, reason):
 def buy(engine, user_id, item):
     """Achat tout-ou-rien : pas déjà possédé, solde suffisant, débit et objet dans la même transaction."""
     price = PACK_PRICES.get(item) or ITEMS.get(item)
-    if price is None:
+    if price is None or item in EVENT_ITEMS:
         return "unknown"
     with engine.begin() as conn:
         rows = conn.execute(text("SELECT item FROM user_items WHERE user_id=:u"), {"u": user_id}).fetchall()
@@ -251,6 +242,91 @@ def buy(engine, user_id, item):
         _log(conn, user_id, -price, "achat " + item)
     return "ok"
 
+
+def event_open(ev, now=None):
+    day = time.strftime("%Y-%m-%d", time.gmtime((time.time() if now is None else now) + PARIS_WINTER))
+    return ev["start"] <= day <= ev["end"]
+
+
+def claim_event(engine, user_id, eid, now=None):
+    ev = EVENTS.get(eid)
+    if not ev:
+        return "unknown"
+    if not event_open(ev, now):
+        return "closed"
+    with engine.begin() as conn:
+        have = {r.item for r in conn.execute(text("SELECT item FROM user_items WHERE user_id=:u"), {"u": user_id}).fetchall()}
+        new = [i for i in ev["items"] if i not in have]
+        if not new:
+            return "owned"
+        for i in new:
+            conn.execute(text("INSERT INTO user_items (user_id, item, created) VALUES (:u,:i,:c)"), {"u": user_id, "i": i, "c": _stamp()})
+    return "ok"
+
+
+def mystery(engine, q, user_id, now=None):
+    """Pack mystère : un objet au hasard parmi ceux en vente que la personne n'a pas, débit et objet dans la même transaction."""
+    off = hidden(live_packs(q, now))
+    with engine.begin() as conn:
+        rows = conn.execute(text("SELECT item FROM user_items WHERE user_id=:u"), {"u": user_id}).fetchall()
+        mine = _expand(rows)
+        pool = [i for i in ITEMS if i not in off and i not in mine and not (i in LIMITED and not is_open(now)) and not i.startswith("theme:")]
+        if not pool:
+            return "empty", None
+        done = conn.execute(text("UPDATE users SET credits=credits-:p WHERE id=:u AND COALESCE(credits,0)>=:p"), {"p": MYSTERY_PRICE, "u": user_id})
+        if done.rowcount != 1:
+            return "poor", None
+        item = secrets.SystemRandom().choice(pool)
+        conn.execute(text("INSERT INTO user_items (user_id, item, created) VALUES (:u,:i,:c)"), {"u": user_id, "i": item, "c": _stamp()})
+        _log(conn, user_id, -MYSTERY_PRICE, "pack mystère " + item)
+    return "ok", item
+
+
+# Packs supprimés le 10 déc. 2026 à la demande du propriétaire : plus vendus, plus affichés, plus portables.
+# Chaque acheteur récupère une fois les crédits de ce qu'il possédait (prix du pack s'il l'avait en entier, sinon prix de chaque objet).
+REMOVED = {
+    'retro-future': (500, {'frame:rf-casque': 300, 'pframe:rf-cockpit': 300, 'effect:rf-hyperespace': 250, 'pcard:rf-station': 200, 'name:rf-holo': 100, 'cur:rf-fusee': 150, 'trail:rf-propulsion': 150}),
+    'rl-drop': (600, {'frame:rl-import': 300, 'frame:rl-exotique': 300, 'frame:rl-marche-noir': 300, 'pframe:rl-drop': 300, 'effect:rl-ouverture': 250, 'pcard:rl-arene': 200, 'name:rl-exotique': 100, 'cur:rl-caisse': 150, 'trail:rl-etincelles': 150}),
+    'neon-chaos': (500, {'frame:nc-glitch': 300, 'pframe:nc-graffiti': 300, 'effect:nc-surtension': 250, 'pcard:nc-ruelle': 200, 'name:nc-acide': 100, 'cur:nc-eclair': 150, 'trail:nc-pixels': 150}),
+    'uhq': (500, {'frame:uq-casque': 300, 'pframe:uq-setup': 300, 'effect:uq-allume': 250, 'pcard:uq-bureau': 200, 'name:uq-rgb': 100, 'cur:uq-micro': 150, 'trail:uq-touches': 150}),
+    'pole-position': (500, {'frame:po-damier': 300, 'pframe:po-grille': 300, 'effect:po-depart': 250, 'pcard:po-circuit': 200, 'name:po-pole': 100, 'cur:po-monoplace': 150, 'trail:po-vitesse': 150}),
+}
+REMOVED_IDS = set(REMOVED) | {j for _, its in REMOVED.values() for i in its for j in (i, "banner:" + i.split(":", 1)[1] if i.startswith("pcard:") else i)}
+
+
+def _in(ids):
+    return ",".join(f":i{n}" for n in range(len(ids))), {f"i{n}": v for n, v in enumerate(ids)}
+
+
+def refund_removed(engine):
+    """Rembourse et retire les objets des packs supprimés. Rejouable sans risque : ce qui est remboursé est effacé dans la même transaction."""
+    done, ids = [], sorted(REMOVED_IDS)
+    marks, params = _in(ids)
+    with engine.begin() as conn:
+        rows = conn.execute(text(f"SELECT user_id, item FROM user_items WHERE item IN ({marks})"), params).fetchall()
+        gifts = conn.execute(text(f"SELECT id, sender, cost FROM gifts WHERE status='pending' AND ref IN ({marks})"), params).fetchall()
+    by = {}
+    for r in rows:
+        by.setdefault(r.user_id, set()).add("pcard:" + r.item.split(":", 1)[1] if r.item.startswith("banner:") else r.item)
+    for uid, items in by.items():
+        total = 0
+        for p, (price, its) in REMOVED.items():
+            if p in items:
+                total += price
+                items -= set(its)
+        total += sum(its[i] for _, its in REMOVED.values() for i in items if i in its)
+        with engine.begin() as conn:
+            gone = conn.execute(text(f"DELETE FROM user_items WHERE user_id=:u AND item IN ({marks})"), dict(params, u=uid)).rowcount
+            if gone and total:
+                grant(conn, uid, total, "remboursement packs retirés")
+        if gone and total:
+            done.append((uid, total))
+    for g in gifts:                                  # cadeau pas encore ouvert : l'expéditeur récupère ses crédits
+        with engine.begin() as conn:
+            if conn.execute(text("UPDATE gifts SET status='void', opened=:t WHERE id=:i AND status='pending'"),
+                            {"t": _stamp(), "i": g.id}).rowcount == 1 and g.cost:
+                grant(conn, g.sender, g.cost, "remboursement cadeau")
+    return done
 
 def catalog(q, owned=(), now=None):
     """Ce que la boutique montre : seulement les packs sortis (et ce que la personne possède déjà)."""
@@ -268,7 +344,9 @@ def catalog(q, owned=(), now=None):
             "packs": {k: {"price": PACK_PRICES[k], "items": list(v)} for k, v in PACKS.items() if k not in off},
             "collections": [c for c in cols if c["items"] or c["packs"]],
             "assets": sorted(p for p in live if (p not in off or p in kept) and os.path.isfile(os.path.join(ASSETS, p + ".js"))),
-            "kept": kept}   # pack retiré dont la personne a des objets : ses dessins restent chargés (sans le remettre en vente)   # pack retiré : son fichier n'est plus téléchargé par la boutique (sauf pour qui l'a)
+            "kept": kept, "mystery": MYSTERY_PRICE,
+            "events": [{"id": k, "name": v["name"], "end": v["end"], "items": [i for i in v["items"] if not i.startswith("event:")],
+                        "claimed": all(i in owned for i in v["items"])} for k, v in EVENTS.items() if event_open(v, now)]}   # pack retiré dont la personne a des objets : ses dessins restent chargés (sans le remettre en vente)   # pack retiré : son fichier n'est plus téléchargé par la boutique (sauf pour qui l'a)
 
 
 def register_christmas_shop(app, *, engine, q, q1, body, err, require_auth, require_admin):
@@ -281,6 +359,35 @@ def register_christmas_shop(app, *, engine, q, q1, body, err, require_auth, requ
     def christmas_state():
         u, e = require_auth()
         return jsonify(dict(catalog(q), credits=0, owned=[]) if e else state(u["sub"]))
+
+    @app.post("/api/shop/christmas/mystery")
+    def christmas_mystery():
+        u, e = require_auth()
+        if e:
+            return e
+        try:
+            result, item = mystery(engine, q, u["sub"])
+        except IntegrityError:
+            return err("Réessaie dans un instant", 409)
+        if result == "empty":
+            return err("Tu as déjà tous les objets en vente !", 409)
+        if result == "poor":
+            return err("Pas assez de crédits", 402)
+        return jsonify(dict(state(u["sub"]), won=item))
+
+    @app.post("/api/events/claim")
+    def event_claim():
+        u, e = require_auth()
+        if e:
+            return e
+        result = claim_event(engine, u["sub"], str(body().get("event") or ""))
+        if result == "unknown":
+            return err("Événement introuvable", 404)
+        if result == "closed":
+            return err("Cet événement est terminé", 410)
+        if result == "owned":
+            return err("Déjà récupéré", 409)
+        return jsonify(state(u["sub"]))
 
     @app.get("/packs/<pack>.js")
     def pack_asset(pack):

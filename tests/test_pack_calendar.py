@@ -124,18 +124,22 @@ def test_every_pack_is_on_sale_and_has_its_drawings(app, make_client):
     assert len(weekly) >= 17 and set(shop["assets"]) == weekly     # les packs de base peuvent aussi avoir leur fichier (v4)
 
 
-def test_retired_pack_is_no_longer_sold_but_owners_keep_it(app, make_client, signup):
+def test_removed_packs_are_gone_and_buyers_get_their_credits_back_once(app, make_client, signup):
     c = make_client(); signup(c, "r@example.com", "rita")
-    app.x("UPDATE users SET credits=5000 WHERE email='r@example.com'")
-    shop = c.get("/api/shop/christmas").get_json()
-    assert "retro-future" not in shop["packs"] and "frame:rf-casque" not in shop["items"]
-    assert c.post("/api/shop/christmas/buy", json={"item": "retro-future"}).status_code == 404
+    signup(make_client(), "s@example.com", "sami")
     uid = app.q1("SELECT id FROM users WHERE email='r@example.com'").id
-    app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'retro-future','x')", u=uid)
+    sid = app.q1("SELECT id FROM users WHERE email='s@example.com'").id
+    app.x("UPDATE users SET credits=10 WHERE id=:u", u=uid)
+    app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'retro-future','x')", u=uid)       # pack entier : 500
+    app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'frame:po-damier','x')", u=uid)   # objet seul : 300
+    app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'frame:sk-branche','x')", u=uid)    # objet gardé
+    app.x("INSERT INTO gifts (id,sender,recipient,kind,ref,cost,status,created) VALUES ('g1',:s,:u,'item','frame:uq-casque',300,'pending','x')", s=sid, u=uid)
+    assert dict(christmas_shop.refund_removed(app.engine)) == {uid: 800}
+    assert christmas_shop.refund_removed(app.engine) == []                                     # une seule fois
+    assert app.q1("SELECT credits FROM users WHERE id=:u", u=uid).credits == 810
+    assert app.q1("SELECT credits FROM users WHERE id=:u", u=sid).credits == 300               # cadeau pas ouvert : rendu à l'expéditeur
+    assert [r.item for r in app.q("SELECT item FROM user_items WHERE user_id=:u", u=uid)] == ["frame:sk-branche"]
     shop = c.get("/api/shop/christmas").get_json()
-    assert "frame:rf-casque" in shop["owned"] and "frame:rf-casque" in shop["items"]    # l'acheteur le voit toujours
-    assert "retro-future" in shop["assets"] and "frame:rf-casque" in shop["kept"]["retro-future"]   # et ses dessins se chargent (noms et aperçus)
-    assert "retro-future" not in shop["packs"]                                            # sans être remis en vente
-    assert "retro-future" not in make_client().get("/api/shop/christmas").get_json()["assets"]   # les autres ne le téléchargent pas
-    assert c.patch("/api/auth/me", json={"cos": {"frame": "rf-casque"}}).get_json()["cos"].get("frame") == "rf-casque"
-    assert make_client().get("/packs/retro-future.js").status_code == 200                  # ses dessins restent servis
+    assert not any(i.split(":", 1)[1][:3] in ("uq-", "po-", "rl-", "nc-", "rf-") for i in list(shop["items"]) + list(shop["owned"]))
+    assert c.patch("/api/auth/me", json={"cos": {"frame": "rf-casque"}}).get_json()["cos"].get("frame") != "rf-casque"
+    assert make_client().get("/packs/retro-future.js").status_code == 404

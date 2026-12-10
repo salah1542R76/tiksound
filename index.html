@@ -232,6 +232,18 @@ html[data-motion=off] .prem-btn::after{animation:none;display:none}
 @keyframes splin{from{opacity:0;transform:translateY(10px) scale(.96)}}
 .pbox{position:relative}
 .pcd{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;overflow:hidden}.pcd::before,.pcd::after{content:"";position:absolute;inset:0}
+.pbg{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;overflow:hidden}.pbox.hpbg{background:#0a0a12!important}.pbox.hpbg>.phd,.pbox.hpbg>.pbd,.pbox.hpbg>.banner{position:relative;z-index:1}.pzpbg{position:relative;overflow:hidden;background:#0a0a12}
+.pbg-aurore{background:radial-gradient(60% 50% at 20% 30%,#22d3ee88,transparent 70%),radial-gradient(50% 60% at 80% 20%,#a855f788,transparent 70%),radial-gradient(70% 50% at 50% 100%,#10b98177,transparent 70%);background-size:200% 200%;animation:pbgA 14s ease-in-out infinite alternate}
+@keyframes pbgA{0%{background-position:0 0,100% 0,50% 100%}100%{background-position:100% 50%,0 100%,0 0}}
+.pbg-vagues{background:repeating-radial-gradient(circle at 50% 130%,#0ea5e966 0 10px,transparent 10px 26px),linear-gradient(#0c1a3a,#071022);animation:pbgV 6s linear infinite}
+@keyframes pbgV{to{background-position:0 -26px,0 0}}
+.pbg-etoiles{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#c7d2fe,transparent),radial-gradient(1px 1px at 85% 65%,#fff,transparent),radial-gradient(2px 2px at 55% 45%,#fde68a,transparent),linear-gradient(#0b1026,#05060f);background-size:180px 180px,140px 140px,220px 220px,160px 160px,260px 260px,100% 100%;animation:pbgS 40s linear infinite}
+@keyframes pbgS{to{background-position:180px 90px,-140px 70px,220px -110px,-160px 80px,130px 260px,0 0}}
+.pbg-neon{background:conic-gradient(from 0deg at 50% 50%,#ff2bd6,#7c3aed,#06b6d4,#22c55e,#ff2bd6);filter:blur(28px) saturate(1.3);opacity:.55;inset:-30%;animation:pbgN 12s linear infinite}
+@keyframes pbgN{to{transform:rotate(1turn)}}
+.pbg-braise{background:radial-gradient(3px 3px at 15% 90%,#fb923c,transparent),radial-gradient(2px 2px at 45% 95%,#fbbf24,transparent),radial-gradient(3px 3px at 75% 92%,#f97316,transparent),radial-gradient(2px 2px at 90% 97%,#fde047,transparent),linear-gradient(0deg,#3b0a0a,#0f0505 70%);background-size:120px 160px,90px 140px,150px 180px,110px 130px,100% 100%;animation:pbgB 7s linear infinite}
+@keyframes pbgB{to{background-position:20px -160px,-15px -140px,10px -180px,-20px -130px,0 0}}
+@media(prefers-reduced-motion:reduce){.pbg{animation:none!important}}
 .pbox.hpc{background:#0b0b0f!important}.pbox.hpc>.banner{position:relative;z-index:2}.pbox.hpc>.banner.dflt{background:none!important}
 .pfx[style*="--fxu"]::before{background-image:var(--fxu)!important}
 .pzt .pzpc{background:#0b0b0f}.pzpc .pcd{transform:scale(.5);transform-origin:0 0;width:200%;height:200%;inset:auto;left:0;top:0}
@@ -576,6 +588,7 @@ section.has .promo,html[lang=en] .promo{display:none}   /* vidéo en français (
 .pc:hover{box-shadow:var(--sh);border-color:var(--br2)}
 .pc h3{font-size:19px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pc span.a{display:flex;align-items:center;gap:6px}
+.mos.gcv{display:flex;align-items:flex-end;padding:12%;background:linear-gradient(135deg,var(--g1),var(--g2));position:relative}.mos.gcv::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 60% at 85% 10%,rgba(255,255,255,.28),transparent 60%)}.mos.gcv>b{width:auto;height:auto;background:none;place-items:initial;font-family:inherit;position:relative;z-index:1;color:#fff;font-weight:800;font-size:clamp(13px,1.1em,22px);line-height:1.1;text-shadow:0 2px 8px rgba(0,0,0,.35);word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .mos{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:1;border-radius:calc(var(--r)*.75);overflow:hidden;gap:2px;margin-bottom:12px;background:var(--br)}
 .mos>*{position:relative;width:100%;height:100%;overflow:hidden;background:color-mix(in oklab,var(--ac) 14%,var(--cardS));display:grid;place-items:center;font:800 24px var(--fd);color:color-mix(in oklab,var(--ac) 70%,var(--mut));font-style:normal}
 .mos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -756,7 +769,7 @@ html.playing .np-viz i{animation-play-state:running}
 .sheet .sub{color:var(--mut);font-size:14px;margin-bottom:16px}
 .sr{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--br);border-radius:calc(var(--r) + 2px);padding:10px;margin-bottom:8px;transition:border-color .15s}
 .sr:hover{border-color:var(--br2)}.sr.on{border-color:var(--ac)}
-.sr .mos,.sr .smart{width:50px;margin:0;border-radius:12px;flex:none}.sr .mos>*{font-size:13px}
+.sr .mos,.sr .smart{width:50px;margin:0;border-radius:12px;flex:none}.sr .mos>*{font-size:13px}.sr .mos.gcv,.pin .mos.gcv{padding:6px}.sr .mos.gcv>b,.pin .mos.gcv>b{font-size:8px;-webkit-line-clamp:3}
 .sr small{display:block;color:var(--mut)}
 .ck{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--br);font-weight:700;transition:background .2s,transform .3s cubic-bezier(.3,1.5,.5,1)}
 .sr.on .ck{background:var(--ac);color:var(--on);transform:rotate(360deg)}
@@ -785,7 +798,37 @@ html.playing .np-viz i{animation-play-state:running}
 .th.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .thp{width:100%;aspect-ratio:1.3;border-radius:10px;display:flex;align-items:flex-end;gap:4px;padding:6px;border:1px solid #8883}
 .thp i{flex:1;height:40%;border-radius:4px}.thp i:last-child{height:70%}
-#header-bell{position:relative;overflow:visible}#header-bell>.rip{display:none}   /* .icon-btn coupe ce qui dépasse : le compteur rouge était tronqué */
+#header-bell,#header-dm{position:relative;overflow:visible}#header-bell>.rip,#header-dm>.rip{display:none}
+#header-dm[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#f23f43;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
+@media(max-width:900px){#header-dm{width:36px;height:36px}}
+.rx-sum{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:999px;border:1px solid var(--br);background:transparent;color:var(--tx);font-size:13px;flex:none;cursor:pointer}.rx-sum span{font-size:11.5px;color:var(--mut)}
+.pv-h{display:flex;gap:14px;align-items:center;margin-bottom:12px}.pv-h .cv{width:84px;height:84px;flex:none;border-radius:12px}.pv-h .m{min-width:0}.pv-h .t{font-weight:700;font-size:17px}
+.rx{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.rx-b{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;border:1px solid var(--br2);background:var(--card);color:var(--tx);font-size:17px;cursor:pointer;transition:transform .15s}.rx-b span{font-size:12px;color:var(--mut);min-width:6px}.rx-b.on{border-color:var(--ac);background:color-mix(in oklab,var(--ac) 18%,transparent)}.rx-b:active{transform:scale(.92)}
+.cm-list{display:flex;flex-direction:column;gap:12px;max-height:46vh;overflow:auto;margin-bottom:12px}.cm{display:flex;gap:10px;align-items:flex-start}.cm-b{flex:1;min-width:0}.cm-b p{margin:3px 0 0;white-space:pre-wrap;word-break:break-word}.cm-b a,.mention{color:var(--ac);text-decoration:none;font-weight:600}
+.cm-f{display:flex;gap:8px}.cm-f input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1px solid var(--br2);background:transparent;color:var(--tx);font:inherit}@media(max-width:760px){.cm-f input{font-size:16px}}
+.dm-list{display:flex;flex-direction:column;gap:8px;max-height:52vh;min-height:120px;overflow:auto;margin-bottom:12px;padding:2px}.dm-m{align-self:flex-start;max-width:82%;padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--card);border:1px solid var(--br)}.dm-m.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:color-mix(in oklab,var(--ac) 22%,var(--card))}.dm-m p{margin:0 0 3px;white-space:pre-wrap;word-break:break-word}.dm-m>.a{font-size:11px}
+.dm-t{display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px;border:1px solid var(--br);background:transparent;color:var(--tx);cursor:pointer;margin:2px 0 4px;max-width:260px;text-align:left}.dm-t .cv{width:40px;height:40px;flex:none;border-radius:8px}.dm-t .ell{display:flex;flex-direction:column;min-width:0}
+.dm-np{display:block;width:100%;text-align:left;padding:8px 12px;margin-bottom:10px;border-radius:12px;border:1px solid var(--br);background:transparent;color:var(--tx);cursor:pointer}.dm-n{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#f23f43;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+#roompill{position:fixed;right:16px;bottom:calc(var(--pb,90px) + 14px);z-index:60;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;border:0;background:var(--ac);color:#000;font-weight:700;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
+.room-code{font-size:30px;font-weight:800;letter-spacing:.18em;text-align:center;padding:14px;margin:10px 0;border-radius:14px;border:1px dashed var(--br2);word-break:break-all}.room-m{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.pbox.np-tint{box-shadow:0 0 0 1px color-mix(in oklab,var(--ac) 45%,transparent),0 18px 60px -20px color-mix(in oklab,var(--ac) 60%,transparent);transition:box-shadow .6s}
+.np-live{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 0;padding:10px 14px;border-radius:14px;border:1px solid var(--br);background:var(--card);color:var(--tx);cursor:pointer;text-align:left;font:inherit}.np-dot{width:9px;height:9px;border-radius:50%;background:#23a55a;box-shadow:0 0 0 4px rgba(35,165,90,.2);flex:none;animation:npd 1.6s infinite}@keyframes npd{50%{box-shadow:0 0 0 7px rgba(35,165,90,0)}}
+.pm-card{display:flex;align-items:center;gap:12px;margin-top:14px;padding:10px 12px}.pm-card .cv{width:52px;height:52px;flex:none;border-radius:10px}.pm-card .m{flex:1;min-width:0}.pub-tabs{margin:22px 0 14px}
+.ev-card{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:14px 0}.ev-card .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ev-art{width:56px;height:56px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:30px;background:radial-gradient(circle at 30% 25%,#3b2a6b,#0d0a1f)}
+.my-box{font-size:30px;font-weight:900;color:#fff;background:conic-gradient(from 20deg,#ff5fa2,#7c5cff,#00c6ff,#38ef7d,#ffd200,#ff5fa2);text-shadow:0 2px 6px rgba(0,0,0,.4);animation:myb 3s ease-in-out infinite}@keyframes myb{50%{transform:rotate(-6deg) scale(1.05)}}
+.my-shake{animation:mys .6s}@keyframes mys{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@media(prefers-reduced-motion:reduce){.my-box,.my-shake{animation:none}}
+.nf-ev-minuit{background:linear-gradient(100deg,#fff7d1 0%,#f5c542 30%,#fffbe8 45%,#d4a017 60%,#fff2b3 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 5px #f5c54288);animation:nfm 3.2s linear infinite}@keyframes nfm{to{background-position:-220% 0}}
+@media(prefers-reduced-motion:reduce){.nf-ev-minuit{animation:none}}
+.vmic.on{color:#f23f43;animation:npd 1.2s infinite}.search-bar .vmic{flex:none}
+.rc{min-height:380px;display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:20px;background:linear-gradient(160deg,hsl(var(--h) 70% 30%),hsl(calc(var(--h) + 60) 70% 14%));color:#fff}
+.rc-bars{display:flex;gap:4px}.rc-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}.rc-bars i.on{background:#fff}
+.rc-s{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;animation:rcIn .45s ease}.rc-s .eyebrow{color:rgba(255,255,255,.8)}@keyframes rcIn{from{opacity:0;transform:translateY(14px)}}
+.rc-big{font-size:clamp(48px,14vw,84px);font-weight:900;line-height:1}.rc-t{font-size:22px;font-weight:800}.rc-cv .cv{width:140px;height:140px;border-radius:16px}
+.rc-l{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:17px}.rc-l li{display:flex;justify-content:space-between;gap:12px}.rc-l .a{color:rgba(255,255,255,.75)}
+.rc-nav{display:flex;justify-content:space-between}
+@media(prefers-reduced-motion:reduce){.rc-s{animation:none}}
+.lb-me{padding:10px 14px;border-radius:12px;background:color-mix(in oklab,var(--ac) 16%,transparent);margin:8px 0 12px;font-weight:600}.lb-r{width:30px;text-align:center;font-weight:800}   /* .icon-btn coupe ce qui dépasse : le compteur rouge était tronqué */
 #header-bell[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#f23f43;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;line-height:1}
 .row.notif{display:flex;align-items:center;gap:10px;width:100%;text-align:left}.row.notif.new{background:color-mix(in oklab,var(--ac) 10%,transparent)}
 @media(max-width:900px){#header-bell{width:36px;height:36px}}
@@ -1089,6 +1132,7 @@ html[data-motion=off] .gfx *{animation:none!important}
     <button class="icon-btn ring" id="inst" hidden onclick="installApp()" aria-label="Installer l'application" title="Installer l'app" data-i="dl"></button>
     <button id="header-custom" class="icon-btn ring" onclick="openCustom()" aria-label="Personnaliser" title="Personnaliser" data-i="palette"></button>
     <button id="mobile-search" type="button" class="icon-btn ring" onclick="focusSearch()" aria-label="Chercher un son" aria-controls="add-search" data-i="search"></button>
+    <button id="header-dm" class="icon-btn ring" hidden onclick="openInbox()" aria-label="Messages" title="Messages" data-i="chat"></button>
     <button id="header-bell" class="icon-btn ring" hidden onclick="openNotifs()" aria-label="Notifications" title="Notifications" data-i="bell"></button>
     <a href="#boutique" id="header-shop" class="icon-btn ring" aria-label="Boutique" title="Boutique" data-i="bag"></a>
     <a href="#profil" id="header-profile" class="icon-btn ring" aria-label="Profil" title="Profil" data-i="user"></a>
@@ -1136,6 +1180,7 @@ html[data-motion=off] .gfx *{animation:none!important}
       <span data-i="search" data-s="18" aria-hidden="true"></span>
       <input id="fq" type="search" autocomplete="off" oninput="findInput()" onfocus="findRecent()" onkeydown="searchKey(event)" enterkeyhint="search" maxlength="100" placeholder="Titre ou artiste" aria-label="Chercher un son">
       <button class="icon-btn" type="button" id="fclear" onclick="clearSearch()" aria-label="Effacer la recherche" data-i="x" data-s="16" hidden></button>
+      <button class="icon-btn vmic" type="button" onclick="voiceSearch('fq')" aria-label="Recherche vocale" title="Recherche vocale" data-i="mic" data-s="18" hidden></button>
       <button class="btn sm" type="submit" id="fgo">Chercher</button>
     </div>
     <div id="fpanel" hidden><div id="frec"></div><div id="fres" aria-live="polite"></div></div>
@@ -1153,7 +1198,7 @@ html[data-motion=off] .gfx *{animation:none!important}
   <div id="add-recent"></div>
   <details id="playlist-import" class="gcard" style="margin-top:22px;padding:18px;border-radius:20px">
     <summary>Importer une playlist</summary>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><input id="spurl" placeholder="Lien de la playlist" aria-label="Lien de la playlist" style="flex:1 1 220px;min-width:0;padding:13px 16px;border-radius:14px;border:1px solid var(--br2);background:transparent;color:inherit"><button class="btn" id="spgo" onclick="importSpotify()">Importer</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><input id="spurl" placeholder="Lien Spotify, Deezer ou Apple Music" aria-label="Lien de la playlist" style="flex:1 1 220px;min-width:0;padding:13px 16px;border-radius:14px;border:1px solid var(--br2);background:transparent;color:inherit"><button class="btn" id="spgo" onclick="importSpotify()">Importer</button></div>
   </details>
 </section>
 
@@ -1175,6 +1220,7 @@ html[data-motion=off] .gfx *{animation:none!important}
   <div class="comm" id="comm"></div>
   <div class="search-bar"><span data-i="search"></span>
     <input id="dq" type="search" placeholder="Rechercher un utilisateur ou une playlist…" oninput="searchAll()" aria-label="Rechercher">
+    <button class="icon-btn vmic" type="button" onclick="voiceSearch('dq')" aria-label="Recherche vocale" title="Recherche vocale" data-i="mic" data-s="18" hidden></button>
   </div>
   <div id="discover-results"></div>
   <div id="posts-wrap"></div>
@@ -1288,7 +1334,7 @@ html[data-motion=off] .gfx *{animation:none!important}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=47"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=48"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1557,7 +1603,7 @@ function xmAssets(list){
 let XMG=0;                                  // une réponse partie avant un achat ne doit pas l'effacer
 async function xmLoad(){
   XMAS.loaded=true; const g=++XMG;
-  try{ const d=await api("/api/shop/christmas"); if(g!==XMG) return; XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]};
+  try{ const d=await api("/api/shop/christmas"); if(g!==XMG) return; XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[],events:d.events||[],mystery:d.mystery||200};
     XM_ALL=d.assets||[]; XM_ALL.forEach(id=>(XMAS.packs[id]?.items||[]).forEach(i=>{ XM_PFX[i.split(":")[1]]=id; })); Object.entries(d.kept||{}).forEach(([id,its])=>its.forEach(i=>{ XM_PFX[i.split(":")[1]]=id; }));   // pack retiré qu'on possède
     xmNeed(Object.assign({cur:uiv("cur"),trail:uiv("trail"),tc:(WINTER_THEMES[shopActive()]||{}).cursor},cosOf(ME)));
     if(pzOn()) xmAssets(XM_ALL); }
@@ -1629,7 +1675,10 @@ function xmShopBody(){
     return `<button type="button" class="dc-chip" data-pk="${colPk(c)}" onclick="document.getElementById('col-${c.id}')?.scrollIntoView({behavior:'smooth',block:'start'})">${b?`<i class="banner bn-${b}"></i>`:""}${esc(_t(c.name))}</button>`; }).join("");
   return `<div class="xm-head"><div><h2 class="shop-h2">${_t("Collections")}</h2><p class="a">${_t("Achetées avec les crédits des quêtes, gardées pour toujours, même sans Wave.")}</p></div>
     ${ME?`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="xm-bal">❄ ${_t("{0} crédits",XMAS.credits)}</span><button class="btn alt sm" onclick="openGiftHistory()">${I("gift",15)}${_t("Cadeaux")}</button></span>`:`<button class="btn sm" onclick="openAuth()">${_t("Se connecter")}</button>`}</div>
-    ${ME?`<div id="quests" class="gcard">${questsHTML()}</div>`:""}<div class="dc-navw"><button type="button" class="dc-arr p" aria-label="${_t("Collections précédentes")}" onclick="dcNav(this,-1)">‹</button><nav class="dc-nav" aria-label="${_t("Collections")}" onscroll="dcEdge(this)" onwheel="dcWheel(event,this)">${nav}</nav><button type="button" class="dc-arr n" aria-label="${_t("Collections suivantes")}" onclick="dcNav(this,1)">›</button></div>${cols}`;
+    ${ME?`<div id="quests" class="gcard">${questsHTML()}</div>`:""}
+    ${(XMAS.events||[]).map(ev=>`<div class="ev-card gcard"><div class="ev-art">🎆</div><div class="m"><span class="eyebrow">${_t("Événement")} · ${_t("jusqu'au {0}",new Date(ev.end+"T12:00:00").toLocaleDateString(LOC,{day:"numeric",month:"long"}))}</span><b>${esc(_t(ev.name))}</b><span class="a">${_t("Un style de pseudo doré et un badge exclusifs, offerts à qui passe pendant l'événement.")}</span></div>${ev.claimed?`<span class="shop-tag">✓ ${_t("Récupéré")}</span>`:ME?`<button class="btn sm" onclick="eventClaim(${js(ev.id)},this)">${_t("Récupérer")}</button>`:`<button class="btn sm" onclick="openAuth()">${_t("Se connecter")}</button>`}</div>`).join("")}
+    ${ME?`<div class="ev-card gcard my-card"><div class="ev-art my-box">?</div><div class="m"><span class="eyebrow">${_t("Pack mystère")}</span><b>${_t("Un objet au hasard")}</b><span class="a">${_t("Un objet de la boutique que tu n'as pas encore, tiré au sort.")}</span></div><button class="btn sm" onclick="mysteryOpen(this)">❄ ${XMAS.mystery||200}</button></div>`:""}
+    <div class="dc-navw"><button type="button" class="dc-arr p" aria-label="${_t("Collections précédentes")}" onclick="dcNav(this,-1)">‹</button><nav class="dc-nav" aria-label="${_t("Collections")}" onscroll="dcEdge(this)" onwheel="dcWheel(event,this)">${nav}</nav><button type="button" class="dc-arr n" aria-label="${_t("Collections suivantes")}" onclick="dcNav(this,1)">›</button></div>${cols}`;
 }
 
 // ── Wave (l'abonnement) : logo, page, crédits du mois ; cadeaux entre utilisateurs (envoi, boîte animée, historique)
@@ -1794,7 +1843,7 @@ let QUESTS=null;
 function questsHTML(){
   if(!QUESTS) return "";
   const days=Math.max(1,Math.ceil((QUESTS.reset*1000-Date.now())/86400000));
-  return `<div class="q-head"><b>${_t("Quêtes de la semaine")}</b><span class="a">${days>1?_t("Nouvelles quêtes dans {0} jours",days):_t("Nouvelles quêtes demain")}</span></div>
+  return `<div class="q-head"><b>${_t("Quêtes de la semaine")}</b><button class="chip" onclick="openLeaderboard()">🏆 ${_t("Classement")}</button><span class="a">${days>1?_t("Nouvelles quêtes dans {0} jours",days):_t("Nouvelles quêtes demain")}</span></div>
     ${QUESTS.quests.map(q=>`<div class="q-row${q.claimed?" done":""}"><div class="q-tx"><span>${esc(q.label)}</span><span class="q-bar"><i style="width:${Math.round(q.value/q.goal*100)}%"></i></span><span class="a">${q.value} / ${q.goal}</span></div>
       ${q.claimed?`<span class="shop-tag">✓ ${_t("Récupéré")}</span>`:q.value>=q.goal?`<button class="btn sm" onclick="questClaim('${q.id}',this)">${_t("Récupérer {0}",q.reward)}</button>`:`<span class="shop-tag lock">❄ ${q.reward}</span>`}</div>`).join("")}`;
 }
@@ -1816,6 +1865,25 @@ function questBeat(){
   api("/api/quests/beat",{method:"POST",body:{url:t.url||"",fx:au===au2||au.playbackRate!==1}}).catch(()=>{});
 }
 setInterval(questBeat,60000);
+async function mysteryOpen(btn){
+  if(!ME) return openAuth();
+  if(!await askConfirm(_t("Ouvrir un pack mystère ?"),_t("{0} crédits pour un objet au hasard que tu n'as pas encore.",XMAS.mystery||200),_t("Ouvrir"))) return;
+  btn.disabled=true; XMG++;
+  try{ const d=await api("/api/shop/christmas/mystery",{method:"POST"});
+    XMAS.owned=new Set(d.owned||[]); XMAS.credits=d.credits; ME.credits=d.credits;
+    const [k,v]=d.won.split(/:(.*)/), pk=XM_PFX[v]; if(pk) xmAssets([pk]);
+    $("#theme-shop")?.classList.add("my-shake"); setTimeout(()=>$("#theme-shop")?.classList.remove("my-shake"),700);
+    setTimeout(()=>{ reward("🎲",_t("Pack mystère : {0} !",xmLabel(k,v)),XM_KIND[k]||""); toast(_t("Ajouté à ta collection"),{type:"ok",action:_t("Équiper"),fn:()=>xmEquip(d.won)}); },650);
+  }catch(e){ toast(e.message,{type:"err"}); }
+  btn.disabled=false; xmDraw(1);
+}
+async function eventClaim(id,btn){
+  btn.disabled=true; XMG++;
+  try{ const d=await api("/api/events/claim",{method:"POST",body:{event:id}}); XMAS.owned=new Set(d.owned||[]); XMAS.events=d.events||[];
+    reward("🎆",_t("Nouvel An 2027"),_t("Style de pseudo « Minuit doré » et badge ajoutés")); xmEquip("name:ev-minuit"); badgeCheck&&setTimeout(checkMe,600); }
+  catch(e){ toast(e.message,{type:"err"}); btn.disabled=false; }
+  xmDraw(1);
+}
 async function xmBuy(id,btn){
   if(!ME) return openAuth();
   btn.disabled=true; XMG++;
@@ -1904,7 +1972,8 @@ const premUI=(k,v)=>(PREM_UI[k]&&PREM_UI[k].has(v))||(k==="accent2"&&!!v)||(k===
 const UI_DEF  = {theme:"dark",accent:"#dcdce0",accent2:"",autoAcc:false,bg:"plain",grain:false,blur:18,radius:16,size:"m",font:"sys",motion:true,haptic:true,sfx:true,sfxv:60,cover:"square",view:"grid",sort:"recent",filter:"all",bgo:50,bgb:0,hasBg:false,syncUI:null,zoom:100,card:"flat",navl:true,viz:true,npbg:"cover",trail:"off",cur:"def",curw:8,tbg:"",amb:"off",glow:false,trc:"",curc:"",home:{}};
 // Animations : réglage de l'appli ET préférence « réduire les animations » du système (sans toucher au réglage enregistré)
 const RM=matchMedia("(prefers-reduced-motion: reduce)"), motionOn=()=>S.ui.motion&&!RM.matches;
-const RATES   = {"1":[1,true,_t("Vitesse normale")],"0.75":[.75,true,(.75).toLocaleString(LOC)+"×"],"1.25":[1.25,true,(1.25).toLocaleString(LOC)+"×"],"1.5":[1.5,true,(1.5).toLocaleString(LOC)+"×"],"2":[2,true,"2×"],"slowed":[.85,false,"Slowed"],"spedup":[1.25,false,"Sped up"],"uslow":[.7,false,"Ultra slowed"],"uspeed":[1.5,false,"Ultra sped up"],"slowrev":[.85,false,"Slowed + reverb"]};
+const RATES   = {"1":[1,true,_t("Vitesse normale")],"0.75":[.75,true,(.75).toLocaleString(LOC)+"×"],"1.25":[1.25,true,(1.25).toLocaleString(LOC)+"×"],"1.5":[1.5,true,(1.5).toLocaleString(LOC)+"×"],"2":[2,true,"2×"],"slowed":[.85,false,"Slowed"],"spedup":[1.25,false,"Sped up"],"uslow":[.7,false,"Ultra slowed"],"uspeed":[1.5,false,"Ultra sped up"],"slowrev":[.85,false,"Slowed + reverb"],"nightcore":[1.25,false,"Nightcore"],"daycore":[.8,false,"Daycore"],"chipmunk":[1.6,false,"Chipmunk"],"vapor":[.8,false,"Vaporwave"]};
+const STYLE_RATES=["slowed","uslow","spedup","uspeed","slowrev","nightcore","daycore","chipmunk","vapor"];
 const TIPS = [
   [_t("Mode plein écran"),_t("Touche la pochette dans le lecteur pour l'ouvrir en grand.")],
   ["Slowed & Sped up",_t("Dans le lecteur plein écran, touche la vitesse pour essayer l'effet « Slowed » ou « Sped up »")],
@@ -1922,6 +1991,8 @@ const P = {
   prev:'<rect x="5" y="5" width="2.6" height="14" rx="1"/><path d="M19 6.1v11.8a1 1 0 01-1.6.8L9.8 12.8a1 1 0 010-1.6l7.6-5.9a1 1 0 011.6.8z"/>',
   next:'<rect x="16.4" y="5" width="2.6" height="14" rx="1"/><path d="M5 6.1v11.8a1 1 0 001.6.8l7.6-5.9a1 1 0 000-1.6L6.6 5.3A1 1 0 005 6.1z"/>',
   bell:'<path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 004 0"/>',
+  chat:'<path d="M5 5h14a1 1 0 011 1v9a1 1 0 01-1 1H10l-4 3.5V16H5a1 1 0 01-1-1V6a1 1 0 011-1z"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>',
   dots:'<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>',
   heart:'<path d="M12 20.5s-8-5-8-10.7A4.4 4.4 0 0112 7.1a4.4 4.4 0 018 2.7c0 5.7-8 10.7-8 10.7z"/>',
   plus:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
@@ -2277,7 +2348,9 @@ function applyUI(){
   const u=S.ui, h=document.documentElement, th=uiv("theme"), bg=uiv("bg"), skin=WINTER_THEMES[shopActive()];
   if(skin){ h.dataset.shopTheme=shopActive(); loadShopStyle(); } else delete h.dataset.shopTheme;
   shopBg(skin?shopActive():"");
-  navIcons(skin?"":th); h.dataset.theme=th; h.dataset.light=!skin&&LIGHT.has(th)?"1":""; h.dataset.bg=skin?"shop":(bg==="image"&&!u.hasBg)?"aurora":bg; h.style.setProperty("--bgo",(u.bgo==null?50:u.bgo)/100); h.style.setProperty("--bgb",(u.bgb||0)+"px"); h.dataset.motion=motionOn()?"on":"off"; h.dataset.grain=u.grain?"on":"off"; h.dataset.cover=u.cover;
+  navIcons(skin?"":th); h.dataset.theme=th;
+  if(!skin&&u.hourTheme){ const hr=new Date().getHours(), day=hr>=7&&hr<20; h.dataset.theme=day?"clair":(LIGHT.has(th)?"dark":th); }
+  h.dataset.light=!skin&&LIGHT.has(h.dataset.theme)?"1":""; h.dataset.bg=skin?"shop":(bg==="image"&&!u.hasBg)?"aurora":bg; h.style.setProperty("--bgo",(u.bgo==null?50:u.bgo)/100); h.style.setProperty("--bgb",(u.bgb||0)+"px"); h.dataset.motion=motionOn()?"on":"off"; h.dataset.grain=u.grain?"on":"off"; h.dataset.cover=u.cover;
   h.dataset.card=u.card||"flat"; h.dataset.navl=u.navl===false?"off":"on"; h.dataset.viz=u.viz===false?"off":"on"; h.dataset.npbg=u.npbg||"cover";
   if(th==="perso"&&u.tbg&&!skin){ const L=lum(u.tbg)>.4, mx=(p,c)=>`color-mix(in oklab,${u.tbg} ${p}%,${c})`;
     Object.entries({"--bg":u.tbg,"--cardS":mx(88,L?"#000":"#fff"),"--card":`color-mix(in oklab,${mx(80,L?"#000":"#fff")} 55%,transparent)`,"--glass":`color-mix(in oklab,${u.tbg} 72%,transparent)`,
@@ -2297,7 +2370,8 @@ function applyUI(){
   applyFx();
 }
 const UI_KEEP=["view","sort","filter","storage","syncUI","hasBg"];   // réglages qui ne sont pas de l'apparence : ni réinitialisés ni annulés
-const UI_SYNC=["trail","cur","amb","glow","trc","curc","curw","tbg","theme","accent","bg","grain","blur","radius","font","motion","cover","bgo","bgb","accent2","autoAcc","zoom","card","navl","viz","npbg","home"];
+setInterval(()=>{ if(S.ui.hourTheme) applyUI(); },300000);   // le thème change tout seul au passage de 7 h / 20 h
+const UI_SYNC=["hourTheme","trail","cur","amb","glow","trc","curc","curw","tbg","theme","accent","bg","grain","blur","radius","font","motion","cover","bgo","bgb","accent2","autoAcc","zoom","card","navl","viz","npbg","home"];
 const syncOn=()=>S.ui.syncUI==null ? matchMedia("(min-width:761px) and (pointer:fine)").matches : !!S.ui.syncUI;
 let uiPushT=null;
 function pushUI(){
@@ -2381,6 +2455,7 @@ function pzPanel(tab){
       <h4>${_t("Fond personnalisé")}</h4><div class="accs"><label class="acc custom ${u.theme==="perso"?"on":""}" style="--c:${esc(u.tbg||"#1a1a2e")}" title="${_t("Fond personnalisé")}">${I("plus",16)}<input type="color" data-k="tbg" value="${esc(u.tbg||"#1a1a2e")}" oninput="this.parentNode.style.setProperty('--c',this.value);setUI('tbg',this.value,1)" onchange="setUI('tbg',this.value)" aria-label="${_t("Fond personnalisé")}"></label></div>
       <div class="cz-row" style="margin-top:12px"><span>${_t("Dégradé de couleurs{0}",star("accent2","x"))}<br><small class="a">${_t("Une 2e couleur pour les boutons</small>")}</span><span style="display:flex;gap:8px;align-items:center"><label class="acc custom ${u.accent2?"on":""}" style="--c:${esc(u.accent2||"#888888")}">${I("plus",16)}<input type="color" value="${esc(u.accent2||"#ff5fa2")}" onchange="setUI('accent2',this.value)" aria-label="${_t("2e couleur")}"></label>${u.accent2?`<button class="chip" onclick="setUI('accent2','')">${_t("Retirer")}</button>`:""}</span></div>
       ${sw("autoAcc",_t("Couleur de la pochette en cours"),_t("La couleur suit le son que tu écoutes"))}
+      ${sw("hourTheme",_t("Suivre l'heure"),_t("Clair de 7 h à 20 h, sombre le soir et la nuit"))}
       ${sw("glow",_t("Lueur des boutons"),_t("Un halo doux à la couleur de l'accent"))}`)+
     box(_t("Police"),"",`<div class="fonts">${Object.entries(FONTS).map(([k,f])=>`<button class="${uiv("font")===k?"on":""}" style="font-family:${esc(f.d)},sans-serif" onclick="setUI('font','${k}')">${f.n}${star("font",k)}</button>`).join("")}</div>`);
   }
@@ -2413,8 +2488,9 @@ function pzPanel(tab){
 const COSF=[["wave-crete",_t("Crête d'écume")]];
 const COSPF=[["wave-houle",_t("Houle nacrée")]];
 const COSE=[["wave-chill",_t("Just Chill")]];
+const COSBG=[["aurore",_t("Aurore")],["vagues",_t("Vagues")],["etoiles",_t("Ciel étoilé")],["neon",_t("Néon")],["braise",_t("Braises")]];
 const COSN=[["wave-ecume",_t("Écume")]];
-const XM={banner:[["xm-magic",_t("Magie de Noël")],["xm-aurora",_t("Aurore glacée")]],frame:[["xm-bonnet",_t("Bonnet de Noël")],["xm-givre",_t("Couronne de givre")],["xm-renne",_t("Bois de renne")],["xm-houx",_t("Couronne de houx")]],pframe:[["xm-guirlande",_t("Guirlande lumineuse")],["xm-frimas",_t("Frimas")]],effect:[["xm-flocons",_t("Gros flocons")],["xm-aurore",_t("Aurore boréale")]],name:[["xm-sucre",_t("Sucre d'orge")],["xm-givre",_t("Givré")]],cur:[["xm-sapin",_t("Sapin illuminé")],["xm-flocon",_t("Flocon")],["xm-sucre",_t("Sucre d'orge")]],trail:[["xm-ampoules",_t("Guirlande")],["xm-flocons",_t("Flocons")]]};
+const XM={banner:[["xm-magic",_t("Magie de Noël")],["xm-aurora",_t("Aurore glacée")]],frame:[["xm-bonnet",_t("Bonnet de Noël")],["xm-givre",_t("Couronne de givre")],["xm-renne",_t("Bois de renne")],["xm-houx",_t("Couronne de houx")]],pframe:[["xm-guirlande",_t("Guirlande lumineuse")],["xm-frimas",_t("Frimas")]],effect:[["xm-flocons",_t("Gros flocons")],["xm-aurore",_t("Aurore boréale")]],name:[["ev-minuit",_t("Minuit doré")],["xm-sucre",_t("Sucre d'orge")],["xm-givre",_t("Givré")]],cur:[["xm-sapin",_t("Sapin illuminé")],["xm-flocon",_t("Flocon")],["xm-sucre",_t("Sucre d'orge")]],trail:[["xm-ampoules",_t("Guirlande")],["xm-flocons",_t("Flocons")]]};
 XM.banner.push(["sk-jardin",_t("Jardin sakura")],["ch-nuages",_t("Nuages kawaii")]);
 XM.frame.push(["sk-branche",_t("Branche de cerisier")],["sk-couronne",_t("Couronne de fleurs")],["ch-oreilles",_t("Oreilles de chaton")],["ch-patounes",_t("Patounes")]);
 XM.pframe.push(["sk-cerisier",_t("Cerisier en fleurs")],["ch-chat",_t("Chat câlin")]);
@@ -2433,11 +2509,17 @@ const BMETAL=[["#f8d2ad","#d4894c","#7a3a12"],["#ffffff","#c9d3e0","#5d6b80"],["
 const bgr=(id,a,b,v)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="${v?0:1}" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
 const BADGES={wave:[_t("Membre Wave"),()=>waveInner()],beta:[_t("Bêta-testeur"),()=>`${bgr("ubb","#d8c2ff","#7c3aed",1)}<path d="M9 2.5h6v1.6h-.8v4.6l5 8.6a2.4 2.4 0 0 1-2.1 3.7H6.9a2.4 2.4 0 0 1-2.1-3.7l5-8.6V4.1H9z" fill="#efe9ff" fill-opacity=".22" stroke="#2e1065" stroke-width="1.2" stroke-linejoin="round"/><path d="M7.3 13.2h9.4l3 5.2a1.3 1.3 0 0 1-1.1 2H5.4a1.3 1.3 0 0 1-1.1-2z" fill="url(#ubb)"/><circle cx="10.4" cy="17" r="1.1" fill="#fff" opacity=".85"/><circle cx="13.7" cy="15.1" r=".7" fill="#fff" opacity=".75"/><circle cx="14.4" cy="18.4" r=".5" fill="#fff" opacity=".65"/><path d="M10.6 5.2v4" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".7"/>`],
   supporter:[_t("Soutien de la première heure"),()=>`${bgr("ubs","#fff2a8","#c2410c")}<path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#ubs)" stroke="#7c2d12" stroke-width="1.2" stroke-linejoin="round"/><path d="M2 9h20M9 9l3-5.5L15 9l-3 12.5zM6 3.5 9 9M18 3.5 15 9" fill="none" stroke="#7c2d12" stroke-width=".8" stroke-linejoin="round" opacity=".5"/><path d="M6 3.5h6L9 9H2z" fill="#fff" opacity=".5"/>`],
+  ny2027:[_t("Nouvel An 2027"),()=>`${bgr("uny","#fff3b0","#d4a017",1)}<circle cx="12" cy="12" r="9.6" fill="#1e1b4b" stroke="#a16207" stroke-width="1.2"/><g stroke="url(#uny)" stroke-width="1.4" stroke-linecap="round"><path d="M12 12V4.5M12 12l5.3-5.3M12 12h7.5M12 12l5.3 5.3M12 12v7.5M12 12l-5.3 5.3M12 12H4.5M12 12 6.7 6.7"/></g><circle cx="12" cy="12" r="2.2" fill="#fff7d1"/><circle cx="17.3" cy="6.7" r="1" fill="#f472b6"/><circle cx="6.7" cy="17.3" r="1" fill="#60a5fa"/>`],
+  fidele:[_t("Fidèle : 30 jours d'affilée"),()=>`${bgr("ufd","#ffd4a8","#ea580c",1)}<path d="M12 21.5c-4.6 0-7.8-3.2-7.8-7.4 0-3.3 2-5.4 3.7-7.4.4 1.9 1.3 3 2.4 3.4-.2-3.1 1.3-5.9 4-7.6-.4 2.6.6 4.4 2.2 6 1.7 1.6 3.3 3.3 3.3 6.1 0 4-3.2 6.9-7.8 6.9z" fill="url(#ufd)" stroke="#7c2d12" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 19.6c-2 0-3.4-1.4-3.4-3.3 0-1.7 1.3-2.8 2.2-4 .3 1.2 1 1.7 1.7 1.8 1.4.9 2.9 2 2.9 3.6 0 1.1-1.3 1.9-3.4 1.9z" fill="#fff3c4"/>`],
+  genereux:[_t("Généreux : 5 cadeaux offerts"),()=>`${bgr("ugn","#bbf7d0","#16a34a",1)}<rect x="3.5" y="9" width="17" height="12" rx="1.8" fill="url(#ugn)" stroke="#14532d" stroke-width="1.1"/><rect x="2.5" y="6.5" width="19" height="4" rx="1.2" fill="#4ade80" stroke="#14532d" stroke-width="1.1"/><path d="M12 6.5V21" stroke="#facc15" stroke-width="2.4"/><path d="M12 6.5C10.5 3 7 2.6 7 4.6c0 1.6 2.7 1.9 5 1.9 2.3 0 5-.3 5-1.9 0-2-3.5-1.6-5 1.9z" fill="#facc15" stroke="#854d0e" stroke-width=".9"/>`],
+  bavard:[_t("Bavard : 50 commentaires"),()=>`${bgr("ubv","#bfdbfe","#2563eb",1)}<path d="M4 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3.5V15H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="url(#ubv)" stroke="#1e3a8a" stroke-width="1.1" stroke-linejoin="round"/><path d="M19.5 8.5H20a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v2.8l-3.4-2.8H11" fill="#e0e7ff" stroke="#1e3a8a" stroke-width="1" stroke-linejoin="round"/><circle cx="6.5" cy="9.5" r="1.1" fill="#fff"/><circle cx="10" cy="9.5" r="1.1" fill="#fff"/><circle cx="13.5" cy="9.5" r="1.1" fill="#fff"/>`],
+  populaire:[_t("Populaire : un son à 25 j'aime"),()=>`${bgr("upp","#fecdd3","#e11d48",1)}<path d="M12 20.8 4.4 13.4a4.8 4.8 0 0 1 6.8-6.8l.8.8.8-.8a4.8 4.8 0 0 1 6.8 6.8z" fill="url(#upp)" stroke="#881337" stroke-width="1.2" stroke-linejoin="round"/><path d="m12 7.6 1.1 2.3 2.5.3-1.8 1.7.5 2.5L12 13.2l-2.3 1.2.5-2.5-1.8-1.7 2.5-.3z" fill="#fff7d1"/>`],
   noel2026:[_t("Noël 2026"),()=>`<defs><radialGradient id="ubn" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9a9a"/><stop offset=".55" stop-color="#e11d48"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient></defs><path d="M12 1.3v2.6" stroke="#a16207" stroke-width="1.2"/><rect x="9.6" y="3.6" width="4.8" height="3" rx=".8" fill="#facc15" stroke="#854d0e" stroke-width=".9"/><circle cx="12" cy="14.4" r="8.1" fill="url(#ubn)" stroke="#5f0f1f" stroke-width="1.1"/><path d="M4.4 13q7.6 3.2 15.2 0" fill="none" stroke="#fde68a" stroke-width="1.3"/><path d="M12 15.9l.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="#fff"/><ellipse cx="9" cy="10.4" rx="2" ry="1.1" fill="#fff" opacity=".6" transform="rotate(-30 9 10.4)"/>`],
   quetes:[_t("Aventurier : 7 quêtes réussies"),c=>`${bgr("ubq"+c[0].slice(1),c[0],c[1],1)}<path d="M12 1.8l8 3v6.4c0 5-3.4 9-8 11-4.6-2-8-6-8-11V4.8z" fill="url(#ubq${c[0].slice(1)})" stroke="${c[2]}" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 4l5.6 2.1v5.1c0 3.6-2.3 6.6-5.6 8.2z" fill="${c[2]}" opacity=".18"/><path d="M12 6.4l1.5 3.1 3.4.4-2.5 2.3.7 3.4-3.1-1.7-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z" fill="#34d399" stroke="#065f46" stroke-width=".7" stroke-linejoin="round"/><path d="M6.3 6.4v4.6" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>`],
   createur:[_t("Créateur : a publié un son"),c=>`${bgr("ubc"+c[0].slice(1),c[0],c[1])}<rect x="8" y="1.8" width="8" height="12.4" rx="4" fill="url(#ubc${c[0].slice(1)})" stroke="${c[2]}" stroke-width="1.1"/><path d="M8.4 6h7.2M8.4 8.6h7.2M8.4 11.2h7.2" stroke="${c[2]}" stroke-width=".8" opacity=".45"/><path d="M10 3.6v4.6" stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".8"/><path d="M4.8 11a7.2 7.2 0 0 0 14.4 0M12 18.2v3M8.5 21.6h7" fill="none" stroke="${c[2]}" stroke-width="1.6" stroke-linecap="round"/><path d="M20 1.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#ff7eb6"/>`],
   ecoute:[_t("Mélomane"),c=>`${bgr("ube"+c[0].slice(1),c[0],c[1],1)}<path d="M3.5 15v-3a8.5 8.5 0 0 1 17 0v3" fill="none" stroke="${c[2]}" stroke-width="3.6" stroke-linecap="round"/><path d="M3.5 15v-3a8.5 8.5 0 0 1 17 0v3" fill="none" stroke="url(#ube${c[0].slice(1)})" stroke-width="1.8" stroke-linecap="round"/><rect x="2" y="13" width="6" height="8.5" rx="2.4" fill="url(#ube${c[0].slice(1)})" stroke="${c[2]}" stroke-width="1.1"/><rect x="16" y="13" width="6" height="8.5" rx="2.4" fill="url(#ube${c[0].slice(1)})" stroke="${c[2]}" stroke-width="1.1"/><path d="M3.7 15v4M17.7 15v4" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".75"/><path d="M10.2 17.6v-2M12 19.2v-5.2M13.8 17.6v-2" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round"/>`],
   collec:[_t("Collectionneur"),c=>`${bgr("ubk"+c[0].slice(1),c[0],c[1],1)}<path d="M3 10.5h18v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" fill="url(#ubk${c[0].slice(1)})" stroke="${c[2]}" stroke-width="1.1"/><path d="M3 10.5V8.5A5.5 5.5 0 0 1 8.5 3h7A5.5 5.5 0 0 1 21 8.5v2z" fill="url(#ubk${c[0].slice(1)})" stroke="${c[2]}" stroke-width="1.1"/><path d="M3 10.5h18M7.5 3.3v18.2M16.5 3.3v18.2" stroke="${c[2]}" stroke-width="1" opacity=".5"/><rect x="10" y="9" width="4" height="4.6" rx="1" fill="#f472b6" stroke="#831843" stroke-width=".8"/><path d="M5 5.8q1.6-1.6 3.8-1.9" stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity=".75"/>`]};
+const SECRETS=["fidele","genereux","bavard","populaire"];   // succès secrets (calculés par le serveur, SECRET_BADGES dans server.py)
 // Badges à paliers : bronze, argent, or (seuils dans server.py, TIERS)
 const BTIER={ecoute:[_t("Mélomane : 10 h d'écoute"),_t("Mélomane : 50 h d'écoute"),_t("Mélomane : 200 h d'écoute")],
   createur:[_t("Créateur : a publié un son"),_t("Créateur : 10 sons publiés"),_t("Créateur : 50 sons publiés")],
@@ -2514,6 +2596,7 @@ function pzProfil(K){
     ${(ME.badges||[]).length?`<h4>${_t("Badges")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Touche un badge pour l'afficher ou le cacher sur ton profil. Les flèches changent leur ordre.")}</p><div class="pzc bord" style="margin-top:0">${ME.badges.filter(k=>BADGES[k]).map((k,i,all)=>{const shown=!(c.hb||"").split(",").includes(k);return `<span class="bchip"><button class="chip ${shown?"on":""}" aria-pressed="${shown}" onclick="toggleBadge('${k}')">${badgeIcon(ME,k)}${esc(badgeTitle(ME,k))}</button><button class="bmv" ${i?"":"disabled"} onclick="moveBadge('${k}',-1)" aria-label="${_t("Avancer le badge")}">‹</button><button class="bmv" ${i<all.length-1?"":"disabled"} onclick="moveBadge('${k}',1)" aria-label="${_t("Reculer le badge")}">›</button></span>`;}).join("")}</div>`:""}
     <h4>${_t("Cadre du profil")}</h4><div class="pzg sm">${t("pframe","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${[...COSPF,...XM.pframe].map(([v,l])=>t("pframe",v,`<span class="pzfx"><span class="pfr pf-${v}"></span></span>`,l)).join("")}</div>
     <h4>${_t("Effet de profil")}</h4><div class="pzg sm">${t("effect","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${[...COSE,...XM.effect].map(([v,l])=>t("effect",v,`<span class="pzfx" style="${vars}" onpointerenter="fxReplay(this)">${fxEl(v)}</span>`,l)).join("")}</div>
+    <h4>${_t("Fond animé")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Un fond qui bouge derrière ta carte (caché si tu as une carte de profil).")}</p><div class="pzg sm">${t("pbg","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${COSBG.map(([v,l])=>t("pbg",v,`<span class="pzfx pzpbg"><span class="pbg pbg-${v}"></span></span>`,l)).join("")}</div>
     <h4>${_t("Carte de profil")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Un décor illustré derrière toute ta carte. Ta propre image de bannière reste devant.")}</p><div class="pzg sm">${t("pcard","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucune"))}${(XM.pcard||[]).map(([v,l])=>t("pcard",v,`<span class="pzfx pzpc"><span class="pcd pcd-${v}"></span></span>`,l)).join("")}</div>
     <h4>${_t("Thème du profil")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Deux couleurs pour le fond et le contour de ta carte.")}</p>
     <div class="pzc" style="margin-top:0"><button class="chip ${c.t1?"":"on"}" onclick="cosClear('t1','t2')">${_t("Aucun")}</button>${COSPAIR.map(([a,b])=>`<button class="pzpair ${c.t1===a&&c.t2===b?"on":""}" onclick="cosPair('${a}','${b}')" aria-label="${_t("Thème {0} et {1}",a,b)}"><i style="background:${a}"></i><i style="background:${b}"></i></button>`).join("")}${col("t1",_t("Couleur 1 du thème"),"#7c5cff")}${col("t2",_t("Couleur 2 du thème"),"#ff5fa2")}</div>
@@ -2542,8 +2625,8 @@ function nameStyle(c){                       // police et couleur du pseudo (cos
 function profCard(u,o={}){
   const c=cosOf(u), vars=[accStyle(u)];
   for(const [k,v] of Object.entries(CV)) if(c[k]) vars.push(`${v}:${c[k]}`);
-  return `<div class="pbox gcard ${c.t1?"pth":""} ${c.pcard?"hpc":""} ${o.mini?"mini":""}" style="${vars.join(";")}">
-    ${c.pcard?`<div class="pcd pcd-${c.pcard}" aria-hidden="true"></div>`:""}${bannerHTML(u)}${c.effect?fxEl(c.effect):""}${c.pframe?`<div class="pfr pf-${c.pframe}" aria-hidden="true"></div>`:""}
+  return `<div class="pbox gcard ${c.t1?"pth":""} ${c.pcard?"hpc":""} ${c.pbg&&!c.pcard?"hpbg":""} ${o.mini?"mini":""}" style="${vars.join(";")}">
+    ${c.pbg&&!c.pcard?`<div class="pbg pbg-${esc(c.pbg)}" aria-hidden="true"></div>`:""}${c.pcard?`<div class="pcd pcd-${c.pcard}" aria-hidden="true"></div>`:""}${bannerHTML(u)}${c.effect?fxEl(c.effect):""}${c.pframe?`<div class="pfr pf-${c.pframe}" aria-hidden="true"></div>`:""}
     <div class="phd"><div class="pav">${avatarHTML(u,o.mini?78:116)}${o.editAv?`<button class="icon-btn ring pav-e" onclick="avatarMenu()" aria-label="${_t("Changer la photo")}">${I("edit",15)}</button>`:""}</div>${o.actions?`<div class="pact">${o.actions}</div>`:""}</div>
     <div class="pbd"><div class="pname"><span class="disp ${c.name?"nf-"+c.name:""}" style="${nameStyle(c)}">@${esc(u.username)}</span>${o.badge||""}${badgeOf(u)}</div>
       ${o.meta?`<div class="a pmeta">${o.meta}</div>`:""}${u.status?`<div class="stt">${esc(u.status)}</div>`:""}${u.bio?`<p class="pbio">${esc(u.bio)}</p>`:""}</div></div>`;
@@ -2631,10 +2714,13 @@ document.addEventListener("pointerleave", ()=>{ if(tiltEl){tiltEl.style.transfor
 document.addEventListener("input", e => { if(e.target.type==="range") paintRange(e.target); });
 document.addEventListener("error", e => { const im=e.target; if(im.tagName==="IMG" && !im.dataset.err){ im.dataset.err=1; im.style.display="none"; } }, true);
 // ── Réglages sociaux : qui peut m'ajouter en ami, quelles notifications je reçois (vérifié par le serveur)
-const NOTIF_KINDS=[["follow",_t("Nouvel abonné")],["friend_request",_t("Demande d'ami")],["friend_accept",_t("Ami accepté")],["post",_t("Publication d'un abonnement")]];
+const NOTIF_KINDS=[["follow",_t("Nouvel abonné")],["friend_request",_t("Demande d'ami")],["friend_accept",_t("Ami accepté")],["post",_t("Publication d'un abonnement")],["comment",_t("Commentaire")],["mention",_t("Mention")]];
 function socialPrefsHTML(){
   const off=ME.notif_off||[];
   return `<div class="kv"><span>${_t("Qui peut m'envoyer une demande d'ami")}</span><select id="fpol" aria-label="${_t("Qui peut m'envoyer une demande d'ami")}" onchange="socialPref({friend_policy:this.value})" style="padding:9px 12px;border-radius:12px;border:1px solid var(--br2);background:transparent;color:inherit;font-size:16px"><option value="everyone" ${ME.friend_policy!=="nobody"?"selected":""}>${_t("Tout le monde")}</option><option value="nobody" ${ME.friend_policy==="nobody"?"selected":""}>${_t("Personne")}</option></select></div>
+    <label class="kv"><span>${_t("Montrer ce que j'écoute sur mon profil")}</span><input type="checkbox" ${ME.np_off?"":"checked"} onchange="setSocialPref('np_off',!this.checked)"></label>
+    <label class="kv"><span>${_t("Apparaître dans le classement de la semaine")}</span><input type="checkbox" ${ME.lb_off?"":"checked"} onchange="setSocialPref('lb_off',!this.checked)"></label>
+    <div class="kv"><span>${_t("Inviter des amis (crédits pour vous deux)")}</span><button class="btn alt sm" onclick="openReferral()">${I("share",16)}${_t("Inviter")}</button></div>
     <div class="kv" style="flex-wrap:wrap"><span>${_t("Notifications")}</span><span class="pzc" style="margin:0">${NOTIF_KINDS.map(([k,l])=>`<button class="chip ${off.includes(k)?"":"on"}" aria-pressed="${!off.includes(k)}" onclick="notifToggle('${k}')">${l}</button>`).join("")}</span></div>`;
 }
 async function socialPref(patch){
@@ -2733,7 +2819,7 @@ function closeTop(){
 let AU={mode:"login", email:"", user:"", pw:"", purpose:"register", cdUntil:0, busy:false};
 let cdTimer=null, userTimer=null;
 
-async function checkMe(){ try { ME=await api("/api/auth/me"); setPrem(ME); applyServerUI(ME); notifLoad(); badgeCheck(); partnerCheck(); } catch(e) { ME=null; if(e.status===401) clearPrem(); } }
+async function checkMe(){ try { ME=await api("/api/auth/me"); setPrem(ME); applyServerUI(ME); notifLoad(); badgeCheck(); partnerCheck(); afterMe(); } catch(e) { ME=null; if(e.status===401) clearPrem(); } }
 function openAuth(mode="login"){ AU.mode=mode; renderAuth(); $("#auth-modal").hidden=false; focIn($("#auth-modal")); }
 function closeAuth(){ focOut($("#auth-modal")); $("#auth-modal").hidden=true; clearInterval(cdTimer); }
 function setMode(m){ AU.mode=m; renderAuth(); }
@@ -2817,7 +2903,7 @@ async function submitAuth(){
   AU.busy=true; const old=b?b.innerHTML:""; if(b){ b.disabled=true; b.innerHTML=`<span class="spin-i"></span>${_t("Un instant…")}`; }
   try{
     if(m==="login"){ setMe(await api("/api/auth/login",{method:"POST",body:{email,password:AU.pw}})); toast(_t("Bienvenue, {0}",ME.username),{type:"ok"}); }
-    else if(m==="register"){ const d=await api("/api/auth/register",{method:"POST",body:{email,username:AU.user.trim(),password:AU.pw}}); AU.email=d.email; AU.purpose="register"; AU.mode="verify"; renderAuth(); startCd(d.cooldown); toast(_t("Code envoyé à {0}",d.email),{type:"ok"}); }
+    else if(m==="register"){ const d=await api("/api/auth/register",{method:"POST",body:{email,username:AU.user.trim(),password:AU.pw,ref:localStorage.getItem("tkref")||""}}); AU.email=d.email; AU.purpose="register"; AU.mode="verify"; renderAuth(); startCd(d.cooldown); toast(_t("Code envoyé à {0}",d.email),{type:"ok"}); }
     else if(m==="verify"){ setMe(await api("/api/auth/verify",{method:"POST",body:{email,code:getCode()}})); confetti(); toast(_t("Compte vérifié ! Bienvenue {0}",ME.username),{type:"ok",ms:4000}); }
     else if(m==="forgot"){ const d=await api("/api/auth/forgot",{method:"POST",body:{email}}); AU.purpose="reset"; AU.pw=""; AU.mode="reset"; renderAuth(); startCd(d.cooldown); toast(_t("Si un compte existe, un code a été envoyé")); }
     else if(m==="reset"){ setMe(await api("/api/auth/reset",{method:"POST",body:{email,code:getCode(),password:AU.pw}})); toast(_t("Mot de passe changé"),{type:"ok"}); }
@@ -2831,11 +2917,12 @@ async function resendCode(){
   try{ const d=await api("/api/auth/resend",{method:"POST",body:{email:AU.email.trim().toLowerCase(),purpose:AU.purpose}}); startCd(d.cooldown); toast(_t("Nouveau code envoyé"),{type:"ok"}); authErr(""); }
   catch(e){ if(e.data&&e.data.wait) startCd(e.data.wait); authErr(e.message); }
 }
-function setMe(d){ if(FRIENDS&&FRIENDS.uid!==d.id) FRIENDS=null; ME=Object.assign({},d,{color:d.color||0,bio:d.bio||"",avatar:d.avatar||""}); delete ME.ok; setPrem(ME); applyServerUI(ME); notifLoad(); AU.pw=""; closeAuth(); FEED=null; render(); syncAllPublic(); syncLibrary().finally(restorePublic); }
+function afterMe(){ dailyCheck(); dmLoad(); const r=localStorage.getItem("tkroom")||new URLSearchParams(location.search).get("room"); if(r&&/^[A-Za-z0-9]{6}$/.test(r)&&!ROOM){ localStorage.removeItem("tkroom"); setTimeout(()=>joinRoom(r.toUpperCase()),800); } }
+function setMe(d){ if(FRIENDS&&FRIENDS.uid!==d.id) FRIENDS=null; ME=Object.assign({},d,{color:d.color||0,bio:d.bio||"",avatar:d.avatar||""}); delete ME.ok; setPrem(ME); applyServerUI(ME); notifLoad(); afterMe(); AU.pw=""; closeAuth(); FEED=null; render(); syncAllPublic(); syncLibrary().finally(restorePublic); }
 async function logout(){
   // pas de réponse du serveur : la session y reste valide, on ne dit pas « Déconnecté » (401/403 : déjà déconnecté)
   try{ await api("/api/auth/logout",{method:"POST"}); }catch(e){ if(!(e.status>=400&&e.status<500)) return toast(_t("Déconnexion impossible, vérifie ta connexion"),{type:"err",ms:6000,action:_t("Réessayer"),fn:logout}); }
-  ME=null; KEYS=null; FRIENDS=null; clearPrem(); const hb=$("#header-bell"); if(hb) hb.hidden=true; render(); toast(_t("Déconnecté")); }
+  ME=null; KEYS=null; FRIENDS=null; clearPrem(); const hb=$("#header-bell"); if(hb) hb.hidden=true; const hd=$("#header-dm"); if(hd) hd.hidden=true; if(ROOM) leaveRoom(); render(); toast(_t("Déconnecté")); }
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Wave : abonnement, clés d'accès
@@ -3449,6 +3536,10 @@ function providerLink(raw){
       return {kind:"soundcloud",name:"SoundCloud",url:"https://soundcloud.com"+path};
     }
     if(h==="open.spotify.com"&&/^\/track\/[A-Za-z0-9]{22}$/.test(path)) return {kind:"spotify",name:"Spotify",id:path.split("/").pop(),url:"https://open.spotify.com"+path};
+    const dz=["www.deezer.com","deezer.com"].includes(h)&&path.match(/^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/track\/(\d{1,15})$/);
+    if(dz) return {kind:"spotify",name:"Deezer",id:dz[1],url:"https://www.deezer.com/track/"+dz[1]};          // catalogue : converti comme Spotify (même titre cherché)
+    const am=h==="music.apple.com"&&path.match(/^\/([a-z]{2})\/song\/(?:[^/]+\/)?(\d{1,15})$/);
+    if(am) return {kind:"spotify",name:"Apple Music",id:am[2],url:`https://music.apple.com/${am[1]}/song/${am[2]}`};
   }catch(e){}
   return null;
 }
@@ -3858,14 +3949,15 @@ async function loadCur(){
   if(LOOP&&LOOP.id!==t.id) LOOP=null;
   applyRate();
   await setSrc(url,my); if(my!==LOADN) return;    // un autre son a été demandé entre-temps
-  const rs=S.player.resume!==false&&t.pos>5&&(!t.duration||t.pos<t.duration-8)?t.pos:0, st0=rs||(t.cut&&t.cut.a)||0;
+  const rs=S.player.resume!==false&&t.pos>5&&(!t.duration||t.pos<t.duration-8)?t.pos:0, st0=rs||(t.cut&&t.cut.a)||(S.player.smartx&&t.sm&&t.sm.a>.3?t.sm.a:0);
+  if(S.player.smartx&&!t.sm) smartScan(t,url);
   AUDIO_LOADED=t.id;
   if(st0){ const el=au; el.currentTime=st0; el.addEventListener("loadedmetadata",()=>{ if(my===LOADN&&el===au&&el.currentTime<st0-1) el.currentTime=st0; },{once:true}); if(rs) toast(_t("Reprise à {0}",fm(rs))); }
   FADE=(+S.player.fade||0)>0&&!rs&&!LOOP&&!document.hidden?0:1; volApply();   // fondu : le son démarre muet, la minuterie de 100 ms le fait monter
   applyRate(); lastTU=0;
   if(AUDIO_INTENT) startAudio(my);
   adTick();
-  t.plays=(t.plays||0)+1; t.last=Date.now(); S.lastId=t.id; markDay(); save();
+  t.plays=(t.plays||0)+1; t.last=Date.now(); S.lastId=t.id; markDay(); histAdd(t); save();
   showPlayer(t); if(libStays("never","plays","last")) updatePlaying(); else render(); if(!$("#np").hidden) renderNP();
 }
 async function coverColor(src){
@@ -3929,6 +4021,7 @@ function onPlayPause(){ updatePlaying(); if(au.paused) save(); if("mediaSession"
 // Statut Discord : l'extension PreMiD lit ce qui joue sur <html data-np-…> (voir discord/README.md).
 // Pochette seulement si c'est une adresse publique (jamais une image rangée sur l'appareil).
 function npExpose(){
+  npPush(); roomPush();
   const d=document.documentElement.dataset, t=curT();
   if(!t||AD.on){ for(const k of ["npTitle","npArtist","npCover","npStart","npEnd"]) delete d[k]; d.npState=""; return; }
   const r=au.playbackRate||1, dur=au.duration||t.duration||0, st=Date.now()-au.currentTime*1000/r, cv=cvSrc(t);
@@ -4015,10 +4108,10 @@ let VOL=.8, MUTED=false, FADE=1, SLEEPF=1, LOOP=null, BLOB=null, LOADN=0, posT=0
 const FX={ctx:null};
 // [nom, graves, médiums, aigus, réservé Wave, coupe-haut (Hz, 0 = aucun)]
 const EQS={flat:[_t("Normal"),0,0,0,0,0],bass:["Bass boost",7,0,-1,0,0],voice:[_t("Voix"),-3,4,2,0,0],bassmax:[_t("Basses max"),12,-2,1,1,0],
-  treble:[_t("Aigus"),-2,0,6,1,0],warm:[_t("Chaleureux"),4,1,-3,1,0],lofi:[_t("Lo-fi"),3,-2,-8,1,3800],night:["Nuit (doux)",-3,0,-6,1,0],custom:[_t("Perso"),0,0,0,1,0]};
-const PREM_RATES=new Set(["slowrev"]);
+  treble:[_t("Aigus"),-2,0,6,1,0],warm:[_t("Chaleureux"),4,1,-3,1,0],lofi:[_t("Lo-fi"),3,-2,-8,1,3800],night:["Nuit (doux)",-3,0,-6,1,0],water:[_t("Sous l'eau"),2,-4,-12,0,650],custom:[_t("Perso"),0,0,0,1,0]};
+const PREM_RATES=new Set(["slowrev","vapor"]);
 // Les réglages d'effets (vitesse, égaliseur, réverbe, distorsion) restent attachés au son : un autre son repart à zéro
-const FXK=["rate","eq","eqs","eqc","rev","dist"], FX_DEF={rate:"1",eq:"flat",eqs:null,eqc:null,rev:0,dist:0};
+const FXK=["rate","eq","eqs","eqc","rev","dist","d8"], FX_DEF={rate:"1",eq:"flat",eqs:null,eqc:null,rev:0,dist:0,d8:0};
 const prem=()=>isPrem();
 let FX_SCOPE="track";
 const cleanEqModes=modes=>Array.isArray(modes)?[...new Set(modes.slice(0,32).filter(k=>typeof k==="string"&&k!=="flat"&&Object.hasOwn(EQS,k)))]:[];
@@ -4027,7 +4120,7 @@ function eqModes(){
   return modes.length?modes:cleanEqModes([S.player.eq]);
 }
 function fxLoad(t){
-  const f=(FX_SCOPE==="global"?S.fxGlobal:t?.publishedFx||t?.fx||S.fxGlobal)||{};
+  const f=(FX_SCOPE==="global"?S.fxGlobal:t?.fx||t?.publishedFx||S.fxGlobal)||{};
   for(const k of FXK){ if(k in f) S.player[k]=f[k]; else if(FX_DEF[k]===null) delete S.player[k]; else S.player[k]=FX_DEF[k]; }
 }
 function fxSnapshot(){
@@ -4038,19 +4131,19 @@ function fxSnapshot(){
 function fxStore(){
   const t=curT(), f=fxSnapshot();
   if(FX_SCOPE==="global") S.fxGlobal=f;
-  else if(t&&!t.publishedFx){
-    if(Object.keys(f).length||Object.keys(S.fxGlobal||{}).length) t.fx=f;
+  else if(t){
+    if(Object.keys(f).length||Object.keys(S.fxGlobal||{}).length||t.publishedFx) t.fx=f;
     else delete t.fx;
   }
   save();
 }
 function fxSetGlobal(){
-  if(isProviderTrack(curT())||curT()?.publishedFx) return;
+  if(isProviderTrack(curT())) return;
   if(FX_SCOPE==="global"){ FX_SCOPE="track"; fxLoad(curT()); }
   else {
     const current=curT();
     S.fxGlobal=fxSnapshot();
-    if(current&&!current.publishedFx) delete current.fx;
+    if(current) delete current.fx;
     FX_SCOPE="global";
     save();
   }
@@ -4059,32 +4152,37 @@ function fxSetGlobal(){
 function fxReset(inherit=false){
   const t=curT();
   if(FX_SCOPE==="global") S.fxGlobal={};
-  else if(t&&!t.publishedFx){
-    if(inherit||!Object.keys(S.fxGlobal||{}).length) delete t.fx;
+  else if(t){
+    if(inherit||t.publishedFx||!Object.keys(S.fxGlobal||{}).length) delete t.fx;   // son publié : retour aux effets de la publication
     else t.fx={};
   }
   fxLoad(t); applyRate(); reroute(); save(); fxRefresh();
 }
 function eqNow(){
-  const published=!!curT()?.publishedFx;
-  const unlocked=prem()||published;
+  const pub=curT()?.publishedFx||{}, P_=prem();               // effets Wave d'un son publié : gardés pour tous, même sans Wave
+  const pubEq=new Set(cleanEqModes(pub.eqs).concat(cleanEqModes([pub.eq])));
   let b=0,m=0,t=0,lp=0;
   for(const k of eqModes()){
-    const e=EQS[k]; if(e[4]&&!unlocked) continue;
+    const e=EQS[k]; if(e[4]&&!P_&&!pubEq.has(k)) continue;
     if(k==="custom"){ const c=S.player.eqc||{}; b+=+c.b||0; m+=+c.m||0; t+=+c.t||0; }
     else { b+=e[1]; m+=e[2]; t+=e[3]; if(e[5]) lp=lp?Math.min(lp,e[5]):e[5]; }
   }
   const limit=n=>Math.max(-18,Math.min(18,n));
-  let r=unlocked?(+S.player.rev||0):0;
-  if(S.player.rate==="slowrev"&&unlocked) r=Math.max(r,35);
+  const rateOk=k=>P_||!PREM_RATES.has(k)||pub.rate===k;
+  let r=P_?(+S.player.rev||0):Math.min(+S.player.rev||0,+pub.rev||0);
+  if(S.player.rate==="slowrev"&&rateOk("slowrev")) r=Math.max(r,35);
+  if(S.player.rate==="vapor"&&rateOk("vapor")){ r=Math.max(r,25); lp=lp?Math.min(lp,9000):9000; }
+  if(S.player.rate==="nightcore") b+=3;
   const d=Math.max(0,Math.min(100,Math.round(+S.player.dist||0)));
-  return {b:limit(b),m:limit(m),t:limit(t),r,lp,d};
+  return {b:limit(b),m:limit(m),t:limit(t),r,lp,d,p:S.player.d8?1:0};
 }
-const fxOn=()=>{ const e=eqNow(); return !!(e.b||e.m||e.t||e.r||e.lp||e.d); };
+const fxOn=()=>{ const e=eqNow(); return !!(e.b||e.m||e.t||e.r||e.lp||e.d||e.p); };
 function fxLabel(){
-  const parts=eqModes().filter(k=>!EQS[k][4]||prem()||curT()?.publishedFx).map(k=>EQS[k][0]);
-  const r=RATES[S.player.rate]; if(r&&S.player.rate!=="1"&&(!PREM_RATES.has(S.player.rate)||prem())) parts.push(r[2]);
+  const pub=curT()?.publishedFx||{};
+  const parts=eqModes().filter(k=>!EQS[k][4]||prem()||cleanEqModes(pub.eqs).concat(cleanEqModes([pub.eq])).includes(k)).map(k=>EQS[k][0]);
+  const r=RATES[S.player.rate]; if(r&&S.player.rate!=="1"&&(!PREM_RATES.has(S.player.rate)||prem()||pub.rate===S.player.rate)) parts.push(r[2]);
   if(eqNow().d) parts.push("Distorted");
+  if(S.player.d8) parts.push("8D");
   return parts.join(" · ")||_t("Effets");
 }
 function impulse(c,sec,decay){ const n=Math.floor(c.sampleRate*sec), b=c.createBuffer(2,n,c.sampleRate);
@@ -4101,12 +4199,12 @@ function fxBuild(){
   try{
     const c=new C(), f=(type,fr,q)=>{ const n=c.createBiquadFilter(); n.type=type; n.frequency.value=fr; if(q) n.Q.value=q; return n; };
     Object.assign(FX,{ctx:c,src:c.createMediaElementSource(au2),lo:f("lowshelf",110),mid:f("peaking",1000,.9),hi:f("highshelf",7000),lp:f("lowpass",20000),shaper:c.createWaveShaper(),sat:c.createGain(),
-      dry:c.createGain(),wet:c.createGain(),conv:c.createConvolver(),comp:c.createDynamicsCompressor(),out:c.createGain()});
+      dry:c.createGain(),wet:c.createGain(),conv:c.createConvolver(),comp:c.createDynamicsCompressor(),out:c.createGain(),pan:c.createStereoPanner?c.createStereoPanner():c.createGain()});
     FX.comp.threshold.value=-8; FX.comp.ratio.value=4;               // évite la saturation quand on pousse les basses
     FX.dd=-1;
     FX.src.connect(FX.lo); FX.lo.connect(FX.mid); FX.mid.connect(FX.hi); FX.hi.connect(FX.shaper); FX.shaper.connect(FX.sat); FX.sat.connect(FX.lp);
     FX.lp.connect(FX.dry); FX.lp.connect(FX.conv); FX.conv.connect(FX.wet);
-    FX.dry.connect(FX.comp); FX.wet.connect(FX.comp); FX.comp.connect(FX.out); FX.out.connect(c.destination);
+    FX.dry.connect(FX.comp); FX.wet.connect(FX.comp); FX.comp.connect(FX.pan); FX.pan.connect(FX.out); FX.out.connect(c.destination);
     c.addEventListener("statechange",fxCut);
     return true;
   }catch(e){ FX.ctx=null; return false; }
@@ -4118,6 +4216,10 @@ function fxApply(){
   if(!e.r!==!FX.conv.buffer) FX.conv.buffer=e.r?(FX.ir=FX.ir||impulse(FX.ctx,2.6,2.4)):null;   // réverbe à 0 : pas de convolution (calcul et batterie)
   if(FX.dd!==e.d){ FX.dd=e.d; FX.shaper.oversample=e.d?"4x":"none"; FX.shaper.curve=e.d?distCurve(e.d):null; }
   FX.sat.gain.value=1-e.d*.004;                                    // compense le volume gagné par la saturation
+  if(FX.pan.pan){                                                  // 8D : le son tourne lentement d'une oreille à l'autre
+    if(e.p&&!FX.lfo){ FX.lfo=FX.ctx.createOscillator(); FX.lfo.frequency.value=.11; FX.lfd=FX.ctx.createGain(); FX.lfd.gain.value=.85; FX.lfo.connect(FX.lfd); FX.lfd.connect(FX.pan.pan); FX.lfo.start(); }
+    else if(!e.p&&FX.lfo){ try{ FX.lfo.stop(); }catch(_){} FX.lfo.disconnect(); FX.lfd.disconnect(); FX.lfo=FX.lfd=null; FX.pan.pan.value=0; }
+  }
 }
 function volApply(){
   const v=Math.max(0,Math.min(1,VOL*FADE*SLEEPF));
@@ -4219,7 +4321,7 @@ function setEq(k){
   if(chosen.length>1) S.player.eqs=chosen; else delete S.player.eqs;
   fxStore(); reroute(); fxRefresh();
 }
-function setFxVal(k,v){ if(k==="rev"&&!prem()) return premLock(_t("La réverbe fait partie de Wave")); S.player[k]=v; if(k==="fade") save(); else fxStore(); if(k==="rev"||k==="dist") reroute(); }
+function setFxVal(k,v){ if(k==="rev"&&!prem()) return premLock(_t("La réverbe fait partie de Wave")); S.player[k]=v; if(k==="fade") save(); else fxStore(); if(k==="rev"||k==="dist"||k==="d8") reroute(); }
 function setEqc(band,v){ S.player.eqc=Object.assign({b:0,m:0,t:0},S.player.eqc,{[band]:v}); fxStore(); reroute(); }
 function setRate(k){ if(PREM_RATES.has(k)&&!prem()) return premLock(_t("« {0} » fait partie de Wave",RATES[k][2])); S.player.rate=k; fxStore(); applyRate(); reroute(); fxRefresh(); }
 function fxRefresh(){
@@ -4234,7 +4336,7 @@ function fxRefresh(){
 function fxHTML(){
   const P_=prem(), star=l=>l&&!P_?`<span class="lk">${I("star",11)}</span>`:"";
   const speeds=["0.75","1","1.25","1.5","2"].map(k=>[k,(+k).toLocaleString(LOC)+"×"]);
-  const styles=[["1",_t("Normal")],["slowed","Slowed"],["uslow","Ultra slowed"],["spedup","Sped up"],["uspeed","Ultra sped up"],["slowrev","Slowed + reverb"]];
+  const styles=[["1",_t("Normal")],...STYLE_RATES.map(k=>[k,RATES[k][2]])];
   const modes=eqModes(), selected=k=>k==="flat"?!modes.length:modes.includes(k);
   const c=S.player.eqc||{b:0,m:0,t:0}, rv=+S.player.rev||0, fd=+S.player.fade||0;
   const sl=(lbl,val,min,max,unit,oninput,locked,key)=>`<label class="fxs ${locked&&!P_?"off":""}" ${key?`data-fx="${key}"`:""}><span>${lbl}${star(locked)}<em>${val}${unit}</em></span><input type="range" min="${min}" max="${max}" value="${val}" oninput="this.previousElementSibling.querySelector('em').textContent=this.value+'${unit}';${oninput}" ${locked&&!P_?"disabled":""}></label>`;
@@ -4242,13 +4344,14 @@ function fxHTML(){
   return `<div class="fx">
     <div class="chips">
       <button class="chip ${FX_SCOPE==="global"?"on":""}" type="button" onclick="fxSetGlobal()" aria-pressed="${FX_SCOPE==="global"}">${_t("Appliquer à tous mes sons")}</button>
-      <button class="chip" type="button" onclick="fxReset()">${_t("Réinitialiser les effets")}</button>
+      <button class="chip" type="button" onclick="fxReset()">${curT()?.publishedFx&&FX_SCOPE==="track"?_t("Revenir aux effets de la publication"):_t("Réinitialiser les effets")}</button>
       ${FX_SCOPE==="track"&&curT()?.fx&&Object.keys(S.fxGlobal||{}).length?'<button class="chip" type="button" onclick="fxReset(true)">'+_t("Utiliser les effets globaux")+'</button>':""}
     </div>
     <h4>${_t("Vitesse")}</h4><div class="seg">${speeds.map(([k,l])=>`<button class="${S.player.rate===k?"on":""}" onclick="setRate('${k}')">${l}</button>`).join("")}</div>
-    <h4>${_t("Style")}</h4><div class="chips">${styles.map(([k,l])=>`<button class="chip ${S.player.rate===k||(k==="1"&&!["slowed","spedup","slowrev","uslow","uspeed"].includes(S.player.rate))?"on":""}" onclick="setRate('${k}')">${l}${star(PREM_RATES.has(k))}</button>`).join("")}</div>
+    <h4>${_t("Style")}</h4><div class="chips">${styles.map(([k,l])=>`<button class="chip ${S.player.rate===k||(k==="1"&&!STYLE_RATES.includes(S.player.rate))?"on":""}" onclick="setRate('${k}')">${l}${star(PREM_RATES.has(k))}</button>`).join("")}</div>
     <h4>${_t("Égaliseur")}</h4><div class="chips">${Object.entries(EQS).map(([k,v])=>`<button class="chip ${selected(k)?"on":""}" data-eq="${k}" aria-pressed="${selected(k)}" onclick="setEq('${k}')">${v[0]}${star(v[4])}</button>`).join("")}</div>
     ${selected("custom")&&P_?`<div class="fxg">${sl(_t("Graves"),c.b||0,-12,12," dB","setEqc('b',+this.value)")}${sl(_t("Médiums"),c.m||0,-12,12," dB","setEqc('m',+this.value)")}${sl(_t("Aigus"),c.t||0,-12,12," dB","setEqc('t',+this.value)")}</div>`:""}
+    <div class="chips"><button class="chip ${S.player.d8?"on":""}" aria-pressed="${!!S.player.d8}" onclick="setFxVal('d8',S.player.d8?0:1);fxRefresh()">${_t("Son 8D (tourne autour de toi)")}</button></div>
     ${sl("Distorted",+S.player.dist||0,0,100," %","setFxVal('dist',+this.value)",false,"dist")}
     ${sl(_t("Réverbe"),rv,0,100," %","setFxVal('rev',+this.value)",true)}
     ${sl(_t("Fondu en début et fin"),fd,0,12," s","setFxVal('fade',+this.value)")}
@@ -4259,7 +4362,6 @@ function fxHTML(){
 }
 function openFx(){
   const t=curT();
-  if(t?.publishedFx) return toast(_t("Ce morceau conserve les effets de sa publication."));
   if(isProviderTrack(t)) return toast(_t("Les effets sont disponibles sur les sons lus dans TIKWAVE."));
   FX_SCOPE="track"; fxLoad(t); openGen(_t("Effets audio"),fxHTML()); $$("#genb input[type=range]").forEach(paintRange);
 }
@@ -4282,9 +4384,10 @@ setInterval(()=>{                                 // 10 fois par seconde : boucl
   if(au.paused||AD.on||AUDIO_LOADED!==curT()?.id) return;   // son suivant en chargement : l'ancien lecteur ne doit pas remettre le fondu à fond
   const ct=au.currentTime, d=au.duration||0;
   if(LOOP&&LOOP.b>LOOP.a&&LOOP.id===q[qi]&&ct>=LOOP.b) au.currentTime=LOOP.a;
-  const tc=curT(), cut=tc&&tc.cut, a0=(cut&&cut.a)||0, end=(cut&&cut.b)||d;
-  if(cut&&cut.b>0&&ct>=cut.b&&!LOOP){ au.pause(); onEnded(); return; }       // son rogné : on s'arrête à la fin choisie
-  const f=+S.player.fade||0; let F=f>0&&!LOOP&&!(d>0)?FADE:1;   // durée pas encore connue : on garde le fondu en cours (sinon le son suivant part à fond)
+  const tc=curT(), cut=tc&&tc.cut, sm=S.player.smartx&&tc&&tc.sm&&!(cut&&cut.b)?tc.sm:null;
+  const a0=(cut&&cut.a)||0, end=(cut&&cut.b)||(sm&&sm.b<d-.5?sm.b:d);
+  if((cut&&cut.b>0||sm&&end<d)&&ct>=end&&!LOOP){ au.pause(); onEnded(); return; }       // son rogné ou silence final : on passe au suivant
+  const f=+S.player.fade||(sm?sm.f:0); let F=f>0&&!LOOP&&!(d>0)?FADE:1;   // durée pas encore connue : on garde le fondu en cours (sinon le son suivant part à fond)
   if(f>0&&!LOOP&&end-a0>f*2.5&&isFinite(end)) F=Math.max(0,Math.min(1,(ct-a0)/Math.min(f,2.5),(end-ct)/f));
   if(Math.abs(F-FADE)>.01){ FADE=F; volApply(); }
   if(Date.now()-posT>2000){ posT=Date.now(); const t=curT(); if(t&&d>=90) t.pos=Math.floor(ct); }
@@ -4292,14 +4395,72 @@ setInterval(()=>{                                 // 10 fois par seconde : boucl
 function npMenu(){ const id=q[qi]; if(!id) return; showOptions(_t("Lecteur"),[
   {l:_t("Ajouter à une playlist"),i:"plus",fn:()=>openSheet(id)},
   {l:_t("Mode voiture"),i:"phone",fn:()=>carMode(true)},
+  {l:ROOM?_t("Salon d'écoute ({0})",ROOM.code):_t("Écouter ensemble"),i:"users",fn:()=>ROOM?openRoom():startRoom()},
   {l:_t("Rogner : commencer ici ({0})",fm(au.currentTime)),i:"next1",fn:()=>cutHere("a")},
   {l:_t("Rogner : finir ici ({0})",fm(au.currentTime)),i:"x",fn:()=>cutHere("b")},
   (curT()||{}).cut&&{l:_t("Rétablir le son entier"),i:"repeat",fn:()=>cutHere("reset")},
   {l:S.player.smart===false?_t("Mélange malin : désactivé"):_t("Mélange malin : activé"),i:"shuffle",fn:()=>{ S.player.smart=S.player.smart===false; save(); toast(S.player.smart?_t("Mélange malin activé : les sons écoutés récemment passent en dernier"):_t("Mélange malin désactivé")); }},
   {l:_t("Inverser le sens du balayage"),i:"phone",on:!!S.player.invertSwipe,fn:()=>{ S.player.invertSwipe=!S.player.invertSwipe; save(); }},
   {l:S.player.radio?_t("Radio : activée"):_t("Radio : désactivée"),i:"spark",fn:()=>{ S.player.radio=!S.player.radio; save(); toast(S.player.radio?_t("Radio activée : quand la file se termine, des sons similaires de la communauté prennent le relais"):_t("Radio désactivée")); }},
+  {l:S.player.smartx?_t("Fondu intelligent : activé"):_t("Fondu intelligent : désactivé"),i:"music",fn:()=>{ S.player.smartx=!S.player.smartx; save(); toast(S.player.smartx?_t("Fondu intelligent activé : les silences du début et de la fin sont sautés, et le son s'efface quand la musique retombe"):_t("Fondu intelligent désactivé")); if(S.player.smartx) smartScan(curT()); }},
+  {l:_t("Créer une sonnerie"),i:"bell",fn:()=>makeRingtone(id)},
   {l:S.player.resume===false?_t("Reprendre là où j'en étais : non"):_t("Reprendre là où j'en étais : oui"),i:"clock",fn:()=>{ S.player.resume=S.player.resume===false; save(); toast(S.player.resume?_t("Les longs sons reprennent où tu les as laissés"):_t("Les sons repartent du début")); }},
   {l:_t("Options du son"),i:"dots",fn:()=>trackMenu(id)}]); }
+// Fondu intelligent : le son est décodé une fois en basse qualité (8 kHz, mono) pour trouver où la musique commence,
+// où elle s'arrête (silences sautés) et la longueur de sa retombée finale (durée du fondu). Gardé sur le son (t.sm).
+const SMSCAN=new Set();
+async function trackBytes(t,url){
+  if(!url){ if(t.remote) url=t.remote; else { const b=await dbop("get",t.id).catch(()=>null); return b?await b.arrayBuffer():null; } }
+  const u=/^blob:/.test(url)?url:await fxSrc(url); if(!u) return null;
+  const r=await fetch(u); if(!r.ok) return null;
+  if(+r.headers.get("content-length")>40e6) return null;
+  return await r.arrayBuffer();
+}
+async function smartScan(t,url){
+  if(!t||t.sm||SMSCAN.has(t.id)||isProviderTrack(t)) return; SMSCAN.add(t.id);
+  try{
+    const buf=await trackBytes(t,url); if(!buf) return;
+    const O=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!O) return;
+    const ab=await new O(1,8000,8000).decodeAudioData(buf), x=ab.getChannelData(0), W=800, n=Math.floor(x.length/W);
+    if(n<50) return;
+    const e=new Float32Array(n); let mx=0;
+    for(let i=0;i<n;i++){ let s=0; for(let j=i*W;j<(i+1)*W;j++) s+=x[j]*x[j]; e[i]=Math.sqrt(s/W); if(e[i]>mx) mx=e[i]; }
+    const thr=mx*.03; let a=0,b=n-1; while(a<n&&e[a]<thr) a++; while(b>a&&e[b]<thr) b--;
+    const med=[...e.slice(a,b+1)].sort((p,q)=>p-q)[Math.floor((b-a)/2)]||0;
+    let k=b; while(k>a&&e[k]<med*.45&&b-k<120) k--;                      // retombée finale (au plus 12 s)
+    const sec=i=>Math.round(i*W/8000*10)/10;
+    t.sm={a:Math.max(0,sec(a)-.1),b:Math.min(ab.duration,sec(b+1)+.2),f:Math.max(2,Math.min(8,sec(b-k)))};
+    save();
+    if(t.id===curT()?.id&&au.currentTime<t.sm.a&&au.currentTime<3&&!(t.cut&&t.cut.a)) au.currentTime=t.sm.a;
+  }catch(e){} finally{ SMSCAN.delete(t.id); }
+}
+// Sonnerie : la partie rognée (ou les 30 premières secondes) enregistrée en fichier WAV, avec fondu, à télécharger
+function wavOf(ab){
+  const ch=Math.min(2,ab.numberOfChannels), n=ab.length, sr=ab.sampleRate, v=new DataView(new ArrayBuffer(44+n*ch*2)), w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4,36+n*ch*2,true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*ch*2,true); v.setUint16(32,ch*2,true); v.setUint16(34,16,true); w(36,"data"); v.setUint32(40,n*ch*2,true);
+  const d=[...Array(ch)].map((_,c)=>ab.getChannelData(c)); let o=44;
+  for(let i=0;i<n;i++) for(let c=0;c<ch;c++){ const s=Math.max(-1,Math.min(1,d[c][i])); v.setInt16(o,s<0?s*32768:s*32767,true); o+=2; }
+  return new Blob([v],{type:"audio/wav"});
+}
+async function makeRingtone(id){
+  const t=S.tracks.find(x=>x.id===id); if(!t) return;
+  const a=(t.cut&&t.cut.a)||0, b=Math.min((t.cut&&t.cut.b)||a+30,a+40);
+  toast(_t("Préparation de la sonnerie…"));
+  try{
+    const buf=await trackBytes(t,id===curT()?.id?SRCURL:""); if(!buf) throw 0;
+    const C=window.AudioContext||window.webkitAudioContext, c=new C(), full=await c.decodeAudioData(buf); c.close?.();
+    const sr=full.sampleRate, i0=Math.floor(a*sr), i1=Math.min(full.length,Math.floor(b*sr)), n=i1-i0; if(n<sr) throw 0;
+    const out=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(Math.min(2,full.numberOfChannels),n,sr);
+    const ab=out.createBuffer(Math.min(2,full.numberOfChannels),n,sr), fl=Math.min(sr,n/4);
+    for(let ch=0;ch<ab.numberOfChannels;ch++){ const src=full.getChannelData(ch).subarray(i0,i1), dst=ab.getChannelData(ch); dst.set(src);
+      for(let i=0;i<fl;i++){ dst[i]*=i/fl; dst[n-1-i]*=i/fl; } }
+    const blob=wavOf(ab), u=URL.createObjectURL(blob), el=document.createElement("a");
+    el.href=u; el.download=(t.title||"sonnerie").replace(/[\\/:*?"<>|]+/g," ").slice(0,60)+" - sonnerie.wav"; document.body.appendChild(el); el.click(); el.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),30000);
+    toast(t.cut?_t("Sonnerie enregistrée (la partie rognée)"):_t("Sonnerie enregistrée (30 s). Astuce : rogne le son d'abord pour choisir le passage"),{type:"ok"});
+  }catch(e){ toast(_t("Impossible de créer la sonnerie avec ce son"),{type:"err"}); }
+}
 // Rogner un son sans toucher au fichier : début et fin de lecture mémorisés
 function cutHere(w){
   const t=curT(); if(!t||!au.src||AD.on) return; const ct=au.currentTime, c=t.cut||{a:0,b:0};
@@ -4310,8 +4471,14 @@ function cutHere(w){
 }
 function sotd(){ const l=S.tracks.filter(playable); if(!l.length) return null; let h=0; for(const ch of dayKey(new Date())) h=(h*31+ch.charCodeAt(0))>>>0; return l[h%l.length]; }
 // Quoi de neuf : une fois par nouvelle version, pour ceux qui connaissent déjà l'appli (les nouveaux ont la bienvenue)
-const NEWV="2026-12-09";   // à changer (AAAA-MM-JJ, comparé comme texte) en même temps que NEWS, à chaque livraison qui mérite d'être annoncée
+const NEWV="2026-12-10";   // à changer (AAAA-MM-JJ, comparé comme texte) en même temps que NEWS, à chaque livraison qui mérite d'être annoncée
 const NEWS=[  // [icône, titre, texte] : seulement ce qui est vraiment en ligne, texte simple (pas de HTML)
+  ["chat",_t("Messages, commentaires et réactions"),_t("Écris à tes amis, commente les sons publiés, réagis avec un émoji et mentionne quelqu'un avec @pseudo.")],
+  ["users",_t("Écouter ensemble"),_t("Lance un salon depuis le menu du lecteur : tes amis entendent la même musique que toi, au même moment.")],
+  ["music",_t("Nightcore, 8D et autres styles"),_t("Nightcore, Daycore, Chipmunk, Vaporwave, son 8D et effet « Sous l'eau » dans les Effets. Les sons publiés se modifient aussi à ton goût.")],
+  ["gift",_t("Bonus du jour et pack mystère"),_t("Des crédits chaque jour (encore plus en série), un pack mystère dans la boutique, un classement de la semaine et des succès secrets.")],
+  ["user",_t("Profils plus vivants"),_t("Les sons publiés et les playlists sur chaque profil, ce que la personne écoute en ce moment, un son du profil, un fond animé et le lien court tikwave.fr/@pseudo.")],
+  ["clock",_t("Historique, récap et plus"),_t("Historique d'écoute, ton année en musique, fondu intelligent, sonnerie, recherche vocale, thème qui suit l'heure et import Deezer / Apple Music.")],
   ["star",_t("Nouveau thème Studio"),_t("Noir profond, vert vif et boutons ronds. Choisis-le dans Personnaliser > Thème.")],
   ["star",_t("Un TikWave plus sobre"),_t("Les nouveaux venus partent d'une interface simple et calme. Tes réglages à toi ne changent pas.")],
   ["star",_t("Premium devient Wave"),_t("Même prix, mêmes avantages, et maintenant 1 000 crédits pour la boutique à chaque mois d'abonnement.")],
@@ -4475,6 +4642,8 @@ function trackMenu(id){
     {l:_t("Ajouter à la file d'attente"),i:"queue",fn:()=>queueAdd(id)},
     {l:_t("Ajouter à une playlist"),i:"plus",fn:()=>openSheet(id)},
     {l:t.postId?_t("Retirer ma publication"):_t("Publier ce son"),i:"globe",fn:()=>publishTrack(id)},
+    ME&&t.postId&&{l:ME.pmusic===t.postId?_t("Retirer comme son du profil"):_t("Mettre en son du profil"),i:"user",fn:()=>setProfileMusic(ME.pmusic===t.postId?"":t.postId)},
+    ME&&!isProviderTrack(t)&&{l:_t("Envoyer à un ami"),i:"chat",fn:()=>sendToFriend(id)},
     {l:t.fav?_t("Retirer des favoris"):_t("Ajouter aux favoris"),i:"heart",fn:()=>toggleFav(id)},
     (()=>{ const p=location.hash==="#playlists"&&S.pls.find(x=>x.id===openPl); return p&&p.ids.includes(id)&&{l:_t("Retirer de « {0} »",p.name),i:"x",fn:()=>rmFrom(p.id,id)}; })(),
     {l:_t("Modifier (titre, pochette, étiquettes)"),i:"edit",fn:()=>editTrack(id)},
@@ -4595,6 +4764,42 @@ function countTime(d){
   if(!(k in st.byDay)){ const ks=Object.keys(st.byDay).sort(); while(ks.length>=120) delete st.byDay[ks.shift()]; }
   st.byDay[k]=(st.byDay[k]||0)+d; const h=new Date().getHours(); st.hours[h]=(st.hours[h]||0)+d;
   const t=curT(); if(t) t.sec=(t.sec||0)+d;
+  const y=new Date().getFullYear(); S.yr=S.yr&&typeof S.yr==="object"?S.yr:{}; const Y=S.yr[y]=S.yr[y]||{p:{},a:{},sec:0,days:{}};
+  Y.sec=(Y.sec||0)+d; Y.days=Y.days||{}; Y.days[k]=1;
+}
+// Récap de l'année : calculé sur l'appareil à partir des écoutes de l'année (S.yr), rien n'est envoyé
+function recapData(y){
+  const Y=(S.yr||{})[y]; if(!Y) return null;
+  const tops=Object.entries(Y.p||{}).map(([id,n])=>[S.tracks.find(t=>t.id===id),n]).filter(x=>x[0]).sort((a,b)=>b[1]-a[1]);
+  const arts=Object.entries(Y.a||{}).sort((a,b)=>b[1]-a[1]);
+  const plays=Object.values(Y.p||{}).reduce((a,n)=>a+n,0);
+  return {y,min:Math.round((Y.sec||0)/60),plays,days:Object.keys(Y.days||{}).length,tops:tops.slice(0,5),arts:arts.slice(0,5),nArts:arts.length};
+}
+let RCP={i:0,d:null};
+function recapSlides(d){
+  const hr=(S.stats.hours||[]).indexOf(Math.max(...(S.stats.hours||[0])));
+  return [
+    `<span class="eyebrow">${_t("Ton année TIKWAVE")}</span><div class="rc-big">${d.y}</div><p>${_t("Prêt à revoir ton année en musique ?")}</p>`,
+    `<span class="eyebrow">${_t("Temps d'écoute")}</span><div class="rc-big">${d.min.toLocaleString(LOC)}</div><p>${_t("minutes de musique, sur {0} jour(s) différents.",d.days)}</p>`,
+    `<span class="eyebrow">${_t("Écoutes")}</span><div class="rc-big">${d.plays.toLocaleString(LOC)}</div><p>${_t("sons lancés, de {0} artiste(s) différents.",d.nArts)}</p>`,
+    d.tops.length?`<span class="eyebrow">${_t("Ton son de l'année")}</span><div class="rc-cv">${cover(d.tops[0][0])}</div><div class="rc-t">${esc(d.tops[0][0].title)}</div><p>${_t("écouté {0} fois",d.tops[0][1])}</p>`:"",
+    d.tops.length>1?`<span class="eyebrow">${_t("Ton top 5")}</span><ol class="rc-l">${d.tops.map(([t,n])=>`<li><span class="ell">${esc(t.title)}</span><span class="a">${n}</span></li>`).join("")}</ol>`:"",
+    d.arts.length?`<span class="eyebrow">${_t("Tes artistes")}</span><ol class="rc-l">${d.arts.map(([a,n])=>`<li><span class="ell">${esc(a)}</span><span class="a">${n}</span></li>`).join("")}</ol>`:"",
+    `<span class="eyebrow">${_t("Et pour finir")}</span><div class="rc-big">${hr>=0?hr+" h":"—"}</div><p>${_t("ton heure préférée pour écouter. Meilleure série : {0} jour(s) d'affilée.",bestStreak())}</p>`
+  ].filter(Boolean);
+}
+function recapDraw(){
+  const sl=recapSlides(RCP.d), i=Math.min(RCP.i,sl.length-1);
+  $("#genb").innerHTML=`<div class="rc" style="--h:${(i*47)%360}"><div class="rc-bars">${sl.map((_,k)=>`<i class="${k<=i?"on":""}"></i>`).join("")}</div><div class="rc-s">${sl[i]}</div>
+    <div class="rc-nav"><button class="btn alt sm" onclick="RCP.i=Math.max(0,RCP.i-1);recapDraw()" ${i?"":"disabled"}>‹</button>${i<sl.length-1?`<button class="btn sm" onclick="RCP.i++;recapDraw()">${_t("Suivant")} ›</button>`:`<button class="btn sm" onclick="recapShare()">${I("share",14)}${_t("Partager")}</button>`}</div></div>`;
+}
+function openRecap(y=new Date().getFullYear()){
+  const d=recapData(y); if(!d||!d.plays) return toast(_t("Écoute quelques sons d'abord : ton récap se remplit au fil de l'année."));
+  RCP={i:0,d}; openGen(_t("Ton année {0}",y),""); recapDraw();
+}
+function recapShare(){
+  const d=RCP.d, txt=_t("Mon année {0} sur TIKWAVE : {1} min d'écoute, {2} sons lancés.",d.y,d.min,d.plays)+(d.tops[0]?" "+_t("Mon son de l'année : {0}.",d.tops[0][0].title):"");
+  if(navigator.share) navigator.share({text:txt,url:location.origin}).catch(()=>{}); else copyTxt(txt+" "+location.origin,_t("Récap copié"));
 }
 function weekSec(){ const d=new Date(), day=(d.getDay()+6)%7; let s=0; for(let i=0;i<=day;i++){ const x=new Date(d); x.setDate(d.getDate()-i); s+=(S.stats.byDay||{})[dayKey(x)]||0; } return s; }
 function setGoal(min){ S.goal=+min||0; save(); renderHome(); if(!$("#gen").hidden&&$("#genb .st")) openStats(); toast(S.goal?_t("Objectif : {0} par semaine",fmtLen(S.goal*60)):_t("Objectif désactivé")); }
@@ -4606,6 +4811,25 @@ const TROPHIES=[
   ["📂",_t("5 playlists"),()=>S.pls.length>=5],["💜",_t("10 favoris"),()=>S.tracks.filter(t=>t.fav).length>=10],["🌍",_t("Playlist publique"),()=>S.pls.some(p=>p.pub)],
   ["🦉",_t("Oiseau de nuit"),()=>[0,1,2,3,4].some(h=>(S.stats.hours||[])[h]>600)],["🌅",_t("Lève-tôt"),()=>[5,6,7].some(h=>(S.stats.hours||[])[h]>600)],
   ["🔁",_t("Fan absolu (50 écoutes d'un son)"),()=>S.tracks.some(t=>(t.plays||0)>=50)],["🎯",_t("Objectif atteint"),()=>S.goal&&weekSec()>=S.goal*60]];
+// Historique d'écoute (500 dernières écoutes) et compteurs de l'année pour le récap (tout reste sur l'appareil)
+function histAdd(t){
+  if(!S.hist||!Array.isArray(S.hist)) S.hist=[];
+  const now=Date.now(), last=S.hist[S.hist.length-1];
+  if(!(last&&last[0]===t.id&&now-last[1]<30000)) S.hist.push([t.id,now]);
+  if(S.hist.length>500) S.hist=S.hist.slice(-500);
+  const y=new Date().getFullYear(); S.yr=S.yr&&typeof S.yr==="object"?S.yr:{}; const Y=S.yr[y]=S.yr[y]||{p:{},a:{},sec:0,days:{}};
+  Y.p[t.id]=(Y.p[t.id]||0)+1; const a=t.author||""; if(a) Y.a[a]=(Y.a[a]||0)+1;
+  for(const k of Object.keys(S.yr)) if(+k<y-1) delete S.yr[k];
+}
+function openHistory(){
+  const rows=(S.hist||[]).slice().reverse().map(([id,at])=>[S.tracks.find(t=>t.id===id),at]).filter(x=>x[0]);
+  LISTS.hist=rows.map(x=>x[0].id);
+  let h="", day="";
+  rows.forEach(([t,at],i)=>{ const d=new Date(at).toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"});
+    if(d!==day){ day=d; h+=`<h4 class="eyebrow">${esc(d)}</h4>`; }
+    h+=row(t,"hist",i,`<span class="a dur2">${new Date(at).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"})}</span>`); });
+  openGen(_t("Historique d'écoute"),rows.length?`<div class="list">${h}</div><button class="btn alt sm" style="margin-top:14px" onclick="if(confirm(_t('Effacer tout l\'historique ?'))){ S.hist=[]; save(); openHistory(); }">${I("trash",14)}${_t("Effacer l'historique")}</button>`:`<p class="a">${_t("Rien pour l'instant : les sons que tu écoutes apparaîtront ici.")}</p>`);
+}
 function openStats(){
   const by=S.stats.byDay||{}, days=[...Array(14)].map((_,i)=>{ const x=new Date(); x.setDate(x.getDate()-13+i); return [x,by[dayKey(x)]||0]; });
   const mx=Math.max(60,...days.map(d=>d[1])), hrs=[...Array(24)].map((_,h)=>(S.stats.hours||[])[h]||0), mh=Math.max(60,...hrs);
@@ -4615,12 +4839,14 @@ function openStats(){
   const peak=hrs.indexOf(Math.max(...hrs)), got=S.stats.tro=S.stats.tro||[], tro=TROPHIES.map(([e,n,f])=>{ let ok=got.includes(e); if(!ok){ try{ ok=!!f(); }catch(x){} if(ok) got.push(e); } return [e,n,ok]; });   // un trophée gagné le reste (clé : l'emoji, pareil dans les deux langues)
   openGen(_t("Tes statistiques"),`<div class="st">
     <div class="stg"><div><b>${fmtLen(S.stats.sec)}</b><span>${_t("d'écoute au total")}</span></div><div><b>${plays}</b><span>${_t("écoutes")}</span></div><div><b>${streak()}</b><span>${_t("jours d'affilée")}</span></div><div><b>${bestStreak()}</b><span>${_t("meilleure série")}</span></div><div><b>${fmtLen(weekSec())}</b><span>${_t("cette semaine")}</span></div></div>
+    <div class="chips"><button class="chip" onclick="openHistory()">${I("clock",14)} ${_t("Historique d'écoute")}</button><button class="chip" onclick="openRecap()">🎁 ${_t("Ton année {0}",new Date().getFullYear())}</button></div>
     <h4 class="eyebrow">${_t("14 derniers jours")}</h4><div class="bars">${days.map(([x,s])=>`<i class="${s?"":"z"}" style="height:${Math.max(2,s/mx*100)}%" title="${x.toLocaleDateString(LOC,{weekday:"short",day:"numeric"})} : ${fmtLen(s)}"></i>`).join("")}</div><div class="bars-l"><span>${_t("il y a 2 semaines")}</span><span>${_t("aujourd'hui")}</span></div>
     <h4 class="eyebrow">${_t("Quand tu écoutes")}</h4><div class="bars" style="height:70px">${hrs.map((s,h)=>`<i class="${s?"":"z"}" style="height:${Math.max(2,s/mh*100)}%" title="${h} h : ${fmtLen(s)}"></i>`).join("")}</div><div class="bars-l"><span>0 h</span><span>12 h</span><span>23 h</span></div>
     ${Math.max(...hrs)>0?`<p class="a" style="font-size:14px">${_t("Ton heure préférée : vers {0} h.",peak)}</p>`:""}
     ${topA.length?`<h4 class="eyebrow">${_t("Artistes les plus écoutés")}</h4><div class="tops">${topA.map(([n,p])=>`<div><span class="ell">${esc(n)}</span><span class="a">${plural(p,"écoute")}</span></div>`).join("")}</div>`:""}
     ${topT.length?`<h4 class="eyebrow">${_t("Sons les plus écoutés")}</h4><div class="tops">${topT.map(t=>`<div><span class="ell">${esc(t.title)}</span><span class="a">${plural(t.plays,"écoute")}</span></div>`).join("")}</div>`:""}
     <h4 class="eyebrow">${_t("Objectif de la semaine")}</h4><div class="chips">${[0,30,60,120,300].map(m=>`<button class="chip ${(S.goal||0)===m?"on":""}" onclick="setGoal(${m})">${m?fmtLen(m*60):_t("Aucun")}</button>`).join("")}</div>
+    ${ME?`<h4 class="eyebrow">${_t("Succès secrets · {0}/{1}",SECRETS.filter(k=>(ME.badges||[]).includes(k)).length,SECRETS.length)}</h4><div class="tros">${SECRETS.map(k=>(ME.badges||[]).includes(k)?`<div class="tro on"><span class="e">${badgeIcon(ME,k)}</span><span>${esc(BADGES[k][0])}</span></div>`:`<div class="tro"><span class="e">❔</span><span>???</span></div>`).join("")}</div>`:""}
     <h4 class="eyebrow">${_t("Trophées · {0}/{1}",tro.filter(x=>x[2]).length,tro.length)}</h4><div class="tros">${tro.map(([e,n,ok])=>`<div class="tro ${ok?"on":""}"><span class="e">${ok?e:"🔒"}</span><span>${esc(n)}</span></div>`).join("")}</div>
   </div>`);
 }
@@ -4668,7 +4894,13 @@ function row(t, key, i, extra=""){
   </div>`;
 }
 function mosFrom(arr){ return `<div class="mos">${[0,1,2,3].map(k=>{ const t=arr[k]; const s=t&&(t.id?cvSrc(t):t.cover); return `<i>${t?esc(initial(t)):""}${s?`<img src="${esc(s)}" alt="" loading="lazy">`:""}</i>`; }).join("")}</div>`; }
-const mos = p => mosFrom(p.ids.map(id=>S.tracks.find(x=>x.id===id)).filter(Boolean));
+// Pochette générée : sans aucune image dans la playlist, un dégradé tiré de son nom et le nom écrit en grand
+function genCover(name){
+  let h=0; for(const ch of String(name||"")) h=(h*31+ch.codePointAt(0))>>>0;
+  const a=h%360, b=(a+40+(h>>9)%80)%360;
+  return `<div class="mos gcv" style="--g1:hsl(${a} 75% 55%);--g2:hsl(${b} 70% 38%)"><b>${esc(String(name||"").slice(0,28))}</b></div>`;
+}
+const mos = p => { const arr=p.ids.map(id=>S.tracks.find(x=>x.id===id)).filter(Boolean); return arr.some(t=>cvSrc(t))?mosFrom(arr):genCover(p.name); };
 const PLCOVERS={};                            // couvertures choisies pour les playlists (gardées sur l'appareil)
 async function setPlCover(pid,file){
   const p=S.pls.find(x=>x.id===pid); if(!p) return;
@@ -4915,6 +5147,7 @@ function renderProf(){
   h+=`<details class="box gcard setd" ${PROFSET?"open":""}><summary onclick="PROFSET=!this.parentNode.open"><h3>${I("sliders",20)}${_t("Réglages et données")}</h3>${I("down",18)}</summary>
     <div class="kv"><span>${_t("Personnalisation : profil, thème, souris, fond…")}</span><button class="btn alt sm" onclick="openCustom()">${I("palette",16)}${_t("Personnaliser")}</button></div>
     <div class="kv"><span>${_t("Statistiques, objectif et trophées")}</span><button class="btn alt sm" onclick="openStats()">${I("chart",16)}${_t("Voir")}</button></div>
+    <div class="kv"><span>${_t("Historique d'écoute")}</span><button class="btn alt sm" onclick="openHistory()">${I("clock",16)}${_t("Voir")}</button></div>
     <div class="kv"><span>${_t("Synchronisation entre tes appareils{0}",ME?"":` ${_t("(connecte-toi)")}`)}</span><button class="btn alt sm" onclick="syncLibrary(true)">${_t("Synchroniser")}</button></div>
     ${ME?socialPrefsHTML():""}
     <div class="kv"><span>${_t("Corbeille (30 jours)")}</span><button class="btn alt sm" onclick="openTrash()">${I("trash",16)}${_t("Ouvrir{0}",S.trash.length?" ("+S.trash.length+")":"")}</button></div>
@@ -4972,7 +5205,7 @@ async function deleteAccount(){
 async function doDelete(){ try{ await api("/api/auth/me",{method:"DELETE",body:{password:$("#delpw").value}}); closeSh("gen"); ME=null; KEYS=null; clearPrem(); S.pls.forEach(p=>{p.pub=false;p.pubId=null;p.owner=null}); S.tracks.forEach(t=>delete t.postId); save(); render(); toast(_t("Compte supprimé")); }catch(e){ $("#delerr").textContent=e.message; } }
 function exportData(){ const data={app:"tikwave",v:2,date:new Date().toISOString(),tracks:S.tracks.map(t=>({...t,local:false,pending:!!t.url})),pls:S.pls,ui:S.ui,stats:S.stats,goal:S.goal||0}; const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"})); a.download="tikwave-sauvegarde-"+dayKey(new Date())+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); toast(_t("Sauvegarde exportée"),{type:"ok"}); }
 // Les mêmes liens que le serveur accepte (ok_url) : TikTok, Spotify, YouTube, SoundCloud
-const URL_OK=[/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i,/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/,/^https:\/\/(?:(?:www\.|m\.|music\.)?youtube\.com\/watch\?v=[\w-]{11}(?:&\S*)?|youtu\.be\/[\w-]{11}|(?:www\.|m\.)?soundcloud\.com\/(?!sets\/|discover|search|stream)[\w-]+\/(?!sets\/)[\w-]+\/?)$/];
+const URL_OK=[/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i,/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/,/^https:\/\/(?:www\.deezer\.com\/track\/\d{1,15}|music\.apple\.com\/[a-z]{2}\/song\/\d{1,15})$/,/^https:\/\/(?:(?:www\.|m\.|music\.)?youtube\.com\/watch\?v=[\w-]{11}(?:&\S*)?|youtu\.be\/[\w-]{11}|(?:www\.|m\.)?soundcloud\.com\/(?!sets\/|discover|search|stream)[\w-]+\/(?!sets\/)[\w-]+\/?)$/];
 const okUrl=u=>typeof u==="string"&&u.length<=500&&URL_OK.some(r=>r.test(u));
 const cleanUrl=u=>/tiktok\.com/i.test(String(u))?String(u).split("?")[0]:String(u);
 // Apparence d'une sauvegarde : seulement les réglages connus, du bon type, nombres bornés comme les curseurs (un fichier partagé ne doit pas glisser de HTML)
@@ -5422,13 +5655,18 @@ function postEditLabel(p){
   if(f.rate&&f.rate!=="1") names.push(RATES[f.rate]?.[2]||"");
   return '<span class="a ell">'+esc(_t("Modifié par @{0}",p.username))+(names.length?" · "+esc(names.join(" • ")):"")+'</span>';
 }
-function postRow(p,i){
-  const tt={id:"x"+p.id,title:p.title,author:p.author,cover:p.cover};
-  return `<div class="row post" data-pid="${esc(p.id)}">${cover(tt)}<div class="m" onclick="playPost(${i})"><div class="t">${esc(p.title)}</div>
+const plist=L=>L==="U"?(pubData?.posts||[]):POSTS;
+const prender=L=>L==="U"?renderPubProfile():renderPosts();
+function postRow(p,i,L="F"){
+  if(typeof L!=="string") L="F";
+  const tt={id:"x"+p.id,title:p.title,author:p.author,cover:p.cover}, rx=Object.entries(p.reactions||{}).filter(x=>x[1]>0);
+  return `<div class="row post" data-pid="${esc(p.id)}">${cover(tt)}<div class="m" onclick="playPost(${i},'${L}')"><div class="t">${esc(p.title)}</div>
     <div class="a ell"><a href="#" class="by" onclick="event.stopPropagation();viewUser(${js(p.username)});return false">${avatarHTML(p,18)}<span>@${esc(p.username)}</span></a>${p.author?" · "+esc(p.author):""}</div>${postEditLabel(p)}</div>
-    <span class="tl"><button class="icon-btn sm ${p.liked?"liked":""}" onclick="likePost(${i})" aria-label="${_t("J'aime")}">${I("heart",16)}</button><span class="tl-n">${p.likes}</span></span>
-    ${p.mine?`<button class="icon-btn sm" onclick="deletePost(${i})" aria-label="${_t("Retirer")}">${I("trash",16)}</button>`:""}
-    <button class="icon-btn sm" onclick="playPost(${i})" aria-label="${_t("Écouter")}">${I("play",16)}</button></div>`;
+    ${rx.length?`<button class="rx-sum" onclick="openPost('${L}',${i})" aria-label="${_t("Réactions")}">${rx.slice(0,3).map(x=>x[0]).join("")}<span>${rx.reduce((a,x)=>a+x[1],0)}</span></button>`:""}
+    <span class="tl"><button class="icon-btn sm" onclick="openPost('${L}',${i})" aria-label="${_t("Commentaires")}">${I("chat",16)}</button><span class="tl-n">${p.comments||""}</span></span>
+    <span class="tl"><button class="icon-btn sm ${p.liked?"liked":""}" onclick="likePost(${i},'${L}')" aria-label="${_t("J'aime")}">${I("heart",16)}</button><span class="tl-n">${p.likes}</span></span>
+    ${p.mine?`<button class="icon-btn sm" onclick="deletePost(${i},'${L}')" aria-label="${_t("Retirer")}">${I("trash",16)}</button>`:""}
+    <button class="icon-btn sm" onclick="playPost(${i},'${L}')" aria-label="${_t("Écouter")}">${I("play",16)}</button></div>`;
 }
 function renderPosts(){
   const el=$("#posts-wrap"); if(!el) return;
@@ -5442,7 +5680,7 @@ function renderPosts(){
   const f=POSTS_FOCUS&&el.querySelector(`.post[data-pid="${POSTS_FOCUS}"]`);   // « Voir » après une publication : on amène le son à l'écran
   if(f){ POSTS_FOCUS=null; f.classList.add("hl"); f.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }
 }
-function playPost(i){ const ids=POSTS.slice(i,i+10).map(p=>ensureTrack(p,true)); save(); render(); play(ids,0); }
+function playPost(i,L="F"){ const ids=plist(L).slice(i,i+10).map(p=>ensureTrack(p,true)); save(); render(); play(ids,0); }
 // Recommandations : on envoie seulement les artistes / mots les plus présents et les liens déjà connus (rien n'est gardé côté serveur)
 const REC_STOP=new Set(["the","and","feat","with","pour","avec","les","des","une","son","sound","original","tiktok","remix","version","official","video","audio","lyrics","prod","music","musique"]);
 function recSeeds(list){
@@ -5471,18 +5709,18 @@ function renderRecs(){ const el=$("#recs"); if(el) el.innerHTML=recsHTML(); }   
 function recRow(p){ const tt={id:"x"+p.id,title:p.title,author:p.author,cover:p.cover};
   return `<div class="row">${cover(tt)}<div class="m" onclick="playRec(${js(p.id)})"><div class="t">${esc(p.title)}</div><div class="a ell"><a href="#" class="by" onclick="event.stopPropagation();viewUser(${js(p.username)});return false">${avatarHTML(p,18)}<span>@${esc(p.username)}</span></a>${p.author?" · "+esc(p.author):""}</div>${postEditLabel(p)}</div><button class="icon-btn sm" onclick="playRec(${js(p.id)})" aria-label="${_t("Écouter")}">${I("play",16)}</button></div>`; }
 function playRec(id){ const i=RECS?RECS.posts.findIndex(p=>p.id===id):-1; if(i<0) return; const ids=RECS.posts.slice(i).map(p=>ensureTrack(p,true)); save(); render(); play(ids,0); }
-async function likePost(i){
+async function likePost(i,L="F"){
   if(!ME){ toast(_t("Connecte-toi pour aimer un son")); return openAuth(); }
-  const p=POSTS[i]; if(!p) return;
-  try{ const d=await api("/api/posts/"+p.id+"/like",{method:"POST"}); p.liked=d.liked; p.likes=d.likes; renderPosts(); if(d.liked){ haptic(); sfx("like"); } }
+  const p=plist(L)[i]; if(!p) return;
+  try{ const d=await api("/api/posts/"+p.id+"/like",{method:"POST"}); p.liked=d.liked; p.likes=d.likes; prender(L); if(d.liked){ haptic(); sfx("like"); } }
   catch(e){ toast(e.message,{type:"err"}); }
 }
-async function deletePost(i){
-  const p=POSTS[i]; if(!p) return;
+async function deletePost(i,L="F"){
+  const p=plist(L)[i]; if(!p) return;
   if(!await askConfirm(_t("Retirer cette publication ?"),_t("Ses j'aime seront perdus."),_t("Retirer"),true)) return;
   try{ await api("/api/posts/"+p.id,{method:"DELETE"}); }catch(e){ if(e.status!==404) return toast(e.message,{type:"err"}); }
   const t=S.tracks.find(x=>x.postId===p.id); if(t){ delete t.postId; save(); }
-  POSTS=POSTS.filter(x=>x.id!==p.id); renderPosts(); toast(_t("Publication retirée"));
+  POSTS=POSTS.filter(x=>x.id!==p.id); if(pubData?.posts) pubData.posts=pubData.posts.filter(x=>x.id!==p.id); prender(L); toast(_t("Publication retirée"));
 }
 async function loadFeed(force){ if(FEED&&!force) return FEED; FEED_WAIT=true; try{ FEED=await api("/api/feed"); FEED_AT=Date.now(); }catch(e){ if(force) FEED=null; } FEED_WAIT=false; return FEED; }
 function trendCard(p){ const h=pubCard(p), k=h.indexOf(">")+1; return `${h.slice(0,k)}<span class="wk">${I("flame",11)} ${_t("+{0} cette semaine",p.week)}</span>${h.slice(k)}`; }
@@ -5523,21 +5761,260 @@ async function doSearch(){
   }catch(e){ el.innerHTML=bigEmpty("globe",_t("Erreur de connexion"),esc(e.message)); }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+//  Communauté : réactions et commentaires (avec @mentions), messages privés entre amis,
+//  « écoute en ce moment », écoute ensemble (salons), classement, bonus du jour, parrainage
+// ═══════════════════════════════════════════════════════════════════════════
+const RX=["🔥","😍","😂","😮","😢","👏"];
+let POSTV=null;                                   // son publié ouvert : {L, i, p, list}
+const mentions=s=>esc(s).replace(/(^|[^\w@])@([A-Za-z0-9_.\-]{2,30})/g,(m,a,n)=>`${a}<a href="#" class="mention" onclick="closeSh('gen');viewUser(${js(n)});return false">@${n}</a>`);
+function postSheetHTML(){
+  const {p,list}=POSTV, tt={id:"x"+p.id,title:p.title,author:p.author,cover:p.cover};
+  return `<div class="pv"><div class="pv-h">${cover(tt,"lg")}<div class="m"><div class="t">${esc(p.title)}</div><div class="a ell">@${esc(p.username)}${p.author?" · "+esc(p.author):""}</div>
+      <button class="btn sm" style="margin-top:8px" onclick="playPost(${POSTV.i},'${POSTV.L}')">${I("play",14)}${_t("Écouter")}</button></div></div>
+    <div class="rx">${RX.map(e=>`<button class="rx-b ${(p.reacted||[]).includes(e)?"on":""}" onclick="reactPost(${js(e)})" aria-pressed="${(p.reacted||[]).includes(e)}">${e}<span>${(p.reactions||{})[e]||""}</span></button>`).join("")}</div>
+    <h4>${_t("Commentaires")}</h4>
+    <div class="cm-list">${list==null?`<div class="skel" style="height:60px"></div>`:list.length?list.map(c=>`<div class="cm">${avatarHTML(c.user,30)}<div class="cm-b"><b><a href="#" onclick="closeSh('gen');viewUser(${js(c.user.username)});return false">@${esc(c.user.username)}</a></b> <span class="a">${relTime(c.created)}</span><p>${mentions(c.body)}</p></div>${c.can_delete?`<button class="icon-btn sm" onclick="delComment(${js(c.id)})" aria-label="${_t("Supprimer")}">${I("trash",14)}</button>`:""}</div>`).join(""):`<p class="a">${_t("Sois le premier à commenter.")}</p>`}</div>
+    ${ME?`<form class="cm-f" onsubmit="sendComment(event)"><input id="cm-in" maxlength="500" placeholder="${_t("Ajoute un commentaire… (@pseudo pour mentionner)")}" autocomplete="off"><button class="btn sm">${_t("Envoyer")}</button></form>`:`<button class="btn alt sm" onclick="openAuth()">${_t("Connecte-toi pour commenter")}</button>`}</div>`;
+}
+const relTime=t=>{ const d=(Date.now()-Date.parse(String(t).replace(" ","T")+"Z"))/1000; return d<60?_t("à l'instant"):d<3600?_t("il y a {0} min",Math.floor(d/60)):d<86400?_t("il y a {0} h",Math.floor(d/3600)):new Date(Date.parse(String(t).replace(" ","T")+"Z")).toLocaleDateString(LOC,{day:"numeric",month:"short"}); };
+function postView(){ if(POSTV&&!$("#gen").hidden&&$("#genb .pv")) $("#genb").innerHTML=postSheetHTML(); }
+async function openPost(L,i){
+  const p=plist(L)[i]; if(!p) return;
+  POSTV={L,i,p,list:null}; openGen(_t("Son publié"),postSheetHTML());
+  try{ const d=await api("/api/posts/"+p.id+"/comments"); if(POSTV?.p!==p) return; POSTV.list=d.comments; p.comments=d.comments.length; postView(); }
+  catch(e){ if(POSTV?.p===p){ POSTV.list=[]; postView(); } }
+}
+async function reactPost(e){
+  if(!ME) return openAuth(); const p=POSTV?.p; if(!p) return;
+  try{ Object.assign(p,await api("/api/posts/"+p.id+"/react",{method:"POST",body:{e}})); haptic(); postView(); prender(POSTV.L); }catch(x){ toast(x.message,{type:"err"}); }
+}
+async function sendComment(ev){
+  ev.preventDefault(); const inp=$("#cm-in"), v=(inp.value||"").trim(), p=POSTV?.p; if(!v||!p) return;
+  inp.disabled=true;
+  try{ const d=await api("/api/posts/"+p.id+"/comments",{method:"POST",body:{body:v}}); POSTV.list=(POSTV.list||[]).concat(d.comment); p.comments=POSTV.list.length; postView(); prender(POSTV.L); sfx("pop"); setTimeout(()=>$("#cm-in")?.focus(),30); }
+  catch(x){ toast(x.message,{type:"err"}); inp.disabled=false; }
+}
+async function delComment(id){
+  try{ await api("/api/comments/"+id,{method:"DELETE"}); POSTV.list=POSTV.list.filter(c=>c.id!==id); POSTV.p.comments=POSTV.list.length; postView(); prender(POSTV.L); }catch(x){ toast(x.message,{type:"err"}); }
+}
+async function openPostById(id){
+  try{ const p=await api("/api/posts/"+encodeURIComponent(id)); POSTS=POSTS.filter(x=>x.id!==p.id); POSTS.unshift(p); openPost("F",0); }
+  catch(e){ toast(_t("Ce son n'est plus publié"),{type:"err"}); }
+}
+// ── Messages privés
+let DM={name:null,last:"",timer:0,list:[]}, DMN=0;
+async function dmLoad(){
+  if(!ME) return; try{ DMN=(await api("/api/dm/unread")).unread; }catch(e){ return; }
+  const b=$("#header-dm"); if(b){ b.hidden=false; b.dataset.n=DMN>9?"9+":DMN||""; }
+}
+async function openInbox(){
+  if(!ME) return openAuth();
+  openGen(_t("Messages"),`<div class="skel" style="height:120px"></div>`);
+  let d={conversations:[]}, fr=[]; try{ d=await api("/api/dm"); }catch(e){}
+  try{ fr=(await api("/api/social/friends")).friends||[]; }catch(e){}
+  const seen=new Set(d.conversations.map(c=>c.user.id)), others=fr.filter(u=>!seen.has(u.id));
+  $("#gent").textContent=_t("Messages");
+  $("#genb").innerHTML=`<div class="list">${d.conversations.map(c=>`<button class="row notif${c.unread?" new":""}" onclick="openDM(${js(c.user.username)})">${avatarHTML(c.user,38)}<span style="flex:1;min-width:0;text-align:left"><b>@${esc(c.user.username)}</b>${c.user.np?` <span class="a">🎧 ${esc(c.user.np.title)}</span>`:""}<span class="a ell" style="display:block;font-size:13px">${c.last.mine?_t("Toi : "):""}${esc(c.last.body||(c.last.att.track?"🎵 "+c.last.att.track.title:c.last.att.room?_t("🎧 Invitation à écouter ensemble"):""))}</span></span>${c.unread?`<span class="dm-n">${c.unread}</span>`:""}</button>`).join("")}</div>
+    ${others.length?`<h4>${_t("Écrire à un ami")}</h4><div class="list">${others.map(u=>`<button class="row notif" onclick="openDM(${js(u.username)})">${avatarHTML(u,32)}<b>@${esc(u.username)}</b></button>`).join("")}</div>`:""}
+    ${!d.conversations.length&&!others.length?`<p class="a">${_t("Ajoute des amis pour leur écrire : les messages privés sont réservés aux amis.")}</p>`:""}`;
+}
+function dmMsgHTML(m){
+  const t=m.att&&m.att.track, r=m.att&&m.att.room;
+  return `<div class="dm-m${m.mine?" me":""}">${m.body?`<p>${mentions(m.body)}</p>`:""}${t?`<button class="dm-t" onclick='dmPlay(${esc(JSON.stringify(t))})'>${cover({id:"x",title:t.title,cover:t.cover})}<span class="ell"><b>${esc(t.title||_t("Son"))}</b><span class="a">${esc(t.author||"")}</span></span>${I("play",16)}</button>`:""}${r?`<button class="btn sm" onclick="joinRoom(${js(r)})">${I("users",14)}${_t("Rejoindre l'écoute")}</button>`:""}<span class="a">${relTime(m.created)}</span></div>`;
+}
+function dmPlay(t){ const id=roomTrack(t); save(); render(); play([id],0); }
+async function openDM(name){
+  if(!ME) return openAuth();
+  clearInterval(DM.timer); DM={name,last:"",timer:0,list:[]};
+  openGen("@"+name,`<div class="skel" style="height:160px"></div>`);
+  let d; try{ d=await api("/api/dm/"+encodeURIComponent(name)); }catch(e){ return $("#genb").innerHTML=`<p class="a">${esc(e.message)}</p>`; }
+  if(DM.name!==name) return;
+  DM.list=d.messages; DM.last=(d.messages.at(-1)||{}).created||"";
+  $("#genb").innerHTML=`<div class="dm">${d.user.np?`<button class="dm-np" onclick='dmPlay(${esc(JSON.stringify(d.user.np))})'>🎧 ${_t("Écoute « {0} »",esc(d.user.np.title))}</button>`:""}
+    <div class="dm-list" id="dm-list">${d.messages.map(dmMsgHTML).join("")||`<p class="a">${_t("Dis bonjour 👋")}</p>`}</div>
+    ${d.friends&&!d.blocked?`<form class="cm-f" onsubmit="dmSend(event)"><input id="dm-in" maxlength="1000" placeholder="${_t("Écris à @{0}…",esc(name))}" autocomplete="off"><button class="btn sm">${_t("Envoyer")}</button></form>
+      <div class="chips" style="margin-top:8px">${curT()&&!isProviderTrack(curT())?`<button class="chip" onclick="dmShareCur()">${I("music",14)} ${_t("Envoyer le son en cours")}</button>`:""}<button class="chip" onclick="roomInvite(${js(name)})">${I("users",14)} ${_t("Écouter ensemble")}</button></div>`
+      :`<p class="a">${_t("Vous devez être amis pour vous écrire.")}</p>`}</div>`;
+  const l=$("#dm-list"); l.scrollTop=l.scrollHeight; dmLoad();
+  DM.timer=setInterval(dmPoll,4000);
+}
+async function dmPoll(){
+  if($("#gen").hidden||!$("#dm-list")||!DM.name){ clearInterval(DM.timer); return; }
+  if(document.hidden) return;
+  try{ const d=await api("/api/dm/"+encodeURIComponent(DM.name)+"?after="+encodeURIComponent(DM.last)); dmAdd(d.messages); }catch(e){}
+}
+function dmAdd(ms){
+  const l=$("#dm-list"); if(!l||!ms.length) return;
+  ms=ms.filter(m=>!DM.list.some(x=>x.id===m.id)); if(!ms.length) return;
+  if(!DM.list.length) l.innerHTML="";
+  DM.list.push(...ms); DM.last=ms.at(-1).created; l.insertAdjacentHTML("beforeend",ms.map(dmMsgHTML).join("")); l.scrollTop=l.scrollHeight;
+}
+async function dmSend(ev,extra){
+  ev&&ev.preventDefault(); const inp=$("#dm-in"), v=(inp?.value||"").trim(); if(!v&&!extra) return;
+  try{ const d=await api("/api/dm/"+encodeURIComponent(DM.name),{method:"POST",body:Object.assign({body:v},extra||{})}); if(inp&&!extra) inp.value=""; dmAdd([d.message]); sfx("pop"); }
+  catch(x){ toast(x.message,{type:"err"}); }
+}
+const shareable=t=>t&&{url:t.url,title:t.title,author:t.author,cover:/^https:\/\//.test(t.cover||"")?t.cover:"",remote:/^(https:\/\/|\/api\/media\/audio\/)/.test(t.remote||"")?t.remote:"",duration:Math.round(t.duration||0)};
+function dmShareCur(){ const t=curT(); if(t) dmSend(null,{track:shareable(t)}); }
+async function sendToFriend(id){
+  const t=S.tracks.find(x=>x.id===id); if(!t) return; if(!ME) return openAuth();
+  let fr=[]; try{ fr=(await api("/api/social/friends")).friends||[]; }catch(e){}
+  if(!fr.length) return toast(_t("Ajoute des amis pour leur envoyer des sons"));
+  showOptions(_t("Envoyer à un ami"),fr.slice(0,30).map(u=>({l:"@"+u.username,i:"user",fn:async()=>{ try{ await api("/api/dm/"+encodeURIComponent(u.username),{method:"POST",body:{track:shareable(t)}}); toast(_t("Envoyé à @{0}",u.username),{type:"ok"}); }catch(x){ toast(x.message,{type:"err"}); } }})));
+}
+// ── « Écoute en ce moment » (visible sur le profil et dans les messages, désactivable)
+let NPK="", NPAT=0, NPPT=0;
+function npPush(){
+  if(!ME||ME.np_off) return; clearTimeout(NPPT);
+  NPPT=setTimeout(()=>{ const t=curT(), playing=!!(t&&!au.paused&&!AD.on&&!isProviderTrack(t)), k=playing?t.id:"";
+    if(k===NPK&&Date.now()-NPAT<240000) return; NPK=k; NPAT=Date.now();
+    api("/api/presence",{method:"POST",body:{playing,track:playing?shareable(t):null}}).catch(()=>{}); },2500);
+}
+setInterval(()=>{ if(!document.hidden&&!au.paused) npPush(); },250000);
+// ── Écoute ensemble : l'hôte choisit, les autres suivent (le serveur garde la position)
+let ROOM=null;
+function roomTrack(tr){
+  let x=S.tracks.find(y=>!y.variant&&sameSource(y.url,tr.url));
+  if(x) return x.id;
+  x={id:newId("t"),title:tr.title||_t("Son"),author:tr.author||"",cover:tr.cover||"",duration:tr.duration||0,url:tr.url,local:false,added:Date.now(),tmp:1};
+  if(tr.remote) Object.assign(x,{remote:tr.remote,pending:false}); else x.pending=!providerLink(tr.url);
+  S.tracks.push(x); return x.id;
+}
+function roomPill(){
+  let el=$("#roompill");
+  if(!ROOM){ el?.remove(); return; }
+  if(!el){ el=document.createElement("button"); el.id="roompill"; el.onclick=openRoom; document.body.appendChild(el); }
+  el.innerHTML=`${I("users",15)} ${_t("Salon")} ${esc(ROOM.code)} · ${ROOM.members.length}`;
+}
+function roomHTML(){
+  const r=ROOM, link=location.origin+"/?room="+r.code;
+  return `<div class="room"><p class="a">${r.host?_t("Tu es l'hôte : ce que tu écoutes est joué chez tout le monde, au même moment."):_t("Tu écoutes avec @{0} : sa musique est jouée chez toi au même moment.",esc(r.host_name))}</p>
+    <div class="room-code">${esc(r.code)}</div>
+    <div class="chips"><button class="chip" onclick="shareLink(${js(link)},${js(_t("Écoute avec moi sur TIKWAVE"))})">${I("share",14)} ${_t("Partager le lien")}</button>${r.host?`<button class="chip" onclick="roomInvitePick()">${I("chat",14)} ${_t("Inviter un ami")}</button>`:""}</div>
+    ${r.track?`<p>🎵 <b>${esc(r.track.title)}</b> <span class="a">${esc(r.track.author||"")}</span></p>`:`<p class="a">${_t("Lance un son pour commencer.")}</p>`}
+    <h4>${_t("Dans le salon ({0})",r.members.length)}</h4><div class="room-m">${r.members.map(u=>`<span title="@${esc(u.username)}">${avatarHTML(u,34)}</span>`).join("")}</div>
+    <button class="btn alt sm" onclick="leaveRoom()">${r.host?_t("Fermer le salon"):_t("Quitter le salon")}</button></div>`;
+}
+function openRoom(){ if(ROOM) openGen(_t("Écouter ensemble"),roomHTML()); }
+async function startRoom(){
+  if(!ME) return openAuth();
+  try{ ROOM=await api("/api/rooms",{method:"POST"}); }catch(e){ return toast(e.message,{type:"err"}); }
+  roomTick(); roomPush(); openRoom(); roomPill();
+}
+async function roomInvite(name){
+  if(!ROOM||!ROOM.host) await startRoom(); if(!ROOM) return;
+  try{ await api("/api/dm/"+encodeURIComponent(name),{method:"POST",body:{room:ROOM.code}}); toast(_t("Invitation envoyée à @{0}",name),{type:"ok"}); }catch(x){ toast(x.message,{type:"err"}); }
+}
+async function roomInvitePick(){
+  let fr=[]; try{ fr=(await api("/api/social/friends")).friends||[]; }catch(e){}
+  if(!fr.length) return toast(_t("Ajoute des amis pour les inviter"));
+  showOptions(_t("Inviter un ami"),fr.slice(0,30).map(u=>({l:"@"+u.username,i:"user",fn:()=>roomInvite(u.username)})));
+}
+async function joinRoom(code){
+  if(!ME){ localStorage.setItem("tkroom",code); return openAuth(); }
+  try{ ROOM=await api("/api/rooms/"+encodeURIComponent(code)); }catch(e){ ROOM=null; return toast(e.message,{type:"err"}); }
+  closeSh("gen"); roomTick(); roomFollow(true); roomPill(); toast(_t("Tu as rejoint le salon de @{0}",ROOM.host_name),{type:"ok"});
+}
+async function leaveRoom(){
+  const r=ROOM; ROOM=null; clearInterval(ROOMT); roomPill(); closeSh("gen");
+  if(r) api("/api/rooms/"+r.code,{method:"DELETE"}).catch(()=>{});
+}
+let ROOMT=0, ROOMPT=0;
+function roomTick(){ clearInterval(ROOMT); ROOMT=setInterval(async()=>{
+  if(!ROOM) return clearInterval(ROOMT);
+  if(ROOM.host){ roomPush(); return; }
+  try{ const d=await api("/api/rooms/"+ROOM.code); if(!ROOM) return; ROOM=d; roomFollow(); roomPill(); if(!$("#gen").hidden&&$("#genb .room")) $("#genb").innerHTML=roomHTML(); }
+  catch(e){ if(e.status===404){ toast(_t("Le salon est fermé")); ROOM=null; roomPill(); clearInterval(ROOMT); } }
+},2500); }
+function roomPush(){
+  if(!ROOM||!ROOM.host) return; clearTimeout(ROOMPT);
+  ROOMPT=setTimeout(async()=>{ const t=curT(), tr=t&&!isProviderTrack(t)?shareable(t):null;
+    if(t&&t.local&&!t.remote&&!ROOM.warned){ ROOM.warned=1; toast(_t("Ce son n'est que sur ton appareil : les autres ne pourront pas l'entendre")); }
+    try{ const d=await api("/api/rooms/"+ROOM.code,{method:"POST",body:{track:tr,pos:au.currentTime||0,playing:!!(tr&&!au.paused),rate:au.playbackRate||1}}); if(ROOM){ ROOM=d; roomPill(); if(!$("#gen").hidden&&$("#genb .room")) $("#genb").innerHTML=roomHTML(); } }catch(e){ if(e.status===404){ ROOM=null; roomPill(); } } },400);
+}
+function roomFollow(force){
+  const r=ROOM; if(!r||r.host||!r.track) return;
+  const cur=curT();
+  if(!cur||!sameSource(cur.url,r.track.url)){ const id=roomTrack(r.track); save(); render(); play([id],0); setTimeout(()=>{ if(ROOM&&au.src) au.currentTime=ROOM.pos; },900); return; }
+  if(r.playing&&au.paused) togglePlay(); else if(!r.playing&&!au.paused) togglePlay();
+  if(au.src&&Math.abs((au.currentTime||0)-r.pos)>2.2) au.currentTime=r.pos;
+}
+// ── Classement de la semaine
+async function openLeaderboard(){
+  openGen(_t("Classement de la semaine"),`<div class="skel" style="height:200px"></div>`);
+  let d; try{ d=await api("/api/leaderboard"); }catch(e){ return $("#genb").innerHTML=`<p class="a">${esc(e.message)}</p>`; }
+  const days=Math.max(1,Math.ceil((d.reset*1000-Date.now())/86400000));
+  $("#genb").innerHTML=`<p class="a">${_t("Les minutes d'écoute de la semaine. Remise à zéro dans {0} jour(s).",days)}</p>
+    ${d.me?`<div class="lb-me">${d.me.hidden?_t("Tu es caché du classement."):d.me.rank?_t("Tu es {0}e avec {1} min",d.me.rank,d.me.minutes):_t("Écoute un peu pour entrer dans le classement !")}</div>`:""}
+    <div class="list">${d.top.map((u,i)=>`<button class="row notif lb${i<3?" p"+(i+1):""}" onclick="closeSh('gen');viewUser(${js(u.username)})"><span class="lb-r">${["🥇","🥈","🥉"][i]||i+1}</span>${avatarHTML(u,34)}<b style="flex:1;text-align:left">@${esc(u.username)}</b><span class="a">${u.minutes} min</span></button>`).join("")||`<p class="a">${_t("Personne pour l'instant cette semaine.")}</p>`}</div>
+    ${ME?`<label class="kv"><span>${_t("Apparaître dans le classement")}</span><input type="checkbox" ${ME.lb_off?"":"checked"} onchange="setSocialPref('lb_off',!this.checked)"></label>`:""}`;
+}
+async function setSocialPref(k,v){ try{ const d=await api("/api/auth/me",{method:"PATCH",body:{[k]:v}}); ME[k]=!!d[k]; if(k==="np_off"&&v) api("/api/presence",{method:"POST",body:{playing:false}}).catch(()=>{}); }catch(e){ toast(e.message,{type:"err"}); } }
+// ── Bonus du jour (série de jours), parrainage
+async function dailyCheck(){
+  if(!ME) return; const k="tkdaily:"+ME.id, today=new Date().toDateString();
+  if(localStorage.getItem(k)===today) return;
+  let d; try{ d=await api("/api/daily",{method:"POST"}); }catch(e){ return; }
+  localStorage.setItem(k,today);
+  if(d.granted){ ME.credits=(ME.credits||0)+d.granted+(d.referral||0); ME.daily_streak=d.streak;
+    // simple notification : une grande carte à chaque ouverture gênerait (et cacherait un lien direct)
+    setTimeout(()=>toast((d.bonus?"🏆 ":"🎁 ")+_t("Bonus du jour : +{0} crédits",d.granted)+" · "+(d.bonus?_t("Série de {0} jours : bonus de la semaine !",d.streak):_t("Série de {0} jour(s). Reviens demain pour +{1}",d.streak,d.next)),{ms:5000}),1200); }
+  if(d.referral) setTimeout(()=>reward("🤝",_t("Parrainage : +{0} crédits",d.referral),_t("Merci d'avoir rejoint TIKWAVE avec un ami")),d.granted?6500:1200);
+}
+(()=>{ const sp=new URLSearchParams(location.search), r=sp.get("ref"), room=sp.get("room");
+  if(r&&/^[A-Za-z0-9_.\-]{2,30}$/.test(r)) localStorage.setItem("tkref",r);
+  if(room&&/^[A-Za-z0-9]{6}$/.test(room)) localStorage.setItem("tkroom",room.toUpperCase()); })();
+async function openReferral(){
+  if(!ME) return openAuth();
+  const link=location.origin+"/?ref="+encodeURIComponent(ME.username);
+  let d={done:0,pending:0,bonus:200,max:20,minutes:30}; try{ d=await api("/api/referral"); }catch(e){}
+  openGen(_t("Inviter des amis"),`<p>${_t("Quand un ami s'inscrit avec ton lien et écoute {0} minutes de musique, vous recevez chacun {1} crédits.",d.minutes,d.bonus)}</p>
+    <div class="room-code" style="font-size:15px;letter-spacing:0;user-select:all">${esc(link)}</div>
+    <div class="chips"><button class="btn sm" onclick="shareLink(${js(link)},${js(_t("Rejoins-moi sur TIKWAVE"))})">${I("share",14)}${_t("Partager mon lien")}</button></div>
+    <p class="a">${_t("{0} ami(s) parrainé(s), {1} en attente. Jusqu'à {2} récompenses.",d.done,d.pending,d.max)}</p>`);
+}
+// Recherche vocale (micro du navigateur ; bouton caché s'il n'existe pas)
+const SPEECH=window.SpeechRecognition||window.webkitSpeechRecognition;
+let VREC=null;
+function voiceSearch(id){
+  if(!SPEECH) return; const inp=$("#"+id); if(!inp) return;
+  if(VREC){ try{ VREC.stop(); }catch(e){} return; }
+  const r=VREC=new SPEECH(); r.lang=LOC; r.interimResults=true; r.maxAlternatives=1;
+  document.querySelectorAll(".vmic").forEach(b=>b.classList.add("on")); toast(_t("Je t'écoute… dis un titre ou un artiste"));
+  r.onresult=e=>{ const txt=[...e.results].map(x=>x[0].transcript).join(" ").trim(); inp.value=txt; inp.dispatchEvent(new Event("input",{bubbles:true}));
+    if(e.results[e.results.length-1].isFinal&&id==="fq") findGo(); };
+  r.onerror=e=>{ if(e.error==="not-allowed") toast(_t("Autorise le micro pour chercher à la voix"),{type:"err"}); };
+  r.onend=()=>{ VREC=null; document.querySelectorAll(".vmic").forEach(b=>b.classList.remove("on")); };
+  try{ r.start(); }catch(e){ VREC=null; }
+}
+if(SPEECH) document.querySelectorAll(".vmic").forEach(b=>b.hidden=false);
 // Profil public
 let pubData=null, PUBPL=null, PUBGEN=0;   // PUBGEN : une réponse arrivée après l'ouverture d'une autre page publique est jetée
 async function viewUser(username){
+  if(!pubData||pubData.username!==username) PUBTAB=null;
   location.hash="user-profile"; const el=$("#pub-view"), g=++PUBGEN;
   el.innerHTML=`<div class="skel" style="height:140px;margin-bottom:24px"></div>`+skel(4);
   try{ const d=await api("/api/users/"+encodeURIComponent(username)); if(g!==PUBGEN) return; pubData=d; renderPubProfile(); }
   catch(e){ if(g===PUBGEN) el.innerHTML=bigEmpty("user",_t("Utilisateur introuvable"),_t("Ce compte n'existe pas ou a été supprimé."),`<a class="btn" href="#decouvrir">${_t("Retour à Explorer")}</a>`); }
 }
+let PUBTAB=null;
+async function npTint(u){                         // profil : la couleur suit la pochette du son écouté en ce moment
+  if(!u.np||!u.np.cover) return; const c=await coverColor(u.np.cover); const box=$("#pub-view .pbox");
+  if(c&&box&&pubData===u){ box.style.setProperty("--ac",c); box.style.setProperty("--act",c); box.style.setProperty("--on",lum(c)>.42?"#0b0b0f":"#fff"); box.classList.add("np-tint"); }
+}
+const pubTab=u=>PUBTAB||((u.posts||[]).length?"sons":"pls");
+async function setProfileMusic(pid){ try{ const d=await api("/api/auth/me",{method:"PATCH",body:{pmusic:pid}}); ME.pmusic=d.pmusic; toast(pid?_t("Son du profil choisi"):_t("Son du profil retiré"),{type:"ok"}); if(pubData&&ME.id===pubData.id) viewUser(ME.username); }catch(e){ toast(e.message,{type:"err"}); } }
 function renderPubProfile(){
-  const u=pubData, mine=ME&&ME.id===u.id;
+  const u=pubData, mine=ME&&ME.id===u.id; setTimeout(()=>npTint(u),0);
   $("#pub-view").innerHTML=`<a class="ib back" href="#decouvrir">${I("back",16)} ${_t("Explorer")}</a>
     ${profCard(u,{badge:PAYWALL&&u.premium?pBadge(u):"",
       meta:`<button class="ib" onclick="socialList(${js(u.username)},'followers')"><b>${u.followers||0}</b> ${_t("abonnés")}</button> · <button class="ib" onclick="socialList(${js(u.username)},'following')"><b>${u.following||0}</b> ${_t("abonnements")}</button> · <b>${u.friends||0}</b> ${_t("amis")}<br>${plural(u.playlists.length,"playlist publique")} · ${I("heart",12)} ${_t("{0} j'aime{1}",u.likes,u.created?` · ${_t("depuis {0}",new Date(u.created.replace(" ","T")+"Z").toLocaleDateString(LOC,{month:"long",year:"numeric"}))}`:"")}`,
-      actions:`${mine?`<button class="btn alt sm" onclick="openCustom('profil')">${I("palette",16)}${_t("Personnaliser")}</button>`:socialButtons(u)}<button class="btn alt sm" onclick="shareLink(location.origin+'/?u='+encodeURIComponent(${js(u.username)}),'@'+${js(u.username)})">${I("share",16)}${_t("Partager")}</button>`})}
-    <div style="height:26px"></div>${u.playlists.length?`<div class="pls">${u.playlists.map(pubCard).join("")}</div>`:bigEmpty("queue",mine?_t("Tu n'as pas encore de playlist publique"):_t("Pas encore de playlist publique"),mine?_t("Ouvre une playlist et active « Publique » pour la partager ici."):_t("Reviens plus tard !"),mine?`<a class="btn" href="#playlists">${_t("Mes playlists")}</a>`:"")}`;
+      actions:`${mine?`<button class="btn alt sm" onclick="openCustom('profil')">${I("palette",16)}${_t("Personnaliser")}</button>`:socialButtons(u)}${!mine&&u.relation&&u.relation.friend==="friends"?`<button class="btn alt sm" onclick="openDM(${js(u.username)})">${I("chat",16)}${_t("Message")}</button>`:""}<button class="btn alt sm" onclick="shareLink(location.origin+'/@'+encodeURIComponent(${js(u.username)}),'@'+${js(u.username)})">${I("share",16)}${_t("Partager")}</button>`})}
+    ${u.np?`<button class="np-live" onclick='dmPlay(${esc(JSON.stringify(u.np))})'><span class="np-dot"></span>${_t("Écoute en ce moment")} <b>${esc(u.np.title)}</b>${u.np.author?` · ${esc(u.np.author)}`:""}</button>`:""}
+    ${u.pmusic?`<div class="pm-card gcard">${cover({id:"x",title:u.pmusic.title,cover:u.pmusic.cover})}<div class="m"><span class="eyebrow">${_t("Son du profil")}</span><div class="t ell">${esc(u.pmusic.title)}</div></div><button class="btn sm" onclick="playPost(${(u.posts||[]).findIndex(p=>p.id===u.pmusic.id)},'U')">${I("play",14)}${_t("Écouter")}</button></div>`:""}
+    <div class="pzc pub-tabs"><button class="chip ${pubTab(u)==="sons"?"on":""}" onclick="PUBTAB='sons';renderPubProfile()">${_t("Sons publiés")} · ${(u.posts||[]).length}</button><button class="chip ${pubTab(u)==="pls"?"on":""}" onclick="PUBTAB='pls';renderPubProfile()">${_t("Playlists")} · ${u.playlists.length}</button></div>
+    ${pubTab(u)==="sons"?((u.posts||[]).length?`<div class="list">${u.posts.map((p,i)=>postRow(p,i,"U")).join("")}</div>${mine?`<p class="a" style="margin-top:10px">${_t("Astuce : ouvre le menu ⋯ d'un de tes sons publiés pour en faire le son de ton profil.")}</p>`:""}`:bigEmpty("music",mine?_t("Tu n'as encore rien publié"):_t("Aucun son publié"),mine?_t("Dans ta bibliothèque, ouvre le menu d'un son et choisis « Publier ce son »."):_t("Reviens plus tard !"))):u.playlists.length?`<div class="pls">${u.playlists.map(pubCard).join("")}</div>`:bigEmpty("queue",mine?_t("Tu n'as pas encore de playlist publique"):_t("Pas encore de playlist publique"),mine?_t("Ouvre une playlist et active « Publique » pour la partager ici."):_t("Reviens plus tard !"),mine?`<a class="btn" href="#playlists">${_t("Mes playlists")}</a>`:"")}`;
 }
 // ── Abonnements, amis, blocage (tout est vérifié par le serveur)
 function socialButtons(u){
@@ -5580,12 +6057,12 @@ async function notifLoad(){
 async function openNotifs(){
   await notifLoad();
   let fr={received:[]}; try{ fr=await api("/api/social/friends"); }catch(e){}
-  const label={follow:_t("te suit maintenant"),friend_request:_t("t'a envoyé une demande d'ami"),friend_accept:_t("a accepté ta demande d'ami"),post:_t("a publié un son"),gift:_t("t'a envoyé un cadeau 🎁"),gift_thanks:_t("te remercie pour ton cadeau 💌")};
+  const label={follow:_t("te suit maintenant"),friend_request:_t("t'a envoyé une demande d'ami"),friend_accept:_t("a accepté ta demande d'ami"),post:_t("a publié un son"),gift:_t("t'a envoyé un cadeau 🎁"),gift_thanks:_t("te remercie pour ton cadeau 💌"),comment:_t("a commenté ton son"),mention:_t("t'a mentionné dans un commentaire"),referral:_t("parrainage : +200 crédits pour toi 🤝")};
   openGen(_t("Notifications"),`${fr.received.length?`<h4>${_t("Demandes d'amis")}</h4><div class="list">${fr.received.map(u=>`<div class="row notif">${avatarHTML(u,36)}<b>@${esc(u.username)}</b><span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="socialDo(${js(u.username)},'friends','POST');closeSh('gen')">${_t("Accepter")}</button><button class="btn alt sm" onclick="socialDo(${js(u.username)},'friends','DELETE');closeSh('gen')">${_t("Refuser")}</button></span></div>`).join("")}</div>`:""}
-    ${NOTIF.items.length?`<div class="list">${NOTIF.items.map(n=>`<button class="row notif${n.seen?"":" new"}" onclick="closeSh('gen');${n.kind==="post"?"location.hash='decouvrir'":n.kind==="gift"?"giftCheck(1)":n.kind==="wave_credits"?"openPremium()":`viewUser(${js(n.user.username)})`}">${n.kind==="wave_credits"?`${waveMark(36)}<span><b>${_t("+1 000 crédits Wave")}</b> ${_t("pour ton mois d'abonnement")}</span>`:`${avatarHTML(n.user,36)}<span><b>@${esc(n.user.username)}</b> ${label[n.kind]||""}</span>`}</button>`).join("")}</div>`:`<p class="sub">${_t("Aucune notification pour l'instant.")}</p>`}`);
+    ${NOTIF.items.length?`<div class="list">${NOTIF.items.map(n=>`<button class="row notif${n.seen?"":" new"}" onclick="closeSh('gen');${n.kind==="post"?"location.hash='decouvrir'":n.kind==="gift"?"giftCheck(1)":n.kind==="wave_credits"?"openPremium()":n.kind==="shop_refund"?"location.hash='boutique'":n.kind==="comment"||n.kind==="mention"?`openPostById(${js(n.ref)})`:`viewUser(${js(n.user.username)})`}">${n.kind==="wave_credits"?`${waveMark(36)}<span><b>${_t("+1 000 crédits Wave")}</b> ${_t("pour ton mois d'abonnement")}</span>`:n.kind==="shop_refund"?`${waveMark(36)}<span><b>${_t("+{0} crédits remboursés",(+String(n.ref||"").split(":")[1]||0).toLocaleString(LOC))}</b> ${_t("des packs retirés de la boutique")}</span>`:`${avatarHTML(n.user,36)}<span><b>@${esc(n.user.username)}</b> ${label[n.kind]||""}</span>`}</button>`).join("")}</div>`:`<p class="sub">${_t("Aucune notification pour l'instant.")}</p>`}`);
   if(NOTIF.unread){ try{ await api("/api/notifications/read",{method:"POST"}); }catch(e){} NOTIF.unread=0; const b=$("#header-bell"); if(b) b.dataset.n=""; }
 }
-setInterval(()=>{ if(!document.hidden) notifLoad(); },120000);
+setInterval(()=>{ if(!document.hidden){ notifLoad(); dmLoad(); } },120000);
 async function viewPublicPl(id){
   location.hash="user-profile"; const el=$("#pub-view"), g=++PUBGEN;
   el.innerHTML=`<div class="skel" style="height:240px;margin-bottom:24px"></div><div class="skel" style="height:300px"></div>`;
@@ -5695,14 +6172,17 @@ addEventListener("hashchange", route);
   pillSync();
 
   const sp=new URLSearchParams(location.search);
-  const P_=sp.get("p"), PL_=sp.get("pl"), U_=sp.get("u"), shared=[sp.get("text"),sp.get("url"),sp.get("title")].filter(Boolean).join(" "), PREM_=sp.get("premium"), SHOP_=sp.get("theme");
-  if(P_||PL_||U_||shared||PREM_||SHOP_) history.replaceState(null,"",location.pathname+location.hash);
+  const AT_=/^\/@([A-Za-z0-9_.\-]{2,30})\/?$/.exec(location.pathname);
+  const P_=sp.get("p"), PL_=sp.get("pl"), U_=sp.get("u")||(AT_&&decodeURIComponent(AT_[1])), shared=[sp.get("text"),sp.get("url"),sp.get("title")].filter(Boolean).join(" "), PREM_=sp.get("premium"), SHOP_=sp.get("theme");
+  const RESUME_=sp.get("resume");
+  if(P_||PL_||U_||shared||PREM_||SHOP_||RESUME_||sp.get("ref")||sp.get("room")) history.replaceState(null,"",(AT_?"/":location.pathname)+location.hash);
 
   purgeTrash();
   route();
   loadCovers();
   loadBgImage();
   await Promise.all([checkMe(), ping()]);
+  if(RESUME_){ const t=S.tracks.find(x=>x.id===S.lastId&&playable(x)); if(t) play([t.id],0); }   // raccourci « Reprendre l'écoute » de l'icône
   fetch("/wave-cos.css?v=1").then(r=>r.ok?r.text():"").then(css=>css&&xmAdd({css})).catch(()=>{});   // set exclusif Wave ; xmAdd garde l'effet pour le rejouer à chaque affichage
   xmLoad();                         // catalogue + dessins des packs sortis (visibles sur les profils des autres aussi)
   render();

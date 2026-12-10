@@ -117,7 +117,7 @@ def test_free_user_gets_bass_boost_but_not_premium_presets(live, mk):
 
 def test_premium_preset_stops_applying_when_premium_ends(live, mk):
     c = opened(mk, tracks(2), player={"shuffle": False, "repeat": "all", "rate": "1", "eq": "lofi", "rev": 60})
-    assert c.ev("JSON.stringify(eqNow())") == '{"b":0,"m":0,"t":0,"r":0,"lp":0,"d":0}'
+    assert c.ev("JSON.stringify(eqNow())") == '{"b":0,"m":0,"t":0,"r":0,"lp":0,"d":0,"p":0}'
     assert c.ev("fxOn()") is False
 
 
@@ -2135,8 +2135,10 @@ def test_signed_in_profile_and_explore_are_fully_english(live, mk):
         c.page.wait_for_timeout(700)
         found += leaks(c, view)
     c.ev("viewUser('dj_other')")
-    c.page.wait_for_selector("#pub-view .pc")
+    c.page.wait_for_selector("#pub-view .pub-tabs")
     found += leaks(c, "profil public")
+    c.ev("PUBTAB='pls';renderPubProfile()")             # onglet Playlists (Sons publiés est ouvert d'abord)
+    c.page.wait_for_selector("#pub-view .pc")
     c.page.locator("#pub-view .pc").first.click()
     c.page.wait_for_selector("#pub-view .pl-hero")
     found += leaks(c, "playlist publique")

@@ -83,7 +83,7 @@ def test_manifest_follows_the_browser_language(make_client):
     fr = json.loads(make_client().get("/manifest.webmanifest").get_data(as_text=True))
     assert fr["lang"] == "fr" and en["lang"] == "en"
     assert en["description"] != fr["description"] and en["name"] == "TIKWAVE"
-    assert [s["name"] for s in en["shortcuts"]] == ["Add a sound", "My sounds", "Explore"]
+    assert [s["name"] for s in en["shortcuts"]] == ["Add a sound", "My sounds", "Explore", "Resume listening", "Shop"]
 
 
 def test_link_previews_default_to_french_and_follow_the_visitor(make_client):
