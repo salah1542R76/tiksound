@@ -326,7 +326,7 @@ section[data-v=playlists] .row.sel .rn::after{content:"✓";position:absolute;to
 .hsrc{display:flex;flex-wrap:wrap;column-gap:18px}
 #selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:29;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:99px;box-shadow:0 12px 40px #0008;max-width:calc(100vw - 20px)}
 #selbar b{padding:0 6px;white-space:nowrap}
-@media(max-width:360px){#selbar{gap:2px;padding:6px}#selbar b{padding:0 4px}#selbar .chip,#selbar .btn{padding:8px 10px}#selbar .btn svg{display:none}#selbar .icon-btn{width:34px;height:34px}#selbar>*{flex:none}}
+@media(max-width:400px){#selbar{gap:2px;padding:6px}#selbar .chip,#selbar .btn{padding:8px 7px}#selbar .btn svg{display:none}#selbar .icon-btn{width:34px;height:34px}#selbar>*{flex:none}#selbar>b{flex:0 1 auto;min-width:0;padding:0 4px;overflow:hidden;text-overflow:ellipsis}}
 body.selmode #toasts{bottom:166px}
 body.selmode section[data-v=bibliotheque] .tc,body.selmode section[data-v=bibliotheque] .row{cursor:pointer}
 body.selmode section[data-v=bibliotheque] .tc .ov,body.selmode section[data-v=bibliotheque] .row .icon-btn{visibility:hidden}body.selmode section[data-v=bibliotheque] .tm2 .icon-btn{display:none}
@@ -1288,7 +1288,7 @@ html[data-motion=off] .gfx *{animation:none!important}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=45"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=46"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1499,7 +1499,11 @@ function shopWatch(){
   SHOPIO?.disconnect();
   SHOPIO=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle("dc-off",!e.isIntersecting)),{rootMargin:"200px 0px"});
   document.querySelectorAll("#theme-shop .dc-card,#theme-shop .shop-card,#theme-shop .dc-hero").forEach(n=>SHOPIO.observe(n));
+  PKIO?.disconnect();
+  PKIO=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ xmAssets(e.target.dataset.pk.split(" ").filter(Boolean)); PKIO.unobserve(e.target); } }),{rootMargin:"800px"});
+  document.querySelectorAll("#theme-shop [data-pk]").forEach(n=>PKIO.observe(n));
 }
+let PKIO=null;
 // ── Collection de Noël : achetée avec des crédits, gardée pour toujours
 const XM_KIND={pcard:_t("Carte de profil"),theme:_t("Thème"),cur:_t("Curseur"),trail:_t("Traînée de souris"),banner:_t("Bandeau"),frame:_t("Décoration d'avatar"),pframe:_t("Cadre du profil"),effect:_t("Effet de profil"),name:_t("Style du pseudo")};
 const XM_PACKS={"sakura-garden":["Jardin sakura",_t("Branches en fleurs, pétales qui tombent et thème rose.")],"kawaii-cat":["Chaton kawaii",_t("Oreilles, patounes, cœurs et thème lilas.")],"christmas-magic":["Christmas Magic",_t("Rouge, vert et guirlandes lumineuses.")],"frozen-aurora":["Frozen Aurora",_t("Givre, aurore boréale et nuit étoilée.")]};
@@ -1541,14 +1545,14 @@ function xmAdd(d){
   Object.assign(CURS,d.curs||{});
   Object.entries(d.trails||{}).forEach(([k,t])=>{ TRAILS[k]=Object.assign(t,{src:t.sprites.map(x=>"data:image/svg+xml,"+encodeURIComponent(x))}); t.imgs=t.src.map(u=>{ const i=new Image(); i.src=u; return i; }); });
   if(d.curs||d.trails) applyFx();
-  clearTimeout(XMT); XMT=setTimeout(xmDraw,250);     // ~25 packs arrivent d'un coup : un seul redessin à la fin, pas un par pack (7 000 éléments chaque fois)
+  clearTimeout(XMT); XMT=setTimeout(xmPart,250);     // ~25 packs arrivent d'un coup : un seul redessin à la fin, pas un par pack (7 000 éléments chaque fois)
 }
 // Chargés seulement si besoin (boutique, personnalisation, ou un profil affiché qui porte un objet du pack) : ~70 Ko chacun
 const XM_PFX={}; let XM_ALL=[];
-function xmNeed(c){ for(const k in c){ const v=c[k], id=typeof v==="string"&&XM_PFX[v]; if(id&&!XM_ASSETS.has(id)) xmAssets([id]); } }
+function xmNeed(c){ if(FXSTATIC) return;   /* boutique en construction : ses fichiers se chargent quand la collection approche de l'écran */ for(const k in c){ const v=c[k], id=typeof v==="string"&&XM_PFX[v]; if(id&&!XM_ASSETS.has(id)) xmAssets([id]); } }
 function xmAssets(list){
   (list||[]).forEach(id=>{ if(XM_ASSETS.has(id)) return; XM_ASSETS.add(id);
-    const sc=document.createElement("script"); sc.src="/packs/"+encodeURIComponent(id)+".js"; sc.async=true; document.head.appendChild(sc); });
+    const sc=document.createElement("script"); sc.src="/packs/"+encodeURIComponent(id)+".js"; sc.async=true; sc.onload=()=>{ XMNEW.add(id); clearTimeout(XMT); XMT=setTimeout(xmPart,250); }; document.head.appendChild(sc); });
 }
 let XMG=0;                                  // une réponse partie avant un achat ne doit pas l'effacer
 async function xmLoad(){
@@ -1556,7 +1560,7 @@ async function xmLoad(){
   try{ const d=await api("/api/shop/christmas"); if(g!==XMG) return; XMAS={loaded:true,owned:new Set(d.owned||[]),credits:d.credits||0,open:!!d.open,items:d.items||{},packs:d.packs||{},end:d.end,collections:d.collections||[]};
     XM_ALL=d.assets||[]; XM_ALL.forEach(id=>(XMAS.packs[id]?.items||[]).forEach(i=>{ XM_PFX[i.split(":")[1]]=id; }));
     xmNeed(Object.assign({cur:uiv("cur"),trail:uiv("trail"),tc:(WINTER_THEMES[shopActive()]||{}).cursor},cosOf(ME)));
-    if(location.hash==="#boutique"||pzOn()) xmAssets(XM_ALL); }
+    if(pzOn()) xmAssets(XM_ALL); }
   catch(e){ return; }
   if(ME) ME.credits=XMAS.credits;
   xmDraw();
@@ -1598,20 +1602,31 @@ function xmItemCard(id,glow){
 let XMT=0;
 function xmDraw(force){ const box=$("#xm-shop"); if(!box) return; const h=xmShopHTML(); if(!force&&box._h===h) return; box._h=h; box.innerHTML=h; shopWatch(); }
 function xmShopHTML(){ FXSTATIC=1; try{ return xmShopBody(); } finally{ FXSTATIC=0; } }
-function xmShopBody(){
-  requestAnimationFrame(()=>document.querySelectorAll(".dc-nav").forEach(dcEdge));   // flèches et fondu une fois la barre affichée
-  xmAssets(XM_ALL);
-  const cols=(XMAS.collections||[]).map(c=>{
+// fichiers de packs dont une collection a besoin : chargés seulement quand elle (ou sa pastille) approche de l'écran
+const colPk=c=>[...new Set([...(c.packs||[]).filter(id=>XM_ALL.includes(id)),...(c.items||[]).map(i=>XM_PFX[i.split(":")[1]]).filter(Boolean)])].join(" ");
+function xmCol(c){
     const [hero,when]=XM_HERO[c.id]||["",""];
     if(c.limited&&!XMAS.open&&!c.items.some(i=>XMAS.owned.has(i))) return "";
     const glow=(c.items.find(i=>i.startsWith("pcard:"))||"").slice(6);
-    return `<section class="dc-col" id="col-${c.id}"><div class="dc-hero banner ${hero}"><div><h2>${esc(_t(c.name))}</h2><span>${when}${when?" · ":""}${plural(c.items.length,"article")}</span></div></div>
+    return `<section class="dc-col" id="col-${c.id}" data-pk="${colPk(c)}"><div class="dc-hero banner ${hero}"><div><h2>${esc(_t(c.name))}</h2><span>${when}${when?" · ":""}${plural(c.items.length,"article")}</span></div></div>
       <div class="dc-grid">${c.packs.map(id=>xmPackCard(id,XMAS.packs[id])).join("")}${c.items.map(i=>xmItemCard(i,glow)).join("")}</div></section>`;
-  }).join("");
+}
+// un pack arrivé : on ne redessine que les collections qui s'en servent (pas toute la boutique pendant qu'on fait défiler)
+const XMNEW=new Set();
+function xmPart(){
+  const box=$("#xm-shop"), news=[...XMNEW]; XMNEW.clear(); if(!box||!box._h) return xmDraw();
+  let n=0; box.querySelectorAll(".dc-col[data-pk]").forEach(sec=>{ if(!sec.dataset.pk.split(" ").some(id=>news.includes(id))) return;
+    const c=(XMAS.collections||[]).find(x=>"col-"+x.id===sec.id); if(!c) return;
+    FXSTATIC=1; let h; try{ h=xmCol(c); } finally{ FXSTATIC=0; } if(!h) return; const t=document.createElement("template"); t.innerHTML=h; sec.replaceWith(t.content); n++; });
+  if(n){ box._h=xmShopHTML(); shopWatch(); }
+}
+function xmShopBody(){
+  requestAnimationFrame(()=>document.querySelectorAll(".dc-nav").forEach(dcEdge));   // flèches et fondu une fois la barre affichée
+  const cols=(XMAS.collections||[]).map(xmCol).join("");
   // barre des collections : on saute directement à celle qu'on veut au lieu de tout faire défiler
   const nav=(XMAS.collections||[]).filter(c=>cols.includes(`id="col-${c.id}"`)).map(c=>{
     const b=(c.items.find(i=>i.startsWith("pcard:"))||"").slice(6);
-    return `<button type="button" class="dc-chip" onclick="document.getElementById('col-${c.id}')?.scrollIntoView({behavior:'smooth',block:'start'})">${b?`<i class="banner bn-${b}"></i>`:""}${esc(_t(c.name))}</button>`; }).join("");
+    return `<button type="button" class="dc-chip" data-pk="${colPk(c)}" onclick="document.getElementById('col-${c.id}')?.scrollIntoView({behavior:'smooth',block:'start'})">${b?`<i class="banner bn-${b}"></i>`:""}${esc(_t(c.name))}</button>`; }).join("");
   return `<div class="xm-head"><div><h2 class="shop-h2">${_t("Collections")}</h2><p class="a">${_t("Achetées avec les crédits des quêtes, gardées pour toujours, même sans Wave.")}</p></div>
     ${ME?`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="xm-bal">❄ ${_t("{0} crédits",XMAS.credits)}</span><button class="btn alt sm" onclick="openGiftHistory()">${I("gift",15)}${_t("Cadeaux")}</button></span>`:`<button class="btn sm" onclick="openAuth()">${_t("Se connecter")}</button>`}</div>
     ${ME?`<div id="quests" class="gcard">${questsHTML()}</div>`:""}<div class="dc-navw"><button type="button" class="dc-arr p" aria-label="${_t("Collections précédentes")}" onclick="dcNav(this,-1)">‹</button><nav class="dc-nav" aria-label="${_t("Collections")}" onscroll="dcEdge(this)" onwheel="dcWheel(event,this)">${nav}</nav><button type="button" class="dc-arr n" aria-label="${_t("Collections suivantes")}" onclick="dcNav(this,1)">›</button></div>${cols}`;
@@ -1674,7 +1689,8 @@ function giftHTML(){
 function giftDraw(){ const b=$("#genb"); if(b&&GIFT&&$("#gent").textContent===_t("Offrir un cadeau")){ b.innerHTML=giftHTML(); if(!GIFT.to) giftFriends(); } }
 const giftPickHTML=(u,i)=>`<button class="gf-pick" onclick="GIFT.to=GIFT.list[${i}];giftDraw()">${avatarHTML(u,28)}<span>@${esc(u.username)}</span></button>`;
 async function giftFriends(){
-  try{ FRIENDS=FRIENDS||(await api("/api/social/friends")).friends||[]; }catch(e){ FRIENDS=[]; }
+  const uid=ME&&ME.id;                          // amis gardés par compte : un autre compte dans le même onglet ne voit pas ceux du précédent
+  if(!FRIENDS||FRIENDS.uid!==uid){ let l=[]; try{ l=(await api("/api/social/friends")).friends||[]; }catch(e){} if((ME&&ME.id)!==uid) return; FRIENDS=Object.assign(l,{uid}); }
   const el=$("#gf-fr"); if(!el||!GIFT||!FRIENDS.length) return;
   const base=GIFT.list.length; GIFT.list.push(...FRIENDS.slice(0,12));
   el.innerHTML=`<span class="a" style="width:100%;font-size:12.5px">${_t("Tes amis")}</span>`+FRIENDS.slice(0,12).map((u,i)=>giftPickHTML(u,base+i)).join("");
@@ -1950,8 +1966,8 @@ const I = (n, s=20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria
 // ═══════════════════════════════════════════════════════════════════════════
 let S = {tracks:[], pls:[]};
 try { S = JSON.parse(localStorage.getItem("tiksound") || "") || S } catch(e) {}
-S.tracks = Array.isArray(S.tracks) ? S.tracks : [];
-S.pls    = Array.isArray(S.pls) ? S.pls : [];
+S.tracks = Array.isArray(S.tracks) ? S.tracks.filter(t=>t&&typeof t==="object") : [];   // une fiche abîmée (null) ne bloque pas le démarrage
+S.pls    = Array.isArray(S.pls) ? S.pls.filter(p=>p&&typeof p==="object") : [];
 S.ui     = Object.assign({}, UI_DEF, S.ui || {});
 S.stats  = Object.assign({sec:0, days:[], byDay:{}, hours:[], best:0}, S.stats || {});
 S.player = Object.assign({shuffle:false, repeat:"all", rate:"1"}, S.player || {});
@@ -1977,10 +1993,9 @@ const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&
 const js  = s => esc(JSON.stringify(String(s)));
 let saveErr = 0;   // stockage plein : un seul avertissement par minute (onTime enregistre toutes les 15 s)
 const save = () => { keepTmp(); try { localStorage.setItem("tiksound", JSON.stringify(S)) } catch(e) {
-  // stockage plein : la moitié la plus ancienne de la corbeille part avant les changements en cours (sinon plus rien n'est gardé)
-  if(/quota/i.test(e&&e.name)){ const all=S.trash.slice();
-    while(S.trash.length){ S.trash.splice(Math.floor(S.trash.length/2)); try { localStorage.setItem("tiksound", JSON.stringify(S)); all.filter(x=>!S.trash.includes(x)).forEach(dropTrashFiles); return; } catch(_) {} }
-    S.trash=all; }   // même vide, ça ne tient pas : la corbeille n'y est pour rien, on la garde
+  // stockage plein : seuls les éléments de la corbeille de plus de 30 jours partent d'eux-mêmes (la corbeille promet 30 jours) ; sinon « Vider » est proposé
+  if(/quota/i.test(e&&e.name)){ const all=S.trash, lim=Date.now()-30*864e5, old=all.filter(x=>!x||!(x.at>lim));
+    if(old.length){ S.trash=all.filter(x=>!old.includes(x)); try { localStorage.setItem("tiksound", JSON.stringify(S)); old.forEach(dropTrashFiles); return; } catch(_) { S.trash=all; } } }
   if(Date.now()-saveErr<60000) return; saveErr=Date.now();
   // supprimer des sons ne libère rien tant qu'ils sont dans la corbeille : on propose de la vider
   toast(S.trash.length?_t("Stockage plein : vide la corbeille"):_t("Stockage plein : supprime quelques sons"), S.trash.length?{type:"err",ms:8000,action:_t("Vider"),fn:emptyTrash}:{type:"err"}) } };
@@ -2348,7 +2363,7 @@ function pzKit(){
   const k={u,P_,star}, al=s=>esc(String(s).replace(/<[^>]*>/g,""));   // nom lu par les lecteurs d'écran (sans balises)
   k.seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${uiv(key)===v?"on":""}" onclick='setUI("${key}","${v}")'>${l}${star(key,v)}</button>`).join("")}</div>`;
   k.sw=(key,lbl,sub,val,fn)=>{ const on=val!=null?val:!!u[key]; return `<div class="cz-row"><span>${lbl}${star(key,true)}${sub?`<br><small class="a">${sub}</small>`:""}</span><button class="sw2 ${on?"on":""}" role="switch" aria-checked="${on}" aria-label="${al(lbl)}" onclick='${fn||`setUI("${key}",${!on})`}'><i></i></button></div>`; };
-  k.rng=(key,lbl,min,max,unit,chg)=>`<h4>${lbl} <em>${u[key]}${unit}</em></h4><input type="range" data-k="${key}" aria-label="${al(lbl)}" ${chg?`onchange="${chg}"`:""} min="${min}" max="${max}" value="${u[key]}" oninput="setUI('${key}',+this.value,1);this.previousElementSibling.querySelector('em').textContent=this.value+'${unit}'">`;
+  k.rng=(key,lbl,min,max,unit,chg)=>`<h4>${lbl} <em>${esc(u[key])}${unit}</em></h4><input type="range" data-k="${key}" aria-label="${al(lbl)}" ${chg?`onchange="${chg}"`:""} min="${min}" max="${max}" value="${esc(u[key])}" oninput="setUI('${key}',+this.value,1);this.previousElementSibling.querySelector('em').textContent=this.value+'${unit}'">`;
   k.tile=(key,v,inner,lbl)=>{ const on=uiv(key)===v||(u[key]===v&&P_); return `<button class="pzt ${on?"on":""}" data-v="${v}" onclick='setUI("${key}","${v}")' aria-pressed="${on}">${star(key,v)}${inner}<span>${lbl}</span></button>`; };
   k.box=(title,sub,body,cls="")=>`<div class="pzs gcard ${cls}"><h3>${title}</h3>${sub?`<p class="a">${sub}</p>`:""}${body}</div>`;
   k.uiColor=(key,lbl)=>{ const v=/^#/.test(u[key]||"")?u[key]:"";
@@ -2816,8 +2831,11 @@ async function resendCode(){
   try{ const d=await api("/api/auth/resend",{method:"POST",body:{email:AU.email.trim().toLowerCase(),purpose:AU.purpose}}); startCd(d.cooldown); toast(_t("Nouveau code envoyé"),{type:"ok"}); authErr(""); }
   catch(e){ if(e.data&&e.data.wait) startCd(e.data.wait); authErr(e.message); }
 }
-function setMe(d){ ME=Object.assign({},d,{color:d.color||0,bio:d.bio||"",avatar:d.avatar||""}); delete ME.ok; setPrem(ME); applyServerUI(ME); notifLoad(); AU.pw=""; closeAuth(); FEED=null; render(); syncAllPublic(); syncLibrary().finally(restorePublic); }
-async function logout(){ try{ await api("/api/auth/logout",{method:"POST"}); }catch(e){} ME=null; KEYS=null; clearPrem(); const hb=$("#header-bell"); if(hb) hb.hidden=true; render(); toast(_t("Déconnecté")); }
+function setMe(d){ if(FRIENDS&&FRIENDS.uid!==d.id) FRIENDS=null; ME=Object.assign({},d,{color:d.color||0,bio:d.bio||"",avatar:d.avatar||""}); delete ME.ok; setPrem(ME); applyServerUI(ME); notifLoad(); AU.pw=""; closeAuth(); FEED=null; render(); syncAllPublic(); syncLibrary().finally(restorePublic); }
+async function logout(){
+  // pas de réponse du serveur : la session y reste valide, on ne dit pas « Déconnecté » (401/403 : déjà déconnecté)
+  try{ await api("/api/auth/logout",{method:"POST"}); }catch(e){ if(!(e.status>=400&&e.status<500)) return toast(_t("Déconnexion impossible, vérifie ta connexion"),{type:"err",ms:6000,action:_t("Réessayer"),fn:logout}); }
+  ME=null; KEYS=null; FRIENDS=null; clearPrem(); const hb=$("#header-bell"); if(hb) hb.hidden=true; render(); toast(_t("Déconnecté")); }
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Wave : abonnement, clés d'accès
@@ -3762,16 +3780,17 @@ const curT = () => S.tracks.find(x=>x.id===q[qi]);
 const playable = t => !!(t && (t.local || t.remote || isProviderTrack(t)));
 function queuedAudioIndex(ids, start=0){
   if(start>=ids.length) return -1;
-  const tracksById=new Map(S.tracks.map(t=>[t.id,t]));
+  const tracksById=new Map(S.tracks.map(t=>[t.id,t])), off=navigator.onLine===false;   // hors ligne : seuls les sons sur l'appareil se lisent
   for(let i=start;i<ids.length;i++){
     const t=tracksById.get(ids[i]);
-    if(t&&(t.local||t.remote||needsDownload(t))) return i;
+    if(t&&(off?t.local:(t.local||t.remote||needsDownload(t)))) return i;
   }
   return -1;
 }
 function shuf(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function play(ids, i, wholePlaylist=false){
   if(!ids||!ids.length) return;
+  if(offlineLocked()) return offlineNotice();   // avant de toucher à la file : elle doit rester celle du son chargé
   q=ids.slice(); qi=Math.max(0,Math.min(i||0,q.length-1));
   if(S.player.shuffle && q.length>1){ const cur=q[qi]; const rest=smartShuf(q.filter((_,k)=>k!==qi)); q=[cur,...rest]; qi=0; }
   if(wholePlaylist){
@@ -3874,6 +3893,7 @@ function showPlayer(t){
 }
 function step(d,skipRestart=false){
   if(AD.on||!q.length) return;
+  if(offlineLocked()) return offlineNotice();
   if(d<0&&!skipRestart){ const t=curT(), a0=(t&&t.cut&&t.cut.a)||0; if(au.currentTime>a0+3){ au.currentTime=a0; return; } }
   let n=q.length; do qi=(qi+d+q.length)%q.length; while(--n>0&&!S.tracks.some(x=>x.id===q[qi]));   // saute les sons supprimés entre-temps
   loadCur();
@@ -3883,11 +3903,18 @@ function togglePlay(){
   if(isProviderTrack(curT())) return $("#official-player")?closeSh("gen"):openProvider(curT(),LOADN);
   if(!au.getAttribute("src")){
     if(AUDIO_INTENT&&curT()) return pauseAudio();
-    const id=curT()?.id||S.lastId;
+    const cur=curT();                         // file en cours (pause pendant le chargement) : on reprend au même endroit, sans la remplacer
+    if(cur){ if(playable(cur)||cur.pending) loadCur(); return; }
+    const id=S.lastId;
     if(id&&S.tracks.some(t=>t.id===id&&(playable(t)||t.pending))) play([id],0);
     return;
   }
   if(au.paused){ sfx("play"); resumeAudio(); } else { sfx("pause"); pauseAudio(); }
+}
+function stopPlayer(){                       // plus rien à lire (son en cours supprimé) : lecteur vidé et caché
+  LOADN++; pauseAudio(); au.removeAttribute("src"); au.load(); if(BLOB){ URL.revokeObjectURL(BLOB); BLOB=null; }
+  AUDIO_LOADED=null; q=[]; qi=-1; $("#pl").hidden=true; document.body.classList.add("nopl"); if(!$("#np").hidden) closeNP();
+  document.title=_t("TIKWAVE – tes sons en playlist"); updatePlaying(); npExpose();
 }
 function seekBy(s){ if(AD.on) return; if(au.duration) au.currentTime=Math.max(0,Math.min(au.duration,au.currentTime+s)); }
 function applyRate(){ const r=RATES[S.player.rate]||RATES["1"]; for(const k of ["preservesPitch","mozPreservesPitch","webkitPreservesPitch"]) try{au[k]=r[1]}catch(e){} au.defaultPlaybackRate=r[0]; au.playbackRate=r[0]; }
@@ -3950,7 +3977,7 @@ for(const el of [au1,au2]){                     // les deux lecteurs : seul le l
   el.onended=()=>{ if(el===au) onEnded(); };
   el.ontimeupdate=()=>{ if(el===au&&AUDIO_LOADED===curT()?.id) onTime(); };
   el.addEventListener("error",()=>{
-    if(el!==au||AD.on||AUDIO_LOADED!==curT()?.id||!el.getAttribute("src")||el===au2) return;
+    if(el!==au||AD.on||AUDIO_LOADED!==curT()?.id||!el.getAttribute("src")||(el===au2&&!/^blob:/.test(el.src))) return;   // au2 en ligne : son propre gestionnaire (CORS) ; fichier de l'appareil : ici
     if(AUDIO_INTENT&&el.error?.code===2&&AUDIO_RETRY++===0){
       const generation=LOADN, position=lastTU;
       const recover=()=>{
@@ -4224,7 +4251,7 @@ function fxHTML(){
     ${selected("custom")&&P_?`<div class="fxg">${sl(_t("Graves"),c.b||0,-12,12," dB","setEqc('b',+this.value)")}${sl(_t("Médiums"),c.m||0,-12,12," dB","setEqc('m',+this.value)")}${sl(_t("Aigus"),c.t||0,-12,12," dB","setEqc('t',+this.value)")}</div>`:""}
     ${sl("Distorted",+S.player.dist||0,0,100," %","setFxVal('dist',+this.value)",false,"dist")}
     ${sl(_t("Réverbe"),rv,0,100," %","setFxVal('rev',+this.value)",true)}
-    ${sl(_t("Fondu entre les sons"),fd,0,12," s","setFxVal('fade',+this.value)")}
+    ${sl(_t("Fondu en début et fin"),fd,0,12," s","setFxVal('fade',+this.value)")}
     <p class="a fxn">${_t("Ces réglages sont gardés pour ce son. Un autre son repart sans effet.")}</p>
     ${onAu1?`<p class="a fxn">${_t("Les effets ne peuvent pas s'appliquer à ce son pour le moment.")}</p>`:""}
     ${P_?"":`<p class="a fxn">${I("star",12)} ${_t("= réservé à Wave.")} <button class="lnk" onclick="openPremium()">${_t("Découvrir Wave")}</button></p>`}
@@ -4252,12 +4279,12 @@ function abLoop(){
   if(!$("#np").hidden) renderNP();
 }
 setInterval(()=>{                                 // 10 fois par seconde : boucle, fondu, position mémorisée
-  if(au.paused||AD.on) return;
+  if(au.paused||AD.on||AUDIO_LOADED!==curT()?.id) return;   // son suivant en chargement : l'ancien lecteur ne doit pas remettre le fondu à fond
   const ct=au.currentTime, d=au.duration||0;
   if(LOOP&&LOOP.b>LOOP.a&&LOOP.id===q[qi]&&ct>=LOOP.b) au.currentTime=LOOP.a;
   const tc=curT(), cut=tc&&tc.cut, a0=(cut&&cut.a)||0, end=(cut&&cut.b)||d;
   if(cut&&cut.b>0&&ct>=cut.b&&!LOOP){ au.pause(); onEnded(); return; }       // son rogné : on s'arrête à la fin choisie
-  const f=+S.player.fade||0; let F=1;
+  const f=+S.player.fade||0; let F=f>0&&!LOOP&&!(d>0)?FADE:1;   // durée pas encore connue : on garde le fondu en cours (sinon le son suivant part à fond)
   if(f>0&&!LOOP&&end-a0>f*2.5&&isFinite(end)) F=Math.max(0,Math.min(1,(ct-a0)/Math.min(f,2.5),(end-ct)/f));
   if(Math.abs(F-FADE)>.01){ FADE=F; volApply(); }
   if(Date.now()-posT>2000){ posT=Date.now(); const t=curT(); if(t&&d>=90) t.pos=Math.floor(ct); }
@@ -4409,7 +4436,7 @@ function renderQueue(){
   $("#npql").innerHTML=q.length?q.map((id,i)=>{ const t=S.tracks.find(x=>x.id===id); if(!t) return ""; const c=i===qi;
     return `<div class="row ${c?"cur":""}"><span class="a" style="width:22px;text-align:center">${c?I("music",14):i+1}</span>${cover(t)}<div class="m" onclick="jumpQ(${i})"><div class="t">${esc(t.title)}</div><div class="a ell">${esc(t.author||"")}</div></div>${c?"":`<button class="icon-btn sm" onclick="rmQ(${i})" aria-label="${_t("Retirer de la file")}">${I("x",16)}</button>`}</div>`; }).join(""):`<p class="empty">${_t("File vide.")}</p>`;
 }
-function jumpQ(i){ if(i===qi) return togglePlay(); qi=i; loadCur(); }
+function jumpQ(i){ if(i===qi) return togglePlay(); if(offlineLocked()) return offlineNotice(); qi=i; loadCur(); }
 function rmQ(i){ q.splice(i,1); if(i<qi) qi--; renderQueue(); }
 function queueNext(id){ if(!au.src||!q.length) return play([id],0); const k=q.indexOf(id); if(k>=0&&k!==qi){ q.splice(k,1); if(k<qi) qi--; } q.splice(qi+1,0,id); toast(_t("Lecture ensuite")); if(!$("#npq").hidden) renderQueue(); }
 function queueAdd(id){ if(!au.src||!q.length) return play([id],0); q.push(id); toast(_t("Ajouté à la file d'attente")); if(!$("#npq").hidden) renderQueue(); }
@@ -4476,6 +4503,9 @@ function trashTrack(id){
   const idx=S.tracks.indexOf(t), mem=S.pls.map(p=>[p.id,p.ids.indexOf(id)]).filter(a=>a[1]>=0);
   S.tracks.splice(idx,1); S.pls.forEach(p=>p.ids=p.ids.filter(i=>i!==id)); S.pins=S.pins.filter(k=>k!==id);
   for(let k=q.length-1;k>=0;k--) if(q[k]===id&&k!==qi){ q.splice(k,1); if(k<qi) qi--; }   // hors de la file aussi (le son en cours y reste)
+  if(q[qi]===id){ q.splice(qi,1);             // le son en cours : on passe au suivant s'il jouait, sinon le lecteur s'arrête
+    if(qi>=q.length) qi=0;
+    if(AUDIO_INTENT&&q.length) loadCur(); else stopPlayer(); }
   if(!$("#npq").hidden) renderQueue();
   const e={kind:"t",at:Date.now(),t,mem,idx}; S.trash.unshift(e); return e;
 }
@@ -4536,9 +4566,12 @@ function purgeTrash(){ const lim=Date.now()-30*864e5, old=S.trash.filter(e=>!e||
 function restoreTrash(i){
   const e=S.trash[i]; if(!e) return;
   S.trash.splice(i,1);
-  if(e.kind==="t"&&e.t&&!S.tracks.some(t=>t.id===e.t.id||(e.t.url&&t.url===e.t.url))){
-    S.tracks.splice(Math.min(e.idx||0,S.tracks.length),0,e.t);
-    (e.mem||[]).forEach(([pid,k])=>{ const p=S.pls.find(x=>x.id===pid); if(p&&!p.ids.includes(e.t.id)){ p.ids.splice(Math.min(k,p.ids.length),0,e.t.id); if(p.pub) schedSync(p); } });
+  if(e.kind==="t"&&e.t){
+    // le même lien a été rajouté entre-temps : on lui rend le titre, l'auteur, les étiquettes et les playlists du son supprimé
+    const ex=S.tracks.find(t=>t.id===e.t.id||(e.t.url&&t.url===e.t.url)), id=ex?ex.id:e.t.id;
+    if(ex){ Object.assign(ex,{title:e.t.title||ex.title,author:e.t.author||ex.author||"",fav:!!(ex.fav||e.t.fav)}); if(e.t.tags) ex.tags=e.t.tags; if(ex.id!==e.t.id&&(ex.local||!e.t.local)) dropTrashFiles(e); }   // shortcut: le fichier hors ligne de l'ancien n'est pas transféré au nouveau, il reste sur l'appareil
+    else S.tracks.splice(Math.min(e.idx||0,S.tracks.length),0,e.t);
+    (e.mem||[]).forEach(([pid,k])=>{ const p=S.pls.find(x=>x.id===pid); if(p&&!p.ids.includes(id)){ p.ids.splice(Math.min(k,p.ids.length),0,id); if(p.pub) schedSync(p); } });
   } else if(e.kind==="pl"&&e.p&&!S.pls.some(p=>p.id===e.p.id)) S.pls.splice(Math.min(e.idx||0,S.pls.length),0,e.p);
   save(); render(); toast(_t("Restauré"),{type:"ok"});
   if(!$("#gen").hidden&&$("#genb .trl")) openTrash();
@@ -4660,7 +4693,7 @@ function render(){
 }
 document.addEventListener("visibilitychange",()=>document.documentElement.classList.toggle("bghid",document.hidden));
 function greet(){ const h=new Date().getHours(); return h<5?["",_t("Bonne nuit")]:h<12?["",_t("Bonjour")]:h<18?["",_t("Bon après-midi")]:["",_t("Bonsoir")]; }
-function playAll(r){ let ids=libList().filter(playable).map(t=>t.id); if(!ids.length) ids=S.tracks.filter(playable).map(t=>t.id); if(!ids.length) return toast(_t("Aucun son à lire")); const sh=S.player.shuffle; if(r){ ids=smartShuf(ids); S.player.shuffle=false; } play(ids,0); S.player.shuffle=sh; }
+function playAll(r){ let ids=libList().filter(playable).map(t=>t.id); if(!ids.length&&location.hash!=="#bibliotheque") ids=S.tracks.filter(playable).map(t=>t.id); if(!ids.length) return toast(_t("Aucun son à lire")); const sh=S.player.shuffle; if(r){ ids=smartShuf(ids); S.player.shuffle=false; } play(ids,0); S.player.shuffle=sh; }
 function surprise(){ const l=S.tracks.filter(playable); if(!l.length) return toast(_t("Ajoute d'abord des sons")); play(smartShuf(l.map(t=>t.id)),0); toast(_t("Surprise !")); }
 // Accueil → champ de la page Ajouter (après le scrollTo(0,0) de route())
 // Vitrine des effets : chaque carte ouvre l'outil qui existe déjà
@@ -4942,6 +4975,16 @@ function exportData(){ const data={app:"tikwave",v:2,date:new Date().toISOString
 const URL_OK=[/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i,/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]{22}$/,/^https:\/\/(?:(?:www\.|m\.|music\.)?youtube\.com\/watch\?v=[\w-]{11}(?:&\S*)?|youtu\.be\/[\w-]{11}|(?:www\.|m\.)?soundcloud\.com\/(?!sets\/|discover|search|stream)[\w-]+\/(?!sets\/)[\w-]+\/?)$/];
 const okUrl=u=>typeof u==="string"&&u.length<=500&&URL_OK.some(r=>r.test(u));
 const cleanUrl=u=>/tiktok\.com/i.test(String(u))?String(u).split("?")[0]:String(u);
+// Apparence d'une sauvegarde : seulement les réglages connus, du bon type, nombres bornés comme les curseurs (un fichier partagé ne doit pas glisser de HTML)
+const UI_RANGE={blur:[0,40],radius:[4,28],bgo:[5,100],bgb:[0,40],zoom:[85,130],curw:[0,30],sfxv:[0,100]};
+function cleanUiImport(src){ const out={}; if(!src||typeof src!=="object") return out;
+  for(const [k,v] of Object.entries(src)){ if((!(k in UI_DEF)&&k!=="storage")||k==="hasBg") continue; const d=UI_DEF[k];
+    if(k==="home"){ if(v&&typeof v==="object") out.home=Object.fromEntries(Object.entries(v).filter(([h,b])=>/^\w{1,20}$/.test(h)&&typeof b==="boolean")); }
+    else if(k==="syncUI"){ if(v===null||typeof v==="boolean") out[k]=v; }
+    else if(typeof d==="number"){ const r=UI_RANGE[k]; if(Number.isFinite(v)) out[k]=r?Math.max(r[0],Math.min(r[1],v)):v; }
+    else if(typeof d==="boolean"){ if(typeof v==="boolean") out[k]=v; }
+    else if(typeof v==="string"&&/^[\w#-]{0,40}$/.test(v)) out[k]=v; }
+  return out; }
 async function importData(file){
   if(!file) return;
   try{ const d=JSON.parse(await file.text()); if(d.app!=="tiksound"&&d.app!=="tikwave") throw 0;
@@ -4955,7 +4998,7 @@ async function importData(file){
         fx:fxk.length?Object.fromEntries(fxk.map(k=>[k,fx[k]])):undefined, last:+t.last||0, sec:+t.sec||0}); map[t.id]=t.id; nt++; }
     for(const p of d.pls||[]){ if(!okId(p.id)||S.pls.some(x=>x.id===p.id)) continue; S.pls.push({id:p.id,name:String(p.name||_t("Playlist")).slice(0,40),ids:(p.ids||[]).map(i=>map[i]).filter(Boolean),from:p.from?String(p.from).slice(0,24):undefined,
       folder:p.folder?String(p.folder).slice(0,30):undefined, emoji:p.emoji?String(p.emoji).slice(0,4):undefined, color:/^#[0-9a-f]{6}$/i.test(p.color||"")?p.color:undefined, sp:/^[A-Za-z0-9]{22}$/.test(p.sp||"")?p.sp:undefined}); np++; }
-    if(d.ui) S.ui=Object.assign({},UI_DEF,S.ui,d.ui);
+    if(d.ui) S.ui=Object.assign({},UI_DEF,S.ui,cleanUiImport(d.ui));
     // Statistiques : le maximum de chaque côté (réimporter la même sauvegarde ne compte rien deux fois)
     const st=d.stats&&typeof d.stats==="object"?d.stats:{}, num=v=>Number.isFinite(+v)?+v:0, my=S.stats;
     my.sec=Math.max(num(my.sec),num(st.sec)); my.best=Math.max(num(my.best),num(st.best));
@@ -5068,7 +5111,7 @@ function selBar(){
   let b=$("#selbar");
   if(!b){ b=document.createElement("div"); b.id="selbar"; b.className="glass"; b.setAttribute("role","toolbar"); b.setAttribute("aria-label",_t("Sélection")); document.body.appendChild(b); }
   const n=SEL?SEL.size:0, p=selPl(), dis=n?"":"disabled";
-  b.innerHTML=`<button class="icon-btn sm" onclick="selEnd()" aria-label="${_t("Quitter la sélection")}">${I("x",18)}</button><b>${n?plural(n,"son"):_t("Touche des sons")}</b><button class="chip" onclick="selAll()">${_t("Tout")}</button><button class="btn sm" onclick="selToPl()" ${dis}>${I("plus",15)}${_t("Playlist")}</button>${p&&!p.smart?`<button class="icon-btn sm" onclick="selRmPl()" ${dis} aria-label="${_t("Retirer de la playlist")}" title="${_t("Retirer de la playlist")}">${I("x",17)}</button>`:""}<button class="icon-btn sm" onclick="selFav()" ${dis} aria-label="${_t("Ajouter aux favoris")}">${I("heart",17)}</button>${p?"":`<button class="icon-btn sm" onclick="selDel()" ${dis} aria-label="${_t("Mettre à la corbeille")}">${I("trash",17)}</button>`}`;
+  b.innerHTML=`<button class="icon-btn sm" onclick="selEnd()" aria-label="${_t("Quitter la sélection")}">${I("x",18)}</button><b>${n?plural(n,"son"):_t("Choisis")}</b><button class="chip" onclick="selAll()">${_t("Tout")}</button><button class="btn sm" onclick="selToPl()" ${dis}>${I("plus",15)}${_t("Playlist")}</button>${p&&!p.smart?`<button class="icon-btn sm" onclick="selRmPl()" ${dis} aria-label="${_t("Retirer de la playlist")}" title="${_t("Retirer de la playlist")}">${I("x",17)}</button>`:""}<button class="icon-btn sm" onclick="selFav()" ${dis} aria-label="${_t("Ajouter aux favoris")}">${I("heart",17)}</button>${p?"":`<button class="icon-btn sm" onclick="selDel()" ${dis} aria-label="${_t("Mettre à la corbeille")}">${I("trash",17)}</button>`}`;
   b.hidden=!SEL;
 }
 function selAll(){ if(!SEL) return; const ids=(SELV==="playlists"?LISTS.pl:LISTS.lib)||[], all=ids.length&&ids.every(id=>SEL.has(id)); ids.forEach(id=>all?SEL.delete(id):SEL.add(id)); selPaint(); selBar(); }
@@ -5122,8 +5165,11 @@ function plPayload(p){ return {name:p.name,tracks:p.ids.map(id=>S.tracks.find(t=
 async function syncPl(p){
   if(!ME||!p.pub||(p.owner&&p.owner!==ME.id)) return;
   try{
-    if(p.pubId){ try{ await api("/api/playlists/"+p.pubId,{method:"PUT",body:plPayload(p)}); return true; }catch(e){ if(e.status!==404) throw e; } }
-    const d=await api("/api/playlists",{method:"POST",body:plPayload(p)}); p.pubId=d.id; p.owner=ME.id; save(); FEED=null; return true;
+    // 404 : rendue privée ailleurs (autre appareil) : elle le devient ici aussi, la recréer la republierait
+    if(p.pubId){ try{ await api("/api/playlists/"+p.pubId,{method:"PUT",body:plPayload(p)}); return true; }catch(e){ if(e.status!==404) throw e; p.pub=false; p.pubId=null; save(); render(); FEED=null; return false; } }
+    const d=await api("/api/playlists",{method:"POST",body:plPayload(p)}); p.pubId=d.id; p.owner=ME.id;
+    if(!p.pub){ api("/api/playlists/"+d.id,{method:"DELETE"}).catch(()=>{}); p.pubId=null; }   // rendue privée pendant l'envoi : on retire la copie publique
+    save(); FEED=null; return true;
   }catch(e){ toast(_t("Synchronisation impossible : {0}",e.message),{type:"err"}); return false; }
 }
 function syncAllPublic(){ S.pls.filter(p=>p.pub&&(!p.owner||p.owner===ME.id)).forEach(schedSync); }
@@ -5150,8 +5196,12 @@ async function publishTrack(id){
     toast(d.already?_t("Ce son est déjà publié"):_t("Son publié"),{type:"ok",action:_t("Voir"),fn:()=>{ POSTS_FOCUS=d.id; if(location.hash==="#decouvrir") renderExplore(); else location.hash="decouvrir"; }});
   }catch(e){ toast(e.message,{type:"err"}); }
 }
+const PUB_BUSY=new Set();   // un changement public / privé à la fois par playlist
 async function togglePub(pid){
-  const p=S.pls.find(x=>x.id===pid); if(!p) return;
+  const p=S.pls.find(x=>x.id===pid); if(!p||PUB_BUSY.has(pid)) return;
+  PUB_BUSY.add(pid); try{ await togglePub1(p); }finally{ PUB_BUSY.delete(pid); }
+}
+async function togglePub1(p){
   if(!ME){ toast(_t("Connecte-toi pour publier une playlist")); openAuth("register"); return; }
   if(p.owner&&p.owner!==ME.id) return toast(_t("Cette playlist est liée à un autre compte"),{type:"err"});
   if(p.pub){
@@ -5161,7 +5211,7 @@ async function togglePub(pid){
   } else {
     if(!plPayload(p).tracks.length) return toast(_t("Ajoute d'abord des sons (avec un lien TikTok) à cette playlist"),{type:"err"});
     p.pub=true; save(); render();
-    if(await syncPl(p)){ p.owner=ME.id; save(); toast(_t("Playlist publique : elle apparaît dans Explorer"),{type:"ok",action:_t("Voir"),fn:()=>viewPublicPl(p.pubId)}); }
+    if(await syncPl(p)&&p.pub){ p.owner=ME.id; save(); toast(_t("Playlist publique : elle apparaît dans Explorer"),{type:"ok",action:_t("Voir"),fn:()=>viewPublicPl(p.pubId)}); }
     else { p.pub=false; save(); }
     render();
   }
@@ -5326,7 +5376,8 @@ function sharePl(pid){
   if(p.pub&&p.pubId) return shareLink(location.origin+"/?pl="+p.pubId, p.name);
   const it=p.ids.map(id=>S.tracks.find(t=>t.id===id)).filter(t=>t&&t.url);
   if(!it.length) return toast(_t("Aucun son partageable dans cette playlist"),{type:"err"});
-  const j=JSON.stringify({n:p.name,b:ME?ME.username:"",t:it.map(t=>[t.url,t.title,t.author])});
+  if(it.length>100) toast(_t("Le lien ne garde que les 100 premiers sons. Rends la playlist publique pour tout partager."),{ms:6000});   // même limite que checkImport
+  const j=JSON.stringify({n:p.name,b:ME?ME.username:"",t:it.slice(0,100).map(t=>[t.url,t.title,t.author])});
   shareLink(location.origin+location.pathname+"?p="+encodeURIComponent(btoa(unescape(encodeURIComponent(j)))), p.name);
 }
 function shareLink(link,title){ if(navigator.share) navigator.share({title:title+" · TIKWAVE",url:link}).catch(()=>{}); else copyTxt(link,_t("Lien copié")); }
@@ -5336,7 +5387,7 @@ let imp=null;
 function checkImport(m){
   try{
     const j=JSON.parse(decodeURIComponent(escape(atob(m))));
-    const t=(j.t||[]).slice(0,100).map(a=>[cleanUrl(a[0]),String(a[1]).slice(0,120),String(a[2]||"").slice(0,60)]).filter(a=>okUrl(a[0]));
+    const t=(j.t||[]).slice(0,500).map(a=>[cleanUrl(a[0]),String(a[1]).slice(0,120),String(a[2]||"").slice(0,60)]).filter(a=>okUrl(a[0])).slice(0,100);
     if(!t.length) throw 0;
     imp={n:String(j.n||_t("Playlist")).slice(0,40),b:String(j.b||"").slice(0,24),t};
     $("#imt").textContent=imp.n; $("#imp").textContent=_t("{0}. Les sons seront à télécharger sur ton appareil.",(imp.b?`${_t("Partagée par {0}",imp.b)} · `:"")+plural(t.length,"son"));
@@ -5369,12 +5420,12 @@ function postEditLabel(p){
   if(f.rev||f.rate==="slowrev") names.push(_t("Réverbe"));
   if(f.dist) names.push("Distorted");
   if(f.rate&&f.rate!=="1") names.push(RATES[f.rate]?.[2]||"");
-  return '<span class="a ell">'+esc(_t("Edited by @{0}",p.username))+(names.length?" · "+esc(names.join(" • ")):"")+'</span>';
+  return '<span class="a ell">'+esc(_t("Modifié par @{0}",p.username))+(names.length?" · "+esc(names.join(" • ")):"")+'</span>';
 }
 function postRow(p,i){
   const tt={id:"x"+p.id,title:p.title,author:p.author,cover:p.cover};
   return `<div class="row post" data-pid="${esc(p.id)}">${cover(tt)}<div class="m" onclick="playPost(${i})"><div class="t">${esc(p.title)}</div>
-    <div class="a ell"><a href="#" class="by" onclick="viewUser(${js(p.username)});return false">${avatarHTML(p,18)}<span>@${esc(p.username)}</span></a>${p.author?" · "+esc(p.author):""}</div>${postEditLabel(p)}</div>
+    <div class="a ell"><a href="#" class="by" onclick="event.stopPropagation();viewUser(${js(p.username)});return false">${avatarHTML(p,18)}<span>@${esc(p.username)}</span></a>${p.author?" · "+esc(p.author):""}</div>${postEditLabel(p)}</div>
     <span class="tl"><button class="icon-btn sm ${p.liked?"liked":""}" onclick="likePost(${i})" aria-label="${_t("J'aime")}">${I("heart",16)}</button><span class="tl-n">${p.likes}</span></span>
     ${p.mine?`<button class="icon-btn sm" onclick="deletePost(${i})" aria-label="${_t("Retirer")}">${I("trash",16)}</button>`:""}
     <button class="icon-btn sm" onclick="playPost(${i})" aria-label="${_t("Écouter")}">${I("play",16)}</button></div>`;
@@ -5473,12 +5524,12 @@ async function doSearch(){
 }
 
 // Profil public
-let pubData=null, PUBPL=null;
+let pubData=null, PUBPL=null, PUBGEN=0;   // PUBGEN : une réponse arrivée après l'ouverture d'une autre page publique est jetée
 async function viewUser(username){
-  location.hash="user-profile"; const el=$("#pub-view");
+  location.hash="user-profile"; const el=$("#pub-view"), g=++PUBGEN;
   el.innerHTML=`<div class="skel" style="height:140px;margin-bottom:24px"></div>`+skel(4);
-  try{ pubData=await api("/api/users/"+encodeURIComponent(username)); renderPubProfile(); }
-  catch(e){ el.innerHTML=bigEmpty("user",_t("Utilisateur introuvable"),_t("Ce compte n'existe pas ou a été supprimé."),`<a class="btn" href="#decouvrir">${_t("Retour à Explorer")}</a>`); }
+  try{ const d=await api("/api/users/"+encodeURIComponent(username)); if(g!==PUBGEN) return; pubData=d; renderPubProfile(); }
+  catch(e){ if(g===PUBGEN) el.innerHTML=bigEmpty("user",_t("Utilisateur introuvable"),_t("Ce compte n'existe pas ou a été supprimé."),`<a class="btn" href="#decouvrir">${_t("Retour à Explorer")}</a>`); }
 }
 function renderPubProfile(){
   const u=pubData, mine=ME&&ME.id===u.id;
@@ -5536,10 +5587,10 @@ async function openNotifs(){
 }
 setInterval(()=>{ if(!document.hidden) notifLoad(); },120000);
 async function viewPublicPl(id){
-  location.hash="user-profile"; const el=$("#pub-view");
+  location.hash="user-profile"; const el=$("#pub-view"), g=++PUBGEN;
   el.innerHTML=`<div class="skel" style="height:240px;margin-bottom:24px"></div><div class="skel" style="height:300px"></div>`;
-  try{ PUBPL=await api("/api/playlists/"+encodeURIComponent(id)); renderPubPl(); }
-  catch(e){ el.innerHTML=bigEmpty("queue",_t("Playlist introuvable"),_t("Elle a peut-être été supprimée ou rendue privée."),`<a class="btn" href="#decouvrir">${_t("Retour à Explorer")}</a>`); }
+  try{ const d=await api("/api/playlists/"+encodeURIComponent(id)); if(g!==PUBGEN) return; PUBPL=d; renderPubPl(); }
+  catch(e){ if(g===PUBGEN) el.innerHTML=bigEmpty("queue",_t("Playlist introuvable"),_t("Elle a peut-être été supprimée ou rendue privée."),`<a class="btn" href="#decouvrir">${_t("Retour à Explorer")}</a>`); }
 }
 function renderPubPl(){
   const p=PUBPL, tot=p.tracks.reduce((s,t)=>s+(t.duration||0),0), have=S.pls.find(x=>x.srcId===p.id);
@@ -5562,13 +5613,14 @@ function importPublic(){
 }
 async function likeTrack(i){
   if(!ME){ toast(_t("Connecte-toi pour aimer un son")); return openAuth(); }
-  const t=PUBPL.tracks[i]; if(!t) return;
-  try{ const d=await api("/api/tracks/like",{method:"POST",body:{url:t.url}}); t.liked=d.liked; t.likes=d.likes; renderPubPl(); if(d.liked){ haptic(); sfx("like"); } }
+  const t=PUBPL.tracks[i], g=PUBGEN; if(!t) return;
+  try{ const d=await api("/api/tracks/like",{method:"POST",body:{url:t.url}}); t.liked=d.liked; t.likes=d.likes; if(g===PUBGEN) renderPubPl(); if(d.liked){ haptic(); sfx("like"); } }
   catch(e){ toast(e.message,{type:"err"}); }
 }
 async function likePl(){
   if(!ME){ toast(_t("Connecte-toi pour aimer une playlist")); return openAuth(); }
-  try{ const d=await api("/api/playlists/"+PUBPL.id+"/like",{method:"POST"}); PUBPL.liked=d.liked; PUBPL.likes=d.likes; renderPubPl(); if(d.liked){ haptic(); sfx("like"); toast(_t("Tu aimes « {0} »",PUBPL.name)); } FEED=null; }
+  const p=PUBPL, g=PUBGEN;                     // la playlist visée au clic, même si une autre s'ouvre avant la réponse
+  try{ const d=await api("/api/playlists/"+p.id+"/like",{method:"POST"}); p.liked=d.liked; p.likes=d.likes; if(g===PUBGEN) renderPubPl(); if(d.liked){ haptic(); sfx("like"); toast(_t("Tu aimes « {0} »",p.name)); } FEED=null; }
   catch(e){ toast(e.message,{type:"err"}); }
 }
 

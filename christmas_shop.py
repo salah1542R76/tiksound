@@ -178,7 +178,7 @@ def live_packs(q, now=None):
     return {p for p, s in schedule(q).items() if s["day"] and not s["disabled"] and monday_ts(s["day"]) <= now}
 
 
-RETIRED = {"retro-future"}          # retirés de la vente (8 déc. 2026, demande du propriétaire) : ceux qui l'ont le gardent et le voient
+RETIRED = {"retro-future", "rl-drop", "neon-chaos", "uhq", "pole-position"}   # retirés de la vente (8 et 10 déc. 2026, demande du propriétaire) : ceux qui l'ont le gardent et le voient
 
 
 def hidden(live):
@@ -266,7 +266,7 @@ def catalog(q, owned=(), now=None):
             "items": {k: v for k, v in ITEMS.items() if k not in off},
             "packs": {k: {"price": PACK_PRICES[k], "items": list(v)} for k, v in PACKS.items() if k not in off},
             "collections": [c for c in cols if c["items"] or c["packs"]],
-            "assets": sorted(p for p in live if os.path.isfile(os.path.join(ASSETS, p + ".js")))}
+            "assets": sorted(p for p in live if p not in off and os.path.isfile(os.path.join(ASSETS, p + ".js")))}   # pack retiré : son fichier n'est plus téléchargé par la boutique (sauf pour qui l'a)
 
 
 def register_christmas_shop(app, *, engine, q, q1, body, err, require_auth, require_admin):

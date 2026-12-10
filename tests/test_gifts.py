@@ -137,7 +137,7 @@ def S(app, monkeypatch):
 
 def test_each_paid_invoice_gives_1000_credits_once(app, S, two, make_client):
     set_user(app, "a@example.com", stripe_customer_id="cus_1")
-    inv = {"id": "in_1", "customer": "cus_1", "subscription": "sub_1", "amount_paid": 299}
+    inv = {"id": "in_1", "customer": "cus_1", "subscription": "sub_1", "amount_paid": 299, "billing_reason": "subscription_cycle"}
     assert post_event(make_client(), event("evt_1", "invoice.paid", inv)).status_code == 200
     post_event(make_client(), event("evt_1b", "invoice.paid", inv))                  # même facture renvoyée
     assert credits(app, "a@example.com") == 1000

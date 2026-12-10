@@ -43,14 +43,11 @@ def clean_message(m):
 
 
 def _once(conn, user_id, k):
-    """Réserve la clé (user_id, k) ; False si elle existe déjà (attribution déjà faite)."""
-    try:
-        with conn.begin_nested():
-            conn.execute(text("INSERT INTO wave_grants (user_id, k, created) VALUES (:u,:k,:c)"),
-                         {"u": user_id, "k": k, "c": _stamp()})
-        return True
-    except IntegrityError:
-        return False
+    """Réserve la clé (user_id, k) ; False si elle existe déjà (attribution déjà faite).
+    Pas de point de sauvegarde : avec SQLite, le relâcher pouvait valider la réservation sans les crédits."""
+    return conn.execute(text("INSERT INTO wave_grants (user_id, k, created) VALUES (:u,:k,:c) "
+                             "ON CONFLICT (user_id, k) DO NOTHING"),
+                        {"u": user_id, "k": k, "c": _stamp()}).rowcount == 1
 
 
 def stripe_grant(conn, user_id, invoice_id):
@@ -73,13 +70,15 @@ def wave_tier(q1, user_id):
 def add_wave_months(conn, row, months, now=None):
     """Wave offert : prolonge gift_until. Une nouvelle période offerte repart de maintenant pour les crédits mensuels."""
     now = int(time.time() if now is None else now)
-    gu = int(getattr(row, "gift_until", 0) or 0)
-    if gu >= 2 ** 40:                                   # accès à vie : rien à prolonger
-        return gu
-    until = max(gu, now) + months * PERIOD
-    anchor = (int(getattr(row, "wave_anchor", 0) or 0) if gu > now else 0) or now
-    conn.execute(text("UPDATE users SET gift_until=:g, wave_anchor=:a WHERE id=:u"), {"g": until, "a": anchor, "u": row.id})
-    return until
+    # calcul dans l'UPDATE, à partir de la valeur en base : deux cadeaux ouverts en même temps s'additionnent (accès à vie : inchangé)
+    conn.execute(text(
+        "UPDATE users SET "
+        "wave_anchor=CASE WHEN COALESCE(gift_until,0)>=:life THEN wave_anchor "
+        "WHEN COALESCE(gift_until,0)>:n AND COALESCE(wave_anchor,0)>0 THEN wave_anchor ELSE :n END, "
+        "gift_until=CASE WHEN COALESCE(gift_until,0)>=:life THEN gift_until "
+        "WHEN COALESCE(gift_until,0)>:n THEN gift_until+:d ELSE :n+:d END WHERE id=:u"),
+        {"life": 2 ** 40, "n": now, "d": months * PERIOD, "u": row.id})
+    return int(conn.execute(text("SELECT gift_until FROM users WHERE id=:u"), {"u": row.id}).fetchone().gift_until)
 
 
 def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user_card, notify, blocked_between,
@@ -92,14 +91,15 @@ def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user
         """Wave offert (clé ou cadeau) : verse les crédits des mois commencés pas encore versés. Renvoie la prochaine date."""
         now = int(time.time() if now is None else now)
         ps = premium_state(row, now)
-        if not ps["premium"] or ps["src"] == "admin":
+        gu = int(getattr(row, "gift_until", 0) or 0)
+        anchor = int(getattr(row, "wave_anchor", 0) or 0)
+        # un cadeau fini verse quand même les mois commencés pas encore versés (retour après la fin d'un cadeau de 3 mois)
+        if ps["src"] == "admin" or not (ps["premium"] or 0 < anchor < gu):
             return None
         if stripe_live(row, now):                       # abonnement payé : les crédits arrivent avec chaque facture
             return int(row.premium_until or 0) or None
-        gu = int(getattr(row, "gift_until", 0) or 0)
-        anchor = int(getattr(row, "wave_anchor", 0) or 0)
         if anchor and anchor <= now:                    # chemin rapide (appelé à chaque /api/auth/me) : mois en cours déjà versé ?
-            cur = (min(now, gu) - anchor) // PERIOD
+            cur = (min(now, gu - 1) - anchor) // PERIOD
             if q1("SELECT 1 FROM wave_grants WHERE user_id=:u AND k=:k", u=row.id, k=f"gift:{anchor}:{cur}"):
                 nxt = anchor + (cur + 1) * PERIOD
                 return nxt if nxt < gu else None
@@ -108,7 +108,7 @@ def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user
             if not anchor or anchor > now:
                 anchor = now
                 conn.execute(text("UPDATE users SET wave_anchor=:a WHERE id=:u"), {"a": anchor, "u": row.id})
-            while anchor + n * PERIOD <= min(now, gu) and n < 600:
+            while anchor + n * PERIOD <= now and anchor + n * PERIOD < gu and n < 600:   # la fin du cadeau n'ouvre pas un mois
                 if _once(conn, row.id, f"gift:{anchor}:{n}"):
                     shop.grant(conn, row.id, WAVE_CREDITS, "wave")
                     given += 1
@@ -159,11 +159,12 @@ def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user
         if e:
             return e
         wave_tick(row)
-        rec = q("SELECT * FROM gifts WHERE recipient=:u ORDER BY created DESC LIMIT 60", u=row.id)
+        rec = q("SELECT * FROM gifts WHERE recipient=:u ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, created DESC "
+                "LIMIT 60", u=row.id)                   # cadeaux en attente d'abord : jamais cachés par 60 cadeaux ouverts
         sent = q("SELECT * FROM gifts WHERE sender=:u ORDER BY created DESC LIMIT 60", u=row.id)
         ri, so = others(rec, "in"), others(sent, "out")
         return jsonify(received=[gift_json(g, "in", ri) for g in rec], sent=[gift_json(g, "out", so) for g in sent],
-                       pending=sum(1 for g in rec if g.status == "pending"))
+                       pending=int(q1("SELECT COUNT(*) AS n FROM gifts WHERE recipient=:u AND status='pending'", u=row.id).n or 0))
 
     def find_recipient(sender, name):
         t = q1("SELECT * FROM users WHERE lower(username)=:n", n=str(name or "").strip().lstrip("@").lower())
@@ -245,6 +246,7 @@ def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user
         row, e = me()
         if e:
             return e
+        wave_tick(row)                                  # mois d'un ancien cadeau versés avant qu'un nouveau remplace son départ
         with engine.begin() as conn:
             g = conn.execute(text("SELECT * FROM gifts WHERE id=:i AND recipient=:u"), {"i": gid, "u": row.id}).fetchone()
             if not g:
@@ -258,8 +260,7 @@ def register_gifts(app, *, engine, q, q1, body, err, require_auth, limited, user
             if g.kind == "credits":
                 shop.grant(conn, row.id, g.amount, "cadeau reçu")
             elif g.kind == "wave":
-                fresh = conn.execute(text("SELECT * FROM users WHERE id=:u"), {"u": row.id}).fetchone()
-                add_wave_months(conn, fresh, int(g.months or 1))
+                add_wave_months(conn, row, int(g.months or 1))
             else:
                 rows = conn.execute(text("SELECT item FROM user_items WHERE user_id=:u"), {"u": row.id}).fetchall()
                 if g.ref in {r.item for r in rows} or g.ref in shop._expand(rows):

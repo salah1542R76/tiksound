@@ -15,7 +15,9 @@ ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"     # sans 0 O 1 I L : pas de confu
 MAX_BATCH = 5000
 
 DDL = ("""CREATE TABLE IF NOT EXISTS partner_codes (
-    code TEXT PRIMARY KEY, batch TEXT, user_id TEXT UNIQUE, given TEXT)""",)
+    code TEXT PRIMARY KEY, batch TEXT, user_id TEXT UNIQUE, given TEXT)""",
+       # abonnés arrivés quand le stock était vide : servis dès que l'admin crée de nouveaux codes
+       """CREATE TABLE IF NOT EXISTS partner_pending (user_id TEXT PRIMARY KEY, created TEXT)""")
 
 
 def new_code():
@@ -29,7 +31,9 @@ def give(conn, user_id):
         return have.code
     for _ in range(5):                                  # deux paiements au même instant : on retente un autre code
         row = conn.execute(text("SELECT code FROM partner_codes WHERE user_id IS NULL ORDER BY batch, code LIMIT 1")).first()
-        if not row:
+        if not row:                                     # stock vide : promesse gardée, tenue au prochain lot
+            conn.execute(text("INSERT INTO partner_pending (user_id, created) VALUES (:u,:c) ON CONFLICT (user_id) DO NOTHING"),
+                         {"u": user_id, "c": time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())})
             return None
         try:
             with conn.begin_nested():
@@ -79,4 +83,8 @@ def register_partner(app, *, engine, q, body, err, require_admin):
             made -= taken                                   # quasi impossible (31^8 codes), mais jamais de doublon
             for c in made:
                 conn.execute(text("INSERT INTO partner_codes (code, batch) VALUES (:c, :b)"), {"c": c, "b": batch})
+            for p in conn.execute(text("SELECT user_id FROM partner_pending ORDER BY created, user_id")).fetchall():
+                if not give(conn, p.user_id):           # plus de stock : les suivants attendent le lot d'après
+                    break
+                conn.execute(text("DELETE FROM partner_pending WHERE user_id=:u"), {"u": p.user_id})
         return jsonify(codes=sorted(made), **{k: v for k, v in state().items() if k != "codes"})

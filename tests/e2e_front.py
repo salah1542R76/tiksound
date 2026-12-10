@@ -28,7 +28,7 @@ class Live:
 
 @pytest.fixture
 def live(app, monkeypatch):
-    app.STRIPE_KEY, app.STRIPE_PRICE, app.R2_OK = "sk_test", "price_1", True
+    app.STRIPE_KEY, app.STRIPE_PRICE, app.STRIPE_WH, app.R2_OK = "sk_test", "price_1", "whsec_test", True
     monkeypatch.setattr(app, "stripe_get_price", lambda: {"amount": 299, "currency": "eur", "interval": "month"})
     monkeypatch.setattr(app, "stripe_create_customer", lambda email, uid: "cus_e2e")
     monkeypatch.setattr(app, "stripe_create_checkout", lambda c, u, b: "cs_test_secret_e2e")

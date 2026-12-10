@@ -120,8 +120,8 @@ def test_miami_nights_ships_its_cursor_and_trail_on_december_14(app, make_client
 def test_every_pack_is_on_sale_and_has_its_drawings(app, make_client):
     shop = make_client().get("/api/shop/christmas").get_json()
     assert set(shop["packs"]) == set(christmas_shop.PACKS) - christmas_shop.RETIRED
-    weekly = {p for p in christmas_shop.PACKS if (christmas_shop.os.path.isfile(christmas_shop.os.path.join(christmas_shop.ASSETS, p + ".js")))}
-    assert len(weekly) >= 22 and set(shop["assets"]) == weekly     # les packs de base peuvent aussi avoir leur fichier (v4)
+    weekly = {p for p in christmas_shop.PACKS if p not in christmas_shop.RETIRED and (christmas_shop.os.path.isfile(christmas_shop.os.path.join(christmas_shop.ASSETS, p + ".js")))}
+    assert len(weekly) >= 17 and set(shop["assets"]) == weekly     # les packs de base peuvent aussi avoir leur fichier (v4)
 
 
 def test_retired_pack_is_no_longer_sold_but_owners_keep_it(app, make_client, signup):

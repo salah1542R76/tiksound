@@ -308,7 +308,7 @@ def init_db():
                          ("stripe_sub_id", "TEXT DEFAULT ''"), ("gift_until", "BIGINT DEFAULT 0"),
                          ("gift_key_id", "TEXT DEFAULT ''"), ("shop_theme", "TEXT DEFAULT ''"), ("credits", "INTEGER DEFAULT 0"),
                          ("friend_policy", "TEXT DEFAULT ''"), ("notif_off", "TEXT DEFAULT ''"),
-                         ("wave_anchor", "BIGINT DEFAULT 0")]:
+                         ("wave_anchor", "BIGINT DEFAULT 0"), ("sess_v", "INTEGER DEFAULT 0")]:
             if col not in cols:
                 try: x(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
                 except Exception: pass
@@ -362,16 +362,23 @@ def jwt_decode(token: str):
     except Exception:
         return None
 
-def make_token(user_id, username):
-    return jwt_encode({"sub": user_id, "usr": username, "exp": time.time() + TOKEN_DAYS * 86400})
+def make_token(user_id, username, sv=0):
+    return jwt_encode({"sub": user_id, "usr": username, "sv": int(sv or 0), "exp": time.time() + TOKEN_DAYS * 86400})
 
 def current_user():
+    """Session du cookie. sv = version des sessions du compte : un nouveau mot de passe ferme les autres appareils
+    (jeton sans sv = version 0, donc les anciennes sessions restent valables tant qu'on n'a rien réinitialisé)."""
+    data, r = _session()
+    return None if r and int(data.get("sv") or 0) != int(r.sess_v or 0) else data
+
+def _session():
     tok = request.cookies.get("tk_sess") or request.headers.get("Authorization", "").removeprefix("Bearer ")
-    return jwt_decode(tok) if tok else None
+    data = jwt_decode(tok) if tok else None
+    return data, (q1("SELECT sess_v FROM users WHERE id=:id", id=data.get("sub")) if data else None)
 
 def require_auth():
-    u = current_user()
-    if not u or not q1("SELECT id FROM users WHERE id=:id", id=u["sub"]):
+    u, r = _session()
+    if not u or not r or int(u.get("sv") or 0) != int(r.sess_v or 0):
         return None, err("Non authentifié", 401)
     return u, None
 
@@ -655,7 +662,7 @@ def user_json(row, private=True):
 
 def login_response(row, status=200):
     resp = make_response(jsonify(ok=True, **user_json(row)), status)
-    resp.set_cookie("tk_sess", make_token(row.id, row.username), httponly=True, samesite="Lax",
+    resp.set_cookie("tk_sess", make_token(row.id, row.username, getattr(row, "sess_v", 0)), httponly=True, samesite="Lax",
                     max_age=TOKEN_DAYS * 86400, secure=request.is_secure)
     return resp
 
@@ -877,9 +884,9 @@ def reset_pw():
     user = q1("SELECT * FROM users WHERE lower(email)=:e", e=email)
     if not user:
         return err("Compte introuvable", 404)
-    x("UPDATE users SET pw_hash=:h WHERE id=:id", h=hash_pw(pw), id=user.id)
+    x("UPDATE users SET pw_hash=:h, sess_v=COALESCE(sess_v,0)+1 WHERE id=:id", h=hash_pw(pw), id=user.id)   # ferme les autres sessions
     x("DELETE FROM codes WHERE email=:e AND purpose='reset'", e=email)
-    return login_response(user)
+    return login_response(q1("SELECT * FROM users WHERE id=:id", id=user.id))
 
 
 @app.post("/api/auth/logout")
@@ -1005,7 +1012,9 @@ def delete_me():
         return err("Mot de passe incorrect", 403)
     # Un abonnement Stripe ne doit jamais survivre au compte : on le résilie d'abord, et on garde le compte si ça échoue.
     sid = str(getattr(row, "stripe_sub_id", "") or "")
-    if sid and STRIPE_KEY and (getattr(row, "plan_status", "") or "") not in ("canceled", "incomplete_expired"):
+    if sid and (getattr(row, "plan_status", "") or "") not in ("canceled", "incomplete_expired"):
+        if not STRIPE_KEY:                   # Stripe injoignable : on ne peut pas résilier, donc on garde le compte
+            return err("Impossible de résilier ton abonnement pour le moment : ton compte n'a pas été supprimé. Réessaie dans un instant.", 503)
         try:
             stripe_cancel_subscription(sid)
         except Exception as e1:
@@ -1028,6 +1037,7 @@ def delete_me():
         c.execute(text("DELETE FROM libraries WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM spotify_import_tokens WHERE user_id=:u"), p)
         c.execute(text("DELETE FROM theme_orders WHERE user_id=:u"), p)
+        c.execute(text("DELETE FROM partner_pending WHERE user_id=:u"), p)
         # cadeaux en attente pour cette personne : l'expéditeur récupère ses crédits (comme un refus)
         for g in c.execute(text("SELECT id,sender,cost FROM gifts WHERE recipient=:u AND status='pending'"), p).fetchall():
             if c.execute(text("UPDATE gifts SET status='refused' WHERE id=:i AND status='pending'"), {"i": g.id}).rowcount == 1 and g.cost:
@@ -1529,7 +1539,11 @@ def put_library():
     if limited("lib:" + u["sub"], 120, 600):
         return err("Trop de synchronisations, patiente un peu", 429)
     b = body()
-    kept = clean_library(b.get("data"))
+    d = b.get("data")
+    # data absente ou mal formée ne doit jamais vider la bibliothèque (seules des listes vides explicites la vident)
+    if not isinstance(d, dict) or not isinstance(d.get("tracks"), list) or not isinstance(d.get("pls", []), list):
+        return err("Bibliothèque invalide")
+    kept = clean_library(d)
     data = json.dumps(kept)
     cur = q1("SELECT updated FROM libraries WHERE user_id=:u", u=u["sub"])
     if (cur.updated if cur else None) != (b.get("base") or None):
@@ -1659,7 +1673,7 @@ def _id(v):
 def stripe_checkout():
     u, e = require_auth()
     if e: return e
-    if not paywall_on():
+    if not paywall_on() or not STRIPE_WH:     # sans webhook, un paiement n'activerait jamais Wave
         return err("L'abonnement n'est pas disponible pour le moment", 503)
     if limited("checkout:" + u["sub"], 20, 3600):
         return err("Trop d'essais, réessaie plus tard", 429)
@@ -1668,8 +1682,15 @@ def stripe_checkout():
         return err("Tu es administrateur : Wave est déjà actif", 409)
     if (row.plan_status or "") in ("active", "trialing") and int(row.premium_until or 0) + PREMIUM_GRACE > time.time():
         return err("Tu as déjà un abonnement : gère-le depuis ton profil", 409, portal=True)
+    # shortcut: verrou en mémoire, valable avec 1 seul processus gunicorn (Procfile, Dockerfile) ; verrou en base s'il y en a plus
+    with _CHECKOUT_LOCKS.setdefault(row.id, threading.Lock()):     # deux appareils : un seul client Stripe, une seule session ouverte
+        return _checkout(row)
+
+_CHECKOUT_LOCKS = {}
+
+def _checkout(row):
     try:
-        cid = row.stripe_customer_id or ""
+        cid = q1("SELECT stripe_customer_id FROM users WHERE id=:u", u=row.id).stripe_customer_id or ""
         if not cid:
             cid = stripe_create_customer(row.email, row.id)
             x("UPDATE users SET stripe_customer_id=:c WHERE id=:u", c=cid, u=row.id)
@@ -1776,7 +1797,9 @@ def stripe_webhook():
         assert isinstance(obj, dict)
     except Exception:
         return err("Évènement illisible", 400)
-    if etype == "checkout.session.completed" and obj.get("mode") == "payment" and (obj.get("metadata") or {}).get("kind") == "wave_gift":
+    # paiement différé (virement…) : la session est « completed » impayée, puis « async_payment_succeeded » une fois l'argent reçu ;
+    # le cadeau est créé une seule fois par session (id du cadeau = id de la session)
+    if etype in ("checkout.session.completed", "checkout.session.async_payment_succeeded") and obj.get("mode") == "payment"             and (obj.get("metadata") or {}).get("kind") == "wave_gift":
         try:
             with engine.begin() as c:
                 c.execute(text("INSERT INTO stripe_events (id,type,created) VALUES (:i,:t,:c)"),
@@ -1801,8 +1824,8 @@ def stripe_webhook():
     if not row:
         log.warning("Webhook Stripe %s (%s) : client %s inconnu", etype, eid, cust)
         return jsonify(ok=True, unknown_user=True)
-    sub_id = obj.get("id") if etype.startswith("customer.subscription.") else sub_id_from(obj)
-    sub_id = sub_id or row.stripe_sub_id or None            # facture sans abonnement : on relit l'abonnement courant
+    own_sub = obj.get("id") if etype.startswith("customer.subscription.") else sub_id_from(obj)
+    sub_id = own_sub or row.stripe_sub_id or None           # facture sans abonnement : on relit l'abonnement courant
     granted = False
     if not sub_id:
         return jsonify(ok=True, ignored=True)
@@ -1813,7 +1836,8 @@ def stripe_webhook():
                       {"i": eid, "t": etype, "c": now_iso()})
             live = apply_subscription(c, row, sub) and str(sub.get("status") or "") in ("active", "trialing")
             # 1 000 crédits Wave par facture vraiment payée (une seule fois par facture, même si Stripe renvoie l'évènement)
-            if etype == "invoice.paid" and live and obj.get("id") and int(obj.get("amount_paid") or 0) > 0:
+            # seulement une facture de l'abonnement lui-même (création ou renouvellement), jamais une facture ponctuelle
+            if etype == "invoice.paid" and live and obj.get("id") and int(obj.get("amount_paid") or 0) > 0 and own_sub                     and obj.get("billing_reason") in ("subscription_create", "subscription_cycle"):
                 granted = stripe_grant(c, row.id, str(obj["id"]))
                 if obj.get("billing_reason") == "subscription_create":   # nouvel abonné : code du partenariat RL Drop
                     partner.give(c, row.id)
@@ -1874,7 +1898,7 @@ def user_card(r):
 SOCIAL = register_social(app, q=q, q1=q1, x=x, err=err, require_auth=require_auth, limited=limited, user_card=user_card)
 GIFTS = register_gifts(app, engine=engine, q=q, q1=q1, body=body, err=err, require_auth=require_auth, limited=limited,
                        user_card=user_card, notify=SOCIAL["notify"], blocked_between=SOCIAL["blocked_between"],
-                       premium_state=premium_state, paywall_on=lambda: paywall_on(), wave_price=lambda: premium_price(),
+                       premium_state=premium_state, paywall_on=lambda: paywall_on() and bool(STRIPE_WH), wave_price=lambda: premium_price(),
                        create_wave_checkout=lambda *a: stripe_create_wave_checkout(*a), public_base=public_base)
 partner.register_partner(app, engine=engine, q=q, body=body, err=err, require_admin=lambda: require_admin())
 
@@ -1938,6 +1962,13 @@ def redeem_key():
     if gift_on:
         return err("Tu as déjà un accès Wave offert", 409)
     with engine.begin() as c:
+        # verrou sur le compte puis nouvelle lecture : deux appareils du même compte ne consomment pas deux usages
+        c.execute(text("UPDATE users SET gift_until=gift_until WHERE id=:u"), {"u": row.id})
+        cur = c.execute(text("SELECT gift_until, gift_key_id FROM users WHERE id=:u"), {"u": row.id}).fetchone()
+        if int(cur.gift_until or 0) > time.time():
+            if cur.gift_key_id != kr.id:
+                return err("Tu as déjà un accès Wave offert", 409)
+            return jsonify(ok=True, already=True, **user_json(q1("SELECT * FROM users WHERE id=:id", id=row.id)))
         res = c.execute(text("UPDATE access_keys SET uses=uses+1 WHERE id=:i AND revoked=0 "
                              "AND (max_uses=0 OR uses<max_uses)"), {"i": kr.id})
         if res.rowcount != 1:

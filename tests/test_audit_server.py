@@ -291,7 +291,7 @@ def fake_stripe(subs, open_sessions, created, expired):
 
 
 def test_checkout_refused_while_a_subscription_is_live_at_stripe(app, make_client, signup, monkeypatch):
-    app.STRIPE_KEY, app.STRIPE_PRICE, app.R2_OK = "sk_test", "price_1", True
+    app.STRIPE_KEY, app.STRIPE_PRICE, app.STRIPE_WH, app.R2_OK = "sk_test", "price_1", "whsec_test", True
     c = make_client(); signup(c, "a@example.com", "alice")
     app.x("UPDATE users SET stripe_customer_id='cus_1' WHERE email='a@example.com'")   # paiement fait, webhook pas encore arrivé
     created, expired = [], []
@@ -302,7 +302,7 @@ def test_checkout_refused_while_a_subscription_is_live_at_stripe(app, make_clien
 
 
 def test_checkout_closes_older_open_sessions(app, make_client, signup, monkeypatch):
-    app.STRIPE_KEY, app.STRIPE_PRICE, app.R2_OK = "sk_test", "price_1", True
+    app.STRIPE_KEY, app.STRIPE_PRICE, app.STRIPE_WH, app.R2_OK = "sk_test", "price_1", "whsec_test", True
     c = make_client(); signup(c, "a@example.com", "alice")
     app.x("UPDATE users SET stripe_customer_id='cus_1' WHERE email='a@example.com'")
     created, expired = [], []
@@ -312,7 +312,7 @@ def test_checkout_closes_older_open_sessions(app, make_client, signup, monkeypat
 
 
 def test_checkout_still_checks_subscriptions_when_closing_an_old_session_fails(app, make_client, signup, monkeypatch):
-    app.STRIPE_KEY, app.STRIPE_PRICE, app.R2_OK = "sk_test", "price_1", True
+    app.STRIPE_KEY, app.STRIPE_PRICE, app.STRIPE_WH, app.R2_OK = "sk_test", "price_1", "whsec_test", True
     c = make_client(); signup(c, "a@example.com", "alice")
     app.x("UPDATE users SET stripe_customer_id='cus_1' WHERE email='a@example.com'")
     created, expired = [], []

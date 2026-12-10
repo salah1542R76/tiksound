@@ -44,7 +44,7 @@ def test_renewal_of_an_old_subscriber_gives_nothing_and_empty_stock_is_harmless(
     a, b = two
     set_user(app, "b@example.com", stripe_customer_id="cus_1")
     inv = {"id": "in_1", "customer": "cus_1", "subscription": "sub_1", "amount_paid": 299,
-           "billing_reason": "subscription_create"}
+           "billing_reason": "subscription_cycle"}                                   # abonné d'avant le partenariat
     assert post_event(make_client(), event("evt_1", "invoice.paid", inv)).status_code == 200   # aucun code en stock
     assert b.get("/api/auth/me").get_json().get("partner_code") is None
     admin(app, monkeypatch, a)

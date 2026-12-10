@@ -2622,15 +2622,25 @@ def test_sound_heard_in_passing_that_the_account_already_has_stays_in_the_accoun
     assert c.ev(f"!!S.tracks.find(t=>t.url==='{u3}').tmp") is False
 
 
-def test_full_storage_drops_the_oldest_trash_first_and_keeps_new_changes(live, mk):
+def test_full_storage_drops_only_expired_trash_and_keeps_new_changes(live, mk):
     c = opened(mk, tracks(3))
-    r = c.ev("""(()=>{ const pad='x'.repeat(1000); S.trash=Array.from({length:100},(_,i)=>({kind:'t',at:Date.now(),t:{id:'z'+i,title:pad,url:''}}));
+    # 50 éléments de plus de 30 jours (z50..z99) et 50 récents (z0..z49) : seuls les vieux partent, la corbeille promet 30 jours
+    r = c.ev("""(()=>{ const pad='x'.repeat(1000), old=Date.now()-31*864e5; S.trash=Array.from({length:100},(_,i)=>({kind:'t',at:i<50?Date.now():old,t:{id:'z'+i,title:pad,url:''}}));
         const o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){
           if(k==='tiksound'&&v.length>70000) throw new DOMException('plein','QuotaExceededError'); return o.call(this,k,v); };
         S.tracks[0].title='Gardé'; save(); Storage.prototype.setItem=o;
-        const d=JSON.parse(localStorage.getItem('tiksound')); return [d.tracks[0].title, d.trash.length, d.trash[0].t.id]; })()""")
+        const d=JSON.parse(localStorage.getItem('tiksound')); return [d.tracks[0].title, d.trash.map(e=>e.t.id).join()]; })()""")
     assert r[0] == "Gardé"                                               # le changement survit au rechargement
-    assert 0 < r[1] < 100 and r[2] == "z0"                               # seule la partie la plus ancienne de la corbeille part
+    assert r[1] == ",".join(f"z{i}" for i in range(50))                  # tout ce qui a moins de 30 jours reste
+
+
+def test_full_storage_never_drops_recent_trash(live, mk):
+    c = opened(mk, tracks(2))
+    c.ev("delTrack('t1')")
+    c.ev("""const o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){
+        if(k==='tiksound') throw new DOMException('plein','QuotaExceededError'); return o.call(this,k,v); }; save(); Storage.prototype.setItem=o; 0""")
+    assert c.ev("S.trash.map(e=>e.t.id)") == ["t1"]                     # supprimé il y a quelques secondes : toujours récupérable
+    assert c.page.locator("#toasts button:has-text('Vider')").count() == 1
 
 
 def test_bulk_delete_keeps_every_sound_restorable_and_saves_once(live, mk):
@@ -3381,3 +3391,201 @@ def test_newcomer_starts_sober_and_studio_theme_is_green_with_its_own_icons(live
     assert c.ev("document.querySelector('header nav a[href=\"#accueil\"] .ic .f')") is not None
     c.ev("setUI('theme','dark')")
     assert c.ev("document.querySelector('header nav a[href=\"#accueil\"] .ic').innerHTML") == old
+
+
+# ═══════════════════════════ Corrections de l'audit (déc. 2026) ═══════════════════════════
+def test_backup_import_cannot_inject_markup_into_customize(live, mk):
+    no_paywall(live)
+    c = opened(mk, [], paywall=False)
+    bad = '"><img src=x onerror="window.__x=1">'
+    backup = {"app": "tikwave", "tracks": [], "pls": [],
+              "ui": {"blur": bad, "radius": 999, "zoom": -5, "theme": bad, "font": "dm", "grain": "oui", "home": {"hero": False, "x<y": True}}}
+    c.page.evaluate("d => importData(new File([JSON.stringify(d)], 'b.json'))", backup)
+    c.page.wait_for_function("S.ui.font==='dm'")
+    assert c.ev("[S.ui.blur, S.ui.radius, S.ui.zoom, S.ui.theme, S.ui.grain, S.ui.home]") == [18, 28, 85, "dark", False, {"hero": False}]
+    c.ev("S.ui.blur='<i id=zz></i>'; openCustom()")                     # même une valeur abîmée ailleurs est échappée à l'affichage
+    c.page.click(".pz-tabs [data-tab=ui]")
+    assert c.ev("!!document.querySelector('#pzp #zz, #pzp img[src=x]') || !!window.__x") is False
+
+
+def test_damaged_null_track_does_not_block_startup(live, mk):
+    c = opened(mk, [None, tracks(1)[0]])
+    assert c.ev("S.tracks.map(t=>t.id)") == ["t1"]
+
+
+def test_restore_over_a_re_added_link_keeps_the_edits_and_playlists(live, mk):
+    u = "https://www.tiktok.com/@x/video/1"
+    c = opened(mk, [dict(id="t1", title="Renommé", author="Moi", duration=60, url=u, local=False, remote="", added=1, tags=["gym"])],
+               pls=[dict(id="p1", name="Sport", ids=["t1"])])
+    c.ev("delTrack('t1')")
+    c.ev(f"S.tracks.push({{id:'n1',title:'Son TikTok',author:'',url:'{u}',added:2}}); save()")
+    c.ev("restoreTrash(0)")
+    assert c.ev("[S.tracks.length, S.tracks[0].id, S.tracks[0].title, S.tracks[0].tags, S.pls[0].ids, S.trash.length]") == \
+        [1, "n1", "Renommé", ["gym"], ["n1"], 0]
+
+
+def test_offline_lock_leaves_the_queue_on_the_loaded_sound(live, mk):
+    c = opened(mk, tracks(3))
+    c.ev("void play(['t1','t2','t3'],0)"); playing_src(c, 1)
+    go_offline(c)
+    c.ev("jumpQ(1); step(1); play(['t3'],0)")
+    assert c.ev("[q, qi]") == [["t1", "t2", "t3"], 0]
+    assert "réservée à Wave" in toasts(c)
+
+
+def test_offline_queue_skips_online_only_sounds(live, mk):
+    no_paywall(live)
+    tr = local_tracks(3); tr[1].update(local=False, remote="https://r2.example.test/audio/t2.mp3")
+    c = opened(mk, tr, paywall=False)
+    assert c.ev("queuedAudioIndex(['t1','t2','t3'],1)") == 1
+    go_offline(c)
+    assert c.ev("queuedAudioIndex(['t1','t2','t3'],1)") == 2              # hors ligne : seul ce qui est sur l'appareil se lit
+
+
+def test_play_after_pause_during_download_keeps_the_queue(live, mk):
+    no_paywall(live)
+    c = opened(mk, tk(3), paywall=False)
+    c.ev("dl=()=>new Promise(()=>{}); void play(['t1','t2','t3'],0)")
+    c.page.wait_for_function("AUDIO_INTENT===true")
+    c.ev("togglePlay()")                                                  # pause pendant le téléchargement
+    c.ev("togglePlay()")                                                  # puis lecture
+    assert c.ev("[q, qi, AUDIO_INTENT]") == [["t1", "t2", "t3"], 0, True]
+
+
+def test_deleting_the_playing_sound_moves_on_or_stops_the_player(live, mk):
+    no_paywall(live)
+    c = opened(mk, tracks(3), paywall=False)
+    c.ev("void play(['t1','t2','t3'],0)"); playing_src(c, 1)
+    c.ev("delTrack('t1')")
+    playing_src(c, 2)
+    assert c.ev("q") == ["t2", "t3"]
+    c.ev("pauseAudio(); delTrack('t2')")                                 # en pause : le lecteur s'arrête et se cache
+    assert c.ev("[q, qi, document.getElementById('pl').hidden, au.getAttribute('src')]") == [[], -1, True, None]
+
+
+def test_unreadable_device_file_with_effects_shows_an_error(live, mk):
+    no_paywall(live)
+    c = opened(mk, with_fx(local_tracks(1), eq="bass"), paywall=False)
+    c.page.evaluate("dbop('put', new Blob(['pas du son'], {type:'audio/mpeg'}), 't1')")
+    c.ev("void play(['t1'],0)")
+    c.page.wait_for_function("au.id==='au2' && au.src.startsWith('blob:')")
+    c.page.wait_for_function("document.getElementById('toasts').innerText.includes('Lecture interrompue')")
+    assert c.ev("AUDIO_INTENT") is False
+
+
+def test_shared_playlist_link_is_capped_at_100_on_both_sides(live, mk):
+    c = opened(mk, [dict(id=f"t{i}", title=f"S{i}", author="A", duration=60, url=f"https://www.tiktok.com/@x/video/{i}", added=i)
+                    for i in range(150)], pls=[dict(id="p1", name="Grosse", ids=[f"t{i}" for i in range(150)])])
+    c.ev("shareLink=l=>window.L=l; sharePl('p1')")
+    assert "100 premiers sons" in toasts(c)
+    m = c.ev("new URL(L).searchParams.get('p')")
+    assert c.page.evaluate("m => JSON.parse(decodeURIComponent(escape(atob(m)))).t.length", m) == 100
+    c.page.evaluate("m => checkImport(m)", m)
+    assert c.ev("imp.t.length") == 100
+
+
+def test_late_public_playlist_response_does_not_replace_the_newer_one(live, mk):
+    c = opened(mk, tracks(1))
+    r = c.ev("""(async()=>{ const pl=id=>({id,name:id,username:'u',color:0,tracks:[],likes:0});
+        api=async p=>{ if(p.endsWith('/A')){ await new Promise(r=>setTimeout(r,300)); return pl('A'); } return pl('B'); };
+        const a=viewPublicPl('A'); await viewPublicPl('B'); await a; return [PUBPL.id, document.querySelector('#pub-view h2').textContent]; })()""")
+    assert r == ["B", "B"]
+
+
+def test_library_play_stays_inside_the_search_results(live, mk):
+    no_paywall(live)
+    c = opened(mk, tracks(2), paywall=False)
+    c.ev("location.hash='bibliotheque'")
+    c.page.fill("#sq", "aucun résultat")
+    c.ev("playAll(0)")
+    assert c.ev("q") == []
+    assert "Aucun son à lire" in toasts(c)
+
+
+def test_post_author_link_opens_the_profile_without_playing(live, mk):
+    c = opened(mk, tracks(1))
+    c.ev("""window.PLAYED=0; window.SEEN=''; playPost=()=>PLAYED++; viewUser=n=>SEEN=n;
+        document.body.insertAdjacentHTML('beforeend','<div id=pp class=list>'+postRow({id:'p1',username:'bob',title:'T',url:'https://www.tiktok.com/@x/video/91',likes:0},0)+'</div>')""")
+    c.ev("document.querySelector('#pp a.by').click()")
+    assert c.ev("[PLAYED, SEEN]") == [0, "bob"]
+
+
+def test_selection_bar_fits_a_375px_phone(live, mk):
+    c = mk(**PHONE)
+    c.seed(tracks(3))
+    c.open("#bibliotheque")
+    c.ev("selStart()")
+    c.page.wait_for_selector("#selbar:not([hidden])")
+    r = c.ev("(()=>{ const b=document.getElementById('selbar'); const l=b.querySelector('b'); return [b.scrollWidth<=b.clientWidth+1&&l.scrollWidth<=l.clientWidth+1, Math.max(...[...b.children].map(e=>e.getBoundingClientRect().right))<=innerWidth]; })()")
+    assert r == [True, True]                                             # rien ne déborde, le libellé n'est pas coupé
+
+
+def test_fade_label_and_edited_post_label_are_honest_and_translated(live, mk):
+    c = opened(mk, tracks(1))
+    assert c.ev("postEditLabel({username:'bob',publishedFx:{rate:'1'}})").startswith('<span class="a ell">Modifié par @bob')
+    en = mk(locale="en-US"); en.seed(tracks(1)); en.open()
+    en.page.wait_for_function("EN && typeof _t==='function' && _t('Fondu en début et fin')==='Fade in and out'")
+    assert "Edited by @bob" in en.ev("postEditLabel({username:'bob',publishedFx:{rate:'1'}})")
+
+
+def test_logout_failure_is_not_reported_as_success_and_friends_are_per_account(live, mk):
+    no_paywall(live)
+    c = mk(); c.signup("lo@example.com", "partant")
+    c.seed(tracks(1)); c.open(); c.page.wait_for_function("ME")
+    c.ctx.route(re.compile(r"/api/social/friends"), json_route(200, {"friends": [{"username": "ami_b", "id": 9}]}))
+    c.ev("FRIENDS=Object.assign([{username:'ami_de_a'}],{uid:-1}); GIFT=null")
+    c.ev("giftFriends()")
+    assert c.ev("[FRIENDS[0].username, FRIENDS.uid===ME.id]") == ["ami_b", True]   # la liste d'un autre compte n'est pas reprise
+    lo = re.compile(r"/api/auth/logout")
+    c.ctx.route(lo, lambda r: r.abort())
+    c.ev("logout()")
+    assert c.ev("!!ME") is True
+    assert "Déconnexion impossible" in toasts(c) and "Déconnecté" not in toasts(c)
+    c.ctx.unroute(lo)
+    c.ev("logout()")
+    assert c.ev("[ME, FRIENDS]") == [None, None]
+
+
+def test_playlist_made_private_during_publishing_does_not_stay_public(live, mk):
+    no_paywall(live)
+    c = mk(); c.signup("pv@example.com", "prive")
+    c.seed(tk(1), pls=[dict(id="p1", name="P", ids=["t1"])]); c.open(); c.page.wait_for_function("ME")
+    r = c.ev("""(async()=>{ const o=api; window.DEL=[]; window.POSTS_N=0;
+        api=async(p,opt={})=>{ if(p==='/api/playlists'&&opt.method==='POST'){ POSTS_N++; await new Promise(r=>setTimeout(r,300)); return {id:'neuf'}; }
+          if(opt.method==='DELETE'){ DEL.push(p); return {ok:true}; } return o(p,opt); };
+        const t=togglePub('p1'); await togglePub('p1'); await t;            // second clic pendant l'envoi : ignoré
+        const a=[S.pls[0].pub, S.pls[0].pubId, POSTS_N];
+        S.pls[0].pub=true; S.pls[0].pubId=null; const s=syncPl(S.pls[0]); S.pls[0].pub=false; await s;   // rendue privée pendant l'envoi
+        return [a, S.pls[0].pubId, DEL]; })()""")
+    assert r == [[True, "neuf", 1], None, ["/api/playlists/neuf"]]
+
+
+def test_playlist_made_private_elsewhere_is_not_republished(live, mk):
+    no_paywall(live)
+    c = mk(); c.signup("pw@example.com", "ailleurs")
+    hits = []
+    def pls(r):
+        hits.append(r.request.method)
+        if r.request.method == "PUT":
+            return json_route(404, {"error": "Introuvable"})(r)
+        json_route(200, {"id": "copie"})(r)
+    c.ctx.route(re.compile(r"/api/playlists(/|$)"), pls)
+    c.seed(tk(1), pls=[dict(id="p1", name="P", ids=["t1"], pub=True, pubId="vieux")]); c.open(); c.page.wait_for_function("ME")
+    c.page.wait_for_function("S.pls[0].pub===false")
+    c.page.wait_for_timeout(300)
+    assert "POST" not in hits and c.ev("S.pls[0].pubId") is None
+
+
+def test_shop_loads_pack_files_only_near_the_screen(live, mk):
+    c = mk(**PHONE)
+    page = c.open("#boutique")
+    page.wait_for_selector(".dc-col[data-pk]")
+    page.wait_for_timeout(1500)
+    total = c.ev("XM_ALL.length")
+    first = c.ev("XM_ASSETS.size")
+    assert first < total                                                          # pas tous les packs à l'ouverture
+    last = c.ev("[...document.querySelectorAll('.dc-col[data-pk]')].filter(s=>s.dataset.pk).at(-1).dataset.pk.split(' ')[0]")
+    assert not c.ev(f"XM_ASSETS.has({last!r})")
+    c.ev("[...document.querySelectorAll('.dc-col[data-pk]')].filter(s=>s.dataset.pk).at(-1).scrollIntoView()")
+    page.wait_for_function(f"XM_ASSETS.has({last!r})")                           # chargé en arrivant dessus
+    assert not c.logs

@@ -26,6 +26,7 @@ def T(fr, **kw):
 
 
 EN = {
+    "Bibliothèque invalide": "Invalid library",
     "Cadeau déjà ouvert": "Gift already opened",
     "Cadeau introuvable": "Gift not found",
     "Cadeau invalide": "Invalid gift",
