@@ -57,19 +57,11 @@ def test_profile_shows_published_sounds_and_live_status(duo):
     assert b.get("/api/users/alice").get_json()["np"] is None
 
 
-def test_private_messages_only_between_friends(duo):
+def test_private_messages_are_gone(duo):
     a, b = duo
-    assert a.post("/api/dm/bruno", json={"body": "salut"}).status_code == 403
     befriend(a, b)
-    m = a.post("/api/dm/bruno", json={"body": "salut", "track": {"url": "https://www.tiktok.com/@a/video/1", "title": "Vague"}}).get_json()["message"]
-    assert m["mine"] and m["att"]["track"]["title"] == "Vague"
-    assert b.get("/api/dm/unread").get_json()["unread"] == 1
-    conv = b.get("/api/dm").get_json()
-    assert conv["unread"] == 1 and conv["conversations"][0]["user"]["username"] == "alice"
-    th = b.get("/api/dm/alice").get_json()
-    assert th["friends"] and [x["body"] for x in th["messages"]] == ["salut"] and not th["messages"][0]["mine"]
-    assert b.get("/api/dm/unread").get_json()["unread"] == 0
-    assert a.post("/api/dm/bruno", json={"body": ""}).status_code == 400
+    assert a.post("/api/dm/bruno", json={"body": "salut"}).status_code in (404, 405)
+    assert a.get("/api/dm/unread").status_code == 404
 
 
 def test_listen_together_room(duo):
@@ -142,3 +134,60 @@ def test_mystery_pack_event_and_secret_badges(app, make_client, signup):
     assert a.post("/api/events/claim", json={"event": "nouvel-an-2027"}).status_code in (409, 410)
     app.x("UPDATE users SET daily_streak=30 WHERE id=:u", u=aid)
     assert "fidele" in a.get("/api/auth/me").get_json()["badges"]
+
+
+def test_collaborative_playlist_friends_propose_sounds(duo):
+    a, b = duo
+    pid = a.post("/api/playlists", json={"name": "Soirée", "tracks": [{"url": "https://www.tiktok.com/@a/video/1", "title": "Un"}]}).get_json()["id"]
+    tr = {"url": "https://www.tiktok.com/@b/video/2", "title": "Deux", "author": "B"}
+    assert b.post(f"/api/playlists/{pid}/add", json={"track": tr}).status_code == 404       # pas collaborative
+    assert b.post(f"/api/playlists/{pid}/collab", json={"on": True}).status_code == 403     # seul le propriétaire décide
+    assert a.post(f"/api/playlists/{pid}/collab", json={"on": True}).get_json()["collab"]
+    assert b.post(f"/api/playlists/{pid}/add", json={"track": tr}).status_code == 403       # pas encore amis
+    befriend(a, b)
+    assert b.get(f"/api/playlists/{pid}").get_json()["can_add"]
+    assert b.post(f"/api/playlists/{pid}/add", json={"track": {"url": "javascript:x"}}).status_code == 400
+    assert b.post(f"/api/playlists/{pid}/add", json={"track": tr}).status_code == 201
+    adds = a.get("/api/me/playlist-adds").get_json()["adds"]
+    assert [(x["playlist"], x["track"]["title"], x["by"]) for x in adds] == [(pid, "Deux", "bruno")]
+    assert b.get("/api/me/playlist-adds").get_json()["adds"] == []                           # rien chez l'ami
+    a.post("/api/me/playlist-adds/ack", json={"ids": [adds[0]["id"]]})
+    assert a.get("/api/me/playlist-adds").get_json()["adds"] == []
+
+
+def test_guestbook_wishlist_and_pinned_sound(duo):
+    a, b = duo
+    assert b.post("/api/users/alice/guestbook", json={"body": "Trop bien ton profil"}).status_code == 201
+    gb = a.get("/api/users/alice/guestbook").get_json()
+    assert [e["body"] for e in gb["entries"]] == ["Trop bien ton profil"] and gb["entries"][0]["can_delete"]
+    assert b.post("/api/users/alice/guestbook", json={"body": ""}).status_code == 400
+    a.patch("/api/auth/me", json={"gb_off": True})
+    assert b.post("/api/users/alice/guestbook", json={"body": "re"}).status_code == 403
+    a.delete("/api/guestbook/" + gb["entries"][0]["id"])
+    assert a.get("/api/users/alice/guestbook").get_json()["entries"] == []
+    import christmas_shop
+    item, pack = next(iter(set(christmas_shop.ITEMS) - set(christmas_shop.EVENT_ITEMS))), next(iter(christmas_shop.PACKS))
+    a.patch("/api/auth/me", json={"wish": [item, pack, "faux:objet", item]})
+    assert b.get("/api/users/alice").get_json()["wish"] == [item, pack]
+    p1, p2 = post(a, 1), post(a, 2)
+    a.patch("/api/auth/me", json={"pmusic": p1})
+    assert b.get("/api/users/alice").get_json()["posts"][0]["id"] == p1
+
+
+def test_season_rewards_follow_listening_and_quests(duo, app, monkeypatch):
+    import community
+    a, b = duo
+    monkeypatch.setitem(community.SEASON, "start", "2000-01-03")
+    monkeypatch.setitem(community.SEASON, "end", "2999-01-04")
+    d = a.get("/api/season").get_json()
+    assert d["xp"] == 0 and d["tier"] == 0 and len(d["tiers"]) == 20
+    assert a.post("/api/season/claim", json={"tier": 1, "track": "free"}).status_code == 400   # pas atteint
+    uid = a.get("/api/auth/me").get_json()["id"]
+    app.x("INSERT INTO quest_progress (user_id,week,quest,value) VALUES (:u,'2026-12-14','listen30',230)", u=uid)
+    d = a.get("/api/season").get_json()
+    assert d["xp"] == 230 and d["tier"] == 2
+    before = a.get("/api/auth/me").get_json()["credits"]
+    assert a.post("/api/season/claim", json={"tier": 2, "track": "free"}).get_json()["granted"] == 20
+    assert a.post("/api/season/claim", json={"tier": 2, "track": "free"}).status_code == 400    # une seule fois
+    assert a.post("/api/season/claim", json={"tier": 1, "track": "wave"}).status_code == 403    # réservé à Wave
+    assert a.get("/api/auth/me").get_json()["credits"] == before + 20

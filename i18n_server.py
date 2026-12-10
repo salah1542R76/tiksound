@@ -26,6 +26,19 @@ def T(fr, **kw):
 
 
 EN = {
+    "Ce livre d'or est fermé": "This guestbook is closed",
+    "Cette playlist n'est pas collaborative": "This playlist isn't collaborative",
+    "Cette récompense est réservée à Wave": "This reward is for Wave members",
+    "La saison est terminée": "The season is over",
+    "Mot introuvable": "Note not found",
+    "Palier inconnu": "Unknown tier",
+    "Palier pas encore atteint": "Tier not reached yet",
+    "Seuls les amis de la personne peuvent ajouter des sons": "Only this person's friends can add sounds",
+    "Trop d'ajouts d'un coup, patiente un peu": "Too many additions at once, wait a little",
+    "Trop de mots d'un coup, patiente un peu": "Too many notes at once, wait a little",
+    "Trop de sons en attente pour cette playlist, réessaie plus tard": "Too many sounds waiting for this playlist, try again later",
+    "Tu ne peux pas écrire sur ce profil": "You can't write on this profile",
+    "Écris un petit mot": "Write a short note",
     "Ce n'est pas ton commentaire": "This isn't your comment",
     "Ce salon est fermé": "This room is closed",
     "Ce salon est plein": "This room is full",

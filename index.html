@@ -602,7 +602,7 @@ details.fold{margin-top:22px}details.fold summary{list-style:none;cursor:pointer
 details.fold summary::-webkit-details-marker{display:none}details.fold summary .a{font:400 14px var(--fb)}details.fold summary>svg:last-child{margin-left:auto;transition:transform .25s}details.fold[open] summary>svg:last-child{transform:rotate(180deg)}
 .drag{cursor:grab;touch-action:none;color:var(--mut);background:none;border:0;padding:8px 4px;display:grid;place-items:center}.drag:active{cursor:grabbing}
 .row.dragging{opacity:.85;box-shadow:var(--sh);position:relative;z-index:3;background:var(--cardS)}
-.sm-fav{background:linear-gradient(135deg,#ff6b9d,#8b5cf6)}.sm-top{background:linear-gradient(135deg,#ffb347,#ff5f6d)}.sm-recent{background:linear-gradient(135deg,#43cea2,#185a9d)}
+.sm-day{background:linear-gradient(135deg,#ffd166,#ef476f)}.sm-fav{background:linear-gradient(135deg,#ff6b9d,#8b5cf6)}.sm-top{background:linear-gradient(135deg,#ffb347,#ff5f6d)}.sm-recent{background:linear-gradient(135deg,#43cea2,#185a9d)}
 .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:99px;background:color-mix(in oklab,var(--ac) 20%,transparent);color:var(--act);font-weight:500}
 .likes{display:inline-flex;align-items:center;gap:4px;color:var(--mut);font-size:13px;margin-top:6px}
 .likes svg{color:#ff5c8a}
@@ -798,11 +798,24 @@ html.playing .np-viz i{animation-play-state:running}
 .th.on{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
 .thp{width:100%;aspect-ratio:1.3;border-radius:10px;display:flex;align-items:flex-end;gap:4px;padding:6px;border:1px solid #8883}
 .thp i{flex:1;height:40%;border-radius:4px}.thp i:last-child{height:70%}
-#header-bell,#header-dm{position:relative;overflow:visible}#header-bell>.rip,#header-dm>.rip{display:none}
-#header-dm[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#f23f43;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
-@media(max-width:900px){#header-dm{width:36px;height:36px}}
+#header-bell{position:relative;overflow:visible}#header-bell>.rip{display:none}
 .rx-sum{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:999px;border:1px solid var(--br);background:transparent;color:var(--tx);font-size:13px;flex:none;cursor:pointer}.rx-sum span{font-size:11.5px;color:var(--mut)}
 .pv-h{display:flex;gap:14px;align-items:center;margin-bottom:12px}.pv-h .cv{width:84px;height:84px;flex:none;border-radius:12px}.pv-h .m{min-width:0}.pv-h .t{font-weight:700;font-size:17px}
+.rx-fly{position:fixed;z-index:9500;font-size:26px;pointer-events:none;transform:translate(-50%,0);animation:rxFly 1.1s cubic-bezier(.2,.7,.3,1) both}
+@keyframes rxFly{0%{transform:translate(-50%,0) scale(.4);opacity:0}15%{transform:translate(-50%,-14px) scale(1.4);opacity:1}to{transform:translate(calc(-50% + var(--dx)),-110px) scale(.9) rotate(var(--dx));opacity:0}}
+.rx-b.on{animation:rxPop .35s cubic-bezier(.2,1.6,.4,1)}@keyframes rxPop{40%{transform:scale(1.25)}}
+.qh{flex:none;width:28px;height:36px;border:0;background:none;color:var(--tx2);font-size:18px;cursor:grab;touch-action:none;border-radius:8px}.qh:focus-visible{outline:2px solid var(--ac)}
+#npql .row.qdrag{opacity:.55}#npql .row.qover{box-shadow:inset 0 2px 0 var(--ac)}
+.cve canvas{display:block;width:min(260px,70vw);aspect-ratio:1;margin:0 auto 6px;border-radius:16px;box-shadow:var(--sh)}.cve h4{margin:12px 0 6px}.cve input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--br2);background:transparent;color:inherit;font-size:16px}
+.wish{padding:12px 14px;margin:10px 0}.wish .chips{margin-top:8px}.wish .chip{display:inline-flex;align-items:center;gap:6px}.wish .lnk{display:inline-grid;place-items:center;padding:2px}
+.gf-btn.on{color:#f23f43}
+.ss-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:18px}.ss-lv{display:flex;align-items:center;gap:10px;margin:12px 0}
+.ss-bar{flex:1;height:10px;border-radius:6px;background:var(--br);overflow:hidden}.ss-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),#ffd166);border-radius:6px}
+.ss-rows{display:flex;gap:8px}.ss-lab{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;font-size:13px;padding-bottom:2px}.ss-lab span{height:40px;display:flex;align-items:center;gap:4px}
+.ss-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}.ss-col{display:flex;flex-direction:column;gap:8px;align-items:center;scroll-snap-align:center;opacity:.55}.ss-col.on{opacity:1}
+.ss-n{font-weight:800;font-size:13px}.ss-c{width:74px;height:40px;border-radius:12px;border:1px solid var(--br2);background:var(--card);color:var(--tx);font-size:13px;font-weight:700}
+.ss-c.wave{background:linear-gradient(135deg,#2ec5ff22,#0b4f8c33)}.ss-c.ready{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac) inset;cursor:pointer;animation:ssGlow 1.6s ease-in-out infinite}.ss-c.got{opacity:.6}
+@keyframes ssGlow{50%{box-shadow:0 0 0 2px var(--ac) inset,0 0 14px var(--ac)}}@media(prefers-reduced-motion:reduce){.ss-c.ready{animation:none}}
 .rx{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}.rx-b{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;border:1px solid var(--br2);background:var(--card);color:var(--tx);font-size:17px;cursor:pointer;transition:transform .15s}.rx-b span{font-size:12px;color:var(--mut);min-width:6px}.rx-b.on{border-color:var(--ac);background:color-mix(in oklab,var(--ac) 18%,transparent)}.rx-b:active{transform:scale(.92)}
 .cm-list{display:flex;flex-direction:column;gap:12px;max-height:46vh;overflow:auto;margin-bottom:12px}.cm{display:flex;gap:10px;align-items:flex-start}.cm-b{flex:1;min-width:0}.cm-b p{margin:3px 0 0;white-space:pre-wrap;word-break:break-word}.cm-b a,.mention{color:var(--ac);text-decoration:none;font-weight:600}
 .cm-f{display:flex;gap:8px}.cm-f input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1px solid var(--br2);background:transparent;color:var(--tx);font:inherit}@media(max-width:760px){.cm-f input{font-size:16px}}
@@ -1089,6 +1102,27 @@ button,a{-webkit-tap-highlight-color:transparent}
 .gfx.open .gb-rays{animation:gbSpin 6s linear infinite,gbRays .6s ease-out forwards}
 .gfx.shown .gfx-box,.gfx.shown .gfx-hint,.gfx.shown .gfx-no{display:none}
 .gfx-rev{width:100%;animation:gfxPop .5s cubic-bezier(.2,1.4,.4,1)}
+.gfx.charge:not(.open) .gfx-box svg{animation:gbCharge .76s ease-in forwards}
+@keyframes gbCharge{0%{transform:none}10%{transform:rotate(-3deg)}20%{transform:rotate(3deg)}35%{transform:rotate(-5deg) scale(1.03)}50%{transform:rotate(6deg) scale(1.05)}65%{transform:rotate(-8deg) scale(1.08,.95)}80%{transform:rotate(9deg) scale(1.1,.92)}100%{transform:scale(1.14,.88)}}
+.gfx-burst{position:absolute;left:50%;top:48%;pointer-events:none}.gfx-burst i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:3px;background:var(--r1);box-shadow:0 0 10px var(--r1);animation:gbBurst .9s cubic-bezier(.1,.8,.3,1) forwards;transform:rotate(var(--a)) translateY(0) scale(var(--s))}
+.gfx-burst i:nth-child(3n){background:var(--g1);box-shadow:0 0 10px var(--g1);border-radius:50%}.gfx-burst i:nth-child(4n){width:4px;height:16px}
+@keyframes gbBurst{70%{opacity:1}to{transform:rotate(var(--a)) translateY(calc(var(--d)*-1)) scale(var(--s)) rotate(200deg);opacity:0}}
+.gfx-card{animation:gfxFlip .7s cubic-bezier(.2,1.2,.4,1) both}.gfx-prize{position:relative;overflow:hidden;border-radius:18px}
+.gfx-prize::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff8 50%,transparent 65%);transform:translateX(-120%);animation:gfxShine 1.1s .5s ease-out forwards;pointer-events:none}
+@keyframes gfxFlip{from{opacity:0;transform:perspective(700px) rotateY(80deg) scale(.7)}}@keyframes gfxShine{to{transform:translateX(120%)}}
+/* envoi : la boîte se ferme, s'envole vers l'avatar de l'ami en laissant des étincelles */
+.gfs{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:radial-gradient(70% 60% at 50% 45%,#000a,#000d);backdrop-filter:blur(6px);animation:gfxIn .3s ease-out;cursor:pointer}
+.gfs-in{position:relative;width:min(380px,92vw);height:420px;color:#fff;text-align:center}
+.gfs-to{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;animation:gfsTo 2.4s ease-out both}
+.gfs-to .av{box-shadow:0 0 0 3px #fff3}.gfs-box{position:absolute;left:50%;top:190px;width:150px;height:150px;margin-left:-75px;animation:gfsFly 2.4s cubic-bezier(.5,0,.3,1) forwards}
+.gfs-box svg{width:100%;height:100%;overflow:visible}.gfs-box .gb-rays,.gfs-box .gb-light{display:none}.gfs-box .gb-lid{transform-box:fill-box;transform-origin:50% 100%;animation:gfsLid .6s .15s cubic-bezier(.3,1.6,.5,1) both}
+.gfs-trail{position:absolute;left:50%;top:150px;pointer-events:none}.gfs-trail i{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--r1);box-shadow:0 0 8px var(--r1);opacity:0;animation:gfsSpark 1s calc(1s + var(--k)*.04s) ease-out forwards;left:var(--x);top:var(--y)}
+.gfs-ok{position:absolute;left:0;right:0;bottom:6px;font-size:20px;font-weight:800;opacity:0;animation:gfsOk .5s 1.9s cubic-bezier(.2,1.4,.4,1) forwards}@keyframes gfsOk{from{opacity:0;transform:scale(.7) translateY(20px)}to{opacity:1;transform:none}}.gfs-ok small{display:block;font-size:14px;font-weight:500;opacity:.75;margin-top:4px}
+@keyframes gfsLid{from{transform:translateY(-60px) rotate(-12deg);opacity:0}}
+@keyframes gfsFly{0%{transform:translateY(40px) scale(.6);opacity:0}15%{transform:none;opacity:1}38%{transform:rotate(-6deg) scale(1.05)}45%{transform:rotate(6deg) scale(.95,1.08)}52%{transform:scale(1.12,.86)}85%{transform:translateY(-175px) scale(.25) rotate(18deg);opacity:1}100%{transform:translateY(-175px) scale(0);opacity:0}}
+@keyframes gfsTo{0%,60%{transform:translateX(-50%) scale(1)}72%{transform:translateX(-50%) scale(1.25)}84%{transform:translateX(-50%) scale(1)}}
+@keyframes gfsSpark{0%{opacity:1;transform:scale(1)}to{opacity:0;transform:translateY(14px) scale(.2)}}
+@media(prefers-reduced-motion:reduce){.gfx-card,.gfx-prize::after,.gfs *{animation:none!important;opacity:1}.gfs-box{display:none}}
 .gfx-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px;border-radius:20px;background:linear-gradient(170deg,color-mix(in oklab,var(--g2) 40%,#0d0d12),#0d0d12 70%);border:1px solid color-mix(in oklab,var(--g1) 40%,transparent);box-shadow:0 20px 60px #000a,0 0 60px color-mix(in oklab,var(--g1) 25%,transparent)}
 .gfx-prize{display:grid;place-items:center;min-height:120px}.gfx-prize .dc-mini{width:240px}.gfx-card>b{font-size:20px}
 .gfx-msg{margin:4px 0;padding:10px 14px;border-radius:12px;background:#ffffff10;font-style:italic;max-width:100%;overflow-wrap:anywhere}.gfx-msg cite{display:block;font-style:normal;font-size:12px;color:#ffffffa0;margin-top:4px}
@@ -1132,7 +1166,6 @@ html[data-motion=off] .gfx *{animation:none!important}
     <button class="icon-btn ring" id="inst" hidden onclick="installApp()" aria-label="Installer l'application" title="Installer l'app" data-i="dl"></button>
     <button id="header-custom" class="icon-btn ring" onclick="openCustom()" aria-label="Personnaliser" title="Personnaliser" data-i="palette"></button>
     <button id="mobile-search" type="button" class="icon-btn ring" onclick="focusSearch()" aria-label="Chercher un son" aria-controls="add-search" data-i="search"></button>
-    <button id="header-dm" class="icon-btn ring" hidden onclick="openInbox()" aria-label="Messages" title="Messages" data-i="chat"></button>
     <button id="header-bell" class="icon-btn ring" hidden onclick="openNotifs()" aria-label="Notifications" title="Notifications" data-i="bell"></button>
     <a href="#boutique" id="header-shop" class="icon-btn ring" aria-label="Boutique" title="Boutique" data-i="bag"></a>
     <a href="#profil" id="header-profile" class="icon-btn ring" aria-label="Profil" title="Profil" data-i="user"></a>
@@ -1334,7 +1367,7 @@ html[data-motion=off] .gfx *{animation:none!important}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=48"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=49"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1618,7 +1651,7 @@ function xmAction(id,price,owned){
     return (on?`<span class="shop-tag">${_t("Équipé")}</span>`:`<button class="btn sm" onclick="xmEquip('${id}')">${_t("Équiper")}</button>`)+(/(^|:)xm-|christmas-magic|frozen-aurora/.test(id)&&!XMAS.open?"":xmGiftBtn(id));
   }
   if(!XMAS.open&&/(^|:)xm-|christmas-magic|frozen-aurora/.test(id)) return `<span class="shop-tag lock">${_t("Plus en vente")}</span>`;
-  return `<button class="btn sm${XMAS.credits<price?" alt":""}" onclick="xmBuy('${id}',this)">${_t("{0} crédits",price)}</button>${xmGiftBtn(id)}`;
+  return `<button class="btn sm${XMAS.credits<price?" alt":""}" onclick="xmBuy('${id}',this)">${_t("{0} crédits",price)}</button>${xmGiftBtn(id)}${wishBtn(id)}`;
 }
 const xmGiftBtn=id=>ME?`<button class="icon-btn ring sm gf-btn" onclick="openGift('${XMAS.packs[id]?"pack":"item"}','${id}')" aria-label="${_t("Offrir")}" title="${_t("Offrir")}">${I("gift",16)}</button>`:"";
 const XM_HERO={noel:["bn-xm-magic",_t("Jusqu'au 7 janvier")],sakura:["bn-sk-jardin",_t("Toute l'année")],chaton:["bn-ch-nuages",_t("Toute l'année")]};
@@ -1758,7 +1791,7 @@ async function giftSend(){
       const d=await api("/api/gifts/wave",{method:"POST",body:{to:g.to.username,months:g.months,message:g.msg}}); return await mountCheckout(info.publishable_key,d.client_secret); }
     const d=await api("/api/gifts/send",{method:"POST",body:{to:g.to.username,kind:g.kind,ref:g.ref,amount:g.amount,message:g.msg}});
     XMAS.credits=d.credits; if(ME) ME.credits=d.credits; closeSh("gen");
-    reward("🎁",_t("Cadeau envoyé !"),_t("@{0} va le recevoir avec ton message.",g.to.username));
+    giftFly(g);
     xmDraw(1);
   }catch(e){ toast(e.message,{type:"err"}); b.disabled=false; }
 }
@@ -1803,13 +1836,28 @@ function giftReveal(g){
   el.addEventListener("keydown",e=>{ if(e.key==="Escape") giftClose(); });
   document.body.appendChild(el); sfx("pop"); setTimeout(()=>el.querySelector(".gfx-box")?.focus(),60);
 }
+function giftFly(g){
+  const el=document.createElement("div"); el.className="gfs"; el.setAttribute("role","status");
+  const trail=Array.from({length:22},(_,k)=>`<i style="--k:${k};--x:${Math.round(Math.sin(k*.9)*26*(1-k/22))}px;--y:${Math.round(k*-6.5+20)}px"></i>`).join("");
+  el.innerHTML=`<div class="gfs-in gfx-k-${g.kind}"><div class="gfs-to">${avatarHTML(g.to,64)}<b>@${esc(g.to.username)}</b></div>
+    <span class="gfs-trail">${trail}</span><div class="gfs-box">${giftBoxSVG()}</div>
+    <div class="gfs-ok">${_t("Cadeau envoyé !")}<small>${_t("@{0} va le recevoir avec ton message.",esc(g.to.username))}</small></div></div>`;
+  const close=()=>el.remove(); el.onclick=close; document.body.appendChild(el); sfx("pop");
+  setTimeout(()=>{ sfx("success"); haptic(); confetti(); },1950); setTimeout(close,4200);
+}
 function giftClose(){ $$(".gfx").forEach(e=>e.remove()); }
 async function giftOpen(id){
-  const el=$(".gfx"); if(!el||el.classList.contains("open")) return;
+  const el=$(".gfx"); if(!el||el.classList.contains("charge")) return;
+  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches, wait=ms=>new Promise(r=>setTimeout(r,calm?0:ms));
+  el.classList.add("charge"); sfx("tick"); haptic();
+  const req=api(`/api/gifts/${encodeURIComponent(id)}/open`,{method:"POST"});
+  await wait(380); sfx("tick"); await wait(380); haptic(); sfx("tick");
+  let d; try{ d=await req; }catch(e){ toast(e.message,{type:"err"}); return giftClose(); }
   el.classList.add("open"); sfx("success");
-  let d; try{ d=await api(`/api/gifts/${encodeURIComponent(id)}/open`,{method:"POST"}); }catch(e){ toast(e.message,{type:"err"}); return giftClose(); }
+  const box=el.querySelector(".gfx-box");
+  if(box&&!calm) box.insertAdjacentHTML("beforeend",`<span class="gfx-burst">${Array.from({length:18},(_,i)=>`<i style="--a:${i*20+Math.random()*12}deg;--d:${90+Math.random()*90}px;--s:${.6+Math.random()*.8}"></i>`).join("")}</span>`);
   const g=d.gift, name=g.user?g.user.username:"?";
-  await new Promise(r=>setTimeout(r,matchMedia("(prefers-reduced-motion:reduce)").matches?0:750));
+  await wait(700);
   confetti();
   const rev=el.querySelector(".gfx-rev"), equip=g.status==="opened"&&(g.kind==="item"||g.kind==="pack")?`<button class="btn alt" onclick="giftClose();xmEquip(${js(g.ref)})">${_t("Équiper")}</button>`:"";
   rev.innerHTML=`<div class="gfx-card"><div class="gfx-prize">${giftPrize(g,true)}</div><b>${esc(giftLabel(g))}</b>
@@ -1843,7 +1891,7 @@ let QUESTS=null;
 function questsHTML(){
   if(!QUESTS) return "";
   const days=Math.max(1,Math.ceil((QUESTS.reset*1000-Date.now())/86400000));
-  return `<div class="q-head"><b>${_t("Quêtes de la semaine")}</b><button class="chip" onclick="openLeaderboard()">🏆 ${_t("Classement")}</button><span class="a">${days>1?_t("Nouvelles quêtes dans {0} jours",days):_t("Nouvelles quêtes demain")}</span></div>
+  return `<div class="q-head"><b>${_t("Quêtes de la semaine")}</b><button class="chip" onclick="openLeaderboard()">🏆 ${_t("Classement")}</button><button class="chip" onclick="openSeason()">⭐ ${_t("Saison")}</button><span class="a">${days>1?_t("Nouvelles quêtes dans {0} jours",days):_t("Nouvelles quêtes demain")}</span></div>
     ${QUESTS.quests.map(q=>`<div class="q-row${q.claimed?" done":""}"><div class="q-tx"><span>${esc(q.label)}</span><span class="q-bar"><i style="width:${Math.round(q.value/q.goal*100)}%"></i></span><span class="a">${q.value} / ${q.goal}</span></div>
       ${q.claimed?`<span class="shop-tag">✓ ${_t("Récupéré")}</span>`:q.value>=q.goal?`<button class="btn sm" onclick="questClaim('${q.id}',this)">${_t("Récupérer {0}",q.reward)}</button>`:`<span class="shop-tag lock">❄ ${q.reward}</span>`}</div>`).join("")}`;
 }
@@ -2091,7 +2139,9 @@ const plural = (n,w) => n+" "+(EN?(PL_EN[w]||w)+(n!==1?"s":""):(n>1?w.replace(/\
 const pS = n => (EN?n!==1:n>1)?"s":"";      // la case {1} des phrases « son{1} » : anglais 0 sounds, français 0 son
 const newId = p => p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const initial = t => ([...String((t&&t.title)||"").trim()][0]||"").toUpperCase();
-const cvSrc = t => (t && (COVERS[t.id] || t.cover)) || "";
+// Économie de données : pas d'images de pochette venues d'Internet (celles gardées sur l'appareil restent)
+const liteOn = () => S.player?.lite ?? !!navigator.connection?.saveData;
+const cvSrc = t => (t && (COVERS[t.id] || (liteOn()&&/^https?:/.test(t.cover||"")?"":t.cover))) || "";
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 function fmtLen(sec){ sec=Math.round(sec||0); if(sec<60) return sec+" s"; const m=Math.round(sec/60); if(m<60) return _t("{0} min",m); return Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"); }
 function safeSet(el, html){ if(!el) return; const a=document.activeElement; if(a&&el.contains(a)&&a.matches("input,textarea,select")) return; el.innerHTML=html; }
@@ -2714,7 +2764,7 @@ document.addEventListener("pointerleave", ()=>{ if(tiltEl){tiltEl.style.transfor
 document.addEventListener("input", e => { if(e.target.type==="range") paintRange(e.target); });
 document.addEventListener("error", e => { const im=e.target; if(im.tagName==="IMG" && !im.dataset.err){ im.dataset.err=1; im.style.display="none"; } }, true);
 // ── Réglages sociaux : qui peut m'ajouter en ami, quelles notifications je reçois (vérifié par le serveur)
-const NOTIF_KINDS=[["follow",_t("Nouvel abonné")],["friend_request",_t("Demande d'ami")],["friend_accept",_t("Ami accepté")],["post",_t("Publication d'un abonnement")],["comment",_t("Commentaire")],["mention",_t("Mention")]];
+const NOTIF_KINDS=[["follow",_t("Nouvel abonné")],["friend_request",_t("Demande d'ami")],["friend_accept",_t("Ami accepté")],["post",_t("Publication d'un abonnement")],["comment",_t("Commentaire")],["mention",_t("Mention")],["pl_add",_t("Son proposé dans ma playlist")],["guestbook",_t("Livre d'or")]];
 function socialPrefsHTML(){
   const off=ME.notif_off||[];
   return `<div class="kv"><span>${_t("Qui peut m'envoyer une demande d'ami")}</span><select id="fpol" aria-label="${_t("Qui peut m'envoyer une demande d'ami")}" onchange="socialPref({friend_policy:this.value})" style="padding:9px 12px;border-radius:12px;border:1px solid var(--br2);background:transparent;color:inherit;font-size:16px"><option value="everyone" ${ME.friend_policy!=="nobody"?"selected":""}>${_t("Tout le monde")}</option><option value="nobody" ${ME.friend_policy==="nobody"?"selected":""}>${_t("Personne")}</option></select></div>
@@ -2917,12 +2967,12 @@ async function resendCode(){
   try{ const d=await api("/api/auth/resend",{method:"POST",body:{email:AU.email.trim().toLowerCase(),purpose:AU.purpose}}); startCd(d.cooldown); toast(_t("Nouveau code envoyé"),{type:"ok"}); authErr(""); }
   catch(e){ if(e.data&&e.data.wait) startCd(e.data.wait); authErr(e.message); }
 }
-function afterMe(){ dailyCheck(); dmLoad(); const r=localStorage.getItem("tkroom")||new URLSearchParams(location.search).get("room"); if(r&&/^[A-Za-z0-9]{6}$/.test(r)&&!ROOM){ localStorage.removeItem("tkroom"); setTimeout(()=>joinRoom(r.toUpperCase()),800); } }
+function afterMe(){ dailyCheck(); collabPull(); setTimeout(autoOffline,8000); const r=localStorage.getItem("tkroom")||new URLSearchParams(location.search).get("room"); if(r&&/^[A-Za-z0-9]{6}$/.test(r)&&!ROOM){ localStorage.removeItem("tkroom"); setTimeout(()=>joinRoom(r.toUpperCase()),800); } }
 function setMe(d){ if(FRIENDS&&FRIENDS.uid!==d.id) FRIENDS=null; ME=Object.assign({},d,{color:d.color||0,bio:d.bio||"",avatar:d.avatar||""}); delete ME.ok; setPrem(ME); applyServerUI(ME); notifLoad(); afterMe(); AU.pw=""; closeAuth(); FEED=null; render(); syncAllPublic(); syncLibrary().finally(restorePublic); }
 async function logout(){
   // pas de réponse du serveur : la session y reste valide, on ne dit pas « Déconnecté » (401/403 : déjà déconnecté)
   try{ await api("/api/auth/logout",{method:"POST"}); }catch(e){ if(!(e.status>=400&&e.status<500)) return toast(_t("Déconnexion impossible, vérifie ta connexion"),{type:"err",ms:6000,action:_t("Réessayer"),fn:logout}); }
-  ME=null; KEYS=null; FRIENDS=null; clearPrem(); const hb=$("#header-bell"); if(hb) hb.hidden=true; const hd=$("#header-dm"); if(hd) hd.hidden=true; if(ROOM) leaveRoom(); render(); toast(_t("Déconnecté")); }
+  ME=null; KEYS=null; FRIENDS=null; clearPrem(); const hb=$("#header-bell"); if(hb) hb.hidden=true; if(ROOM) leaveRoom(); render(); toast(_t("Déconnecté")); }
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Wave : abonnement, clés d'accès
@@ -3765,6 +3815,25 @@ async function dlAll(ids){
   dlpEnd();
   toast(DLP.stop?_t("{0} son{1} téléchargé{2} · arrêté",okN,pS(okN),okN>1?"s":""):_t("{0} / {1} sons prêts{2}",okN,list.length,fail.length?` · ${_t("{0} introuvable{1}",fail.length,fail.length>1?"s":"")}`:""),{type:fail.length?"":"ok",ms:5000});
 }
+// Hors ligne intelligent (Wave) : tes 50 sons en ligne préférés sont aussi gardés sur l'appareil ;
+// ceux qui sortent du top rendent leur place (seulement ceux gardés par cette fonction : t.auto)
+let AUTOOFF=false;
+async function autoOffline(){
+  if(AUTOOFF||!S.player.autoOff||!isPrem()||navigator.onLine===false||liteOn()||document.hidden) return; AUTOOFF=true;
+  try{
+    const score=t=>(t.fav?1000:0)+(t.plays||0)*10+((t.last||0)>Date.now()-14*864e5?5:0);
+    const top=libT().filter(t=>t.remote&&!t.attachedAudio).sort((a,b)=>score(b)-score(a)).slice(0,50), keep=new Set(top.map(t=>t.id));
+    for(const t of S.tracks.filter(t=>t.auto&&!keep.has(t.id))){ await dbop("delete",t.id).catch(()=>{}); t.local=false; delete t.auto; }
+    let n=0;
+    for(const t of top){
+      if(t.local||n>=10||navigator.onLine===false) continue;   // 10 par passage : l'appli reste fluide
+      try{ const b=await audioBlob(/^https?:/.test(t.remote)?t.remote:API_URL+t.remote,AbortSignal.timeout(60000)); await dbop("put",b,t.id); t.local=true; t.auto=1; n++; }
+      catch(e){ break; }
+    }
+    save();
+  }finally{ AUTOOFF=false; }
+}
+setInterval(autoOffline,30*60000);
 function dlResume(){                                           // téléchargement interrompu (appli fermée ou en fond) : on continue
   const left=(S.dlq||[]).filter(id=>{ const t=S.tracks.find(x=>x.id===id); return t&&t.pending; });
   if(!left.length){ if(S.dlq&&S.dlq.length){ S.dlq=[]; save(); } return; }
@@ -3950,7 +4019,7 @@ async function loadCur(){
   applyRate();
   await setSrc(url,my); if(my!==LOADN) return;    // un autre son a été demandé entre-temps
   const rs=S.player.resume!==false&&t.pos>5&&(!t.duration||t.pos<t.duration-8)?t.pos:0, st0=rs||(t.cut&&t.cut.a)||(S.player.smartx&&t.sm&&t.sm.a>.3?t.sm.a:0);
-  if(S.player.smartx&&!t.sm) smartScan(t,url);
+  if(S.player.smartx&&!t.sm&&!liteOn()) smartScan(t,url);
   AUDIO_LOADED=t.id;
   if(st0){ const el=au; el.currentTime=st0; el.addEventListener("loadedmetadata",()=>{ if(my===LOADN&&el===au&&el.currentTime<st0-1) el.currentTime=st0; },{once:true}); if(rs) toast(_t("Reprise à {0}",fm(rs))); }
   FADE=(+S.player.fade||0)>0&&!rs&&!LOOP&&!document.hidden?0:1; volApply();   // fondu : le son démarre muet, la minuterie de 100 ms le fait monter
@@ -3981,7 +4050,7 @@ function showPlayer(t){
   $("#plf").classList.toggle("on",!!t.fav);
   const amb=$("#ambient"); amb.style.backgroundImage=src?`url("${src.replace(/"/g,"%22")}")`:""; amb.classList.toggle("on",!!src);
   document.title=t.title+" · TIKWAVE";
-  if("mediaSession" in navigator){ try{ navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.author||"TIKWAVE",album:"TIKWAVE",artwork:src?[{src,sizes:"512x512"}]:[]}); }catch(e){} }
+  if("mediaSession" in navigator){ try{ navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.author||"TIKWAVE",album:"TIKWAVE",artwork:src?[{src,sizes:"512x512"}]:[{src:"/icon-512.png",sizes:"512x512",type:"image/png"},{src:"/icon-192.png",sizes:"192x192",type:"image/png"}]}); }catch(e){} }
 }
 function step(d,skipRestart=false){
   if(AD.on||!q.length) return;
@@ -4108,7 +4177,8 @@ let VOL=.8, MUTED=false, FADE=1, SLEEPF=1, LOOP=null, BLOB=null, LOADN=0, posT=0
 const FX={ctx:null};
 // [nom, graves, médiums, aigus, réservé Wave, coupe-haut (Hz, 0 = aucun)]
 const EQS={flat:[_t("Normal"),0,0,0,0,0],bass:["Bass boost",7,0,-1,0,0],voice:[_t("Voix"),-3,4,2,0,0],bassmax:[_t("Basses max"),12,-2,1,1,0],
-  treble:[_t("Aigus"),-2,0,6,1,0],warm:[_t("Chaleureux"),4,1,-3,1,0],lofi:[_t("Lo-fi"),3,-2,-8,1,3800],night:["Nuit (doux)",-3,0,-6,1,0],water:[_t("Sous l'eau"),2,-4,-12,0,650],custom:[_t("Perso"),0,0,0,1,0]};
+  treble:[_t("Aigus"),-2,0,6,1,0],warm:[_t("Chaleureux"),4,1,-3,1,0],lofi:[_t("Lo-fi"),3,-2,-8,1,3800],night:["Nuit (doux)",-3,0,-6,1,0],water:[_t("Sous l'eau"),2,-4,-12,0,650],
+  concert:[_t("Concert"),3,1,1,0,0,32],radio:[_t("Vieille radio"),-12,6,-5,0,3200,0,1],custom:[_t("Perso"),0,0,0,1,0]};
 const PREM_RATES=new Set(["slowrev","vapor"]);
 // Les réglages d'effets (vitesse, égaliseur, réverbe, distorsion) restent attachés au son : un autre son repart à zéro
 const FXK=["rate","eq","eqs","eqc","rev","dist","d8"], FX_DEF={rate:"1",eq:"flat",eqs:null,eqc:null,rev:0,dist:0,d8:0};
@@ -4161,22 +4231,23 @@ function fxReset(inherit=false){
 function eqNow(){
   const pub=curT()?.publishedFx||{}, P_=prem();               // effets Wave d'un son publié : gardés pour tous, même sans Wave
   const pubEq=new Set(cleanEqModes(pub.eqs).concat(cleanEqModes([pub.eq])));
-  let b=0,m=0,t=0,lp=0;
+  let b=0,m=0,t=0,lp=0,er=0,c=0;      // er : réverbe d'un préréglage (Concert), c : craquements (Vieille radio)
   for(const k of eqModes()){
     const e=EQS[k]; if(e[4]&&!P_&&!pubEq.has(k)) continue;
     if(k==="custom"){ const c=S.player.eqc||{}; b+=+c.b||0; m+=+c.m||0; t+=+c.t||0; }
-    else { b+=e[1]; m+=e[2]; t+=e[3]; if(e[5]) lp=lp?Math.min(lp,e[5]):e[5]; }
+    else { b+=e[1]; m+=e[2]; t+=e[3]; if(e[5]) lp=lp?Math.min(lp,e[5]):e[5]; er=Math.max(er,e[6]||0); if(e[7]) c=1; }
   }
   const limit=n=>Math.max(-18,Math.min(18,n));
   const rateOk=k=>P_||!PREM_RATES.has(k)||pub.rate===k;
   let r=P_?(+S.player.rev||0):Math.min(+S.player.rev||0,+pub.rev||0);
+  r=Math.max(r,er);
   if(S.player.rate==="slowrev"&&rateOk("slowrev")) r=Math.max(r,35);
   if(S.player.rate==="vapor"&&rateOk("vapor")){ r=Math.max(r,25); lp=lp?Math.min(lp,9000):9000; }
   if(S.player.rate==="nightcore") b+=3;
   const d=Math.max(0,Math.min(100,Math.round(+S.player.dist||0)));
-  return {b:limit(b),m:limit(m),t:limit(t),r,lp,d,p:S.player.d8?1:0};
+  return {b:limit(b),m:limit(m),t:limit(t),r,lp,d,p:S.player.d8?1:0,c};
 }
-const fxOn=()=>{ const e=eqNow(); return !!(e.b||e.m||e.t||e.r||e.lp||e.d||e.p); };
+const fxOn=()=>{ const e=eqNow(); return !!(e.b||e.m||e.t||e.r||e.lp||e.d||e.p||e.c); };
 function fxLabel(){
   const pub=curT()?.publishedFx||{};
   const parts=eqModes().filter(k=>!EQS[k][4]||prem()||cleanEqModes(pub.eqs).concat(cleanEqModes([pub.eq])).includes(k)).map(k=>EQS[k][0]);
@@ -4220,6 +4291,14 @@ function fxApply(){
     if(e.p&&!FX.lfo){ FX.lfo=FX.ctx.createOscillator(); FX.lfo.frequency.value=.11; FX.lfd=FX.ctx.createGain(); FX.lfd.gain.value=.85; FX.lfo.connect(FX.lfd); FX.lfd.connect(FX.pan.pan); FX.lfo.start(); }
     else if(!e.p&&FX.lfo){ try{ FX.lfo.stop(); }catch(_){} FX.lfo.disconnect(); FX.lfd.disconnect(); FX.lfo=FX.lfd=null; FX.pan.pan.value=0; }
   }
+  if(e.c&&!FX.crk){                                                // Vieille radio : craquements de vinyle (bruit fabriqué, aucun fichier)
+    const c=FX.ctx, n=c.sampleRate*4, buf=c.createBuffer(1,n,c.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*.012+(Math.random()<.0006?(Math.random()*2-1)*.9:0);
+    FX.crk=c.createBufferSource(); FX.crk.buffer=buf; FX.crk.loop=true; FX.crg=c.createGain(); FX.crk.connect(FX.crg); FX.crg.connect(FX.out); FX.crk.start();
+    if(!FX.crkL){ FX.crkL=1; const g=()=>{ if(FX.crg) FX.crg.gain.value=au2.paused?0:.5; }; ["play","playing","pause","ended"].forEach(ev=>au2.addEventListener(ev,g)); }
+  }
+  else if(!e.c&&FX.crk){ try{ FX.crk.stop(); }catch(_){} FX.crk.disconnect(); FX.crg.disconnect(); FX.crk=FX.crg=null; }
+  if(FX.crg) FX.crg.gain.value=au2.paused?0:.5;
 }
 function volApply(){
   const v=Math.max(0,Math.min(1,VOL*FADE*SLEEPF));
@@ -4402,6 +4481,8 @@ function npMenu(){ const id=q[qi]; if(!id) return; showOptions(_t("Lecteur"),[
   {l:S.player.smart===false?_t("Mélange malin : désactivé"):_t("Mélange malin : activé"),i:"shuffle",fn:()=>{ S.player.smart=S.player.smart===false; save(); toast(S.player.smart?_t("Mélange malin activé : les sons écoutés récemment passent en dernier"):_t("Mélange malin désactivé")); }},
   {l:_t("Inverser le sens du balayage"),i:"phone",on:!!S.player.invertSwipe,fn:()=>{ S.player.invertSwipe=!S.player.invertSwipe; save(); }},
   {l:S.player.radio?_t("Radio : activée"):_t("Radio : désactivée"),i:"spark",fn:()=>{ S.player.radio=!S.player.radio; save(); toast(S.player.radio?_t("Radio activée : quand la file se termine, des sons similaires de la communauté prennent le relais"):_t("Radio désactivée")); }},
+  isPrem()&&{l:S.player.autoOff?_t("Hors ligne intelligent : activé"):_t("Hors ligne intelligent : désactivé"),i:"dl",fn:()=>{ S.player.autoOff=!S.player.autoOff; save(); toast(S.player.autoOff?_t("Tes 50 sons préférés seront gardés sur l'appareil pour l'écoute sans internet"):_t("Hors ligne intelligent désactivé")); autoOffline(); }},
+  {l:liteOn()?_t("Économie de données : activée"):_t("Économie de données : désactivée"),i:"down",fn:()=>{ S.player.lite=!liteOn(); save(); render(); toast(S.player.lite?_t("Économie de données activée : pas d'images de pochette depuis Internet ni d'analyse des sons"):_t("Économie de données désactivée")); }},
   {l:S.player.smartx?_t("Fondu intelligent : activé"):_t("Fondu intelligent : désactivé"),i:"music",fn:()=>{ S.player.smartx=!S.player.smartx; save(); toast(S.player.smartx?_t("Fondu intelligent activé : les silences du début et de la fin sont sautés, et le son s'efface quand la musique retombe"):_t("Fondu intelligent désactivé")); if(S.player.smartx) smartScan(curT()); }},
   {l:_t("Créer une sonnerie"),i:"bell",fn:()=>makeRingtone(id)},
   {l:S.player.resume===false?_t("Reprendre là où j'en étais : non"):_t("Reprendre là où j'en étais : oui"),i:"clock",fn:()=>{ S.player.resume=S.player.resume===false; save(); toast(S.player.resume?_t("Les longs sons reprennent où tu les as laissés"):_t("Les sons repartent du début")); }},
@@ -4471,9 +4552,13 @@ function cutHere(w){
 }
 function sotd(){ const l=S.tracks.filter(playable); if(!l.length) return null; let h=0; for(const ch of dayKey(new Date())) h=(h*31+ch.charCodeAt(0))>>>0; return l[h%l.length]; }
 // Quoi de neuf : une fois par nouvelle version, pour ceux qui connaissent déjà l'appli (les nouveaux ont la bienvenue)
-const NEWV="2026-12-10";   // à changer (AAAA-MM-JJ, comparé comme texte) en même temps que NEWS, à chaque livraison qui mérite d'être annoncée
+const NEWV="2026-12-11";   // à changer (AAAA-MM-JJ, comparé comme texte) en même temps que NEWS, à chaque livraison qui mérite d'être annoncée
 const NEWS=[  // [icône, titre, texte] : seulement ce qui est vraiment en ligne, texte simple (pas de HTML)
-  ["chat",_t("Messages, commentaires et réactions"),_t("Écris à tes amis, commente les sons publiés, réagis avec un émoji et mentionne quelqu'un avec @pseudo.")],
+  ["gift",_t("Écoute, partage et cadeaux"),_t("Nouvelles animations quand tu offres ou ouvres un cadeau, et quand tu réagis avec un émoji. Les messages privés sont retirés.")],
+  ["music",_t("Playlists à plusieurs"),_t("Playlists collaboratives entre amis, playlist du jour et éditeur de pochette.")],
+  ["star",_t("Saison, livre d'or et liste de souhaits"),_t("Une barre de récompenses de saison, un livre d'or sur les profils, une liste de souhaits pour les cadeaux et un son épinglé.")],
+  ["clock",_t("Lecture plus pratique"),_t("File d'attente à réordonner, effets Concert et Vieille radio, économie de données et hors ligne intelligent (Wave).")],
+  ["chat",_t("Commentaires et réactions"),_t("Commente les sons publiés, réagis avec un émoji et mentionne quelqu'un avec @pseudo.")],
   ["users",_t("Écouter ensemble"),_t("Lance un salon depuis le menu du lecteur : tes amis entendent la même musique que toi, au même moment.")],
   ["music",_t("Nightcore, 8D et autres styles"),_t("Nightcore, Daycore, Chipmunk, Vaporwave, son 8D et effet « Sous l'eau » dans les Effets. Les sons publiés se modifient aussi à ton goût.")],
   ["gift",_t("Bonus du jour et pack mystère"),_t("Des crédits chaque jour (encore plus en série), un pack mystère dans la boutique, un classement de la semaine et des succès secrets.")],
@@ -4601,10 +4686,23 @@ function toggleQ(){ const e=$("#npq"); e.hidden=!e.hidden; if(!e.hidden){ render
 function renderQueue(){
   LISTS.queue=q.slice();
   $("#npql").innerHTML=q.length?q.map((id,i)=>{ const t=S.tracks.find(x=>x.id===id); if(!t) return ""; const c=i===qi;
-    return `<div class="row ${c?"cur":""}"><span class="a" style="width:22px;text-align:center">${c?I("music",14):i+1}</span>${cover(t)}<div class="m" onclick="jumpQ(${i})"><div class="t">${esc(t.title)}</div><div class="a ell">${esc(t.author||"")}</div></div>${c?"":`<button class="icon-btn sm" onclick="rmQ(${i})" aria-label="${_t("Retirer de la file")}">${I("x",16)}</button>`}</div>`; }).join(""):`<p class="empty">${_t("File vide.")}</p>`;
+    return `<div class="row ${c?"cur":""}" data-qi="${i}"><button class="qh" type="button" aria-label="${_t("Déplacer (flèches haut et bas)")}" onpointerdown="qDrag(event,${i})" onkeydown="qKey(event,${i})">⠿</button><span class="a" style="width:22px;text-align:center">${c?I("music",14):i+1}</span>${cover(t)}<div class="m" onclick="jumpQ(${i})"><div class="t">${esc(t.title)}</div><div class="a ell">${esc(t.author||"")}</div></div>${c?"":`<button class="icon-btn sm" onclick="rmQ(${i})" aria-label="${_t("Retirer de la file")}">${I("x",16)}</button>`}</div>`; }).join(""):`<p class="empty">${_t("File vide.")}</p>`;
 }
 function jumpQ(i){ if(i===qi) return togglePlay(); if(offlineLocked()) return offlineNotice(); qi=i; loadCur(); }
 function rmQ(i){ q.splice(i,1); if(i<qi) qi--; renderQueue(); }
+// Réordonner la file : glisser la poignée (souris ou doigt) ou flèches haut / bas
+function moveQ(a,b){
+  b=Math.max(0,Math.min(q.length-1,b)); if(a===b) return;
+  const cur=q[qi]; q.splice(b,0,q.splice(a,1)[0]); qi=q.indexOf(cur); renderQueue();
+}
+function qKey(e,i){ if(e.key!=="ArrowUp"&&e.key!=="ArrowDown") return; e.preventDefault(); const to=i+(e.key==="ArrowUp"?-1:1); moveQ(i,to); $(`#npql [data-qi="${Math.max(0,Math.min(q.length-1,to))}"] .qh`)?.focus(); }
+function qDrag(e,i){
+  const row=e.target.closest(".row"); if(!row) return; e.preventDefault(); row.classList.add("qdrag"); let to=i;
+  const ac=new AbortController();
+  addEventListener("pointermove",ev=>{ const over=document.elementFromPoint(ev.clientX,ev.clientY)?.closest("#npql .row"); if(over){ to=+over.dataset.qi; $$("#npql .row").forEach(r=>r.classList.toggle("qover",r===over&&to!==i)); } },{signal:ac.signal});
+  const up=()=>{ ac.abort(); row.classList.remove("qdrag"); moveQ(i,to); haptic(); };
+  addEventListener("pointerup",up,{signal:ac.signal}); addEventListener("pointercancel",up,{signal:ac.signal});
+}
 function queueNext(id){ if(!au.src||!q.length) return play([id],0); const k=q.indexOf(id); if(k>=0&&k!==qi){ q.splice(k,1); if(k<qi) qi--; } q.splice(qi+1,0,id); toast(_t("Lecture ensuite")); if(!$("#npq").hidden) renderQueue(); }
 function queueAdd(id){ if(!au.src||!q.length) return play([id],0); q.push(id); toast(_t("Ajouté à la file d'attente")); if(!$("#npq").hidden) renderQueue(); }
 // Radio : la file se termine, on y ajoute des sons de la communauté proches de ce qu'on vient d'écouter (écoutés en passant : tmp)
@@ -4642,8 +4740,7 @@ function trackMenu(id){
     {l:_t("Ajouter à la file d'attente"),i:"queue",fn:()=>queueAdd(id)},
     {l:_t("Ajouter à une playlist"),i:"plus",fn:()=>openSheet(id)},
     {l:t.postId?_t("Retirer ma publication"):_t("Publier ce son"),i:"globe",fn:()=>publishTrack(id)},
-    ME&&t.postId&&{l:ME.pmusic===t.postId?_t("Retirer comme son du profil"):_t("Mettre en son du profil"),i:"user",fn:()=>setProfileMusic(ME.pmusic===t.postId?"":t.postId)},
-    ME&&!isProviderTrack(t)&&{l:_t("Envoyer à un ami"),i:"chat",fn:()=>sendToFriend(id)},
+    ME&&t.postId&&{l:ME.pmusic===t.postId?_t("Retirer l'épingle du profil"):_t("Épingler sur mon profil"),i:"pin",fn:()=>setProfileMusic(ME.pmusic===t.postId?"":t.postId)},
     {l:t.fav?_t("Retirer des favoris"):_t("Ajouter aux favoris"),i:"heart",fn:()=>toggleFav(id)},
     (()=>{ const p=location.hash==="#playlists"&&S.pls.find(x=>x.id===openPl); return p&&p.ids.includes(id)&&{l:_t("Retirer de « {0} »",p.name),i:"x",fn:()=>rmFrom(p.id,id)}; })(),
     {l:_t("Modifier (titre, pochette, étiquettes)"),i:"edit",fn:()=>editTrack(id)},
@@ -4901,6 +4998,42 @@ function genCover(name){
   return `<div class="mos gcv" style="--g1:hsl(${a} 75% 55%);--g2:hsl(${b} 70% 38%)"><b>${esc(String(name||"").slice(0,28))}</b></div>`;
 }
 const mos = p => { const arr=p.ids.map(id=>S.tracks.find(x=>x.id===id)).filter(Boolean); return arr.some(t=>cvSrc(t))?mosFrom(arr):genCover(p.name); };
+// Éditeur de pochette : fond, motif, émoji et texte, dessinés dans une image 500 × 500 gardée sur l'appareil
+const CVE_COL=[["#ff6b9d","#8b5cf6"],["#ffd166","#ef476f"],["#43cea2","#185a9d"],["#1ed760","#0b3d1f"],["#f7971e","#ffd200"],["#00c6ff","#0072ff"],["#232526","#414345"],["#fbc2eb","#a6c1ee"]];
+const CVE_PAT=[["uni",_t("Uni")],["deg",_t("Dégradé")],["ray",_t("Rayures")],["pts",_t("Points")],["vag",_t("Vagues")]];
+const CVE_FONT=[["800 64px system-ui,sans-serif",_t("Gras")],["italic 600 62px Georgia,serif",_t("Élégant")],["700 54px ui-monospace,monospace",_t("Machine")]];
+let CVE=null;
+function coverEditor(pid){
+  const p=S.pls.find(x=>x.id===pid); if(!p) return;
+  CVE={pid,col:0,pat:"deg",emoji:"🎧",text:p.name,font:0};
+  openGen(_t("Créer ma pochette"),`<div class="cve"><canvas id="cve-c" width="500" height="500" aria-label="${_t("Aperçu de la pochette")}"></canvas>
+    <h4>${_t("Couleurs")}</h4><div class="accs">${CVE_COL.map((c,i)=>`<button class="acc" style="--c:${c[0]};background:linear-gradient(135deg,${c[0]},${c[1]})" onclick="CVE.col=${i};cveDraw()" aria-label="${_t("Couleurs")} ${i+1}"></button>`).join("")}</div>
+    <h4>${_t("Motif")}</h4><div class="chips">${CVE_PAT.map(([k,l])=>`<button class="chip" onclick="CVE.pat='${k}';cveDraw()">${l}</button>`).join("")}</div>
+    <h4>${_t("Émoji")}</h4><div class="chips">${["🎧","🔥","💜","🌙","🌊","⚡","🎉","🌸","🚗","❄️","☀️","🎮"].map(e=>`<button class="chip" onclick="CVE.emoji='${e}';cveDraw()">${e}</button>`).join("")}<button class="chip" onclick="CVE.emoji='';cveDraw()">${_t("Aucun")}</button></div>
+    <h4>${_t("Texte")}</h4><input id="cve-t" maxlength="40" value="${esc(p.name)}" oninput="CVE.text=this.value;cveDraw()" aria-label="${_t("Texte")}">
+    <div class="chips" style="margin-top:8px">${CVE_FONT.map((f,i)=>`<button class="chip" onclick="CVE.font=${i};cveDraw()">${f[1]}</button>`).join("")}</div>
+    <button class="btn" style="margin-top:14px;width:100%" onclick="cveSave()">${I("check",16)}${_t("Utiliser cette pochette")}</button></div>`);
+  cveDraw();
+}
+function cveDraw(){
+  const c=$("#cve-c"); if(!c||!CVE) return; const x=c.getContext("2d"), [a,b]=CVE_COL[CVE.col];
+  const g=x.createLinearGradient(0,0,500,500); g.addColorStop(0,a); g.addColorStop(1,CVE.pat==="uni"?a:b); x.fillStyle=g; x.fillRect(0,0,500,500);
+  x.fillStyle="rgba(255,255,255,.14)";
+  if(CVE.pat==="ray") for(let i=-500;i<500;i+=60){ x.beginPath(); x.moveTo(i,0); x.lineTo(i+30,0); x.lineTo(i+530,500); x.lineTo(i+500,500); x.fill(); }
+  if(CVE.pat==="pts") for(let i=25;i<500;i+=50) for(let j=25;j<500;j+=50){ x.beginPath(); x.arc(i,j,7,0,7); x.fill(); }
+  if(CVE.pat==="vag") for(let k=0;k<6;k++){ x.beginPath(); x.moveTo(0,300+k*36); for(let i=0;i<=500;i+=10) x.lineTo(i,300+k*36+Math.sin(i/40+k)*14); x.lineTo(500,500); x.lineTo(0,500); x.fill(); }
+  if(CVE.emoji){ x.font="170px system-ui,'Apple Color Emoji','Segoe UI Emoji',sans-serif"; x.textAlign="center"; x.textBaseline="middle"; x.fillText(CVE.emoji,250,200); }
+  const t=(CVE.text||"").trim();
+  if(t){ x.font=CVE_FONT[CVE.font][0]; x.textAlign="center"; x.textBaseline="alphabetic"; x.fillStyle="#fff"; x.shadowColor="rgba(0,0,0,.35)"; x.shadowBlur=12;
+    const words=t.split(/\s+/), lines=[]; let l="";
+    for(const w of words){ const tr=l?l+" "+w:w; if(x.measureText(tr).width>440&&l){ lines.push(l); l=w; } else l=tr; } lines.push(l);
+    lines.slice(0,2).forEach((ln,i)=>x.fillText(ln,250,(CVE.emoji?400:270)+i*70-(lines.length>1?35:0)));
+    x.shadowBlur=0; }
+}
+function cveSave(){
+  const c=$("#cve-c"), pid=CVE?.pid; if(!c||!pid) return;
+  c.toBlob(b=>{ if(!b) return; setPlCover(pid,b).then(()=>{ closeSh("gen"); toast(_t("Couverture mise à jour"),{type:"ok"}); }); },"image/jpeg",.9);
+}
 const PLCOVERS={};                            // couvertures choisies pour les playlists (gardées sur l'appareil)
 async function setPlCover(pid,file){
   const p=S.pls.find(x=>x.id===pid); if(!p) return;
@@ -5029,6 +5162,7 @@ function renderFilters(n){                  // n : nombre de sons de la liste af
 }
 
 function smartPls(){ const now=Date.now(); return [
+  {id:"smart:day",name:_t("Playlist du jour"),icon:"spark",ids:dayMix(),smart:true},
   {id:"smart:fav",name:_t("Favoris"),icon:"heart",ids:S.tracks.filter(t=>t.fav).map(t=>t.id),smart:true},
   {id:"smart:added",name:_t("Ajoutés récemment"),icon:"plus",ids:byAdded(libT().filter(t=>t.added&&now-t.added<14*864e5)).slice(0,30).map(t=>t.id),smart:true},
   {id:"smart:never",name:_t("Jamais écoutés"),icon:"spark",ids:libT().filter(t=>!t.plays).map(t=>t.id),smart:true},
@@ -5036,6 +5170,12 @@ function smartPls(){ const now=Date.now(); return [
   {id:"smart:short",name:_t("Sons courts"),icon:"clock",ids:S.tracks.filter(t=>t.duration&&t.duration<30).map(t=>t.id),smart:true},
   {id:"smart:top",name:_t("Les plus écoutés"),icon:"flame",ids:S.tracks.filter(t=>t.plays).sort((a,b)=>b.plays-a.plays).slice(0,25).map(t=>t.id),smart:true},
   {id:"smart:recent",name:_t("Écoutés récemment"),icon:"clock",ids:S.tracks.filter(t=>t.last).sort((a,b)=>b.last-a.last).slice(0,25).map(t=>t.id),smart:true}]; }
+function dayMix(){
+  const pool=libT().filter(t=>playable(t)); if(pool.length<4) return [];
+  let seed=0; for(const ch of new Date().toDateString()) seed=(seed*31+ch.charCodeAt(0))>>>0;
+  const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
+  return pool.map(t=>[t,rnd()*(1+(t.fav?2:0)+Math.min(3,(t.plays||0)/5))]).sort((a,b)=>b[1]-a[1]).slice(0,25).map(x=>x[0].id);
+}
 function getPl(id){ return id&&String(id).startsWith("smart:")?smartPls().find(p=>p.id===id):S.pls.find(p=>p.id===id); }
 function plCard(p){ return `<button class="pc" onclick="openPl='${p.id}';render();scrollTo(0,0)">${plArt(p)}<h3>${esc(p.name)}</h3><span class="a">${plural(p.ids.length,"son")}${p.pub?` · <span class="badge">${I("globe",11)}${_t("Publique")}</span>`:""}${p.from?` · ${_t("par {0}",esc(p.from))}`:""}</span></button>`; }
 function renderPlaylists(){
@@ -5081,6 +5221,7 @@ function plMenu(pid){
     p.ids.some(id=>needsDownload(S.tracks.find(x=>x.id===id)))&&{l:_t("Tout télécharger"),i:"dl",fn:()=>dlAll(p.ids)},
     p.pub&&p.pubId&&{l:_t("Voir la page publique"),i:"globe",fn:()=>viewPublicPl(p.pubId)},
     p.pub&&p.pubId&&{l:_t("QR code de la playlist"),i:"qr",fn:()=>showQR(location.origin+"/?pl="+p.pubId,p.name)},
+    p.pub&&p.pubId&&{l:p.collab?_t("Collaborative : activée"):_t("Collaborative : désactivée"),i:"users",fn:()=>setCollab(p,!p.collab)},
     {l:p.pub?_t("Rendre privée"):_t("Rendre publique"),i:p.pub?"lock":"globe",fn:()=>togglePub(pid)},
     {l:_t("Supprimer la playlist"),i:"trash",danger:true,fn:()=>delPl(pid)}
   ], plural(p.ids.length,"son"));
@@ -5104,7 +5245,7 @@ function plLook(pid){
   const p=S.pls.find(x=>x.id===pid); if(!p) return;
   openGen(_t("Personnaliser « {0} »",p.name),`<h4 class="eyebrow">${_t("Emoji")}</h4><div class="emo">${PL_EMOJIS.map(e=>`<button class="${p.emoji===e?"on":""}" onclick="setPlLook('${pid}',{emoji:'${e}'});plLook('${pid}')">${e}</button>`).join("")}</div>
     <h4 class="eyebrow" style="margin-top:14px">${_t("Couleur")}</h4><div class="accs">${ACCENTS.map(([n,c])=>`<button class="acc ${p.color===c?"on":""}" style="--c:${c}" aria-label="${n}" onclick="setPlLook('${pid}',{color:'${c}'});plLook('${pid}')"></button>`).join("")}</div>
-    <h4 class="eyebrow" style="margin-top:14px">${_t("Couverture")}</h4><div class="pzc"><button class="btn alt sm" onclick="pickFile(f=>setPlCover('${pid}',f).then(()=>{ toast(_t('Couverture mise à jour'),{type:'ok'}); plLook('${pid}'); }))">${I("up2",16)}${_t("Choisir une couverture")}</button>${p.cover?`<button class="chip" onclick="rmPlCover('${pid}');plLook('${pid}')">${_t("Retirer la couverture")}</button>`:""}</div>
+    <h4 class="eyebrow" style="margin-top:14px">${_t("Couverture")}</h4><div class="pzc"><button class="btn alt sm" onclick="pickFile(f=>setPlCover('${pid}',f).then(()=>{ toast(_t('Couverture mise à jour'),{type:'ok'}); plLook('${pid}'); }))">${I("up2",16)}${_t("Choisir une couverture")}</button><button class="btn alt sm" onclick="coverEditor('${pid}')">${I("palette",16)}${_t("Créer ma pochette")}</button>${p.cover?`<button class="chip" onclick="rmPlCover('${pid}');plLook('${pid}')">${_t("Retirer la couverture")}</button>`:""}</div>
     <div class="nw" style="margin-top:16px"><button class="btn alt" onclick="setPlLook('${pid}',{emoji:'',color:''});rmPlCover('${pid}');closeSh('gen')">${_t("Revenir aux pochettes")}</button><button class="btn" style="flex:1" onclick="closeSh('gen')">${_t("Terminé")}</button></div>`);
 }
 function setPlLook(pid,o){ const p=S.pls.find(x=>x.id===pid); if(!p) return; for(const k of ["emoji","color"]) if(k in o){ if(o[k]) p[k]=o[k]; else delete p[k]; } save(); render(); }
@@ -5785,8 +5926,15 @@ async function openPost(L,i){
   try{ const d=await api("/api/posts/"+p.id+"/comments"); if(POSTV?.p!==p) return; POSTV.list=d.comments; p.comments=d.comments.length; postView(); }
   catch(e){ if(POSTV?.p===p){ POSTV.list=[]; postView(); } }
 }
+function rxFly(e){
+  const b=[...document.querySelectorAll(".rx-b")].find(x=>x.firstChild?.textContent===e); if(!b||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const r=b.getBoundingClientRect();
+  for(let k=0;k<3;k++){ const f=document.createElement("span"); f.className="rx-fly"; f.textContent=e;
+    f.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--dx:${(k-1)*22+Math.random()*10-5}px;animation-delay:${k*90}ms`; document.body.appendChild(f); setTimeout(()=>f.remove(),1300); }
+}
 async function reactPost(e){
   if(!ME) return openAuth(); const p=POSTV?.p; if(!p) return;
+  if(!(p.reacted||[]).includes(e)){ rxFly(e); sfx("pop"); }
   try{ Object.assign(p,await api("/api/posts/"+p.id+"/react",{method:"POST",body:{e}})); haptic(); postView(); prender(POSTV.L); }catch(x){ toast(x.message,{type:"err"}); }
 }
 async function sendComment(ev){
@@ -5802,67 +5950,9 @@ async function openPostById(id){
   try{ const p=await api("/api/posts/"+encodeURIComponent(id)); POSTS=POSTS.filter(x=>x.id!==p.id); POSTS.unshift(p); openPost("F",0); }
   catch(e){ toast(_t("Ce son n'est plus publié"),{type:"err"}); }
 }
-// ── Messages privés
-let DM={name:null,last:"",timer:0,list:[]}, DMN=0;
-async function dmLoad(){
-  if(!ME) return; try{ DMN=(await api("/api/dm/unread")).unread; }catch(e){ return; }
-  const b=$("#header-dm"); if(b){ b.hidden=false; b.dataset.n=DMN>9?"9+":DMN||""; }
-}
-async function openInbox(){
-  if(!ME) return openAuth();
-  openGen(_t("Messages"),`<div class="skel" style="height:120px"></div>`);
-  let d={conversations:[]}, fr=[]; try{ d=await api("/api/dm"); }catch(e){}
-  try{ fr=(await api("/api/social/friends")).friends||[]; }catch(e){}
-  const seen=new Set(d.conversations.map(c=>c.user.id)), others=fr.filter(u=>!seen.has(u.id));
-  $("#gent").textContent=_t("Messages");
-  $("#genb").innerHTML=`<div class="list">${d.conversations.map(c=>`<button class="row notif${c.unread?" new":""}" onclick="openDM(${js(c.user.username)})">${avatarHTML(c.user,38)}<span style="flex:1;min-width:0;text-align:left"><b>@${esc(c.user.username)}</b>${c.user.np?` <span class="a">🎧 ${esc(c.user.np.title)}</span>`:""}<span class="a ell" style="display:block;font-size:13px">${c.last.mine?_t("Toi : "):""}${esc(c.last.body||(c.last.att.track?"🎵 "+c.last.att.track.title:c.last.att.room?_t("🎧 Invitation à écouter ensemble"):""))}</span></span>${c.unread?`<span class="dm-n">${c.unread}</span>`:""}</button>`).join("")}</div>
-    ${others.length?`<h4>${_t("Écrire à un ami")}</h4><div class="list">${others.map(u=>`<button class="row notif" onclick="openDM(${js(u.username)})">${avatarHTML(u,32)}<b>@${esc(u.username)}</b></button>`).join("")}</div>`:""}
-    ${!d.conversations.length&&!others.length?`<p class="a">${_t("Ajoute des amis pour leur écrire : les messages privés sont réservés aux amis.")}</p>`:""}`;
-}
-function dmMsgHTML(m){
-  const t=m.att&&m.att.track, r=m.att&&m.att.room;
-  return `<div class="dm-m${m.mine?" me":""}">${m.body?`<p>${mentions(m.body)}</p>`:""}${t?`<button class="dm-t" onclick='dmPlay(${esc(JSON.stringify(t))})'>${cover({id:"x",title:t.title,cover:t.cover})}<span class="ell"><b>${esc(t.title||_t("Son"))}</b><span class="a">${esc(t.author||"")}</span></span>${I("play",16)}</button>`:""}${r?`<button class="btn sm" onclick="joinRoom(${js(r)})">${I("users",14)}${_t("Rejoindre l'écoute")}</button>`:""}<span class="a">${relTime(m.created)}</span></div>`;
-}
+// Lire le son qu'un ami écoute (profil, salon)
 function dmPlay(t){ const id=roomTrack(t); save(); render(); play([id],0); }
-async function openDM(name){
-  if(!ME) return openAuth();
-  clearInterval(DM.timer); DM={name,last:"",timer:0,list:[]};
-  openGen("@"+name,`<div class="skel" style="height:160px"></div>`);
-  let d; try{ d=await api("/api/dm/"+encodeURIComponent(name)); }catch(e){ return $("#genb").innerHTML=`<p class="a">${esc(e.message)}</p>`; }
-  if(DM.name!==name) return;
-  DM.list=d.messages; DM.last=(d.messages.at(-1)||{}).created||"";
-  $("#genb").innerHTML=`<div class="dm">${d.user.np?`<button class="dm-np" onclick='dmPlay(${esc(JSON.stringify(d.user.np))})'>🎧 ${_t("Écoute « {0} »",esc(d.user.np.title))}</button>`:""}
-    <div class="dm-list" id="dm-list">${d.messages.map(dmMsgHTML).join("")||`<p class="a">${_t("Dis bonjour 👋")}</p>`}</div>
-    ${d.friends&&!d.blocked?`<form class="cm-f" onsubmit="dmSend(event)"><input id="dm-in" maxlength="1000" placeholder="${_t("Écris à @{0}…",esc(name))}" autocomplete="off"><button class="btn sm">${_t("Envoyer")}</button></form>
-      <div class="chips" style="margin-top:8px">${curT()&&!isProviderTrack(curT())?`<button class="chip" onclick="dmShareCur()">${I("music",14)} ${_t("Envoyer le son en cours")}</button>`:""}<button class="chip" onclick="roomInvite(${js(name)})">${I("users",14)} ${_t("Écouter ensemble")}</button></div>`
-      :`<p class="a">${_t("Vous devez être amis pour vous écrire.")}</p>`}</div>`;
-  const l=$("#dm-list"); l.scrollTop=l.scrollHeight; dmLoad();
-  DM.timer=setInterval(dmPoll,4000);
-}
-async function dmPoll(){
-  if($("#gen").hidden||!$("#dm-list")||!DM.name){ clearInterval(DM.timer); return; }
-  if(document.hidden) return;
-  try{ const d=await api("/api/dm/"+encodeURIComponent(DM.name)+"?after="+encodeURIComponent(DM.last)); dmAdd(d.messages); }catch(e){}
-}
-function dmAdd(ms){
-  const l=$("#dm-list"); if(!l||!ms.length) return;
-  ms=ms.filter(m=>!DM.list.some(x=>x.id===m.id)); if(!ms.length) return;
-  if(!DM.list.length) l.innerHTML="";
-  DM.list.push(...ms); DM.last=ms.at(-1).created; l.insertAdjacentHTML("beforeend",ms.map(dmMsgHTML).join("")); l.scrollTop=l.scrollHeight;
-}
-async function dmSend(ev,extra){
-  ev&&ev.preventDefault(); const inp=$("#dm-in"), v=(inp?.value||"").trim(); if(!v&&!extra) return;
-  try{ const d=await api("/api/dm/"+encodeURIComponent(DM.name),{method:"POST",body:Object.assign({body:v},extra||{})}); if(inp&&!extra) inp.value=""; dmAdd([d.message]); sfx("pop"); }
-  catch(x){ toast(x.message,{type:"err"}); }
-}
 const shareable=t=>t&&{url:t.url,title:t.title,author:t.author,cover:/^https:\/\//.test(t.cover||"")?t.cover:"",remote:/^(https:\/\/|\/api\/media\/audio\/)/.test(t.remote||"")?t.remote:"",duration:Math.round(t.duration||0)};
-function dmShareCur(){ const t=curT(); if(t) dmSend(null,{track:shareable(t)}); }
-async function sendToFriend(id){
-  const t=S.tracks.find(x=>x.id===id); if(!t) return; if(!ME) return openAuth();
-  let fr=[]; try{ fr=(await api("/api/social/friends")).friends||[]; }catch(e){}
-  if(!fr.length) return toast(_t("Ajoute des amis pour leur envoyer des sons"));
-  showOptions(_t("Envoyer à un ami"),fr.slice(0,30).map(u=>({l:"@"+u.username,i:"user",fn:async()=>{ try{ await api("/api/dm/"+encodeURIComponent(u.username),{method:"POST",body:{track:shareable(t)}}); toast(_t("Envoyé à @{0}",u.username),{type:"ok"}); }catch(x){ toast(x.message,{type:"err"}); } }})));
-}
 // ── « Écoute en ce moment » (visible sur le profil et dans les messages, désactivable)
 let NPK="", NPAT=0, NPPT=0;
 function npPush(){
@@ -5891,7 +5981,7 @@ function roomHTML(){
   const r=ROOM, link=location.origin+"/?room="+r.code;
   return `<div class="room"><p class="a">${r.host?_t("Tu es l'hôte : ce que tu écoutes est joué chez tout le monde, au même moment."):_t("Tu écoutes avec @{0} : sa musique est jouée chez toi au même moment.",esc(r.host_name))}</p>
     <div class="room-code">${esc(r.code)}</div>
-    <div class="chips"><button class="chip" onclick="shareLink(${js(link)},${js(_t("Écoute avec moi sur TIKWAVE"))})">${I("share",14)} ${_t("Partager le lien")}</button>${r.host?`<button class="chip" onclick="roomInvitePick()">${I("chat",14)} ${_t("Inviter un ami")}</button>`:""}</div>
+    <div class="chips"><button class="chip" onclick="shareLink(${js(link)},${js(_t("Écoute avec moi sur TIKWAVE"))})">${I("share",14)} ${_t("Partager le lien")}</button></div>
     ${r.track?`<p>🎵 <b>${esc(r.track.title)}</b> <span class="a">${esc(r.track.author||"")}</span></p>`:`<p class="a">${_t("Lance un son pour commencer.")}</p>`}
     <h4>${_t("Dans le salon ({0})",r.members.length)}</h4><div class="room-m">${r.members.map(u=>`<span title="@${esc(u.username)}">${avatarHTML(u,34)}</span>`).join("")}</div>
     <button class="btn alt sm" onclick="leaveRoom()">${r.host?_t("Fermer le salon"):_t("Quitter le salon")}</button></div>`;
@@ -5901,15 +5991,6 @@ async function startRoom(){
   if(!ME) return openAuth();
   try{ ROOM=await api("/api/rooms",{method:"POST"}); }catch(e){ return toast(e.message,{type:"err"}); }
   roomTick(); roomPush(); openRoom(); roomPill();
-}
-async function roomInvite(name){
-  if(!ROOM||!ROOM.host) await startRoom(); if(!ROOM) return;
-  try{ await api("/api/dm/"+encodeURIComponent(name),{method:"POST",body:{room:ROOM.code}}); toast(_t("Invitation envoyée à @{0}",name),{type:"ok"}); }catch(x){ toast(x.message,{type:"err"}); }
-}
-async function roomInvitePick(){
-  let fr=[]; try{ fr=(await api("/api/social/friends")).friends||[]; }catch(e){}
-  if(!fr.length) return toast(_t("Ajoute des amis pour les inviter"));
-  showOptions(_t("Inviter un ami"),fr.slice(0,30).map(u=>({l:"@"+u.username,i:"user",fn:()=>roomInvite(u.username)})));
 }
 async function joinRoom(code){
   if(!ME){ localStorage.setItem("tkroom",code); return openAuth(); }
@@ -5941,6 +6022,27 @@ function roomFollow(force){
   if(au.src&&Math.abs((au.currentTime||0)-r.pos)>2.2) au.currentTime=r.pos;
 }
 // ── Classement de la semaine
+// Saison : 20 paliers gagnés en écoutant et en finissant les quêtes ; piste gratuite + piste Wave
+async function openSeason(){
+  if(!ME) return openAuth();
+  openGen(_t("Saison"),`<div class="skel" style="height:240px"></div>`);
+  let d; try{ d=await api("/api/season"); }catch(e){ return $("#genb").innerHTML=`<p class="a">${esc(e.message)}</p>`; }
+  const pct=Math.min(100,(d.xp%d.step)/d.step*100), end=new Date(d.end+"T00:00:00").toLocaleDateString(LOC,{day:"numeric",month:"long"});
+  const cell=(t,k)=>{ const ok=d.tier>=t.n, got=t["got_"+k], lock=k==="wave"&&!d.wave;
+    return `<button class="ss-c ${k}${got?" got":ok&&!lock?" ready":""}" ${got||!ok||lock||!d.open?"disabled":""} onclick="seasonClaim(${t.n},'${k}',this)">❄ ${t[k]}${got?" ✓":lock?" 🔒":""}</button>`; };
+  $("#genb").innerHTML=`<div class="ss"><div class="ss-h"><b>${esc(d.name)}</b><span class="a">${d.open?_t("Jusqu'au {0}",end):_t("La saison est terminée")}</span></div>
+    <p class="a">${_t("Gagne des points en écoutant (1 par minute) et en récupérant tes quêtes (30 chacune). Chaque palier donne des crédits.")}</p>
+    <div class="ss-lv"><span>${_t("Palier {0}",d.tier)}</span><div class="ss-bar"><i style="width:${d.tier>=d.tiers.length?100:pct}%"></i></div><span class="a">${d.xp} ${_t("points")}</span></div>
+    <div class="ss-rows"><div class="ss-lab"><span>${_t("Gratuit")}</span><span>${waveMark(18)} Wave</span></div><div class="ss-scroll">${d.tiers.map(t=>`<div class="ss-col${d.tier>=t.n?" on":""}"><span class="ss-n">${t.n}</span>${cell(t,"free")}${cell(t,"wave")}</div>`).join("")}</div></div>
+    ${!d.wave&&PAYWALL?`<button class="btn alt sm" onclick="closeSh('gen');openPremium()">${_t("Débloquer la piste Wave")}</button>`:""}</div>`;
+  const cur=$(".ss-col.on:last-of-type")||[...$$(".ss-col.on")].pop(); cur?.scrollIntoView({inline:"center",block:"nearest"});
+}
+async function seasonClaim(n,k,b){
+  b.disabled=true;
+  try{ const d=await api("/api/season/claim",{method:"POST",body:{tier:n,track:k}}); ME.credits=(ME.credits||0)+d.granted; if(XMAS) XMAS.credits=ME.credits;
+    sfx("success"); b.classList.add("got"); b.classList.remove("ready"); b.textContent="❄ "+d.granted+" ✓"; toast(_t("+{0} crédits de saison",d.granted),{type:"ok"}); }
+  catch(e){ toast(e.message,{type:"err"}); b.disabled=false; }
+}
 async function openLeaderboard(){
   openGen(_t("Classement de la semaine"),`<div class="skel" style="height:200px"></div>`);
   let d; try{ d=await api("/api/leaderboard"); }catch(e){ return $("#genb").innerHTML=`<p class="a">${esc(e.message)}</p>`; }
@@ -6004,19 +6106,44 @@ async function npTint(u){                         // profil : la couleur suit la
   if(c&&box&&pubData===u){ box.style.setProperty("--ac",c); box.style.setProperty("--act",c); box.style.setProperty("--on",lum(c)>.42?"#0b0b0f":"#fff"); box.classList.add("np-tint"); }
 }
 const pubTab=u=>PUBTAB||((u.posts||[]).length?"sons":"pls");
-async function setProfileMusic(pid){ try{ const d=await api("/api/auth/me",{method:"PATCH",body:{pmusic:pid}}); ME.pmusic=d.pmusic; toast(pid?_t("Son du profil choisi"):_t("Son du profil retiré"),{type:"ok"}); if(pubData&&ME.id===pubData.id) viewUser(ME.username); }catch(e){ toast(e.message,{type:"err"}); } }
+async function setProfileMusic(pid){ try{ const d=await api("/api/auth/me",{method:"PATCH",body:{pmusic:pid}}); ME.pmusic=d.pmusic; toast(pid?_t("Son épinglé en haut de ton profil"):_t("Épingle retirée"),{type:"ok"}); if(pubData&&ME.id===pubData.id) viewUser(ME.username); }catch(e){ toast(e.message,{type:"err"}); } }
 function renderPubProfile(){
-  const u=pubData, mine=ME&&ME.id===u.id; setTimeout(()=>npTint(u),0);
+  const u=pubData, mine=ME&&ME.id===u.id; setTimeout(()=>{ npTint(u); if(pubTab(u)==="gb") gbLoad(u.username); },0);
   $("#pub-view").innerHTML=`<a class="ib back" href="#decouvrir">${I("back",16)} ${_t("Explorer")}</a>
     ${profCard(u,{badge:PAYWALL&&u.premium?pBadge(u):"",
       meta:`<button class="ib" onclick="socialList(${js(u.username)},'followers')"><b>${u.followers||0}</b> ${_t("abonnés")}</button> · <button class="ib" onclick="socialList(${js(u.username)},'following')"><b>${u.following||0}</b> ${_t("abonnements")}</button> · <b>${u.friends||0}</b> ${_t("amis")}<br>${plural(u.playlists.length,"playlist publique")} · ${I("heart",12)} ${_t("{0} j'aime{1}",u.likes,u.created?` · ${_t("depuis {0}",new Date(u.created.replace(" ","T")+"Z").toLocaleDateString(LOC,{month:"long",year:"numeric"}))}`:"")}`,
-      actions:`${mine?`<button class="btn alt sm" onclick="openCustom('profil')">${I("palette",16)}${_t("Personnaliser")}</button>`:socialButtons(u)}${!mine&&u.relation&&u.relation.friend==="friends"?`<button class="btn alt sm" onclick="openDM(${js(u.username)})">${I("chat",16)}${_t("Message")}</button>`:""}<button class="btn alt sm" onclick="shareLink(location.origin+'/@'+encodeURIComponent(${js(u.username)}),'@'+${js(u.username)})">${I("share",16)}${_t("Partager")}</button>`})}
+      actions:`${mine?`<button class="btn alt sm" onclick="openCustom('profil')">${I("palette",16)}${_t("Personnaliser")}</button>`:socialButtons(u)}<button class="btn alt sm" onclick="shareLink(location.origin+'/@'+encodeURIComponent(${js(u.username)}),'@'+${js(u.username)})">${I("share",16)}${_t("Partager")}</button>`})}
     ${u.np?`<button class="np-live" onclick='dmPlay(${esc(JSON.stringify(u.np))})'><span class="np-dot"></span>${_t("Écoute en ce moment")} <b>${esc(u.np.title)}</b>${u.np.author?` · ${esc(u.np.author)}`:""}</button>`:""}
-    ${u.pmusic?`<div class="pm-card gcard">${cover({id:"x",title:u.pmusic.title,cover:u.pmusic.cover})}<div class="m"><span class="eyebrow">${_t("Son du profil")}</span><div class="t ell">${esc(u.pmusic.title)}</div></div><button class="btn sm" onclick="playPost(${(u.posts||[]).findIndex(p=>p.id===u.pmusic.id)},'U')">${I("play",14)}${_t("Écouter")}</button></div>`:""}
-    <div class="pzc pub-tabs"><button class="chip ${pubTab(u)==="sons"?"on":""}" onclick="PUBTAB='sons';renderPubProfile()">${_t("Sons publiés")} · ${(u.posts||[]).length}</button><button class="chip ${pubTab(u)==="pls"?"on":""}" onclick="PUBTAB='pls';renderPubProfile()">${_t("Playlists")} · ${u.playlists.length}</button></div>
-    ${pubTab(u)==="sons"?((u.posts||[]).length?`<div class="list">${u.posts.map((p,i)=>postRow(p,i,"U")).join("")}</div>${mine?`<p class="a" style="margin-top:10px">${_t("Astuce : ouvre le menu ⋯ d'un de tes sons publiés pour en faire le son de ton profil.")}</p>`:""}`:bigEmpty("music",mine?_t("Tu n'as encore rien publié"):_t("Aucun son publié"),mine?_t("Dans ta bibliothèque, ouvre le menu d'un son et choisis « Publier ce son »."):_t("Reviens plus tard !"))):u.playlists.length?`<div class="pls">${u.playlists.map(pubCard).join("")}</div>`:bigEmpty("queue",mine?_t("Tu n'as pas encore de playlist publique"):_t("Pas encore de playlist publique"),mine?_t("Ouvre une playlist et active « Publique » pour la partager ici."):_t("Reviens plus tard !"),mine?`<a class="btn" href="#playlists">${_t("Mes playlists")}</a>`:"")}`;
+    ${u.pmusic?`<div class="pm-card gcard">${cover({id:"x",title:u.pmusic.title,cover:u.pmusic.cover})}<div class="m"><span class="eyebrow">📌 ${_t("Épinglé")}</span><div class="t ell">${esc(u.pmusic.title)}</div></div><button class="btn sm" onclick="playPost(${(u.posts||[]).findIndex(p=>p.id===u.pmusic.id)},'U')">${I("play",14)}${_t("Écouter")}</button></div>`:""}
+    ${(u.wish||[]).length?`<div class="wish gcard"><span class="eyebrow">🎁 ${_t("Liste de souhaits")}</span><div class="chips">${u.wish.map(id=>`<span class="chip">${esc(wishName(id))}${!mine&&ME?`<button class="lnk" onclick="openGift('${XMAS.packs?.[id]?"pack":"item"}','${esc(id)}');giftTo(${esc(JSON.stringify({id:u.id,username:u.username,color:u.color,avatar:u.avatar,pic:u.pic}))})" aria-label="${_t("Offrir")}">${I("gift",14)}</button>`:mine?`<button class="lnk" onclick="wishToggle('${esc(id)}')" aria-label="${_t("Retirer")}">${I("x",12)}</button>`:""}</span>`).join("")}</div></div>`:""}
+    <div class="pzc pub-tabs"><button class="chip ${pubTab(u)==="sons"?"on":""}" onclick="PUBTAB='sons';renderPubProfile()">${_t("Sons publiés")} · ${(u.posts||[]).length}</button><button class="chip ${pubTab(u)==="pls"?"on":""}" onclick="PUBTAB='pls';renderPubProfile()">${_t("Playlists")} · ${u.playlists.length}</button><button class="chip ${pubTab(u)==="gb"?"on":""}" onclick="PUBTAB='gb';renderPubProfile()">${_t("Livre d'or")}</button></div>
+    ${pubTab(u)==="gb"?`<div id="gb-box"><div class="skel" style="height:120px"></div></div>`:pubTab(u)==="sons"?((u.posts||[]).length?`<div class="list">${u.posts.map((p,i)=>postRow(p,i,"U")).join("")}</div>${mine?`<p class="a" style="margin-top:10px">${_t("Astuce : ouvre le menu ⋯ d'un de tes sons publiés pour l'épingler en haut de ton profil.")}</p>`:""}`:bigEmpty("music",mine?_t("Tu n'as encore rien publié"):_t("Aucun son publié"),mine?_t("Dans ta bibliothèque, ouvre le menu d'un son et choisis « Publier ce son »."):_t("Reviens plus tard !"))):u.playlists.length?`<div class="pls">${u.playlists.map(pubCard).join("")}</div>`:bigEmpty("queue",mine?_t("Tu n'as pas encore de playlist publique"):_t("Pas encore de playlist publique"),mine?_t("Ouvre une playlist et active « Publique » pour la partager ici."):_t("Reviens plus tard !"),mine?`<a class="btn" href="#playlists">${_t("Mes playlists")}</a>`:"")}`;
 }
 // ── Abonnements, amis, blocage (tout est vérifié par le serveur)
+// Livre d'or : petits mots laissés sur un profil (200 caractères, 100 mots gardés)
+async function gbLoad(name){
+  const box=$("#gb-box"); if(!box) return; let d;
+  try{ d=await api("/api/users/"+encodeURIComponent(name)+"/guestbook"); }catch(e){ box.innerHTML=`<p class="a">${esc(e.message)}</p>`; return; }
+  const mine=ME&&ME.username===name;
+  box.innerHTML=`${ME&&(!d.off||mine)?`<form class="cm-f" onsubmit="gbSend(event,${js(name)})"><input id="gb-in" maxlength="200" placeholder="${_t("Laisse un petit mot à @{0}…",esc(name))}" autocomplete="off"><button class="btn sm">${_t("Envoyer")}</button></form>`:d.off?`<p class="a">${_t("Ce livre d'or est fermé.")}</p>`:""}
+    ${mine?`<label class="cz-row" style="margin:6px 0 10px"><span>${_t("Fermer mon livre d'or")}</span><input type="checkbox" ${d.off?"checked":""} onchange="setSocialPref('gb_off',this.checked).then(()=>gbLoad(${js(name)}))"></label>`:""}
+    <div class="list">${d.entries.map(e=>`<div class="row notif">${avatarHTML(e.user,34)}<span style="flex:1;min-width:0"><b>@${esc(e.user.username)}</b> <span class="a" style="font-size:12px">${relTime(e.created)}</span><span style="display:block">${esc(e.body)}</span></span>${e.can_delete?`<button class="icon-btn sm" onclick="gbDel(${js(e.id)},${js(name)})" aria-label="${_t("Supprimer")}">${I("x",14)}</button>`:""}</div>`).join("")||`<p class="a">${_t("Personne n'a encore écrit ici. Sois le premier !")}</p>`}</div>`;
+}
+async function gbSend(ev,name){
+  ev.preventDefault(); const inp=$("#gb-in"), v=(inp.value||"").trim(); if(!v) return;
+  try{ await api("/api/users/"+encodeURIComponent(name)+"/guestbook",{method:"POST",body:{body:v}}); sfx("pop"); gbLoad(name); }catch(e){ toast(e.message,{type:"err"}); }
+}
+async function gbDel(id,name){ try{ await api("/api/guestbook/"+encodeURIComponent(id),{method:"DELETE"}); gbLoad(name); }catch(e){ toast(e.message,{type:"err"}); } }
+// Liste de souhaits : objets et packs de la boutique que tes amis peuvent t'offrir
+function wishName(id){ if(XMAS.packs?.[id]) return XMAS.packs[id].name||id; const [k,v]=id.split(/:(.*)/); try{ return xmLabel(k,v)||id; }catch(e){ return id; } }
+async function wishToggle(id){
+  if(!ME) return openAuth(); const w=new Set(ME.wish||[]); const on=!w.has(id); on?w.add(id):w.delete(id);
+  try{ const d=await api("/api/auth/me",{method:"PATCH",body:{wish:[...w]}}); ME.wish=d.wish||[...w]; xmDraw(1); if(pubData&&pubData.username===ME.username){ pubData.wish=ME.wish; renderPubProfile(); }
+    toast(on?_t("Ajouté à ta liste de souhaits : tes amis la voient sur ton profil"):_t("Retiré de ta liste de souhaits"),{type:"ok"}); }
+  catch(e){ toast(e.message,{type:"err"}); }
+}
+const wishBtn=id=>ME&&!XMAS.owned.has(id)?`<button class="icon-btn ring sm gf-btn${(ME.wish||[]).includes(id)?" on":""}" onclick="wishToggle('${id}')" aria-pressed="${(ME.wish||[]).includes(id)}" aria-label="${_t("Liste de souhaits")}" title="${_t("Liste de souhaits")}">${I("heart",16)}</button>`:"";
+function giftTo(u){ if(GIFT){ GIFT.to=u; giftDraw(); } }
 function socialButtons(u){
   if(!ME) return `<button class="btn sm" onclick="openAuth('login')">${_t("Suivre")}</button>`;
   const r=u.relation||{};
@@ -6057,17 +6184,39 @@ async function notifLoad(){
 async function openNotifs(){
   await notifLoad();
   let fr={received:[]}; try{ fr=await api("/api/social/friends"); }catch(e){}
-  const label={follow:_t("te suit maintenant"),friend_request:_t("t'a envoyé une demande d'ami"),friend_accept:_t("a accepté ta demande d'ami"),post:_t("a publié un son"),gift:_t("t'a envoyé un cadeau 🎁"),gift_thanks:_t("te remercie pour ton cadeau 💌"),comment:_t("a commenté ton son"),mention:_t("t'a mentionné dans un commentaire"),referral:_t("parrainage : +200 crédits pour toi 🤝")};
+  const label={follow:_t("te suit maintenant"),friend_request:_t("t'a envoyé une demande d'ami"),friend_accept:_t("a accepté ta demande d'ami"),post:_t("a publié un son"),gift:_t("t'a envoyé un cadeau 🎁"),gift_thanks:_t("te remercie pour ton cadeau 💌"),comment:_t("a commenté ton son"),pl_add:_t("a proposé un son dans ta playlist"),guestbook:_t("a écrit dans ton livre d'or"),mention:_t("t'a mentionné dans un commentaire"),referral:_t("parrainage : +200 crédits pour toi 🤝")};
   openGen(_t("Notifications"),`${fr.received.length?`<h4>${_t("Demandes d'amis")}</h4><div class="list">${fr.received.map(u=>`<div class="row notif">${avatarHTML(u,36)}<b>@${esc(u.username)}</b><span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" onclick="socialDo(${js(u.username)},'friends','POST');closeSh('gen')">${_t("Accepter")}</button><button class="btn alt sm" onclick="socialDo(${js(u.username)},'friends','DELETE');closeSh('gen')">${_t("Refuser")}</button></span></div>`).join("")}</div>`:""}
-    ${NOTIF.items.length?`<div class="list">${NOTIF.items.map(n=>`<button class="row notif${n.seen?"":" new"}" onclick="closeSh('gen');${n.kind==="post"?"location.hash='decouvrir'":n.kind==="gift"?"giftCheck(1)":n.kind==="wave_credits"?"openPremium()":n.kind==="shop_refund"?"location.hash='boutique'":n.kind==="comment"||n.kind==="mention"?`openPostById(${js(n.ref)})`:`viewUser(${js(n.user.username)})`}">${n.kind==="wave_credits"?`${waveMark(36)}<span><b>${_t("+1 000 crédits Wave")}</b> ${_t("pour ton mois d'abonnement")}</span>`:n.kind==="shop_refund"?`${waveMark(36)}<span><b>${_t("+{0} crédits remboursés",(+String(n.ref||"").split(":")[1]||0).toLocaleString(LOC))}</b> ${_t("des packs retirés de la boutique")}</span>`:`${avatarHTML(n.user,36)}<span><b>@${esc(n.user.username)}</b> ${label[n.kind]||""}</span>`}</button>`).join("")}</div>`:`<p class="sub">${_t("Aucune notification pour l'instant.")}</p>`}`);
+    ${NOTIF.items.length?`<div class="list">${NOTIF.items.map(n=>`<button class="row notif${n.seen?"":" new"}" onclick="closeSh('gen');${n.kind==="post"?"location.hash='decouvrir'":n.kind==="gift"?"giftCheck(1)":n.kind==="wave_credits"?"openPremium()":n.kind==="shop_refund"?"location.hash='boutique'":n.kind==="pl_add"?"location.hash='playlists'":n.kind==="guestbook"?`viewUser(${js(ME?.username||"")});PUBTAB='gb'`:n.kind==="comment"||n.kind==="mention"?`openPostById(${js(n.ref)})`:`viewUser(${js(n.user.username)})`}">${n.kind==="wave_credits"?`${waveMark(36)}<span><b>${_t("+1 000 crédits Wave")}</b> ${_t("pour ton mois d'abonnement")}</span>`:n.kind==="shop_refund"?`${waveMark(36)}<span><b>${_t("+{0} crédits remboursés",(+String(n.ref||"").split(":")[1]||0).toLocaleString(LOC))}</b> ${_t("des packs retirés de la boutique")}</span>`:`${avatarHTML(n.user,36)}<span><b>@${esc(n.user.username)}</b> ${label[n.kind]||""}</span>`}</button>`).join("")}</div>`:`<p class="sub">${_t("Aucune notification pour l'instant.")}</p>`}`);
   if(NOTIF.unread){ try{ await api("/api/notifications/read",{method:"POST"}); }catch(e){} NOTIF.unread=0; const b=$("#header-bell"); if(b) b.dataset.n=""; }
 }
-setInterval(()=>{ if(!document.hidden){ notifLoad(); dmLoad(); } },120000);
+setInterval(()=>{ if(!document.hidden){ notifLoad(); } },120000);
 async function viewPublicPl(id){
   location.hash="user-profile"; const el=$("#pub-view"), g=++PUBGEN;
   el.innerHTML=`<div class="skel" style="height:240px;margin-bottom:24px"></div><div class="skel" style="height:300px"></div>`;
   try{ const d=await api("/api/playlists/"+encodeURIComponent(id)); if(g!==PUBGEN) return; PUBPL=d; renderPubPl(); }
   catch(e){ if(g===PUBGEN) el.innerHTML=bigEmpty("queue",_t("Playlist introuvable"),_t("Elle a peut-être été supprimée ou rendue privée."),`<a class="btn" href="#decouvrir">${_t("Retour à Explorer")}</a>`); }
+}
+// Playlist collaborative : les amis du propriétaire proposent des sons, rangés dans sa playlist à sa prochaine ouverture
+async function setCollab(p,on){
+  try{ await api("/api/playlists/"+p.pubId+"/collab",{method:"POST",body:{on}}); p.collab=on; save(); render();
+    toast(on?_t("Tes amis peuvent maintenant proposer des sons dans « {0} »",p.name):_t("Playlist plus collaborative"),{type:"ok"}); }
+  catch(e){ toast(e.message,{type:"err"}); }
+}
+function collabPick(){
+  const ts=libT().filter(t=>t.url&&!isProviderTrack(t)).sort((a,b)=>(b.last||b.added||0)-(a.last||a.added||0)).slice(0,40);
+  if(!ts.length) return toast(_t("Ajoute d'abord des sons à ta bibliothèque"));
+  showOptions(_t("Proposer un son"),ts.map(t=>({l:t.title,i:"music",fn:async()=>{
+    try{ await api("/api/playlists/"+PUBPL.id+"/add",{method:"POST",body:{track:shareable(t)}}); toast(_t("Proposé à @{0} : il arrive dans sa playlist",PUBPL.username),{type:"ok"}); sfx("pop"); }
+    catch(e){ toast(e.message,{type:"err"}); } }})));
+}
+async function collabPull(){
+  if(!ME) return; let d; try{ d=await api("/api/me/playlist-adds"); }catch(e){ return; }
+  const done=[]; let n=0;
+  for(const a of d.adds||[]){ const p=S.pls.find(x=>x.pubId===a.playlist);
+    if(p){ const id=roomTrack(a.track); delete S.tracks.find(t=>t.id===id)?.tmp; if(!p.ids.includes(id)){ p.ids.push(id); n++; } touchPl(p); }
+    done.push(a.id); }
+  if(done.length){ save(); render(); api("/api/me/playlist-adds/ack",{method:"POST",body:{ids:done}}).catch(()=>{}); }
+  if(n) toast(_t("{0} ajouté(s) par tes amis dans tes playlists collaboratives",plural(n,"son")),{type:"ok"});
 }
 function renderPubPl(){
   const p=PUBPL, tot=p.tracks.reduce((s,t)=>s+(t.duration||0),0), have=S.pls.find(x=>x.srcId===p.id);
@@ -6076,6 +6225,7 @@ function renderPubPl(){
       <p class="a"><a href="#" class="by" onclick="viewUser(${js(p.username)});return false">${avatarHTML(p,22)}<span>@${esc(p.username)}</span></a> · ${plural(p.tracks.length,"son")}${tot?" · "+fmtLen(tot):""}</p>
       <div class="pl-btns"><button class="btn" onclick="playPublic(0)" ${p.tracks.length?"":"disabled"}>${I("play",16)}${_t("Écouter")}</button>
         ${p.mine?`<a class="btn alt" href="#playlists">${_t("C'est ta playlist")}</a>`:`<button class="btn alt" onclick="importPublic()">${have?`${I("check",16)}${_t("Dans tes playlists")}`:`${I("plus",16)}${_t("Ajouter à mes playlists")}`}</button>`}
+        ${p.can_add?`<button class="btn alt" onclick="collabPick()">${I("plus",16)}${_t("Proposer un son")}</button>`:""}
         <button class="chip ${p.liked?"on":""}" onclick="likePl()" aria-label="${_t("J'aime")}">${I("heart",16)} ${p.likes}</button>
         <button class="icon-btn ring" onclick="shareLink(location.origin+'/?pl='+${js(p.id)},${js(p.name)})" aria-label="${_t("Partager")}">${I("share",18)}</button></div></div></div>
     <div class="list">${p.tracks.map((t,i)=>{ const loc=S.tracks.find(x=>x.url===t.url); const tt=loc||{id:"x"+i,title:t.title,author:t.author,cover:t.cover}; return `<div class="row" ${loc?`data-id="${loc.id}"`:""}><span class="a" style="width:24px;text-align:center">${i+1}</span>${cover(tt)}<div class="m" onclick="playPublic(${i})"><div class="t">${esc(t.title)}</div><div class="a ell">${esc(t.author||"")}${loc&&loc.local?` · <span style="color:var(--ok)">${_t("dans ta bibliothèque")}</span>`:""}</div></div>${t.duration?`<span class="a dur2">${fm(t.duration)}</span>`:""}<span class="tl"><button class="icon-btn sm ${t.liked?"liked":""}" onclick="likeTrack(${i})" aria-label="${_t("J'aime ce son")}">${I("heart",16)}</button><span class="tl-n">${t.likes||0}</span></span><button class="icon-btn sm" onclick="playPublic(${i})" aria-label="${_t("Écouter")}">${I("play",16)}</button></div>`; }).join("")}</div>`;

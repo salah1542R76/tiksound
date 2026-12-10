@@ -2,6 +2,7 @@
 statut « écoute en ce moment », écoute ensemble (salons), classement de la semaine, bonus de connexion et parrainage.
 Tout est vérifié côté serveur ; jamais d'e-mail renvoyé."""
 import json
+import os
 import re
 import secrets
 import threading
@@ -16,20 +17,37 @@ DDL = (
     "CREATE INDEX IF NOT EXISTS ix_comments_post ON post_comments (post_id, created)",
     """CREATE TABLE IF NOT EXISTS post_reactions (
         post_id TEXT NOT NULL, user_id TEXT NOT NULL, emoji TEXT NOT NULL, created TEXT, PRIMARY KEY (post_id, user_id, emoji))""",
-    """CREATE TABLE IF NOT EXISTS dms (
-        id TEXT PRIMARY KEY, sender TEXT NOT NULL, recipient TEXT NOT NULL, body TEXT DEFAULT '', att TEXT DEFAULT '',
-        created TEXT, seen INTEGER DEFAULT 0)""",
-    "CREATE INDEX IF NOT EXISTS ix_dms_pair ON dms (sender, recipient, created)",
-    "CREATE INDEX IF NOT EXISTS ix_dms_unread ON dms (recipient, seen)",
+    # saison : paliers récupérés (piste gratuite « free » ou piste Wave « wave »)
+    """CREATE TABLE IF NOT EXISTS season_claims (
+        user_id TEXT NOT NULL, season TEXT NOT NULL, tier INTEGER NOT NULL, track TEXT NOT NULL, created TEXT,
+        PRIMARY KEY (user_id, season, tier, track))""",
+    # livre d'or du profil (100 mots au plus par profil, les plus anciens partent)
+    """CREATE TABLE IF NOT EXISTS guestbook (
+        id TEXT PRIMARY KEY, owner TEXT NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL, created TEXT)""",
+    "CREATE INDEX IF NOT EXISTS ix_gb_owner ON guestbook (owner, created)",
+    # playlist collaborative : une ligne = les amis du propriétaire peuvent proposer des sons
+    "CREATE TABLE IF NOT EXISTS playlist_collab (playlist_id TEXT PRIMARY KEY, owner TEXT NOT NULL)",
+    # sons proposés, en attente que l'appli du propriétaire les range dans sa playlist (sinon sa synchro les écraserait)
+    """CREATE TABLE IF NOT EXISTS playlist_adds (
+        id TEXT PRIMARY KEY, playlist_id TEXT NOT NULL, owner TEXT NOT NULL, user_id TEXT NOT NULL, track TEXT NOT NULL, created TEXT)""",
+    "CREATE INDEX IF NOT EXISTS ix_pladds_owner ON playlist_adds (owner)",
 )
 # colonnes ajoutées à users (migration additive faite par server.init_db)
-USER_COLS = [("np", "TEXT DEFAULT ''"), ("np_at", "BIGINT DEFAULT 0"), ("np_off", "INTEGER DEFAULT 0"), ("lb_off", "INTEGER DEFAULT 0"),
+USER_COLS = [("wish", "TEXT DEFAULT ''"), ("gb_off", "INTEGER DEFAULT 0"), ("np", "TEXT DEFAULT ''"), ("np_at", "BIGINT DEFAULT 0"), ("np_off", "INTEGER DEFAULT 0"), ("lb_off", "INTEGER DEFAULT 0"),
              ("daily_last", "TEXT DEFAULT ''"), ("daily_streak", "INTEGER DEFAULT 0"),
              ("ref_by", "TEXT DEFAULT ''"), ("ref_paid", "INTEGER DEFAULT 0"), ("pmusic", "TEXT DEFAULT ''")]
 EMOJIS = ("🔥", "😍", "😂", "😮", "😢", "👏")
 MENTION_RE = re.compile(r"(?<![\w@])@([A-Za-z0-9_.\-]{2,30})")
 NP_TTL = 600                 # « écoute en ce moment » oublié après 10 min sans nouvelle
 ROOM_TTL = 2 * 3600          # salon fermé après 2 h sans activité de l'hôte
+# Saison : 8 semaines, 20 paliers de 100 points. Points = minutes d'écoute comptées pour les quêtes + 30 par quête récupérée
+# (rien de nouveau n'est enregistré). Récompenses en crédits : piste gratuite pour tous, piste Wave en plus pour les abonnés.
+SEASON = {"id": os.environ.get("SEASON_ID", "hiver-2027"), "name": os.environ.get("SEASON_NAME", "Saison Hiver"),
+          "start": os.environ.get("SEASON_START", "2026-12-14"), "end": os.environ.get("SEASON_END", "2027-02-08")}
+SEASON_TIERS, SEASON_STEP = 20, 100
+SEASON_FREE = lambda n: 50 if n % 5 == 0 else 20
+SEASON_WAVE = lambda n: 400 if n == SEASON_TIERS else 100 if n % 5 == 0 else 40
+
 REF_BONUS, REF_MAX, REF_MINUTES = 200, 20, 30
 
 
@@ -65,17 +83,13 @@ def clean_track(t, ok_url):
 
 
 def register_community(app, *, engine, q, q1, x, err, require_auth, current_user, limited, user_card, card_cols,
-                       notify, blocked_between, ok_url, grant, paris_day, week_bounds):
+                       notify, blocked_between, ok_url, grant, paris_day, week_bounds, premium_of=lambda uid: False):
     def me():
         u, e = require_auth()
         return (u["sub"], None) if not e else (None, e)
 
     def user_by_name(name):
         return q1("SELECT * FROM users WHERE lower(username)=:u", u=str(name or "").lower())
-
-    def are_friends(a, b):
-        return bool(q1("SELECT 1 FROM friendships WHERE state='friends' AND ((requester=:a AND addressee=:b) OR (requester=:b AND addressee=:a))",
-                       a=a, b=b))
 
     # ── Commentaires, réactions, mentions ────────────────────────────────────
     def extras(post_ids, uid):
@@ -179,95 +193,6 @@ def register_community(app, *, engine, q, q1, x, err, require_auth, current_user
             except Exception:
                 pass
         return jsonify(extras([pid], uid)[pid])
-
-    # ── Messages privés (entre amis seulement) ───────────────────────────────
-    def dm_json(r, uid):
-        att = {}
-        try:
-            att = json.loads(r.att or "{}")
-        except ValueError:
-            pass
-        return {"id": r.id, "body": r.body or "", "att": att, "created": r.created, "mine": r.sender == uid, "seen": bool(r.seen)}
-
-    def card_np(uid):
-        u = q1("SELECT " + card_cols + ",u.np,u.np_at,u.np_off FROM users u WHERE u.id=:i", i=uid)
-        return dict(user_card(u), np=np_of(u)) if u else None
-
-    @app.get("/api/dm")
-    def dm_list():
-        uid, e = me()
-        if e:
-            return e
-        rows = q("SELECT id,sender,recipient,body,att,created,seen FROM dms WHERE sender=:u OR recipient=:u ORDER BY created DESC LIMIT 600", u=uid)
-        convs = {}
-        for r in rows:
-            peer = r.recipient if r.sender == uid else r.sender
-            c = convs.get(peer)
-            if not c:
-                c = convs[peer] = {"last": dm_json(r, uid), "unread": 0}
-            if r.recipient == uid and not r.seen:
-                c["unread"] += 1
-        out = []
-        for peer, c in convs.items():
-            card = card_np(peer)
-            if card:
-                out.append(dict(c, user=card))
-        return jsonify(conversations=out, unread=sum(c["unread"] for c in out))
-
-    @app.get("/api/dm/unread")
-    def dm_unread():
-        uid, e = me()
-        if e:
-            return e
-        return jsonify(unread=int(q1("SELECT COUNT(*) AS n FROM dms WHERE recipient=:u AND seen=0", u=uid).n or 0))
-
-    @app.get("/api/dm/<username>")
-    def dm_thread(username):
-        uid, e = me()
-        if e:
-            return e
-        t = user_by_name(username)
-        if not t:
-            return err("Utilisateur introuvable", 404)
-        after = str(request.args.get("after") or "")[:19]
-        sql = "SELECT * FROM dms WHERE ((sender=:a AND recipient=:b) OR (sender=:b AND recipient=:a))"
-        if after:
-            rows = q(sql + " AND created>:t ORDER BY created ASC, id ASC LIMIT 200", a=uid, b=t.id, t=after)
-        else:
-            rows = list(reversed(q(sql + " ORDER BY created DESC, id DESC LIMIT 100", a=uid, b=t.id)))
-        x("UPDATE dms SET seen=1 WHERE recipient=:a AND sender=:b AND seen=0", a=uid, b=t.id)
-        return jsonify(user=card_np(t.id), friends=are_friends(uid, t.id),
-                       blocked=blocked_between(uid, t.id), messages=[dm_json(r, uid) for r in rows])
-
-    @app.post("/api/dm/<username>")
-    def dm_send(username):
-        uid, e = me()
-        if e:
-            return e
-        if limited("dm:" + uid, 20, 60):
-            return err("Trop de messages d'un coup, patiente un peu", 429)
-        t = user_by_name(username)
-        if not t:
-            return err("Utilisateur introuvable", 404)
-        if t.id == uid:
-            return err("Tu ne peux pas t'écrire à toi-même")
-        if blocked_between(uid, t.id) or not are_friends(uid, t.id):
-            return err("Vous devez être amis pour vous écrire", 403)
-        d = request.get_json(silent=True) or {}
-        body = clean_text(d.get("body"), 1000)
-        att = {}
-        tr = clean_track(d.get("track"), ok_url)
-        if tr:
-            att["track"] = tr
-        room = str(d.get("room") or "")
-        if re.fullmatch(r"[A-Z0-9]{6}", room) and room in ROOMS:
-            att["room"] = room
-        if not body and not att:
-            return err("Écris un message")
-        mid = secrets.token_hex(8)
-        x("INSERT INTO dms (id,sender,recipient,body,att,created,seen) VALUES (:i,:s,:r,:b,:a,:c,0)",
-          i=mid, s=uid, r=t.id, b=body, a=json.dumps(att, ensure_ascii=False) if att else "", c=_now())
-        return jsonify(message=dm_json(q1("SELECT * FROM dms WHERE id=:i", i=mid), uid)), 201
 
     # ── « Écoute en ce moment » ─────────────────────────────────────────────
     def np_of(row):
@@ -386,6 +311,179 @@ def register_community(app, *, engine, q, q1, x, err, require_auth, current_user
                 r["members"].pop(uid, None)
         return jsonify(ok=True)
 
+    # ── Livre d'or du profil ───────────────────────────────────────────────
+    GB_MAX = 100
+
+    @app.get("/api/users/<username>/guestbook")
+    def guestbook(username):
+        t = user_by_name(username)
+        if not t:
+            return err("Utilisateur introuvable", 404)
+        cu = current_user()
+        uid = cu["sub"] if cu else None
+        rows = q(f"SELECT g.id AS gid,g.author,g.body,g.created AS gcreated,{card_cols} FROM guestbook g JOIN users u ON u.id=g.author "
+                 "WHERE g.owner=:o ORDER BY g.created DESC, g.id DESC LIMIT 50", o=t.id)
+        rows = [r for r in rows if not uid or r.author == uid or not blocked_between(uid, r.author)]
+        return jsonify(off=bool(getattr(t, "gb_off", 0)), entries=[{"id": r.gid, "body": r.body, "created": r.gcreated, "user": user_card(r),
+                                                                    "mine": r.author == uid, "can_delete": bool(uid and uid in (r.author, t.id))} for r in rows])
+
+    @app.post("/api/users/<username>/guestbook")
+    def guestbook_add(username):
+        uid, e = me()
+        if e:
+            return e
+        t = user_by_name(username)
+        if not t:
+            return err("Utilisateur introuvable", 404)
+        if getattr(t, "gb_off", 0) and t.id != uid:
+            return err("Ce livre d'or est fermé", 403)
+        if blocked_between(uid, t.id):
+            return err("Tu ne peux pas écrire sur ce profil", 403)
+        if limited("gb:" + uid, 5, 600):
+            return err("Trop de mots d'un coup, patiente un peu", 429)
+        body = clean_text((request.get_json(silent=True) or {}).get("body"), 200)
+        if not body:
+            return err("Écris un petit mot")
+        gid = secrets.token_hex(8)
+        x("INSERT INTO guestbook (id,owner,author,body,created) VALUES (:i,:o,:a,:b,:c)", i=gid, o=t.id, a=uid, b=body, c=_now())
+        old = q("SELECT id FROM guestbook WHERE owner=:o ORDER BY created DESC, id DESC LIMIT 1000 OFFSET :n", o=t.id, n=GB_MAX)
+        for r in old:
+            x("DELETE FROM guestbook WHERE id=:i", i=r.id)
+        if t.id != uid:
+            notify(t.id, "guestbook", uid, gid)
+        return jsonify(ok=True, id=gid), 201
+
+    @app.delete("/api/guestbook/<gid>")
+    def guestbook_del(gid):
+        uid, e = me()
+        if e:
+            return e
+        r = q1("SELECT owner, author FROM guestbook WHERE id=:i", i=gid)
+        if not r:
+            return err("Mot introuvable", 404)
+        if uid not in (r.owner, r.author):
+            return err("Interdit", 403)
+        x("DELETE FROM guestbook WHERE id=:i", i=gid)
+        return jsonify(ok=True)
+
+    # ── Playlists collaboratives (amis du propriétaire) ────────────────────
+    def friends(a, b):
+        return bool(q1("SELECT 1 FROM friendships WHERE state='friends' AND ((requester=:a AND addressee=:b) OR (requester=:b AND addressee=:a))",
+                       a=a, b=b))
+
+    def collab_of(pid, uid):
+        row = q1("SELECT owner FROM playlist_collab WHERE playlist_id=:p", p=pid)
+        can = bool(row and uid and uid != row.owner and friends(uid, row.owner) and not blocked_between(uid, row.owner))
+        return {"collab": bool(row), "can_add": can}
+
+    @app.post("/api/playlists/<pid>/collab")
+    def collab_set(pid):
+        uid, e = me()
+        if e:
+            return e
+        pl = q1("SELECT user_id FROM public_playlists WHERE id=:p", p=pid)
+        if not pl:
+            return err("Playlist introuvable", 404)
+        if pl.user_id != uid:
+            return err("Interdit", 403)
+        on = bool((request.get_json(silent=True) or {}).get("on"))
+        x("DELETE FROM playlist_collab WHERE playlist_id=:p", p=pid)
+        if on:
+            x("INSERT INTO playlist_collab (playlist_id, owner) VALUES (:p, :o)", p=pid, o=uid)
+        return jsonify(collab=on)
+
+    @app.post("/api/playlists/<pid>/add")
+    def collab_add(pid):
+        uid, e = me()
+        if e:
+            return e
+        row = q1("SELECT owner FROM playlist_collab WHERE playlist_id=:p", p=pid)
+        if not row or not q1("SELECT 1 FROM public_playlists WHERE id=:p", p=pid):
+            return err("Cette playlist n'est pas collaborative", 404)
+        if not collab_of(pid, uid)["can_add"]:
+            return err("Seuls les amis de la personne peuvent ajouter des sons", 403)
+        if limited("pladd:" + uid, 30, 3600):
+            return err("Trop d'ajouts d'un coup, patiente un peu", 429)
+        tr = clean_track((request.get_json(silent=True) or {}).get("track"), ok_url)
+        if not tr:
+            return err("Son invalide")
+        if int(q1("SELECT COUNT(*) AS n FROM playlist_adds WHERE playlist_id=:p", p=pid).n or 0) >= 100:
+            return err("Trop de sons en attente pour cette playlist, réessaie plus tard", 429)
+        x("INSERT INTO playlist_adds (id,playlist_id,owner,user_id,track,created) VALUES (:i,:p,:o,:u,:t,:c)",
+          i=secrets.token_hex(8), p=pid, o=row.owner, u=uid, t=json.dumps(tr), c=_now())
+        notify(row.owner, "pl_add", uid, pid)
+        return jsonify(ok=True), 201
+
+    @app.get("/api/me/playlist-adds")
+    def collab_pending():
+        uid, e = me()
+        if e:
+            return e
+        rows = q("SELECT a.id,a.playlist_id,a.track,u.username FROM playlist_adds a JOIN users u ON u.id=a.user_id "
+                 "WHERE a.owner=:o ORDER BY a.created ASC LIMIT 200", o=uid)
+        return jsonify(adds=[{"id": r.id, "playlist": r.playlist_id, "track": json.loads(r.track), "by": r.username} for r in rows])
+
+    @app.post("/api/me/playlist-adds/ack")
+    def collab_ack():
+        uid, e = me()
+        if e:
+            return e
+        ids = [str(i)[:32] for i in ((request.get_json(silent=True) or {}).get("ids") or [])][:200]
+        for i in ids:
+            x("DELETE FROM playlist_adds WHERE id=:i AND owner=:o", i=i, o=uid)
+        return jsonify(ok=True)
+
+    # ── Saison (barre de récompenses) ──────────────────────────────────────
+    def season_xp(uid):
+        s, e = SEASON["start"], SEASON["end"]
+        mins = q1("SELECT COALESCE(SUM(value),0) AS n FROM quest_progress WHERE user_id=:u AND quest='listen30' AND week>=:s AND week<:e",
+                  u=uid, s=s, e=e).n
+        quests = q1("SELECT COUNT(*) AS n FROM quest_claims WHERE user_id=:u AND week>=:s AND week<:e", u=uid, s=s, e=e).n
+        return int(mins or 0) + 30 * int(quests or 0)
+
+    def season_open():
+        return SEASON["start"] <= paris_day(time.time()) < SEASON["end"]
+
+    @app.get("/api/season")
+    def season():
+        uid, e = me()
+        if e:
+            return e
+        xp = season_xp(uid)
+        got = {(r.tier, r.track) for r in q("SELECT tier, track FROM season_claims WHERE user_id=:u AND season=:s", u=uid, s=SEASON["id"])}
+        return jsonify(**SEASON, open=season_open(), xp=xp, step=SEASON_STEP, tier=min(SEASON_TIERS, xp // SEASON_STEP), wave=premium_of(uid),
+                       tiers=[{"n": n, "free": SEASON_FREE(n), "wave": SEASON_WAVE(n), "got_free": (n, "free") in got, "got_wave": (n, "wave") in got}
+                              for n in range(1, SEASON_TIERS + 1)])
+
+    @app.post("/api/season/claim")
+    def season_claim():
+        uid, e = me()
+        if e:
+            return e
+        d = request.get_json(silent=True) or {}
+        track = d.get("track")
+        try:
+            n = int(d.get("tier"))
+        except (TypeError, ValueError):
+            return err("Palier inconnu")
+        if track not in ("free", "wave") or not 1 <= n <= SEASON_TIERS:
+            return err("Palier inconnu")
+        if not season_open():
+            return err("La saison est terminée")
+        if season_xp(uid) < n * SEASON_STEP:
+            return err("Palier pas encore atteint")
+        if track == "wave" and not premium_of(uid):
+            return err("Cette récompense est réservée à Wave", 403)
+        amount = SEASON_FREE(n) if track == "free" else SEASON_WAVE(n)
+        with engine.begin() as conn:
+            took = conn.execute(text("INSERT INTO season_claims (user_id,season,tier,track,created) SELECT :u,:s,:n,:t,:c "
+                                     "WHERE NOT EXISTS (SELECT 1 FROM season_claims WHERE user_id=:u AND season=:s AND tier=:n AND track=:t)"),
+                                {"u": uid, "s": SEASON["id"], "n": n, "t": track, "c": _now()}).rowcount
+            if not took:
+                return err("Déjà récupéré")
+            grant(conn, uid, amount, "saison")
+        return jsonify(ok=True, granted=amount)
+
     # ── Classement de la semaine (minutes d'écoute comptées pour les quêtes) ─
     @app.get("/api/leaderboard")
     def leaderboard():
@@ -459,4 +557,4 @@ def register_community(app, *, engine, q, q1, x, err, require_auth, current_user
         pending = int(q1("SELECT COUNT(*) AS n FROM users WHERE ref_by=:r AND COALESCE(ref_paid,0)=0", r=uid).n or 0)
         return jsonify(done=n, pending=pending, bonus=REF_BONUS, max=REF_MAX, minutes=REF_MINUTES)
 
-    return {"extras": extras, "np_of": np_of, "referral_tick": referral_tick, "rooms": ROOMS}
+    return {"extras": extras, "np_of": np_of, "referral_tick": referral_tick, "rooms": ROOMS, "collab_of": collab_of}

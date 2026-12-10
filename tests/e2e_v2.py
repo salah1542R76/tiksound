@@ -117,7 +117,7 @@ def test_free_user_gets_bass_boost_but_not_premium_presets(live, mk):
 
 def test_premium_preset_stops_applying_when_premium_ends(live, mk):
     c = opened(mk, tracks(2), player={"shuffle": False, "repeat": "all", "rate": "1", "eq": "lofi", "rev": 60})
-    assert c.ev("JSON.stringify(eqNow())") == '{"b":0,"m":0,"t":0,"r":0,"lp":0,"d":0,"p":0}'
+    assert c.ev("JSON.stringify(eqNow())") == '{"b":0,"m":0,"t":0,"r":0,"lp":0,"d":0,"p":0,"c":0}'
     assert c.ev("fxOn()") is False
 
 

@@ -660,13 +660,21 @@ def list_badge(r):
 def pic_url_ver(row, col="avatar_img"):
     return (getattr(row, "imgv", "") or "1") if getattr(row, col, "") else ""
 
+def wish_of(row):
+    try:
+        w = json.loads(getattr(row, "wish", "") or "[]")
+        return [i for i in w if isinstance(i, str)][:30] if isinstance(w, list) else []
+    except ValueError:
+        return []
+
+
 def user_json(row, private=True):
     d = {"id": row.id, "username": row.username, "color": row.color or 0,
          "bio": getattr(row, "bio", "") or "", "avatar": getattr(row, "avatar", "") or "",
          "created": getattr(row, "created", None),
          "pic": pic_url_ver(row, "avatar_img"), "ban": pic_url_ver(row, "banner_img"),
          "accent": getattr(row, "accent", "") or "", "status": getattr(row, "status", "") or "",
-         "bcolor": getattr(row, "banner_color", "") or ""}
+         "bcolor": getattr(row, "banner_color", "") or "", "wish": wish_of(row)}
     if private:
         d["email"] = row.email
         try: d["ui"] = json.loads(getattr(row, "ui", "") or "{}")
@@ -688,7 +696,7 @@ def user_json(row, private=True):
                  credits=int(getattr(row, "credits", 0) or 0),
                  friend_policy=getattr(row, "friend_policy", "") or "everyone",
                  notif_off=[k for k in (getattr(row, "notif_off", "") or "").split(",") if k],
-                 np_off=bool(getattr(row, "np_off", 0)), lb_off=bool(getattr(row, "lb_off", 0)), pmusic=getattr(row, "pmusic", "") or "",
+                 np_off=bool(getattr(row, "np_off", 0)), lb_off=bool(getattr(row, "lb_off", 0)), gb_off=bool(getattr(row, "gb_off", 0)), pmusic=getattr(row, "pmusic", "") or "",
                  daily_streak=int(getattr(row, "daily_streak", 0) or 0),
                  partner_code=partner.code_of(q1, row.id))
     return d
@@ -985,13 +993,17 @@ def update_me():
         fields.append("friend_policy=:fp"); params["fp"] = d["friend_policy"]
     if isinstance(d.get("notif_off"), list):
         fields.append("notif_off=:no")
-        params["no"] = ",".join(k for k in d["notif_off"] if k in ("follow", "friend_request", "friend_accept", "post", "comment", "mention"))
+        params["no"] = ",".join(k for k in d["notif_off"] if k in ("follow", "friend_request", "friend_accept", "post", "comment", "mention", "pl_add", "guestbook"))
     if "pmusic" in d:
         pm = str(d.get("pmusic") or "")[:64]
         if pm and not q1("SELECT 1 FROM posts WHERE id=:i AND user_id=:u", i=pm, u=u["sub"]):
             return err("Choisis un de tes sons publiés", 400)
         fields.append("pmusic=:pm"); params["pm"] = pm
-    for key in ("np_off", "lb_off"):
+    if isinstance(d.get("wish"), list):          # liste de souhaits : objets ou packs de la boutique, 30 au plus
+        ok = set(christmas_shop.ITEMS) - set(christmas_shop.EVENT_ITEMS) | set(christmas_shop.PACKS)
+        wish = list(dict.fromkeys(i for i in d["wish"] if isinstance(i, str) and i in ok))[:30]
+        fields.append("wish=:wish"); params["wish"] = json.dumps(wish)
+    for key in ("np_off", "lb_off", "gb_off"):
         if key in d:
             fields.append(f"{key}=:{key}"); params[key] = 1 if d[key] else 0
     if "status" in d:
@@ -1150,7 +1162,7 @@ def feed():
 
 @app.get("/api/users/<username>")
 def get_user(username):
-    row = q1("SELECT id,email,username,color,avatar,bio,created,avatar_img,banner_img,imgv,accent,status,banner_color,cosm,premium_until,gift_until,np,np_at,np_off,pmusic,daily_streak FROM users WHERE lower(username)=:u", u=username.lower())
+    row = q1("SELECT id,email,username,color,avatar,bio,created,avatar_img,banner_img,imgv,accent,status,banner_color,cosm,premium_until,gift_until,np,np_at,np_off,pmusic,daily_streak,wish,gb_off FROM users WHERE lower(username)=:u", u=username.lower())
     if not row: return err("Utilisateur introuvable", 404)
     cu = current_user()
     lk = liked_set(cu["sub"] if cu else None)
@@ -1166,6 +1178,8 @@ def get_user(username):
     prow = q(POST_SELECT + "WHERE p.user_id=:uid ORDER BY p.created DESC, p.id DESC LIMIT 60", uid=row.id)
     posts = with_extras([post_json(r, cu, post_likes_of(cu, prow)) for r in prow], cu)
     pm = next((p for p in posts if p["id"] == getattr(row, "pmusic", "")), None)
+    if pm:                                        # son épinglé : en tête des sons publiés
+        posts = [pm] + [p for p in posts if p is not pm]
     pub.update(playlists=playlists, posts=posts, np=COMMUNITY["np_of"](row), pmusic=pm, likes=sum(p["likes"] for p in playlists), **SOCIAL["counts"](row.id),
                relation=SOCIAL["relation"](cu["sub"] if cu else None, row.id))
     return jsonify(pub)
@@ -1225,6 +1239,8 @@ def delete_playlist(pid):
     if row.user_id != u["sub"]: return err("Interdit", 403)
     with engine.begin() as c:
         c.execute(text("DELETE FROM playlist_likes WHERE playlist_id=:pid"), {"pid": pid})
+        c.execute(text("DELETE FROM playlist_collab WHERE playlist_id=:pid"), {"pid": pid})
+        c.execute(text("DELETE FROM playlist_adds WHERE playlist_id=:pid"), {"pid": pid})
         c.execute(text("DELETE FROM public_playlists WHERE id=:pid"), {"pid": pid})
     return jsonify(ok=True)
 
@@ -1253,6 +1269,7 @@ def get_playlist(pid):
         t["liked"] = t.get("url") in mine_l
     s["tracks"] = tr
     s["mine"] = bool(cu and cu["sub"] == row.user_id)
+    s.update(COMMUNITY["collab_of"](pid, cu["sub"] if cu else None))
     return jsonify(s)
 
 
@@ -1501,7 +1518,7 @@ def like_post(pid):
 
 # ── Bibliothèque synchronisée entre appareils ────────────────────────────────
 FX_RATES = {"1", "0.75", "1.25", "1.5", "2", "slowed", "spedup", "uslow", "uspeed", "slowrev", "nightcore", "daycore", "chipmunk", "vapor"}
-FX_EQS = {"flat", "bass", "voice", "bassmax", "treble", "warm", "lofi", "night", "water", "custom"}
+FX_EQS = {"flat", "bass", "voice", "bassmax", "treble", "warm", "lofi", "night", "water", "concert", "radio", "custom"}
 
 
 def clean_audio_fx(raw):
@@ -1964,7 +1981,8 @@ SOCIAL = register_social(app, q=q, q1=q1, x=x, err=err, require_auth=require_aut
 COMMUNITY = community.register_community(app, engine=engine, q=q, q1=q1, x=x, err=err, require_auth=require_auth, current_user=current_user,
                                          limited=limited, user_card=user_card, card_cols=SOCIAL_CARD, notify=SOCIAL["notify"],
                                          blocked_between=SOCIAL["blocked_between"], ok_url=ok_url, grant=CHRISTMAS_GRANT,
-                                         paris_day=paris_day, week_bounds=week_bounds)
+                                         paris_day=paris_day, week_bounds=week_bounds,
+                                         premium_of=lambda uid: bool((r := q1("SELECT * FROM users WHERE id=:i", i=uid)) and premium_state(r)["premium"]))
 
 
 def refund_removed_packs():
