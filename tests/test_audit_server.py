@@ -452,3 +452,54 @@ def test_soundcloud_copy_never_takes_another_artist(app, monkeypatch):
     monkeypatch.setattr(app, "search_candidates", lambda prefix, q, n=6: other)
     monkeypatch.setattr(app.yt_dlp, "YoutubeDL", RecYDL)
     assert app.soundcloud_twin({"outtmpl": "audio/a.%(ext)s"}, "Ninho - Privilège", "New films", 214) is None
+
+
+# ── Sons officiels de SoundCloud protégés (DRM) : refusés en 1 s, il faut passer à la copie suivante ──
+class DRMYDL(RecYDL):
+    """yt-dlp qui refuse les sons « off… » comme SoundCloud refuse ses sons officiels."""
+    got = []
+
+    def extract_info(self, url, download=True):
+        DRMYDL.got.append(url)
+        if "/off" in url:
+            raise Exception("ERROR: [soundcloud] 994375588: This video is DRM protected")
+        tmpl = self.opts["outtmpl"]
+        write_mp3({"outtmpl": tmpl.get("default") if isinstance(tmpl, dict) else tmpl, "postprocessors": self.opts.get("postprocessors")})
+        return {"title": "La zone", "uploader": "Jul", "duration": 192}
+
+
+def test_soundcloud_copy_skips_drm_protected_official_tracks(app, monkeypatch):
+    found = [{"url": f"https://soundcloud.com/jul/off{i}", "title": "Jul - La zone", "chan": "Jul", "duration": 192} for i in range(4)]
+    found.append({"url": "https://soundcloud.com/fan/la-zone", "title": "Jul La zone", "chan": "fan", "duration": 195})
+    monkeypatch.setattr(app, "search_candidates", lambda prefix, q, n=6: found)
+    DRMYDL.got = []
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", DRMYDL)
+    assert app.soundcloud_twin({"outtmpl": "audio/drm.%(ext)s"}, "La zone", "Jul", 192)
+    assert DRMYDL.got[-1] == "https://soundcloud.com/fan/la-zone" and os.path.exists("audio/drm.mp3")
+
+
+def test_spotify_search_does_not_count_drm_refusals_as_tries(app, monkeypatch):
+    monkeypatch.setattr(app, "yt_blocked", lambda: True)
+    found = [{"url": f"https://soundcloud.com/jul/off{i}", "duration": 192, "src": "scsearch", "title": "Jul - La zone", "chan": "Jul"} for i in range(8)]
+    found.append({"url": "https://soundcloud.com/fan/la-zone", "duration": 192, "src": "scsearch", "title": "Jul - La zone", "chan": "fan"})
+    monkeypatch.setattr(app, "search_candidates", lambda prefix, q, n=6: [dict(c) for c in found] if prefix == "scsearch" else [])
+    DRMYDL.got = []
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", DRMYDL)
+    assert app.audio_from_search({"outtmpl": "audio/sp.%(ext)s"}, "La zone", "Jul", 192)
+    assert DRMYDL.got[-1] == "https://soundcloud.com/fan/la-zone"
+
+
+def test_a_protected_soundcloud_link_is_replaced_by_a_copy_of_the_same_song(app, make_client, monkeypatch):
+    monkeypatch.setattr(app, "yt_blocked", lambda: True)
+    DRMYDL.got = []
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", DRMYDL)
+    asked = []
+
+    def twin(opts, title, author, want):
+        asked.append((title, author)); write_mp3(opts)
+        return {"title": "La zone", "uploader": "fan", "duration": 192}
+    monkeypatch.setattr(app, "soundcloud_twin", twin)
+    r = make_client().post("/api/extract", json={"url": "https://soundcloud.com/jul-sc/off-la-zone", "title": "La zone (feat. Hors Ligne)",
+                                                 "author": "Jul", "duration": 192, "store": "local"})
+    assert r.status_code == 200, r.json
+    assert asked == [("La zone (feat. Hors Ligne)", "Jul")] and r.json["title"] == "La zone (feat. Hors Ligne)"

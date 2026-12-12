@@ -1,6 +1,6 @@
 flask>=3.0
 # version récente obligatoire : YouTube casse les anciennes en quelques semaines
-yt-dlp[default]>=2026.11.23
+yt-dlp[default]>=2026.12.6
 sqlalchemy>=2.0
 gunicorn>=21.0
 boto3>=1.34

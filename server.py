@@ -2157,7 +2157,9 @@ def manifest():
 
 @app.get("/api/health")
 def health():
-    return jsonify(ok=True, mail=MAIL_ON, paywall=paywall_on(), adsense=adsense_public())
+    # youtube : seulement oui / non (YouTube bloque-t-il le serveur, les cookies sont-ils lus), jamais leur contenu
+    return jsonify(ok=True, mail=MAIL_ON, paywall=paywall_on(), adsense=adsense_public(),
+                   youtube={"blocked": yt_blocked(), "cookies": bool(_cookie_file())})
 
 
 # ── Pubs rémunérées (Google AdSense) : identifiants dans les variables d'environnement, jamais dans le code ──
@@ -2567,7 +2569,7 @@ def audio_from_search(opts, title, author, want):
             break
         pools = [search_candidates("ytsearch", query, 6)]
         if qi_ == 0 or not pools[0] or yt_blocked():
-            pools.append(search_candidates("scsearch", query, 4))
+            pools.append(search_candidates("scsearch", query, 8 if yt_blocked() else 4))
         cands = []
         for p in pools:
             for c in p:
@@ -2606,6 +2608,8 @@ def audio_from_search(opts, title, author, want):
                 return info
             except Exception as ex:
                 last = str(ex)[:300]
+                if DRM_RE.search(last):
+                    tried -= 1          # son officiel protégé : refusé en 1 s, ne compte pas comme un essai
                 if c["src"] == "ytsearch":
                     _note_yt_error(last)
                 log.warning("Téléchargement %s échoué (%s) : %s", c["src"], c["url"], last)
@@ -2635,6 +2639,9 @@ def clean_title(title, author=""):
     elif TWIN_NOISE.search(author):
         author = ""                                  # « RAP2TESS OFFICIEL » : une chaîne qui republie, pas l'artiste
     return title, author
+
+# Sons officiels de SoundCloud : protégés, yt-dlp ne peut pas les lire (« This video is DRM protected »)
+DRM_RE = re.compile(r"DRM", re.I)
 
 # Copies à refuser : instrumentales, beats, karaokés, reprises… (sauf si c'est justement ce qui est demandé)
 OTHER_VERSION = re.compile(r"beat|instru|karaok|remake|cover|reprise|prod|8d|nightcore|bass ?boost", re.I)
@@ -2671,7 +2678,10 @@ def soundcloud_twin(opts, title, author, want):
         if cands:
             break
     log.info("Copie SoundCloud de « %s » : %d possible(s) %s", title, len(cands), [u for _, _, u in sorted(cands)[:3]])
-    for _, _, u in sorted(cands)[:3]:
+    fails = 0
+    for _, _, u in sorted(cands):
+        if fails >= 3:
+            break
         try:
             o = dict(opts); o.update(_net_opts())
             if o.get("postprocessors"):                 # SoundCloud donne du mp3 : copié tel quel, sans réencodage
@@ -2681,11 +2691,13 @@ def soundcloud_twin(opts, title, author, want):
                 info = y.extract_info(u, download=True)
             if not any(os.path.exists(tmpl.replace("%(ext)s", e)) for e in (want_ext, "mp3", "m4a")):
                 log.warning("Copie SoundCloud %s : aucun fichier audio produit (%s)", u, glob.glob(tmpl.replace("%(ext)s", "*")))
+                fails += 1
                 continue                                 # refusé par le filtre : pas de fichier
             log.info("YouTube indisponible : « %s » récupéré sur SoundCloud (%s)", title, u)
             return info
         except Exception as ex:
             log.warning("Téléchargement SoundCloud échoué (%s) : %s", u, str(ex)[:300])
+            fails += 0 if DRM_RE.search(str(ex)) else 1
     return None
 
 
@@ -3101,8 +3113,10 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
                 title_in, author_in = str(meta.get("title") or "")[:120], str(meta.get("author_name") or "")[:60]
             except Exception:
                 pass
-        if not info and yt and title_in:
+        if not info and title_in:
             info = soundcloud_twin(opts, title_in, author_in, want)   # même titre seulement : jamais un autre morceau de l'artiste
+            if not info and not yt and not yt_blocked():              # son SoundCloud protégé : la version YouTube
+                info = audio_from_search(opts, title_in, author_in, want)
             if info:   # un autre son choisi d'après le titre envoyé : jamais rangé sous la clé partagée du lien
                 key = hashlib.sha1(f"twin|{url}|{title_in}|{author_in}".encode()).hexdigest()
                 twin = True
