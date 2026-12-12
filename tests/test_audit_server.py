@@ -503,3 +503,18 @@ def test_a_protected_soundcloud_link_is_replaced_by_a_copy_of_the_same_song(app,
                                                  "author": "Jul", "duration": 192, "store": "local"})
     assert r.status_code == 200, r.json
     assert asked == [("La zone (feat. Hors Ligne)", "Jul")] and r.json["title"] == "La zone (feat. Hors Ligne)"
+
+
+def test_a_protected_soundcloud_link_prefers_the_official_youtube_version(app, make_client, monkeypatch):
+    monkeypatch.setattr(app, "yt_blocked", lambda: False)
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", DRMYDL)
+    used = []
+
+    def search(opts, title, author, want):
+        used.append("youtube"); write_mp3(opts)
+        return {"title": "Jul - La zone (Audio officiel)", "uploader": "Jul", "duration": 192}
+    monkeypatch.setattr(app, "audio_from_search", search)
+    monkeypatch.setattr(app, "soundcloud_twin", lambda *a: used.append("copie"))
+    r = make_client().post("/api/extract", json={"url": "https://soundcloud.com/jul-sc/off-la-zone", "title": "La zone",
+                                                 "author": "Jul", "duration": 192, "store": "local"})
+    assert r.status_code == 200 and used == ["youtube"]

@@ -1367,7 +1367,7 @@ html[data-motion=off] .gfx *{animation:none!important}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=49"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=50"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1613,7 +1613,7 @@ const XM_ASSETS=new Set();
 function xmAdd(d){
   if(EN&&d.en) Object.assign(EN,d.en);
   if(d.css){ const st=document.createElement("style"); st.textContent=d.css; document.head.appendChild(st);
-    for(const m of d.css.matchAll(/\.pfx-([\w-]+)::before\{background(?:-image)?:url\("data:image\/svg\+xml,([^"]*)"\)/g)){ try{ FXSRC[m[1]]=decodeURIComponent(m[2]); }catch(e){} }
+    for(const m of d.css.matchAll(/\.pfx-([\w-]+)::before\{background(?:-image)?:url\("data:image\/svg\+xml,([^"]*)"\)/g)){ try{ FXSRC[m[1]]=decodeURIComponent(m[2]); }catch(e){} document.querySelectorAll(".pfx-"+m[1]+":not([style*='--fxu'])").forEach(e=>e.dataset.fxs=""); }   // déjà affiché avant l'arrivée du dessin : se cache aussi sans animations
     // Boutique : pastilles de la barre des collections et halo flouté des cartes = copie figée du bandeau (l'animation ne s'y voit pas, mais chaque bandeau animé recalcule son dessin 60 fois par seconde)
     let still=""; for(const m of d.css.matchAll(/\.banner\.bn-([\w-]+)\{[^"{]*url\("data:image\/svg\+xml,([^"]*)"\)/g)){ try{ still+=`.dc-chip i.bn-${m[1]},.dc-glow.bn-${m[1]}{background-image:url("data:image/svg+xml,${encodeURIComponent(decodeURIComponent(m[2]).replace(/<svg[^>]*>/,"$&<style>*{animation:none!important}</style>"))}")!important}`; }catch(e){} }
     if(still){ const s2=document.createElement("style"); s2.textContent=still; document.head.appendChild(s2); } }
@@ -4550,7 +4550,7 @@ function cutHere(w){
   else { if(ct<=(c.a||0)+1) return toast(_t("La fin doit être après le début"),{type:"err"}); t.cut={a:c.a||0,b:ct}; toast(_t("Le son s'arrêtera à {0}",fm(ct))); }
   save();
 }
-function sotd(){ const l=S.tracks.filter(playable); if(!l.length) return null; let h=0; for(const ch of dayKey(new Date())) h=(h*31+ch.charCodeAt(0))>>>0; return l[h%l.length]; }
+function sotd(){ const l=libT().filter(playable); if(!l.length) return null; let h=0; for(const ch of dayKey(new Date())) h=(h*31+ch.charCodeAt(0))>>>0; return l[h%l.length]; }
 // Quoi de neuf : une fois par nouvelle version, pour ceux qui connaissent déjà l'appli (les nouveaux ont la bienvenue)
 const NEWV="2026-12-11";   // à changer (AAAA-MM-JJ, comparé comme texte) en même temps que NEWS, à chaque livraison qui mérite d'être annoncée
 const NEWS=[  // [icône, titre, texte] : seulement ce qui est vraiment en ligne, texte simple (pas de HTML)
@@ -4902,7 +4902,7 @@ function weekSec(){ const d=new Date(), day=(d.getDay()+6)%7; let s=0; for(let i
 function setGoal(min){ S.goal=+min||0; save(); renderHome(); if(!$("#gen").hidden&&$("#genb .st")) openStats(); toast(S.goal?_t("Objectif : {0} par semaine",fmtLen(S.goal*60)):_t("Objectif désactivé")); }
 function bestStreak(){ const ds=[...new Set(S.stats.days)].sort(); let b=0,cur=0,prev=null; for(const k of ds){ const t=new Date(k+"T12:00"); cur=prev&&(t-prev)<1.5*864e5?cur+1:1; b=Math.max(b,cur); prev=t; } return Math.max(b,S.stats.best||0); }
 const TROPHIES=[
-  ["🎵",_t("Premier son"),()=>S.tracks.length>=1],["📀",_t("10 sons"),()=>S.tracks.length>=10],["💿",_t("50 sons"),()=>S.tracks.length>=50],["🏆",_t("200 sons"),()=>S.tracks.length>=200],
+  ["🎵",_t("Premier son"),()=>libT().length>=1],["📀",_t("10 sons"),()=>libT().length>=10],["💿",_t("50 sons"),()=>libT().length>=50],["🏆",_t("200 sons"),()=>libT().length>=200],
   ["⏱️",_t("1 h d'écoute"),()=>S.stats.sec>=3600],["🎧",_t("10 h d'écoute"),()=>S.stats.sec>=36000],["🌌",_t("50 h d'écoute"),()=>S.stats.sec>=180000],
   ["🔥",_t("3 jours d'affilée"),()=>bestStreak()>=3],["⚡",_t("7 jours d'affilée"),()=>bestStreak()>=7],["👑",_t("30 jours d'affilée"),()=>bestStreak()>=30],
   ["📂",_t("5 playlists"),()=>S.pls.length>=5],["💜",_t("10 favoris"),()=>S.tracks.filter(t=>t.fav).length>=10],["🌍",_t("Playlist publique"),()=>S.pls.some(p=>p.pub)],
@@ -5089,7 +5089,7 @@ document.addEventListener("play",e=>{ const v=$("#promo video"); if(v&&e.target!
 addEventListener("hashchange",()=>{ const v=$("#promo video"); if(v) v.pause(); });
 
 function renderHome(){
-  const [ico,g]=greet(), has=S.tracks.length, st=streak();
+  const [ico,g]=greet(), has=libT().length, st=streak();
   $("#hello").innerHTML=`<span>${ico}</span><span>${g}${ME?`, <b>${esc(ME.username)}</b>`:""}</span>${st>1?`<span>· ${_t("{0} jours d'affilée",st)}</span>`:""}`;
   const sec=$('section[data-v="accueil"]'); sec.classList.toggle("has",!!has);
   const pv=$("#promo video"); if(!has&&LANG==="fr"&&!pv.getAttribute("poster")) pv.setAttribute("poster",pv.dataset.poster);   // aperçu seulement si la vidéo est montrée
@@ -5101,7 +5101,7 @@ function renderHome(){
   if(hs("pins")&&pins.length){ LISTS.pins=pins.filter(x=>x.t).map(x=>x.t.id);
     h+=`<div class="sec-h"><h2>${_t("Épinglés")}</h2></div><div class="pins">${pins.map(x=>x.t?`<button class="pin gcard" onclick="playL('pins',${LISTS.pins.indexOf(x.t.id)})">${cover(x.t)}<span class="ell">${esc(x.t.title)}</span></button>`:`<button class="pin gcard" onclick="openPl='${x.pl.id}';location.hash='playlists';render()">${plArt(x.pl,"sm")}<span class="ell">${esc(x.pl.name)}</span></button>`).join("")}</div>`; }
   const last=S.lastId&&S.tracks.find(t=>t.id===S.lastId);
-  const sd=hs("day")&&S.tracks.length>2&&sotd();
+  const sd=hs("day")&&libT().length>2&&sotd();
   if(sd){ LISTS.sotd=[sd.id]; h+=`<div class="sotd gcard">${cover(sd)}<div class="m"><span class="eyebrow">${I("spark",12)} ${_t("Son du jour")}</span><div class="t" style="font-size:18px">${esc(sd.title)}</div><div class="a ell">${esc(sd.author||"")}</div></div><button class="pi-btn p" onclick="playL('sotd',0)" aria-label="${_t("Lire le son du jour")}">${I("play",20)}</button></div>`; }
   if(hs("resume")&&last&&q[qi]!==last.id) h+=`<div class="resume gcard" onclick="play(['${last.id}'],0)">${cover(last)}<div class="m"><span class="eyebrow">${_t("Reprendre")}</span><div class="t" style="font-size:18px">${esc(last.title)}</div><div class="a ell">${esc(last.author||"")}</div></div><span class="pi-btn p">${I("play",20)}</span></div>`;
   if(has){
@@ -5111,7 +5111,7 @@ function renderHome(){
     if(hs("top")&&top.length>=2){ LISTS.top=top.map(t=>t.id); h+=`<div class="sec-h"><h2>${_t("Tes plus écoutés")}</h2><button class="lnk" onclick="openPl='smart:top';location.hash='playlists';render()">${_t("Voir la playlist →")}</button></div><div class="list">${top.map((t,i)=>row(t,"top",i)).join("")}</div>`; }
     if(hs("goal")&&S.goal){ const w=weekSec(), p=Math.min(1,w/(S.goal*60));
     h+=`<div class="goal gcard" onclick="openStats()"><div class="gring" style="--g:${Math.round(p*100)}"><b>${Math.round(p*100)}%</b></div><div><span class="eyebrow">${_t("Objectif de la semaine")}</span><div class="t" style="font-size:18px">${Math.floor(w/60)} / ${fmtLen(S.goal*60)}</div><div class="a">${p>=1?_t("Objectif atteint, bravo !"):_t("Encore {0} d'écoute",fmtLen(S.goal*60-w))}</div></div></div>`; }
-  if(hs("stats")) h+=`<div class="stat-row" onclick="openStats()" style="cursor:pointer">${[[_t("sons"),S.tracks.length],["playlists",S.pls.length],[_t("écoutées"),null,fmtLen(S.stats.sec)],[_t("favoris"),favN]].map(([l,n,txt])=>`<div class="stat gcard"><b ${n!=null?`data-n="${n}"`:""}>${n!=null?n:txt}</b><span>${l===_t("écoutées")?_t("d'écoute"):l}</span></div>`).join("")}</div>`;
+  if(hs("stats")) h+=`<div class="stat-row" onclick="openStats()" style="cursor:pointer">${[[_t("sons"),libT().length],["playlists",S.pls.length],[_t("écoutées"),null,fmtLen(S.stats.sec)],[_t("favoris"),favN]].map(([l,n,txt])=>`<div class="stat gcard"><b ${n!=null?`data-n="${n}"`:""}>${n!=null?n:txt}</b><span>${l===_t("écoutées")?_t("d'écoute"):l}</span></div>`).join("")}</div>`;
   }
   if(hs("feats")) h+=featsHTML();
   const wait=FEED_WAIT&&!FEED&&!DOWN, ph=f=>Array.from({length:4},()=>f({id:"",name:"\u00a0",username:"·",count:0,likes:0,week:0,preview:[]}).replace('<button class="pc"','<button class="pc skel ph" disabled aria-hidden="true"')).join("");
@@ -5149,7 +5149,7 @@ function renderLib(){
   renderFilters(a.length);
   const el=$("#lib"); el.className=S.ui.view==="list"?"list":"grid"; queueMicrotask(selPaint);
   el.innerHTML=a.length?withAds(S.ui.view==="list"?a.map((t,i)=>row(t,"lib",i)):a.map((t,i)=>card(t,"lib",i)))
-    :S.tracks.length?`<p class="empty">${_t("Aucun résultat{0}",S.ui.filter!=="all"?` ${_t("dans ce filtre.")} <a href="#" onclick="S.ui.filter='all';renderLib();return false">${_t("Tout afficher")}</a>`:".")}</p>`
+    :T.length?`<p class="empty">${_t("Aucun résultat{0}",S.ui.filter!=="all"?` ${_t("dans ce filtre.")} <a href="#" onclick="S.ui.filter='all';renderLib();return false">${_t("Tout afficher")}</a>`:".")}</p>`
     :bigEmpty("music",_t("Ta bibliothèque est vide"),_t("Colle un lien TikTok pour ajouter ton premier son. {0}",isPrem()?_t("Il sera stocké sur ton appareil."):_t("Tu pourras l'écouter dès qu'il est prêt.")),`<a class="btn" href="#ajouter">${I("plus",18)}${_t("Ajouter un son")}</a>`);
 }
 function renderFilters(n){                  // n : nombre de sons de la liste affichée
@@ -5163,13 +5163,13 @@ function renderFilters(n){                  // n : nombre de sons de la liste af
 
 function smartPls(){ const now=Date.now(); return [
   {id:"smart:day",name:_t("Playlist du jour"),icon:"spark",ids:dayMix(),smart:true},
-  {id:"smart:fav",name:_t("Favoris"),icon:"heart",ids:S.tracks.filter(t=>t.fav).map(t=>t.id),smart:true},
+  {id:"smart:fav",name:_t("Favoris"),icon:"heart",ids:libT().filter(t=>t.fav).map(t=>t.id),smart:true},
   {id:"smart:added",name:_t("Ajoutés récemment"),icon:"plus",ids:byAdded(libT().filter(t=>t.added&&now-t.added<14*864e5)).slice(0,30).map(t=>t.id),smart:true},
   {id:"smart:never",name:_t("Jamais écoutés"),icon:"spark",ids:libT().filter(t=>!t.plays).map(t=>t.id),smart:true},
-  {id:"smart:again",name:_t("À redécouvrir"),icon:"repeat",ids:S.tracks.filter(t=>t.plays&&t.last&&now-t.last>30*864e5).sort((a,b)=>b.plays-a.plays).slice(0,25).map(t=>t.id),smart:true},
-  {id:"smart:short",name:_t("Sons courts"),icon:"clock",ids:S.tracks.filter(t=>t.duration&&t.duration<30).map(t=>t.id),smart:true},
-  {id:"smart:top",name:_t("Les plus écoutés"),icon:"flame",ids:S.tracks.filter(t=>t.plays).sort((a,b)=>b.plays-a.plays).slice(0,25).map(t=>t.id),smart:true},
-  {id:"smart:recent",name:_t("Écoutés récemment"),icon:"clock",ids:S.tracks.filter(t=>t.last).sort((a,b)=>b.last-a.last).slice(0,25).map(t=>t.id),smart:true}]; }
+  {id:"smart:again",name:_t("À redécouvrir"),icon:"repeat",ids:libT().filter(t=>t.plays&&t.last&&now-t.last>30*864e5).sort((a,b)=>b.plays-a.plays).slice(0,25).map(t=>t.id),smart:true},
+  {id:"smart:short",name:_t("Sons courts"),icon:"clock",ids:libT().filter(t=>t.duration&&t.duration<30).map(t=>t.id),smart:true},
+  {id:"smart:top",name:_t("Les plus écoutés"),icon:"flame",ids:libT().filter(t=>t.plays).sort((a,b)=>b.plays-a.plays).slice(0,25).map(t=>t.id),smart:true},
+  {id:"smart:recent",name:_t("Écoutés récemment"),icon:"clock",ids:libT().filter(t=>t.last).sort((a,b)=>b.last-a.last).slice(0,25).map(t=>t.id),smart:true}]; }
 function dayMix(){
   const pool=libT().filter(t=>playable(t)); if(pool.length<4) return [];
   let seed=0; for(const ch of new Date().toDateString()) seed=(seed*31+ch.charCodeAt(0))>>>0;
@@ -5274,7 +5274,7 @@ function renderProf(){
     const l=$("#stor-lock"); if(l) l.hidden=!lock; const hp=$("#stor-help"); if(hp) hp.hidden=lock; }
   const favN=S.tracks.filter(t=>t.fav).length, st=streak();
   const top=S.tracks.filter(t=>t.plays).sort((a,b)=>b.plays-a.plays).slice(0,3); LISTS.ptop=top.map(t=>t.id);
-  const stats=`<div class="stat-row" onclick="openStats()" style="cursor:pointer" title="${_t("Voir mes statistiques")}">${[[_t("Sons"),S.tracks.length],[_t("Playlists"),S.pls.length],[_t("Favoris"),favN],[_t("Série"),st]].map(([l,n])=>`<div class="stat gcard"><b data-n="${n}">${n}</b><span>${l}</span></div>`).join("")}<div class="stat gcard"><b>${fmtLen(S.stats.sec)}</b><span>${_t("d'écoute")}</span></div></div>`;
+  const stats=`<div class="stat-row" onclick="openStats()" style="cursor:pointer" title="${_t("Voir mes statistiques")}">${[[_t("Sons"),libT().length],[_t("Playlists"),S.pls.length],[_t("Favoris"),favN],[_t("Série"),st]].map(([l,n])=>`<div class="stat gcard"><b data-n="${n}">${n}</b><span>${l}</span></div>`).join("")}<div class="stat gcard"><b>${fmtLen(S.stats.sec)}</b><span>${_t("d'écoute")}</span></div></div>`;
   let h="";
   if(!ME) h+=`<div class="prof gcard">${avatarHTML({username:"?",color:S.prof.color||0},96)}<div class="m"><h3 style="font-size:24px">${_t("Tu n'es pas connecté")}</h3><p class="a" style="margin:6px 0 14px;max-width:44ch">${_t("Crée un compte gratuit pour publier tes playlists, avoir ton profil public et liker celles des autres.")}</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="openAuth('register')">${_t("Créer un compte")}</button><button class="btn alt" onclick="openAuth('login')">${_t("Se connecter")}</button></div></div></div>`;
   else h+=profCard(ME,{editAv:true,badge:PAYWALL&&premActive()?pBadge(ME):"",
@@ -5415,19 +5415,19 @@ function shNew(){ const n=($("#shn").value||"").trim(); if(!n) return toast(_t("
 const PK={sel:new Set(),pl:null,q:"",last:null};
 function openPicker(plId,preset){
   const p=plId?S.pls.find(x=>x.id===plId):null;
-  if(!S.tracks.length&&p) return toast(_t("Ajoute d'abord des sons dans Mes sons"));
+  if(!libT().length&&p) return toast(_t("Ajoute d'abord des sons dans Mes sons"));
   PK.sel=new Set(preset||[]); PK.pl=p?p.id:null; PK.q=""; PK.last=null;
   const nm=p?"":(($("#npn")||{}).value||"").trim(), fine=matchMedia("(pointer:fine)").matches;
   openGen(p?_t("Ajouter des sons"):_t("Nouvelle playlist"),`<div class="pk">
     ${p?`<p class="a" style="margin:-4px 0 12px">${_t("Dans « {0} »",esc(p.name))}</p>`:`<input id="pkn" class="pk-name" maxlength="40" placeholder="${_t("Nom de la playlist")}" value="${esc(nm)}" aria-label="${_t("Nom de la playlist")}" onkeydown="if(event.key==='Enter')this.blur()">`}
-    ${S.tracks.length?`<div class="pk-bar"><input id="pkq" type="search" placeholder="${_t("Rechercher un son")}" aria-label="${_t("Rechercher un son")}" oninput="PK.q=this.value;pkList()"><button class="chip" id="pka" onclick="pkAll()">${_t("Tout")}</button></div>
+    ${libT().length?`<div class="pk-bar"><input id="pkq" type="search" placeholder="${_t("Rechercher un son")}" aria-label="${_t("Rechercher un son")}" oninput="PK.q=this.value;pkList()"><button class="chip" id="pka" onclick="pkAll()">${_t("Tout")}</button></div>
     <p class="a pk-tip">${_t("Touche les sons à mettre dedans{0}.",fine?` · ${_t("Maj + clic pour en prendre plusieurs d'un coup")}`:"")}</p>
     <div class="pk-l" id="pkl" role="listbox" aria-multiselectable="true" aria-label="${_t("Sons")}" onclick="pkClick(event)"></div>`:`<p class="a">${_t("Ta bibliothèque est vide : la playlist sera créée vide, tu pourras la remplir ensuite.")}</p>`}
     <div class="pk-ft"><span id="pkc"></span><button class="btn" id="pkok" onclick="pkDone()"></button></div></div>`);
-  if(S.tracks.length) pkList(); pkFoot();
+  if(libT().length) pkList(); pkFoot();
   if(!p&&!nm&&fine) setTimeout(()=>{ const i=$("#pkn"); if(i) i.focus(); },80);
 }
-function pkItems(){ const qq=PK.q.trim().toLowerCase(); return S.tracks.filter(t=>!qq||(t.title+" "+(t.author||"")+" "+(t.tags||[]).join(" ")).toLowerCase().includes(qq)); }
+function pkItems(){ const qq=PK.q.trim().toLowerCase(); return libT().filter(t=>!qq||(t.title+" "+(t.author||"")+" "+(t.tags||[]).join(" ")).toLowerCase().includes(qq)); }
 function pkList(){
   const el=$("#pkl"); if(!el) return;
   const p=PK.pl&&S.pls.find(x=>x.id===PK.pl), inPl=new Set(p?p.ids:[]), a=pkItems();
@@ -6298,7 +6298,7 @@ function route(){
   $$("section[data-v]").forEach(e=>e.hidden=e.dataset.v!==v);
   const nv=v==="user-profile"?"decouvrir":v==="perso"?"profil":v;
   if(SEL&&v!==SELV) selEnd();
-  if(v==="bibliotheque"&&S.tracks.length>1&&matchMedia("(pointer:coarse)").matches) setTimeout(()=>{ try{ if($('section[data-v="bibliotheque"]').hidden||localStorage.getItem("tkselhint")) return; localStorage.setItem("tkselhint","1"); toast(_t("Astuce : reste appuyé sur un son pour en sélectionner plusieurs")); }catch(e){} },900);
+  if(v==="bibliotheque"&&libT().length>1&&matchMedia("(pointer:coarse)").matches) setTimeout(()=>{ try{ if($('section[data-v="bibliotheque"]').hidden||localStorage.getItem("tkselhint")) return; localStorage.setItem("tkselhint","1"); toast(_t("Astuce : reste appuyé sur un son pour en sélectionner plusieurs")); }catch(e){} },900);
   $$("nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+nv));
   if(v==="decouvrir") renderExplore();
   if(v==="accueil"&&ONLINE&&!FEED) loadFeed().then(()=>renderHome());
@@ -6344,7 +6344,7 @@ addEventListener("hashchange", route);
   if(sp.get("gift")==="sent"){ history.replaceState(null,"",location.pathname+location.hash); toast(_t("Paiement reçu : ton cadeau Wave est envoyé."),{type:"ok",ms:5000}); }
   { let w=null,n=""; try{ w=localStorage.getItem("tkwel"); n=localStorage.getItem("tknew")||""; }catch(e){}
     const deep=P_||PL_||U_||shared||PREM_||SHOP_;   // lien direct (import, playlist, profil, partage, retour paiement) : on ne cache pas ce que la personne vient voir
-    if(!w&&!S.tracks.length&&!deep) setTimeout(()=>{ if($$(".ov2").every(o=>o.hidden)) welcome(0); },600);
+    if(!w&&!libT().length&&!deep) setTimeout(()=>{ if($$(".ov2").every(o=>o.hidden)) welcome(0); },600);
     else if(!deep&&n<NEWV) setTimeout(()=>{ if($$(".ov2").every(o=>o.hidden)) whatsNew(); },900); }
   if(ONLINE) loadFeed().then(()=>{ renderHome(); });
 

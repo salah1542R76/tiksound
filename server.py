@@ -3113,10 +3113,10 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
                 title_in, author_in = str(meta.get("title") or "")[:120], str(meta.get("author_name") or "")[:60]
             except Exception:
                 pass
+        if not info and title_in and not yt and not yt_blocked():     # son SoundCloud protégé : la version officielle sur YouTube
+            info = audio_from_search(opts, title_in, author_in, want)
         if not info and title_in:
             info = soundcloud_twin(opts, title_in, author_in, want)   # même titre seulement : jamais un autre morceau de l'artiste
-            if not info and not yt and not yt_blocked():              # son SoundCloud protégé : la version YouTube
-                info = audio_from_search(opts, title_in, author_in, want)
             if info:   # un autre son choisi d'après le titre envoyé : jamais rangé sous la clé partagée du lien
                 key = hashlib.sha1(f"twin|{url}|{title_in}|{author_in}".encode()).hexdigest()
                 twin = True

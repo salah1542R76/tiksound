@@ -791,6 +791,23 @@ def test_more_automatic_playlists(live, mk):
     assert "smart:added" in ids
 
 
+def test_sounds_heard_in_passing_stay_out_of_my_playlists_and_library(live, mk):
+    no_paywall(live)
+    c = opened(mk, [], paywall=False)
+    now = int(time.time() * 1000)
+    c.ev(f"""S.tracks.push({{id:'x1',url:'https://www.tiktok.com/@a/video/1',title:'Écouté',tmp:1,duration:12,plays:2,last:{now},fav:true}},
+                       {{id:'x2',url:'https://www.tiktok.com/@a/video/2',title:'Passé',tmp:1,duration:20}})""")   # écoutés depuis Explorer
+    ids = {p["id"]: p["ids"] for p in c.ev("smartPls()")}
+    assert c.ev("S.tracks.length") == 2 and all(not v for k, v in ids.items()), ids
+    assert c.ev("pkItems().length") == 0 and c.ev("sotd()") is None        # ni dans le choix des sons d'une playlist, ni « son du jour »
+    c.ev("location.hash='profil'")
+    c.page.wait_for_selector("#profil-content .stat-row")
+    assert c.ev("document.querySelector('#profil-content .stat-row b').dataset.n") == "0"
+    c.page.goto(live.base + "/#bibliotheque")
+    c.ev("S.tracks.push({id:'x3',url:'https://www.tiktok.com/@a/video/3',title:'Passé',tmp:1});renderLib()")
+    assert "Ta bibliothèque est vide" in c.page.inner_text("#lib")
+
+
 def test_drag_handle_reorders_and_no_up_down_buttons(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(4), paywall=False, pls=PLS)
