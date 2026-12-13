@@ -8,7 +8,7 @@ import re
 import secrets
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode, urlsplit, urljoin
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from flask import jsonify, redirect, request
@@ -16,7 +16,7 @@ from flask import jsonify, redirect, request
 from music_match import normalize, recording_matches
 
 ID = r"[A-Za-z0-9]{22}"
-PATH = re.compile(rf"/(?:intl-[a-zA-Z-]+/)?(playlist|album|track)/({ID})/?")
+PATH = re.compile(rf"/(?:intl-[a-zA-Z-]+/)?(?:embed/)?(playlist|album|track)/({ID})/?")
 TRACK_LIMIT = 300
 DDL = """CREATE TABLE IF NOT EXISTS spotify_import_tokens (
     user_id TEXT PRIMARY KEY, token TEXT NOT NULL, refresh TEXT NOT NULL, expires BIGINT NOT NULL)"""
@@ -43,15 +43,26 @@ SHORT = ("spotify.link", "spotify.app.link")
 
 def resolve_short(raw):
     """Lien court de partage (spotify.link/…) : on lit seulement où il mène, sans suivre la redirection."""
-    try:
-        url = urlsplit(raw.strip())
-        if url.scheme != "https" or url.netloc not in SHORT:
-            return raw
-        build_opener(NoRedirect()).open(Request(url.geturl(), headers={"User-Agent": "Mozilla/5.0"}), timeout=8)
-    except HTTPError as error:
-        return error.headers.get("Location") or raw
-    except (URLError, OSError, ValueError):
-        pass
+    current = raw.strip()
+    for _ in range(3):
+        try:
+            url = urlsplit(current)
+            if url.scheme != "https" or url.netloc not in SHORT:
+                break
+            with build_opener(NoRedirect()).open(Request(current, headers={"User-Agent": "Mozilla/5.0"}), timeout=4):
+                break
+        except HTTPError as error:
+            location = error.headers.get("Location")
+            if error.code not in (301,302,303,307,308) or not location:
+                break
+            try:
+                current = urljoin(current, location)
+            except ValueError:
+                break
+            if parse_spotify_url(current):
+                return current
+        except (URLError, OSError, ValueError):
+            break
     return raw
 
 
@@ -199,7 +210,7 @@ def read_deezer(kind, ident):
     if not tracks:
         raise ValueError("Deezer : aucun titre lisible")
     return {"name": str(name or "Deezer")[:40], "sid": f"deezer:{kind}:{ident}", "source_url": f"https://www.deezer.com/{kind}/{ident}",
-            "cover": str(cover or "")[:500], "tracks": tracks, "unavailable": len(items) - len(tracks), "truncated": len(items) > TRACK_LIMIT}
+            "cover": str(cover or "")[:500], "tracks": tracks, "unavailable": len(items) - len(tracks), "truncated": len(items) > TRACK_LIMIT or bool((d.get("tracks") or {}).get("next"))}
 
 
 def _iso_seconds(v):
@@ -258,16 +269,18 @@ def read_embed(kind, ident, user_agent="Mozilla/5.0"):
     req = Request(f"https://open.spotify.com/embed/{kind}/{ident}", headers={"User-Agent": user_agent, "Accept-Language": "fr,en;q=0.8"})
     with build_opener(NoRedirect()).open(req, timeout=10) as response:
         html = response.read(3_000_000).decode("utf8", "ignore")
-    raw = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
+    raw = re.search(r'''<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>(.*?)</script>''', html, re.S)
     entity = _entity(json.loads(raw.group(1))) if raw else None
     if not entity:
         raise ValueError("page Spotify sans titres")
     items = entity.get("trackList") or ([entity] if kind == "track" else [])
     tracks = []
     for item in items[:TRACK_LIMIT]:
+        if not isinstance(item, dict):
+            continue
         tid = str(item.get("uri") or "").split(":")[-1]
         title = str(item.get("title") or item.get("name") or "")
-        if not title or not re.fullmatch(ID, tid):
+        if not title or not str(item.get("uri")).startswith("spotify:track:") or not re.fullmatch(ID, tid):
             continue
         author = item.get("subtitle") or ", ".join(a.get("name", "") for a in item.get("artists") or [] if isinstance(a, dict))
         try:
@@ -279,9 +292,12 @@ def read_embed(kind, ident, user_agent="Mozilla/5.0"):
     if not tracks:
         raise ValueError("page Spotify sans titres")
     sources = (entity.get("coverArt") or {}).get("sources") or []
+    if kind in ("track", "album"):
+        for track in tracks:
+            track["cover"] = image_url(sources)
     return {"name": str(entity.get("name") or entity.get("title") or "Spotify")[:40], "sid": f"{kind}:{ident}",
             "source_url": f"https://open.spotify.com/{kind}/{ident}", "cover": image_url(sources),
-            "tracks": tracks, "unavailable": len(items) - len(tracks), "truncated": len(items) > TRACK_LIMIT}
+            "tracks": tracks, "unavailable": len(items) - len(tracks), "truncated": len(items) > TRACK_LIMIT or (kind == "playlist" and len(items) >= 50)}
 
 
 def match_input(value, allowed):

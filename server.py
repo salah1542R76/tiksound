@@ -1,4 +1,6 @@
 import glob
+import gzip
+from functools import lru_cache
 import os, re, time, uuid, hashlib, hmac, json, base64, secrets, smtplib, ssl, threading, logging, shutil
 import concurrent.futures, collections, tempfile, gc
 import html as _html
@@ -10,7 +12,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import yt_dlp
 from i18n_server import T, lang
 from music_match import distinct_catalog_tracks, normalize, rank_search, versions
-from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_spotify_url, register_spotify_import
+from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_other_url, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
 import christmas_shop
@@ -120,6 +122,8 @@ def ok_url(u):
 
 def provider_link(raw):
     """Normalize single public provider tracks without following user-controlled redirects."""
+    if isinstance(raw, str) and raw.startswith("spotify:track:") and parse_spotify_url(raw):
+        raw = "https://open.spotify.com/track/" + raw.split(":")[-1]
     try:
         p = urllib.parse.urlsplit(raw)
         if p.scheme != "https" or p.username or p.password or p.port:
@@ -138,22 +142,21 @@ def provider_link(raw):
             video = m.group(1) if m else ""
         if re.fullmatch(r"[A-Za-z0-9_-]{11}", video):
             return "youtube", "https://www.youtube.com/watch?v=" + video, video
-    if host in {"on.soundcloud.com", "snd.sc"} and re.fullmatch(r"/[A-Za-z0-9]+", path):
+    if host in {"on.soundcloud.com", "snd.sc"} and re.fullmatch(r"/[A-Za-z0-9_-]+", path):
         return "soundcloud", "https://" + host + path, ""
     if host in {"soundcloud.com", "www.soundcloud.com", "m.soundcloud.com"}:
         url = "https://soundcloud.com" + path
         if FIND_URL_RE.fullmatch(url):
             return "soundcloud", url, ""
-    if host == "open.spotify.com" and SPT_RE.fullmatch("https://open.spotify.com" + path):
-        return "spotify", "https://open.spotify.com" + path, ""
-    if host in ("www.deezer.com", "deezer.com"):
-        m = re.fullmatch(r"(?:/[a-z]{2}(?:-[a-z]{2})?)?/track/(\d{1,15})", path)
-        if m:
-            return "spotify", "https://www.deezer.com/track/" + m.group(1), ""     # « spotify » = catalogue : même titre cherché ailleurs
-    if host == "music.apple.com":
-        m = re.fullmatch(r"/([a-z]{2})/song/(?:[^/]+/)?(\d{1,15})", path)
-        if m:
-            return "spotify", f"https://music.apple.com/{m.group(1)}/song/{m.group(2)}", ""
+    # Le catalogue et la conversion partagent les mêmes règles pour les liens régionaux et ?i=.
+    sp = parse_spotify_url(raw)
+    if sp and sp[0] == "track":
+        return "spotify", "https://open.spotify.com/track/" + sp[1], ""
+    other = parse_other_url(raw)
+    if other and other[1] in ("track", "song"):
+        service, _, ident, cc = other
+        link = f"https://music.apple.com/{cc}/song/{ident}" if service == "apple" else f"https://www.deezer.com/track/{ident}"
+        return "spotify", link, ""
     return None
 
 
@@ -2082,6 +2085,12 @@ def redeem_key():
 # ── Extraction audio ─────────────────────────────────────────────────────────
 _index = {"m": None, "h": ""}
 
+@lru_cache(maxsize=2)
+def compressed_home(modified, tags):
+    # Deux pages génériques FR/EN uniquement, jamais les aperçus des profils.
+    return gzip.compress(_index["h"].replace("<!--og-->", tags, 1).encode(), compresslevel=5, mtime=0)
+
+
 def index_html():
     path = os.path.join(app.root_path, "index.html")
     m = os.path.getmtime(path)
@@ -2129,10 +2138,17 @@ def accueil(short_user=None):
     try: tags = preview_for({"u": short_user} if short_user else request.args)
     except Exception:
         log.exception("aperçu de lien"); tags = ""
-    r = make_response(index_html().replace("<!--og-->", tags, 1))
+    html = index_html()
+    compressed = not short_user and not request.args and request.accept_encodings["gzip"] > 0
+    if compressed:
+        r = make_response(compressed_home(_index["m"], tags))
+        r.headers["Content-Encoding"] = "gzip"
+    else:
+        r = make_response(html.replace("<!--og-->", tags, 1))
     r.mimetype = "text/html"
     r.headers["Cache-Control"] = "no-cache"
     r.headers["Vary"] = "Accept-Language, Cookie"
+    r.vary.add("Accept-Encoding")
     r.add_etag()
     return r.make_conditional(request)
 
@@ -2360,7 +2376,8 @@ def suivre(url):
         if not TT_RE.match(url):
             return url                                   # jamais d'appel vers un autre site (adresse interne…)
         try:
-            _OP.open(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=10)
+            with _OP.open(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=5):
+                pass
             return url
         except urllib.error.HTTPError as e:
             loc = e.headers.get("Location")
@@ -2377,12 +2394,17 @@ def suivre(url):
 def trouver_lien(texte):
     m = re.search(r"https?://(?:[a-z0-9-]+\.)*tiktok\.com/[^\s]*", texte or "", re.I)
     if not m: return None
-    url = m.group(0).rstrip(".,)")
+    url = m.group(0).rstrip(".,);!?]»")
     if re.match(r"https?://(?:(?:vm|vt)\.tiktok\.com/|(?:www\.)?tiktok\.com/t/)", url, re.I):
         url = suivre(url)
-    v = re.search(r"tiktok\.com/v/(\d+)", url)
-    if v: url = f"https://www.tiktok.com/@_/video/{v.group(1)}"
-    return url.split("?")[0]
+    if not TT_RE.match(url):
+        return ""
+    url = re.split(r"[?#]", url, 1)[0].rstrip("/")
+    v = re.fullmatch(r"https?://(?:[\w-]+\.)*tiktok\.com/(?:v|share/video|embed(?:/v2)?|video)/(\d+)(?:\.html)?", url, re.I)
+    if v:
+        return f"https://www.tiktok.com/@_/video/{v.group(1)}"
+    return re.sub(r"^https?://(?:www\.|m\.)?tiktok\.com/@", "https://www.tiktok.com/@", url, flags=re.I)
+
 
 def titre(info):
     t = re.sub(r"#\S+", "", info.get("description") or info.get("title") or "")
@@ -2552,6 +2574,10 @@ def audio_from_search(opts, title, author, want):
                f"{clean} {author}".strip(), f"{clean} official audio".strip()):
         if qq and qq.lower() not in [x.lower() for x in queries]:
             queries.append(qq)
+    required = set(normalize(clean).split()) - STOP
+    if not required:
+        required = set(normalize(clean).split())
+    artist = set(normalize(first).split()) - STOP
     t0, tried, seen, last = time.time(), 0, set(), None
     tol = max(6, want * 0.05) if want else 0
     base = out_tmpl(opts).split(".%(")[0]
@@ -2575,6 +2601,15 @@ def audio_from_search(opts, title, author, want):
             for c in p:
                 if c["url"] in seen:
                     continue
+                words = set(normalize(c["title"]).split())
+                if required and len(required & words) < .75 * len(required):
+                    continue
+                if artist and not artist.intersection(words | set(normalize(c["chan"]).split())):
+                    continue
+                if versions(title) != versions(c["title"]) or other_version(title, c["title"]):
+                    continue
+                if want and c["duration"] and abs(c["duration"] - want) > max(10, want * .08):
+                    continue
                 c["score"] = _score(c, title, author, want)
                 cands.append(c)
         cands.sort(key=lambda c: -c["score"])
@@ -2595,6 +2630,9 @@ def audio_from_search(opts, title, author, want):
                 if base and not os.path.exists(base + "." + ext):
                     raise RuntimeError("refusé par le filtre (trop long, en direct ou trop lourd)")
                 gap = abs(float(info.get("duration") or 0) - want) if want and info.get("duration") else 0
+                if gap > max(10, want * .08):
+                    _park(False)
+                    continue
                 if gap > tol:
                     log.info("Spotify « %s » : %s a la mauvaise durée (écart %.0f s), on continue", query, c["url"], gap)
                     if best is None or gap < best[0]:
@@ -2644,7 +2682,7 @@ def clean_title(title, author=""):
 DRM_RE = re.compile(r"DRM", re.I)
 
 # Copies à refuser : instrumentales, beats, karaokés, reprises… (sauf si c'est justement ce qui est demandé)
-OTHER_VERSION = re.compile(r"beat|instru|karaok|remake|cover|reprise|prod|8d|nightcore|bass ?boost", re.I)
+OTHER_VERSION = re.compile(r"\b(?:[a-z]*beats?|instru(?:mental)?|karaoke|remake|cover|reprise|prod|8d|nightcore|bass ?boost(?:ed)?)\b", re.I)
 
 def other_version(wanted, candidate):
     """Vrai si la copie est une autre version que le titre demandé (instrumentale, remix, slowed…)."""
@@ -2669,7 +2707,7 @@ def soundcloud_twin(opts, title, author, want):
             ct = set(_loose(c["title"] + " " + c["chan"]))
             log.info("  SoundCloud « %s » : %s | %s | %ss", q, c["title"][:60], c["chan"][:30], c["duration"])
             match = sum(1 for w in tk if w in ct) / len(tk)
-            if other_version(asked, c["title"] + " " + c["chan"]):
+            if other_version(asked, c["title"] + " " + c["chan"]) or versions(asked) - versions(c["title"]):
                 continue                                 # « Ninho Privilege | TECHNOBEAT » : l'instrumentale, pas le morceau
             if artist and not artist & ct:
                 continue                                 # artiste connu : jamais « Pretty Privilege » de quelqu'un d'autre
@@ -2803,6 +2841,10 @@ def find():
     q = re.sub(r"\s+", " ", str(request.args.get("q", ""))).strip()[:100]
     if len(q) < 2:
         return err("Écris au moins 2 lettres")
+    if request.args.get("scope") == "tikwave":
+        if limited("find-local:" + ip(), 60, 600):
+            return err("Trop de recherches d'un coup, patiente un peu", 429)
+        return find_response(q, {"tikwave": find_public(q)}, 0)
     jobs = {"youtube": find_yt, "soundcloud": find_sc}
     if SPOTIFY_ID and SPOTIFY_SECRET:
         jobs["spotify"] = find_spotify
@@ -2970,9 +3012,14 @@ def prefetch():
         if not isinstance(it, dict) or not isinstance(it.get("url"), str):
             continue
         url = it["url"].strip()[:500]
-        if not TT_RE.match(url):
+        source = provider_link(url)
+        if source:
+            url = source[1]
+            if source[0] == "spotify" and not str(it.get("title") or "").strip():
+                continue
+        elif not TT_RE.match(url):
             continue
-        k = (url, str(it.get("title") or "")[:120])
+        k = (url, str(it.get("title") or "")[:120] if source and source[0] == "spotify" else "")
         if k in seen:
             continue
         seen.add(k)
@@ -3012,6 +3059,10 @@ def cleanup_conversion(uid, keep_mp3=False):
             pass
 
 
+def twin_key(url, title, author, duration):
+    return hashlib.sha1(f"twin|{url}|{title}|{author}|{duration}".encode()).hexdigest()
+
+
 def extraire(b, online, forced):
     raw = str(b.get("url", "")).strip()[:500]
     title_in, author_in = str(b.get("title") or "")[:120], str(b.get("author") or "")[:60]
@@ -3020,21 +3071,39 @@ def extraire(b, online, forced):
     provider = provider_link(raw)
     if provider:
         kind, url = provider[0], provider[1]
+        if kind == "soundcloud" and not url.startswith("https://soundcloud.com/"):
+            url = resolve_soundcloud_link(url)
+            if not url:
+                return err("Ce morceau est indisponible ou privé", 404)
+        if kind == "spotify" and not title_in.strip():
+            return err("Lien musical invalide")
     else:
         kind, url = "tiktok", trouver_lien(raw)
         if not url or not TT_RE.match(url):
             return err("Lien TikTok invalide")
     # Spotify : le son vient du titre envoyé par l'appli, la clé en dépend (sinon le premier venu choisit le son de tous)
     key = hashlib.sha1((f"{url}|{title_in}|{author_in}|{want}" if kind == "spotify" else url).encode()).hexdigest()
-    if online:  # déjà converti par quelqu'un : on réutilise, sans retélécharger
-        try:
-            m = json.loads(s3().get_object(Bucket=os.environ["R2_BUCKET"], Key=f"meta/{key}.json")["Body"].read())
-            if kind in ("youtube", "soundcloud"):
-                m.update(title=title_in or m.get("title", ""), author=author_in or m.get("author", ""))
-            return jsonify(**m)
-        except Exception:
-            pass
-    if not _CONVERSIONS.acquire(blocking=False):
+    def cached():
+        if not online:
+            return None
+        keys = [key]
+        if kind in ("youtube", "soundcloud") and title_in:
+            keys.append(twin_key(url, title_in, author_in, want))
+        for candidate in keys:
+            try:
+                m = json.loads(s3().get_object(Bucket=os.environ["R2_BUCKET"], Key=f"meta/{candidate}.json")["Body"].read())
+                if kind in ("youtube", "soundcloud"):
+                    m.update(title=title_in or m.get("title", ""), author=author_in or m.get("author", ""))
+                return jsonify(**m)
+            except Exception:
+                continue
+        return None
+
+    hit = cached()
+    if hit is not None:
+        return hit
+    waited = not _CONVERSIONS.acquire(blocking=False)
+    if waited:
         with _WAITING_LOCK:
             if _WAITING[0] >= WAITING_MAX:         # la file est pleine : refus immédiat, les fils restent libres
                 return err("Serveur occupé, réessaie dans un instant", 503, retry=True)
@@ -3048,6 +3117,11 @@ def extraire(b, online, forced):
             return err("Trop de demandes, réessaie dans un instant", 503, retry=True)
     uid = uuid.uuid4().hex
     try:
+        # La file de playlist a pu terminer exactement ce morceau entre-temps.
+        if waited:
+            hit = cached()
+            if hit is not None:
+                return hit
         return convert_file(url, key, online, forced, uid, kind=kind, title_in=title_in, author_in=author_in, want=want)
     except Exception:
         cleanup_conversion(uid)
@@ -3107,6 +3181,7 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
                     log.warning("Téléchargement %s échoué%s : %s", url, " (sans cookies)" if n else "", str(ex)[:300])
                     if yt and n == len(tries) - 1:
                         _note_yt_error(ex)
+        fallback = not info
         if not info and yt and not title_in:   # rien d'envoyé par l'appli : le titre public suffit pour chercher ailleurs
             try:
                 meta = provider_json(PROVIDER_OEMBED["youtube"], {"url": url, "format": "json"}) or {}
@@ -3117,9 +3192,9 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
             info = audio_from_search(opts, title_in, author_in, want)
         if not info and title_in:
             info = soundcloud_twin(opts, title_in, author_in, want)   # même titre seulement : jamais un autre morceau de l'artiste
-            if info:   # un autre son choisi d'après le titre envoyé : jamais rangé sous la clé partagée du lien
-                key = hashlib.sha1(f"twin|{url}|{title_in}|{author_in}".encode()).hexdigest()
-                twin = True
+        if info and fallback:   # isoler les deux types de copie du cache du fichier original
+            key = twin_key(url, title_in, author_in, want)
+            twin = True
         if not info:
             cleanup_conversion(uid)
             if yt and yt_blocked():
@@ -3132,7 +3207,6 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
                 with yt_dlp.YoutubeDL(opts) as y:
                     info = y.extract_info(attempt, download=True)
                 if info:
-                    url = attempt
                     break
             except Exception as ex:
                 log.warning("Extraction TikTok échouée (%s) : %s", attempt, str(ex)[:300])
@@ -3177,8 +3251,9 @@ def ads_file(f):
 
 @app.get("/audio/<path:f>")
 def audio(f):
-    return send_from_directory("audio", f, max_age=3600, conditional=True)
+    return send_from_directory(os.path.abspath("audio"), f, max_age=3600, conditional=True)
 
+STATIQUE["turntable.webp"] = "image/webp"
 STATIQUE.update({f"badges/wave-t{i}{z}.webp": "image/webp" for i in range(6) for z in ("", "@64")})   # badge Wave 3D (Blender), un par palier d'ancienneté
 
 @app.get("/<path:f>")

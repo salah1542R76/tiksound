@@ -1643,5 +1643,19 @@ window.TK_EN={
 "Just Chill": "Just Chill",
 "Écume": "Sea foam",
 "Collections précédentes": "Previous collections",
-"Collections suivantes": "Next collections"
+"Collections suivantes": "Next collections",
+"Tes sons,": "Your music,",
+"à ta façon.": "your way.",
+"Cherche un titre ou colle un lien. Garde tes sons et règle les basses à ton goût.": "Search for a track or paste a link. Save your sounds and dial in the bass.",
+"Titre, artiste ou lien": "Title, artist or link",
+"TikTok, SoundCloud, YouTube ou Spotify. Un lien par ligne, jusqu’à 20 à la fois.": "TikTok, SoundCloud, YouTube or Spotify. One link per line, up to 20 at once.",
+"Retrouve les titres disponibles dans Mes sons, avec tes fichiers et tes favoris.": "Find available tracks in My sounds alongside your files and favorites.",
+"Liens à importer": "Import links",
+"TikTok, SoundCloud, Spotify, YouTube, Deezer et Apple Music": "TikTok, SoundCloud, Spotify, YouTube, Deezer and Apple Music",
+"Un lien par ligne, jusqu’à 20": "One link per line, up to 20",
+"Comment copier un lien ?": "How do I copy a link?",
+"Importe chaque playlist séparément.": "Import each playlist separately.",
+"La plateforme a fourni une liste partielle.": "The platform returned a partial list.",
+"Les titres seront préparés un par un. Tu pourras reprendre les imports en attente dans Mes sons.": "Tracks will be prepared one at a time. Resume pending imports in My sounds.",
+"Recherche": "Search"
 };

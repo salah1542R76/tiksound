@@ -1,0 +1,17 @@
+.git
+.venv
+.claude
+.impeccable
+.pytest_cache
+**/__pycache__
+**/*.pyc
+.env*
+.tiksound_secret
+*.db
+*.db-*
+cookies*.txt
+audio/
+tests/
+tools/
+*.zip
+*.blend*

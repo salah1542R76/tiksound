@@ -4,3 +4,8 @@ __pycache__/
 tiksound.db
 audio/
 ads/
+.venv/
+.env*
+cookies*.txt
+.impeccable/
+*.db-*
