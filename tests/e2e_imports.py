@@ -1,4 +1,4 @@
-"""Tests isolés de la préparation v51. Voir docs/RELEASE-51.md."""
+"""Tests isolés de la préparation v52. Voir docs/RELEASE-52.md."""
 from pathlib import Path
 import shutil
 import pytest

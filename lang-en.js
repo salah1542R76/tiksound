@@ -1657,5 +1657,8 @@ window.TK_EN={
 "Importe chaque playlist séparément.": "Import each playlist separately.",
 "La plateforme a fourni une liste partielle.": "The platform returned a partial list.",
 "Les titres seront préparés un par un. Tu pourras reprendre les imports en attente dans Mes sons.": "Tracks will be prepared one at a time. Resume pending imports in My sounds.",
-"Recherche": "Search"
+"Recherche": "Search",
+  "Décorations 3D": "3D decorations",
+  "Désactive cette option pour retrouver les illustrations d’origine.": "Turn this off to restore the original illustrations.",
+  "Voir le pack": "View pack"
 };

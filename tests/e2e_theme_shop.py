@@ -62,3 +62,77 @@ def test_free_account_buys_and_wears_a_christmas_pack(mk, live, monkeypatch):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not c.logs
 
+
+
+def test_pack_preview_and_classic_mode(mk, live, monkeypatch):
+    import christmas_shop
+    import os
+    from pathlib import Path
+    monkeypatch.setattr(christmas_shop, "is_open", lambda now=None: True)
+    monkeypatch.setattr(christmas_shop, "RELEASES", {k:"2026-11-30" for k in christmas_shop.PACKS})
+    c = mk(viewport={"width": 390, "height": 760}, is_mobile=True, has_touch=True)
+    page = c.open("#boutique")
+    button = page.locator(".dc-pack .pack-open").first
+    expect(button).to_be_visible(timeout=12000)
+    pack = button.get_attribute("onclick").split("'")[1]
+    button.click()
+    expect(page.locator(".pack-demo .pack-scene")).to_be_visible()
+    expect(page.locator(".pack-pieces li")).to_have_count(len(christmas_shop.PACKS[pack]))
+    for selector, image in (("scene","scene"),("clasp","spark"),("dust","spark")):
+        path = page.locator(".pack-demo .pack-"+selector).first.evaluate("(el)=>getComputedStyle(el).backgroundImage")
+        assert f"/packs/{pack}/{image}.webp" in path
+    if os.getenv("TIKWAVE_SHOTS"):
+        page.wait_for_timeout(700)
+        page.screenshot(path=str(Path(os.environ["TIKWAVE_SHOTS"])/"pack-detail.png"))
+    c.ev("closeSh('gen');openCustom('ui')")
+    toggle = page.get_by_role("switch", name="Décorations 3D")
+    expect(toggle).to_be_checked()
+    toggle.click()
+    expect(page.locator("html")).to_have_attribute("data-pack-art", "off")
+    c.ev("setUI('accent','#6fe3b4')")
+    page.reload()
+    c.booted()
+    expect(page.locator("html")).to_have_attribute("data-pack-art", "off")
+    assert c.ev("getComputedStyle(document.getElementById('go')).backgroundColor")=="rgb(111, 227, 180)"
+    c.ev("openCustom('ui')")
+    toggle.click()
+    expect(page.locator("html")).to_have_attribute("data-pack-art", "on")
+    assert not c.logs, c.logs
+
+
+def test_pack_particles_respect_classic_mode_and_custom_colour(mk, live, monkeypatch):
+    import christmas_shop
+    monkeypatch.setattr(christmas_shop, "is_open", lambda now=None: True)
+    monkeypatch.setattr(christmas_shop, "RELEASES", {k:"2026-11-30" for k in christmas_shop.PACKS})
+    c = mk()
+    page = c.open("#boutique")
+    page.wait_for_selector(".dc-pack .pack-open")
+    c.ev("xmAssets(XM_ALL)")
+    page.wait_for_function("packTrails.size===24")
+    counts = page.evaluate("""async () => {
+        const canvas = document.createElement('canvas').getContext('2d');
+        for (const [k,art] of packTrails) {
+            trailAdd(k,1,1,1,1);
+            await art.img.decode();
+        }
+        const sample = () => {
+            let found=0;
+            for (const k of packTrails.keys()) {
+                TR.p.length=0;
+                for (let i=0;i<4;i++) trailAdd(k,1,1,1,1);
+                const spark = TR.p.slice(-4).find(p=>p.spark);
+                if (spark) { drawP(canvas,spark,.3); found++; }
+            }
+            return found;
+        };
+        const n = sample();
+        TRC = '#aabbcc';
+        const coloured = sample();
+        TRC = '';
+        S.ui.packArt = false;
+        const classic = sample();
+        cursorRing(2,2,true);
+        return [n,coloured,classic,TR.p.at(-1).k];
+    }""")
+    assert counts == [24, 0, 0, "ring"]
+    assert not c.logs, c.logs

@@ -69,13 +69,16 @@ def test_all_enamel_frames_are_transparent_and_served_by_release_date(make_clien
     assert c.get("/turntable.webp?v=1").mimetype=="image/webp"
     live=c.get("/api/shop/christmas").json["assets"]
     for pack in christmas_shop.PACKS:
-        path=root/"packs"/pack/"enamel.webp"
-        with Image.open(path) as im:
-            assert im.size==(400,400) and im.mode=="RGBA"
-            assert im.crop((146,146,254,254)).getchannel("A").getbbox() is None
-            assert path.stat().st_size<35_000
-        r=c.get(f"/packs/{pack}/enamel.webp")
-        assert r.status_code==(200 if pack in live else 404)
+        for asset,size in (("enamel",(400,400)),("scene",(360,262)),("spark",(80,80))):
+            path=root/"packs"/pack/f"{asset}.webp"
+            with Image.open(path) as im:
+                assert im.size==size and im.mode=="RGBA"
+                assert im.getchannel("A").getextrema()==(0,255)
+                if asset=="enamel":
+                    assert im.crop((146,146,254,254)).getchannel("A").getbbox() is None
+                assert path.stat().st_size<35_000
+            r=c.get(f"/packs/{pack}/{asset}.webp")
+            assert r.status_code==(200 if pack in live else 404)
 
 
 def test_local_match_does_not_repeat_network_search(app, make_client, monkeypatch):

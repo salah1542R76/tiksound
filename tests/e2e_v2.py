@@ -2993,9 +2993,16 @@ def test_typing_a_bio_survives_a_track_change(live, mk):
     c.page.wait_for_function("!!ME")
     c.ev("openCustom('profil')")
     c.page.wait_for_selector("#bio")
-    c.page.focus("#bio")
-    c.ev("render()")
-    assert c.ev("document.activeElement.id") == "bio"
+    for field in ("bio", "stt"):
+        target = c.page.locator("#"+field)
+        target.fill("Mon brouillon")
+        target.evaluate("(el)=>el.setSelectionRange(2, 6)")
+        c.page.evaluate("async () => { await xmLoad(); render(); }")
+        assert c.ev("document.activeElement.id") == field
+        assert target.input_value() == "Mon brouillon"
+        assert target.evaluate("(el)=>[el.selectionStart,el.selectionEnd]") == [2, 6]
+        target.fill("")
+        target.blur()
 
 
 def test_sheets_take_focus_keep_it_and_give_it_back(live, mk):

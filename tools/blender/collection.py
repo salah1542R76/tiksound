@@ -95,7 +95,7 @@ def render(path,scale,w=400,h=400):
     for o in list(sc.objects):
         if o.type=='MESH': bpy.data.objects.remove(o,do_unlink=True)
 
-if not only or 'turntable' in only:
+if __name__ == '__main__' and (not only or 'turntable' in only):
     red='fb4424'
     box(0,0,0,1.61,1.24,'292734',d=.16,b=.11)
     box(0,0,.13,1.61,1.24,red,d=.095,b=.085)
@@ -156,7 +156,7 @@ editions={
     'halloween-night':('572491','ff690a','pumpkin'),
     'jade-dragon':('068465',gold,'scales')
 }
-for name,(c,f,m) in editions.items():
+for name,(c,f,m) in (editions.items() if __name__ == '__main__' else ()):
     if only and name not in only: continue
     trim=silver if m in ('ice','ray','moon','teeth','crystal','hex','portal') else gold
     ring(1.005,.058,c)

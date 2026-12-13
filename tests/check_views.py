@@ -45,3 +45,24 @@ def test_gallery(mk, live, monkeypatch):
     page.wait_for_timeout(1600)
     page.screenshot(path=str(folder/"cadres.png"))
     assert not c.logs,c.logs
+
+    page.set_viewport_size(dict(width=1500,height=1500))
+    page.evaluate("""() => {
+      const wall=document.getElementById("test-wall");
+      wall.replaceChildren();
+      for(const id of XM_ALL){
+        const cos=Object.fromEntries(XMAS.packs[id].items.map(i=>i.split(':')).filter(([k])=>!['theme','cur','trail'].includes(k)));
+        const box=document.createElement('div');
+        box.style="padding:12px;min-width:0;height:300px;display:grid;align-content:center;gap:12px;text-align:center";
+        box.innerHTML=profCard({username:"Wave",color:0,cos},{mini:true})+"<small>"+id+"</small>";
+        wall.appendChild(box);
+      }
+    }""")
+    page.wait_for_timeout(1600)
+    assert page.locator("#test-wall .pack-scene:visible").count()==25
+    assert page.locator("#test-wall .pbox").evaluate_all("""cards => cards.every(box => {
+        const z=selector=>Number(getComputedStyle(box.querySelector(selector)).zIndex);
+        return Math.min(z(".phd"),z(".pbd")) > Math.max(z(".pfx"),z(".pfr"));
+    })""")
+    page.screenshot(path=str(folder/"packs.png"))
+    assert not c.logs,c.logs

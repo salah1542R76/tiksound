@@ -531,7 +531,7 @@ UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean",
            "trail": ("off", "spark", "star", "flower", "flame", "bolt", "heart", "note", "bubble"),   # + ceux achetés (clean_ui, owned)
            "cur": ("def", "star", "heart", "ring", "arrow", "moon", "note", "diamond", "bolt", "plus"),
            "amb": ("off", "stars", "petals", "snow", "fireflies")}
-UI_BOOL = ("grain", "motion", "autoAcc", "viz", "navl", "glow", "hourTheme")
+UI_BOOL = ("packArt", "grain", "motion", "autoAcc", "viz", "navl", "glow", "hourTheme")
 # Cosmétiques de profil (Wave) : bandeau, cadre de l'avatar, badge à côté du pseudo
 # Décorations d'avatar dessinées (SVG autour de la photo, comme sur Discord) et cadres de la carte de profil
 COS_FRAME = ("wave-crete",)      # set exclusif Wave (wave-cos.css)
