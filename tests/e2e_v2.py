@@ -1573,8 +1573,12 @@ def test_add_sounds_to_an_existing_playlist_skips_those_already_in(live, mk):
     c.page.wait_for_selector("#gen:not([hidden]) #pkl")
     assert c.page.locator("#pkl .pkr[disabled]").count() == 2
     assert c.ev("document.getElementById('pkok').disabled") is True
-    c.page.wait_for_function("document.querySelector('#pkl .pkr[data-id=t1]').getBoundingClientRect().bottom<=innerHeight")
-    c.page.click("#pkl .pkr[data-id=t1]", force=True)                     # déjà dedans : rien
+    # Le clic forcé sur un bouton désactivé ignore la stabilité de la feuille en animation.
+    c.page.locator("#gen .sheet").evaluate("(el)=>Promise.all(el.getAnimations().map(a=>a.finished))")
+    target = c.page.locator("#pkl .pkr[data-id=t1]")
+    assert target.is_disabled()
+    target.click(force=True)
+    assert c.page.locator("#pkok").is_disabled()
     c.page.click("#pkl .pkr[data-id=t5]"); c.page.click("#pkl .pkr[data-id=t3]")
     c.page.click("#pkok")
     assert c.ev("S.pls[0].ids") == ["t1", "t2", "t5", "t3"]
