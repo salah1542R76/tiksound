@@ -3377,6 +3377,8 @@ def test_wave_shows_only_the_3d_sticker_in_header_and_profile(live, mk):
     assert c.ev("document.getElementById('premb').innerText.trim()") == ""        # pas de texte « Wave », juste le logo
     c.ev("location.hash='profil'")
     c.page.wait_for_selector("#profil-content .pname img.pbadge.wvb")
+    # Les dimensions CSS rendent le badge visible avant la fin du décodage WebP.
+    c.page.wait_for_function("document.querySelector('#profil-content .pname img.pbadge.wvb')?.complete")
     assert c.ev("document.querySelector('#profil-content .pname img.pbadge').naturalWidth") == 64     # le rendu 3D est bien servi
     if __import__("os").environ.get("SHOT"):
         c.page.locator("#profil-content .pname").screenshot(path=__import__("os").environ["SHOT"])
