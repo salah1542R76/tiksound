@@ -539,7 +539,6 @@ COS_PFRAME = ("wave-houle",)
 COS_EFFECT = ("wave-chill",)
 COS_NAME = ("wave-ecume",)
 COS_PBG = ("aurore", "vagues", "etoiles", "neon", "braise")   # fonds de profil animés (Wave)
-COS_BADGE = ("⭐", "🔥", "🌸", "⚡", "👑", "💎", "🎧", "🌙", "🦋", "🍒", "👾", "🪩", "🎵", "🌈", "🚀", "🍀", "🐉", "❄️")
 COS_COLORS = ("bc1", "bc2", "fc", "t1", "t2", "nc")     # couleurs libres : bandeau (2), décoration, thème du profil (2)
 
 def clean_cos(d, owned=()):

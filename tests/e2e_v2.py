@@ -808,6 +808,34 @@ def test_sounds_heard_in_passing_stay_out_of_my_playlists_and_library(live, mk):
     assert "Ta bibliothèque est vide" in c.page.inner_text("#lib")
 
 
+def test_old_iphone_without_abortsignal_any_or_timeout_can_still_add_sounds(live, mk):
+    # iOS < 17.4 n'a pas AbortSignal.any (iOS < 16 pas AbortSignal.timeout) : l'ajout d'un son plantait aussitôt
+    c = mk(); c.ctx.add_init_script("delete AbortSignal.any; delete AbortSignal.timeout"); c.seed([]); c.open()
+    assert c.ev("typeof AbortSignal.any==='function' && typeof AbortSignal.timeout==='function'")
+    assert c.ev("""(async()=>{ const a=new AbortController(), s=AbortSignal.any([a.signal,AbortSignal.timeout(60000)]);
+                   const before=s.aborted; a.abort(); const t=AbortSignal.timeout(20); await new Promise(r=>setTimeout(r,80));
+                   return !before && s.aborted && t.aborted && t.reason.name==='TimeoutError'; })()""")
+
+
+def test_no_emoji_is_drawn_by_the_app(live, mk):
+    # Le propriétaire veut des icônes dessinées, jamais d'émoji : ni dans la page ni dans les traductions
+    import re as _re
+    emoji = _re.compile("[\U0001F000-\U0001FAFF\u2600-\u26FF\u2700-\u27BF\u2B00-\u2BFF\u23E9-\u23FA]")
+    keep = set("✓✦✿♡♪☑")        # symboles de texte, pas des émojis
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in ("index.html", "lang-en.js"):
+        for n, line in enumerate(open(os.path.join(root, name), encoding="utf-8"), 1):
+            # seules restent les clés gardées dans les comptes (avatar, playlist, réactions, trophées), dessinées par emo()
+            if _re.search(r"const (EMO|EMOJIS|PL_EMOJIS|RX|TROPHIES)\s*=|\[\"[^\"]{1,3}\",_t\(|CVE=\{|\"🎧\",\"🔥\"", line):
+                continue
+            bad = [ch for ch in emoji.findall(line) if ch not in keep]
+            assert not bad, f"{name}:{n} {bad} {line.strip()[:90]}"
+    c = mk(); c.seed(tracks(2)); c.open()
+    c.ev("patchMe=()=>{}; ME={id:'u',username:'moi',avatar:'🎧',color:0}")
+    html = c.ev("avatarHTML(ME,40)+emo('🔥')+RX.map(e=>emo(e)).join('')")
+    assert "<svg" in html and not [ch for ch in emoji.findall(html) if ch not in keep]
+
+
 def test_drag_handle_reorders_and_no_up_down_buttons(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(4), paywall=False, pls=PLS)
@@ -841,7 +869,8 @@ def test_playlist_look_emoji_and_colour(live, mk):
     c.ev("setPlLook('p1',{emoji:'🔥',color:'#ff8a7a'})")
     c.page.goto(live.base + "/#playlists")
     art = c.page.locator("#plsv .pc:has-text('Sport') .plx")
-    assert art.count() == 1 and "🔥" in art.inner_text()
+    assert art.count() == 1 and "🔥" not in art.inner_text()                 # l'émoji gardé est dessiné en icône
+    assert art.locator("svg.ei").count() == 1
 
 
 def test_duplicate_and_merge(live, mk):
@@ -3128,7 +3157,7 @@ def test_trophies_and_best_streak_stay_earned(live, mk):
     assert c.ev("bestStreak()") >= 30
     c.ev("S.goal=1; S.stats.byDay={[dayKey(new Date())]:120}; openStats()")
     c.ev("closeSh('gen'); S.stats.byDay={}; openStats()")
-    assert c.ev("[...document.querySelectorAll('#genb .tro.on')].some(e=>e.textContent.includes('🎯'))")
+    assert c.ev("[...document.querySelectorAll('#genb .tro.on')].some(e=>e.textContent.includes('Objectif atteint')&&e.querySelector('svg.ei'))")
 
 
 # ═══ Performance : un cœur ou un nouveau son ne reconstruisent pas toute la bibliothèque ═══
