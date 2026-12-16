@@ -808,6 +808,18 @@ def test_sounds_heard_in_passing_stay_out_of_my_playlists_and_library(live, mk):
     assert "Ta bibliothèque est vide" in c.page.inner_text("#lib")
 
 
+def test_youtube_and_soundcloud_sounds_from_the_old_player_are_converted_again(live, mk):
+    # Ajoutés avec l'ancien lecteur intégré (ou reçus dans un salon) : pas de fichier et pas « à télécharger »
+    # → « Pas de fichier audio pour ce son ». Ils doivent repasser par la conversion.
+    old = [dict(id="y1", title="Jefe", author="Ninho", url="https://www.youtube.com/watch?v=0f7-uj16bEU", local=False, pending=False, added=1),
+           dict(id="s1", title="Zone", author="Jul", url="https://soundcloud.com/jul-sc/jul-la-zone-feat-hors-ligne", local=False, added=2)]
+    c = mk(); c.seed(old); c.open()
+    assert c.ev("S.tracks.filter(t=>t.pending).map(t=>t.id).sort()") == ["s1", "y1"]
+    assert c.ev("S.tracks.filter(needsDownload).length") == 2                      # visibles dans « À télécharger »
+    rid = c.ev("roomTrack({url:'https://www.youtube.com/watch?v=pxjsZK_fkO4',title:'Jefe (clip)'})")
+    assert c.ev(f"S.tracks.find(t=>t.id==='{rid}').pending") is True              # son d'un salon « Écouter ensemble »
+
+
 def test_old_iphone_without_abortsignal_any_or_timeout_can_still_add_sounds(live, mk):
     # iOS < 17.4 n'a pas AbortSignal.any (iOS < 16 pas AbortSignal.timeout) : l'ajout d'un son plantait aussitôt
     c = mk(); c.ctx.add_init_script("delete AbortSignal.any; delete AbortSignal.timeout"); c.seed([]); c.open()
@@ -1977,11 +1989,11 @@ def test_search_errors_and_empty_results_are_explained(live, mk):
     assert "Impossible" in c2.page.inner_text("#fres")
 
 
-@pytest.mark.parametrize("width", [390, 761, 857, 950, 1024, 1100, 1440])
+@pytest.mark.parametrize("width", [390, 761, 857, 950, 1024, 1061, 1100, 1181, 1440])
 def test_explorer_stays_on_the_same_row_as_other_links(live, mk, width):
     c = mk(viewport={"width": width, "height": 840})
     c.seed([]); c.open()
-    c.ev("document.querySelector('#premb').hidden=false;document.querySelector('#inst').hidden=false")
+    c.ev("document.querySelector('#premb').hidden=false;document.querySelector('#inst').hidden=false;document.querySelector('#header-bell').hidden=false")
     assert c.page.locator("#header-query").is_visible() == (width > 820)
     assert c.page.locator("#mobile-search").is_visible() == (width <= 820)
     assert c.ev("""() => {
@@ -3431,11 +3443,13 @@ def test_shop_stays_light_offscreen_cards_paused_and_no_useless_redraw(live, mk)
     page.wait_for_timeout(1500)                                                   # les fichiers des packs arrivent : un seul redessin regroupé
     c.ev("document.querySelector('.dc-pack').dataset.keep='1'; render()")
     assert c.ev("document.querySelector('.dc-pack').dataset.keep") == "1"        # render() sans changement ne reconstruit pas la boutique
-    page.wait_for_function("document.querySelector('#theme-shop .dc-card:last-of-type').classList.contains('dc-off')")   # carte loin de l'écran : animations en pause
+    assert c.ev("document.querySelectorAll('#theme-shop .dc-card.live').length") <= 3                  # au doigt, seule la carte du milieu de l'écran bouge
+    still = "getComputedStyle(document.querySelector('#theme-shop .dc-card:not(.live) .pfr')).animationPlayState"
+    assert c.ev(still) == "paused"
     assert c.ev("getComputedStyle(document.querySelector('.dc-nav')).position") != "fixed"            # la barre des collections n'est plus collée sous les onglets
     assert c.ev("document.querySelectorAll('#theme-shop .pfx[style*=\"--fxu\"]').length") == 0       # pas de copie blob: des effets dans la boutique
-    c.ev("document.querySelector('#theme-shop .shop-card').scrollIntoView()")
-    page.wait_for_function("!document.querySelector('#theme-shop .shop-card').classList.contains('dc-off')")
+    c.ev("document.querySelector('#theme-shop .shop-card').scrollIntoView({block:'center'})")
+    page.wait_for_function("document.querySelector('#theme-shop .shop-card.live')")
     assert not c.logs
 
 
@@ -3650,3 +3664,136 @@ def test_shop_loads_pack_files_only_near_the_screen(live, mk):
     c.ev("[...document.querySelectorAll('.dc-col[data-pk]')].filter(s=>s.dataset.pk).at(-1).scrollIntoView()")
     page.wait_for_function(f"XM_ASSETS.has({last!r})")                           # chargé en arrivant dessus
     assert not c.logs
+
+
+def test_buying_lights_up_the_card_and_the_profile_shows_level_and_collection(live, mk):
+    c = signed_in(mk)
+    live.app.x("UPDATE users SET credits=1000 WHERE username='moi_test'")
+    c.ev("location.hash='boutique'")
+    c.page.wait_for_selector('.dc-card[data-id="frame:sk-branche"] .dc-act .btn')
+    assert c.ev("document.querySelector('#col-sakura .dc-pn').textContent") == "0/9 possédés"
+    c.ev("""window.SEEN={}; new MutationObserver(()=>{ if(document.querySelector('.cr-fly')) SEEN.fly=1; if(document.querySelector('.dc-card.just')) SEEN.just=1; if(document.querySelector('.rwd')) SEEN.rwd=1; }).observe(document.body,{subtree:true,childList:true,attributes:true})""")
+    c.ev("""document.querySelector('.dc-card[data-id="frame:sk-branche"] .dc-act .btn').click()""")
+    c.page.wait_for_selector('.dc-card.own[data-id="frame:sk-branche"] .dc-own')
+    c.page.wait_for_function("document.querySelector('.xm-bal').textContent.includes('700')")
+    assert c.ev("SEEN") == {"fly": 1, "just": 1, "rwd": 1}
+    assert c.ev("document.querySelector('#col-sakura .dc-pn').textContent") == "1/9 possédés"
+    assert c.ev("getComputedStyle(document.querySelector('.dc-card[data-id=\"frame:sk-branche\"] .dc-act')).display") == "flex"
+    c.ev("location.hash='profil'")
+    c.page.wait_for_selector("#profil-content .lvl .lvl-orb")
+    c.page.wait_for_selector("#profil-content .pcol .pcol-row .av")
+    c.page.wait_for_function("document.querySelector('.pcol-n').textContent.startsWith('1/')")   # le compteur monte en s'animant
+    assert not c.logs
+
+
+def test_a_song_that_cannot_be_converted_opens_in_the_official_player_and_moves_on(live, mk):
+    """YouTube bloque le serveur : plus de « Impossible », le son s'ouvre dans le lecteur officiel, puis la file continue."""
+    no_paywall(live)
+    yt = dict(id="y1", title="Alone", author="Marshmello", duration=200, url="https://www.youtube.com/watch?v=dQw4w9WgXcQ", local=False, pending=True, added=2)
+    c = mk(); c.seed([yt] + tracks(1)); calls = []
+    c.ctx.route("**/api/extract", lambda r: (calls.append(1), r.fulfill(status=502, json={"error": "bloqué", "retry": True, "official": yt["url"]}))[1])
+    c.ctx.route("https://www.youtube-nocookie.com/**", lambda r: r.fulfill(content_type="text/html", body=
+        "<script>onmessage=e=>{ if(String(e.data).includes('listening')) setTimeout(()=>parent.postMessage(JSON.stringify({event:'infoDelivery',info:{playerState:0}}),'*'),400) }</script>"))
+    c.open()
+    c.ev("play(['y1','t1'],0)")
+    c.page.wait_for_selector("#official-player iframe[src*='youtube-nocookie.com/embed/dQw4w9WgXcQ']")
+    assert len(calls) == 1                                        # pas de 2e essai inutile
+    c.page.wait_for_function("curT().id==='t1' && !au.paused")    # fini dans le lecteur officiel : le son suivant démarre
+    assert c.ev("$('#gen').hidden || $('#gen').classList.contains('closing')")
+    assert c.ev("!needsDownload(S.tracks.find(t=>t.id==='y1'))")
+    c.ev("S.tracks.find(t=>t.id==='y1').offAt=Date.now()-2*864e5")
+    assert c.ev("needsDownload(S.tracks.find(t=>t.id==='y1'))")   # un jour plus tard : nouvel essai
+
+
+def test_search_shows_the_fastest_platform_first(live, mk):
+    no_paywall(live)
+    c = mk(); c.seed([]); c.open()
+    yt = dict(src="youtube", url="https://www.youtube.com/watch?v=vid00000001", title="Alone", author="M", duration=200)
+    sc = dict(src="soundcloud", url="https://soundcloud.com/m/alone", title="Alone sc", author="M", duration=200)
+    held = []
+    def find(r):
+        if "fast=1" not in r.request.url: return held.append(r)          # la plateforme lente n'a pas encore répondu
+        r.fulfill(json=dict(sources=["youtube"], results={}, ordered=[yt], pending=["soundcloud"], more=False))
+    c.ctx.route("**/api/find?**", find)
+    c.ev("location.hash='ajouter'")
+    c.page.fill("#fq", "alone"); c.page.press("#fq", "Enter")
+    c.page.wait_for_selector("#fres .fr")
+    assert c.page.locator("#fres .fr").count() == 1 and c.page.locator("#fres .fwait").count() == 1
+    held[0].fulfill(json=dict(sources=["youtube", "soundcloud"], results={}, ordered=[yt, sc], pending=[], more=True))
+    c.page.wait_for_function("document.querySelectorAll('#fres .fr').length===2 && !document.querySelector('#fres .fwait')")
+
+
+def test_shop_art_is_still_until_hovered(live, mk):
+    """Un SVG animé en fond tourne sur le processeur : les cartes montrent une copie arrêtée, l'original revient au survol."""
+    c = mk(); page = c.open("#boutique")
+    page.wait_for_selector(".dc-pack .pfr.pf-xm-guirlande")
+    c.ev("document.querySelector('.dc-pack').scrollIntoView({block:'center'})"); page.mouse.move(2, 2); page.wait_for_timeout(300)
+    bg = "getComputedStyle(document.querySelector('.dc-pack .pfr.pf-xm-guirlande'),'::before').backgroundImage.includes('animation-play-state:paused')"
+    assert c.ev(bg)
+    assert c.ev("getComputedStyle(document.querySelector('.dc-chip .banner.bn-xm-magic')).backgroundImage.includes('animation-play-state:paused')")
+    page.hover(".dc-pack .dc-foot b")
+    assert not c.ev(bg)
+    assert not c.logs
+
+
+DJ_LIB = [("Lofi nuit", "Chill Cow"), ("Piano dream", "Yiruma"), ("Murder in my mind", "Kordhell"), ("Tchikita", "Jul"), ("Sort le cross volé", "Jul"), ("My World", "Jul"),
+          ("Blinding Lights", "The Weeknd"), ("La vie qu'on mène", "Ninho")]
+
+def dj_app(live, mk):
+    no_paywall(live)
+    c = mk(); c.seed([dict(id=f"t{i}", title=t, author=a, duration=180, url=f"https://www.tiktok.com/@a/video/{900+i}", remote=f"{{BASE}}/__m/silence.wav?n={i}",
+                           local=False, added=i + 1, fav=i == 3) for i, (t, a) in enumerate(DJ_LIB)])
+    asked = []
+    def find(r):
+        asked.append(r.request.url)
+        r.fulfill(json=dict(sources=["youtube"], results={}, pending=[], more=False, ordered=[
+            dict(src="youtube", url=f"https://www.youtube.com/watch?v=vid0000000{i}", title=t, author="X", duration=200) for i, t in enumerate(("Feeling Good", "Autre chose"))]))
+    c.ctx.route("**/api/find?**", find)
+    c.ctx.route("**/api/extract", lambda r: r.fulfill(status=502, json=dict(error="non")))
+    c.open()
+    return c, asked
+
+
+def test_customise_opens_at_the_top_and_covers_have_their_own_colour(live, mk):
+    """L'adresse #perso porte le nom d'un élément : le navigateur y défilait et cachait le titre."""
+    c, _ = dj_app(live, mk)
+    c.ev("location.hash='perso'"); c.page.wait_for_selector("#perso .pz-head"); c.page.wait_for_timeout(700)
+    assert c.ev("scrollY") == 0
+    assert c.ev("new Set(S.tracks.map(t=>tint(t).split(';')[0])).size") == len(DJ_LIB)
+
+
+def test_dj_understands_plain_sentences_without_any_key(live, mk):
+    c, asked = dj_app(live, mk)
+    c.page.click("#djcard .btn"); c.page.wait_for_selector("#djq")
+    def ask(t):
+        c.page.fill("#djq", t); c.page.press("#djq", "Enter"); c.page.wait_for_function("!DJ.busy")
+        return c.ev("DJ.ids.map(i=>S.tracks.find(t=>t.id===i).title)")
+    assert sorted(ask("mets du Jul")) == ["My World", "Sort le cross volé", "Tchikita"] and c.ev("q.length") == 3
+    assert ask("mets la vie qu'on mène")[0] == "La vie qu'on mène"
+    assert ask("5 sons au hasard").__len__() == 5
+    assert ask("mes favoris en slowed") == ["Tchikita"]
+    c.page.wait_for_function("S.player.rate==='slowed'")
+    assert asked == []                                                     # tout vient de la bibliothèque : rien ne part sur Internet
+    assert set(ask("un truc calme pour dormir")) == {"Lofi nuit", "Piano dream", "Feeling Good", "Autre chose"} and "lofi" in asked[0]   # trop peu de sons : la suite est cherchée
+    n = len(asked)
+    ask("arrête la musique dans 20 min")
+    assert c.ev("Math.round((sleepAt-Date.now())/60000)") == 20 and len(asked) == n
+    ask("pause"); assert c.ev("au.paused")
+    ask("crée une playlist Jul"); assert c.ev("S.pls.map(p=>[p.name,p.ids.length])") == [["Jul", 3]]
+
+
+def test_dj_uses_claude_when_the_server_offers_it_and_survives_its_failure(live, mk):
+    c, asked = dj_app(live, mk)
+    sent = []
+    def claude(r):
+        sent.append(r.request.post_data_json)
+        if len(sent) > 1: return r.fulfill(status=429, json=dict(error="limite"))
+        r.fulfill(json=dict(reply="Tout doux.", name="Nuit calme", library=[[t.split(" - ")[0] for t in sent[0]["library"]].index("Piano dream")], rate="keep",
+                            songs=[dict(title="Feeling Good", author="Nina Simone"), dict(title="Introuvable", author="Personne")]))
+    c.ctx.route("**/api/dj", claude)
+    c.ev("DJ_ON=true; ME={id:'u',username:'zoe'}; openDJ('un truc calme pour dormir')")
+    c.page.wait_for_function("!DJ.busy && DJ.ids.length===2")
+    assert c.ev("DJ.ids.map(i=>S.tracks.find(t=>t.id===i).title)") == ["Piano dream", "Feeling Good"]      # jamais un titre qui ne correspond pas
+    assert c.ev("q.length") == 2 and "zoe" not in json.dumps(sent[0])
+    c.ev("djAsk('un truc calme')"); c.page.wait_for_function("!DJ.busy && DJ.ids.length>2")               # limite atteinte : le DJ intégré répond
+    assert len(sent) == 2

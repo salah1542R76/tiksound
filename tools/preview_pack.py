@@ -3,7 +3,7 @@ curseur et traînée. Sert à regarder chaque objet avant de le marquer terminé
 
     .venv/Scripts/python.exe tools/preview_pack.py <pack-id> [sortie.png] [--at SECONDES]
 
-Exemple : tools/preview_pack.py miami-nights apercu.png --at 6   (6 s = état final de l'effet de profil ; --at 1.5 = en pleine animation)
+Exemple : tools/preview_pack.py jade-dragon apercu.png --at 6   (6 s = état final de l'effet de profil ; --at 1.5 = en pleine animation)
 """
 import json
 import os

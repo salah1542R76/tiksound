@@ -43,6 +43,17 @@ def test_only_same_version_and_consistent_metadata_auto_match():
     assert [r["url"] for r in results if r["status"] == "high"] == ["exact"]
 
 
+def test_one_word_title_is_found_under_an_official_visualizer_or_another_channel():
+    """« Earrings » de Malcolm Todd : quatre bonnes copies trouvées, toutes rejetées, donc aucun lecteur officiel."""
+    target = track("Earrings", "target", author="Malcolm Todd", duration=151)
+    official = track("Malcolm Todd - Earrings (Official Visualizer)", "official", author="Malcolm Todd", duration=152)
+    reupload = track("Malcolm Todd - Earrings", "reupload", author="LatinHype", duration=152)
+    other = track("Malcolm Todd - Chest Pain", "other", author="Malcolm Todd", duration=151)
+    status = {r["url"]: r["status"] for r in recording_matches(target, [other, reupload, official])}
+    assert status["official"] == status["reupload"] == "high"
+    assert status.get("other") in (None, "review")
+
+
 def test_paginated_search_reuses_provider_call(app, make_client, monkeypatch):
     candidates = [track(f"Halo {i}", f"https://soundcloud.com/dj/halo-{i}", src="soundcloud") for i in range(8)]
     calls = []

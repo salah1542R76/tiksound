@@ -14,7 +14,7 @@ n'est ni visible, ni achetable, ni téléchargeable (son fichier `packs/<id>.js`
 | Chaton kawaii | Chaton (toute l'année) | oreilles de chaton, chat câlin, cœurs flottants, bandeau nuages, curseur patte, traînée cœurs, thème Chaton | 1100 |
 
 | Lunar Dream | Céleste (en vente) | croissant de lune endormi, nuit étoilée (cadre), pluie d'étoiles, bandeau ciel de lune, pseudo astral | 500 |
-| Miami Nights | Miami (en vente) | palmiers au néon + voiture (avatar), Ocean Drive (cadre néon + ville), coucher de soleil animé en 3 temps (effet), panorama Miami au crépuscule, pseudo néon rose, curseur voiture de sport, traînée néon | 500 |
+| Miami Nights | **supprimé le 14 déc. 2026** (acheteurs remboursés) | palmiers au néon + voiture (avatar), Ocean Drive (cadre néon + ville), coucher de soleil animé en 3 temps (effet), panorama Miami au crépuscule, pseudo néon rose, curseur voiture de sport, traînée néon | 500 |
 | Israël | en vente | Drapeau flottant, Fanions bleu et blanc, Feux d'artifice, Drapeau au vent, Bleu lumineux, Drapeau sur mât, Fête bleu et blanc | 500 |
 | Algérie | en vente | Drapeau flottant, Fanions rouge et blanc, Feux d'artifice, Drapeau au vent, Vert éclatant, Drapeau sur mât, Fête verte et rouge | 500 |
 | UHQ Setup | en vente | Casque RGB, Setup de nuit, Setup allumé, Bureau RGB, Pseudo RGB, Micro de studio, Touches RGB | 500 |

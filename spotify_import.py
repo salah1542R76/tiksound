@@ -291,7 +291,9 @@ def read_embed(kind, ident, user_agent="Mozilla/5.0"):
                        "author": str(author or "").replace("\xa0", " ")[:60], "cover": "", "duration": duration, "isrc": ""})
     if not tracks:
         raise ValueError("page Spotify sans titres")
-    sources = (entity.get("coverArt") or {}).get("sources") or []
+    sources = (entity.get("coverArt") or {}).get("sources") or sorted(          # titres et albums : pochette rangée ailleurs, 300 px d'abord
+        (i for i in (entity.get("visualIdentity") or {}).get("image") or [] if isinstance(i, dict)),
+        key=lambda i: abs((i.get("maxWidth") or 0) - 300))
     if kind in ("track", "album"):
         for track in tracks:
             track["cover"] = image_url(sources)

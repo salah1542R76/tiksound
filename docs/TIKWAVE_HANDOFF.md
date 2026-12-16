@@ -61,8 +61,7 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1
 - Calendrier automatique des packs + page admin « Sorties des packs » (tests : `tests/test_pack_calendar.py`, horloge simulée).
 - Badges à paliers (bronze / argent / or) et ordre des badges ; réglages sociaux dans l'interface ; animations de récompense.
 - Premier pack hebdomadaire dessiné : **Lunar Dream** (collection Céleste), sortie le lundi 7 décembre 2026.
-- **Miami Nights** (palmiers, néons, voiture ; ambiance « GTA VI » sous un nom original), sortie le 14 décembre, avec curseur
-  et traînée venus du fichier du pack (`curs`, `trails` dans `xmAdd`, `TRAILS` dans `index.html`).
+- **Miami Nights** : supprimé le 14 déc. 2026 à la demande du propriétaire (`REMOVED`, acheteurs remboursés par `refund_removed`).
 - Le propriétaire a demandé (1er déc.) des packs d'après ses captures Discord : liste et limites dans `docs/RELEASE_CALENDAR.md`.
 
 ## Fait le 2 décembre
@@ -72,6 +71,13 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1
 - Pack **Grèce antique** (`ancient-greece`, préfixe `gr-`, 8 objets dont le thème d'appli `grece` : `theme_shop.BOUGHT`,
   `WINTER_THEMES.grece`, `SHOP_BG.grece`, habillage dans `theme-shop.css`).
 - Tous les packs en vente. Aides de dessin partagées : `tools/v2kit_p4.py`, `tools/pack_kit_b.py`.
+
+## Fait le 16 décembre (`tk-v56`)
+
+- YouTube, SoundCloud, Spotify : moins de mauvaises versions, recherche en deux temps, lecteur officiel quand la conversion échoue. YouTube bloque toujours souvent le serveur : le vrai remède reste un `cookies.txt` frais dans les « Secret Files » de Render.
+- Fluidité : dessins figés hors survol dans la boutique et Personnaliser.
+- DJ TikWave (`dj.py`, bloc « DJ » de `index.html`). Claude n'a été testé qu'avec un faux serveur : aucun appel réel, faute de clé.
+- Interface : pochettes colorées sans image, quêtes repliées après les 3 premières, Personnaliser s'ouvre en haut, micro dans le champ d'Explorer.
 
 ## Reste à faire (ordre conseillé)
 1. Un pack par semaine (`docs/RELEASE_CALENDAR.md`) : copier `tools/pack_lunar_dream.py`, dessiner, déclarer dans

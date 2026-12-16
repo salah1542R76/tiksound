@@ -27,19 +27,19 @@ def test_banners_are_no_longer_sold_and_cards_replace_them(app, make_client, sig
     c = make_client(); signup(c, "a@example.com", "alice")
     shop = c.get("/api/shop/christmas").get_json()
     assert not [i for i in shop["items"] if i.startswith("banner:")]
-    assert "pcard:mn-skyline" in shop["items"] and "pcard:mn-skyline" in shop["packs"]["miami-nights"]["items"]
+    assert "pcard:dj-montagnes" in shop["items"] and "pcard:dj-montagnes" in shop["packs"]["jade-dragon"]["items"]
     assert sum(len(p["items"]) for p in shop["packs"].values()) == sum(len(v) for k, v in christmas_shop.PACKS.items() if k not in (set(christmas_shop.RETIRED) | {p for p, d in christmas_shop.RELEASES.items() if christmas_shop.monday_ts(d) > christmas_shop.NOW()}))
     credit(app, "a@example.com", 1000)
-    assert c.post("/api/shop/christmas/buy", json={"item": "banner:mn-skyline"}).status_code == 404
+    assert c.post("/api/shop/christmas/buy", json={"item": "banner:dj-montagnes"}).status_code == 404
 
 
 def test_old_banner_owners_keep_the_card_and_banners_are_gone_everywhere(app, make_client, signup):
     c = make_client(); signup(c, "a@example.com", "alice")
     uid = app.q1("SELECT id FROM users WHERE email='a@example.com'").id
-    app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'banner:lu-ciel','x'),(:u,'miami-nights','x')", u=uid)
+    app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'banner:lu-ciel','x'),(:u,'jade-dragon','x')", u=uid)
     owned = set(c.get("/api/shop/christmas").get_json()["owned"])
-    assert {"banner:lu-ciel", "pcard:lu-ciel", "banner:mn-skyline", "pcard:mn-skyline"} <= owned
-    assert c.patch("/api/auth/me", json={"cos": {"banner": "mn-skyline", "pcard": "lu-ciel"}}).status_code == 200
+    assert {"banner:lu-ciel", "pcard:lu-ciel", "banner:dj-montagnes", "pcard:dj-montagnes"} <= owned
+    assert c.patch("/api/auth/me", json={"cos": {"banner": "dj-montagnes", "pcard": "lu-ciel"}}).status_code == 200
     assert c.get("/api/auth/me").get_json()["cos"] == {"pcard": "lu-ciel"}       # bandeaux retirés partout (3 déc. 2026)
     app.x("UPDATE users SET cosm=:c WHERE id=:u", c='{"banner": "lu-ciel"}', u=uid)  # bandeau déjà équipé avant : plus affiché
     assert "banner" not in c.get("/api/auth/me").get_json()["cos"]
@@ -55,16 +55,16 @@ def test_card_needs_to_be_owned(two):
 def test_item_gift_debits_sender_once_and_recipient_opens_it(app, two):
     a, b = two
     credit(app, "a@example.com", 700)
-    r = a.post("/api/gifts/send", json={"to": "bob", "kind": "pack", "ref": "miami-nights", "message": "Joyeux anniv 🎉"})
+    r = a.post("/api/gifts/send", json={"to": "bob", "kind": "pack", "ref": "jade-dragon", "message": "Joyeux anniv 🎉"})
     assert r.status_code == 200 and r.get_json()["credits"] == 200
-    assert a.post("/api/gifts/send", json={"to": "bob", "kind": "pack", "ref": "miami-nights"}).status_code == 409
+    assert a.post("/api/gifts/send", json={"to": "bob", "kind": "pack", "ref": "jade-dragon"}).status_code == 409
     inbox = b.get("/api/gifts").get_json()
     assert inbox["pending"] == 1 and inbox["received"][0]["message"] == "Joyeux anniv 🎉"
     assert inbox["received"][0]["user"]["username"] == "alice" and "email" not in inbox["received"][0]["user"]
     gid = inbox["received"][0]["id"]
-    assert "frame:mn-palmier" not in b.get("/api/shop/christmas").get_json()["owned"]
+    assert "frame:dj-dragon" not in b.get("/api/shop/christmas").get_json()["owned"]
     assert b.post(f"/api/gifts/{gid}/open").get_json()["gift"]["status"] == "opened"
-    assert "frame:mn-palmier" in b.get("/api/shop/christmas").get_json()["owned"]
+    assert "frame:dj-dragon" in b.get("/api/shop/christmas").get_json()["owned"]
     assert b.post(f"/api/gifts/{gid}/open").get_json()["already"] is True          # pas deux fois
     assert a.post(f"/api/gifts/{gid}/open").status_code == 404                      # seulement le destinataire
     assert b.post(f"/api/gifts/{gid}/thank").status_code == 200
@@ -75,7 +75,7 @@ def test_item_gift_debits_sender_once_and_recipient_opens_it(app, two):
 def test_gift_refused_refunds_sender(app, two):
     a, b = two
     credit(app, "a@example.com", 300)
-    a.post("/api/gifts/send", json={"to": "bob", "kind": "item", "ref": "frame:mn-palmier"})
+    a.post("/api/gifts/send", json={"to": "bob", "kind": "item", "ref": "frame:dj-dragon"})
     assert credits(app, "a@example.com") == 0
     gid = b.get("/api/gifts").get_json()["received"][0]["id"]
     assert b.post(f"/api/gifts/{gid}/refuse").status_code == 200
@@ -86,8 +86,8 @@ def test_gift_refused_refunds_sender(app, two):
 def test_gift_bought_meanwhile_is_refunded_on_open(app, two):
     a, b = two
     credit(app, "a@example.com", 300); credit(app, "b@example.com", 300)
-    a.post("/api/gifts/send", json={"to": "bob", "kind": "item", "ref": "frame:mn-palmier"})
-    b.post("/api/shop/christmas/buy", json={"item": "frame:mn-palmier"})
+    a.post("/api/gifts/send", json={"to": "bob", "kind": "item", "ref": "frame:dj-dragon"})
+    b.post("/api/shop/christmas/buy", json={"item": "frame:dj-dragon"})
     gid = b.get("/api/gifts").get_json()["received"][0]["id"]
     assert b.post(f"/api/gifts/{gid}/open").get_json()["gift"]["status"] == "void"
     assert credits(app, "a@example.com") == 300
@@ -96,11 +96,11 @@ def test_gift_bought_meanwhile_is_refunded_on_open(app, two):
 def test_gift_rules(app, two, make_client):
     a, b = two
     credit(app, "a@example.com", 100)
-    assert a.post("/api/gifts/send", json={"to": "bob", "kind": "pack", "ref": "miami-nights"}).status_code == 402
+    assert a.post("/api/gifts/send", json={"to": "bob", "kind": "pack", "ref": "jade-dragon"}).status_code == 402
     assert a.post("/api/gifts/send", json={"to": "alice", "kind": "credits", "amount": 50}).status_code == 400
     assert a.post("/api/gifts/send", json={"to": "nobody", "kind": "credits", "amount": 50}).status_code == 404
     assert a.post("/api/gifts/send", json={"to": "bob", "kind": "credits", "amount": 10}).status_code == 400
-    assert a.post("/api/gifts/send", json={"to": "bob", "kind": "item", "ref": "banner:mn-skyline"}).status_code == 404
+    assert a.post("/api/gifts/send", json={"to": "bob", "kind": "item", "ref": "banner:dj-montagnes"}).status_code == 404
     b.post("/api/social/block/alice")
     assert a.post("/api/gifts/send", json={"to": "bob", "kind": "credits", "amount": 50}).status_code == 403
     assert credits(app, "a@example.com") == 100
@@ -121,8 +121,8 @@ def test_credit_gift_and_daily_cap(app, two):
 def test_owned_item_cannot_be_gifted(app, two):
     a, b = two
     credit(app, "a@example.com", 300); credit(app, "b@example.com", 600)
-    b.post("/api/shop/christmas/buy", json={"item": "miami-nights"})
-    assert a.post("/api/gifts/send", json={"to": "bob", "kind": "item", "ref": "frame:mn-palmier"}).status_code == 409
+    b.post("/api/shop/christmas/buy", json={"item": "jade-dragon"})
+    assert a.post("/api/gifts/send", json={"to": "bob", "kind": "item", "ref": "frame:dj-dragon"}).status_code == 409
 
 
 # ── Crédits Wave ────────────────────────────────────────────────────────────

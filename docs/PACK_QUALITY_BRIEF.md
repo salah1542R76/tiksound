@@ -43,7 +43,7 @@ Poids : ≤ 110 Ko par packs/<id>.js (réutilise les `<defs>`, arrondis à 1 dé
 ## Règles techniques
 - Garde EXACTEMENT les valeurs d'objets existantes (voir PACKS dans christmas_shop.py) : des gens les ont achetées. Libellés FR/EN libres.
 - Sélecteurs CSS : `.av.fr-<v>::before{inset:-20%;…}` (avec `.av`), `.pfr.pf-<v>`, `.pfx-<v>::before`, `.banner.bn-<v>`, `.nf-<v>`.
-- Fichier généré : `xmAdd({css, curs, trails, labels, packs, hero, en})` comme aujourd'hui (voir tools/pack_miami_nights.py
+- Fichier généré : `xmAdd({css, curs, trails, labels, packs, hero, en})` comme aujourd'hui (voir tools/pack_shark_attack.py
   et ton fichier tools/pack_<id>.py actuel). Pour un nouveau pack, même structure.
 - Helpers : tools/decorations.py (svg, A, star, KF). tools/pack_kit_b.py et tools/v2kit_p4.py sont PARTAGÉS : ne les modifie
   pas ; copie ce qu'il te faut dans ton propre script (ou crée tools/v3kit_<ta-lettre>.py à toi).

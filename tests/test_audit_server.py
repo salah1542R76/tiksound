@@ -409,6 +409,14 @@ def test_blocked_youtube_falls_back_to_the_same_song_elsewhere(app, make_client,
     assert asked == [("Alone", "Marshmello")] and r.json["title"] == "Marshmello - Alone (Official Music Video)"
 
 
+def test_artist_is_read_from_titles_with_odd_separators(app):
+    # « JUL _-_ La Zone » mis en ligne par une chaîne de fan : l'artiste est JUL, pas la chaîne « Ŋeptune 12 »
+    assert app.clean_title("JUL _-_ La Zone (Clip Officiel)", "Ŋeptune 12") == ("La Zone", "JUL")
+    assert app.clean_title("Ninho – Jefe", "Musique fr") == ("Jefe", "Ninho")
+    assert app.clean_title("PNL ~ Au DD", "PNL") == ("Au DD", "PNL")
+    assert app.clean_title("Jefe", "Ninho") == ("Jefe", "Ninho")
+
+
 def test_youtube_cookies_from_a_read_only_secret_file_are_copied(app, tmp_path, monkeypatch):
     secret = tmp_path / "cookies.txt"
     secret.write_text("# Netscape HTTP Cookie File\n")
@@ -478,6 +486,30 @@ def test_soundcloud_copy_skips_drm_protected_official_tracks(app, monkeypatch):
     assert DRMYDL.got[-1] == "https://soundcloud.com/fan/la-zone" and os.path.exists("audio/drm.mp3")
 
 
+def test_soundcloud_never_keeps_a_30_second_preview(app, make_client, rec):
+    # Sons « Go+ » : sans abonnement SoundCloud ne donne qu'un extrait de 30 s, que yt-dlp prenait quand même
+    seen = []
+
+    class Fmt(RecYDL):
+        def extract_info(self, url, download=True):
+            seen.append(self.opts.get("format", ""))
+            return super().extract_info(url, download)
+    app.yt_dlp.YoutubeDL = Fmt
+    RecYDL.info = {"title": "La zone", "uploader": "Jul", "duration": 192, "thumbnail": ""}
+    r = make_client().post("/api/extract", json={"url": "https://soundcloud.com/jul-sc/la-zone", "store": "local"})
+    assert r.status_code == 200 and seen
+    assert all("[format_id!*=preview]" in alt for f in seen for alt in f.split("/")), seen   # l'extrait n'est jamais choisi
+    try:
+        import yt_dlp as real
+        pick = real.YoutubeDL({"quiet": True}).build_format_selector(seen[0])
+        a = dict(vcodec="none", acodec="mp3", ext="mp3", protocol="https", url="x")
+        ctx = lambda fs: {"formats": fs, "incomplete_formats": False, "has_merged_format": False}
+        assert [f["format_id"] for f in pick(ctx([dict(a, format_id="http_mp3_0_0_preview")]))] == []
+        assert [f["format_id"] for f in pick(ctx([dict(a, format_id="http_mp3_0_0_preview"), dict(a, format_id="hls_mp3_0_0")]))] == ["hls_mp3_0_0"]
+    except (ImportError, AttributeError):
+        pass                                     # yt-dlp simulé (tests/_shims.py) : la règle écrite suffit
+
+
 def test_spotify_search_does_not_count_drm_refusals_as_tries(app, monkeypatch):
     monkeypatch.setattr(app, "yt_blocked", lambda: True)
     found = [{"url": f"https://soundcloud.com/jul/off{i}", "duration": 192, "src": "scsearch", "title": "Jul - La zone", "chan": "Jul"} for i in range(8)]
@@ -518,3 +550,75 @@ def test_a_protected_soundcloud_link_prefers_the_official_youtube_version(app, m
     r = make_client().post("/api/extract", json={"url": "https://soundcloud.com/jul-sc/off-la-zone", "title": "La zone",
                                                  "author": "Jul", "duration": 192, "store": "local"})
     assert r.status_code == 200 and used == ["youtube"]
+
+
+# ── 16 déc. 2026 : YouTube bloqué, le tri prenait des remixes pour l'original et l'échec ne proposait rien ──
+@pytest.mark.parametrize("wanted,copy", [
+    ("FE!N", "fe!n - travis scott ft. playboi carti (sujaatse amapiano edit)"),
+    ("Bolide allemand", "Bolide allemand-SDM afro edit (dj drozo × DJ vielo)"),
+    ("BbY WOW", "BbY WOW - Karol G, Beny Jr, Rusowsky, Judeline (mix zafra)"),
+    ("hate that i made you love me", "hate that i made you love me (Movie Soundtrack version) (Orchestral)"),
+    ("Umbrella", "Rihanna ft Jay-Z Umbrella Kaystarworld rearrangement"),
+    ("Au DD", "PNL - Au DD (Reversed)"), ("Jefe", "Ninho - Jefe (Bootleg) FREE DL")])
+def test_disguised_remixes_are_not_the_song(app, wanted, copy):
+    assert app.other_version(wanted, copy)
+
+
+def test_the_right_song_is_still_accepted(app):
+    assert not app.other_version("Alone", "Marshmello - Alone (Original Mix)")
+    assert not app.other_version("Alors on danse", "Stromae - Alors on danse (clip officiel)")
+    assert not app.other_version("Piano Man", "Billy Joel - Piano Man")
+
+
+def test_soundcloud_copy_prefers_the_plain_title(app, monkeypatch):
+    # « Mood (Jefe) » est un autre morceau de l'album Jefe ; l'« edit » a la durée la plus proche mais n'est pas le morceau
+    found = [{"url": "https://soundcloud.com/x/mood", "title": "Ninho - Mood (Jefe)", "chan": "Drill", "duration": 178},
+             {"url": "https://soundcloud.com/x/edit", "title": "Ninho - Jefe afro edit", "chan": "dj", "duration": 178},
+             {"url": "https://soundcloud.com/x/more", "title": "Ninho - Jefe nouveau son inedit", "chan": "fan", "duration": 178},
+             {"url": "https://soundcloud.com/x/real", "title": "Ninho - Jefe", "chan": "fan", "duration": 168}]
+    monkeypatch.setattr(app, "search_candidates", lambda prefix, q, n=6: found)
+    DRMYDL.got = []
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", DRMYDL)
+    assert app.soundcloud_twin({"outtmpl": "audio/pl.%(ext)s"}, "Ninho - Jefe", "Ninho", 178)
+    assert DRMYDL.got == ["https://soundcloud.com/x/real"]
+
+
+def test_remastered_spotify_titles_find_the_usual_recording(app, monkeypatch):
+    cands = [{"url": "https://www.youtube.com/watch?v=aaaaaaaaaaa", "duration": 355, "src": "ytsearch", "title": "Queen - Bohemian Rhapsody", "chan": "Queen Official"}]
+    asked = []
+    monkeypatch.setattr(app, "search_candidates", lambda prefix, q, n=6: asked.append(q) or ([dict(c) for c in cands] if prefix == "ytsearch" else []))
+
+    class Y(RecYDL):
+        def extract_info(self, url, download=True):
+            write_mp3({"outtmpl": "audio/rm.%(ext)s"})
+            return {"title": "Queen - Bohemian Rhapsody", "duration": 355}
+    monkeypatch.setattr(app.yt_dlp, "YoutubeDL", Y)
+    assert app.audio_from_search({"outtmpl": "audio/rm.%(ext)s"}, "Bohemian Rhapsody - Remastered 2011", "Queen", 354)
+    assert asked[0] == "Queen Bohemian Rhapsody"
+
+
+def test_a_failed_conversion_gives_the_official_player_link(app, make_client, monkeypatch):
+    monkeypatch.setattr(app, "yt_blocked", lambda: True)
+    monkeypatch.setattr(app, "soundcloud_twin", lambda *a: None)
+    monkeypatch.setattr(app, "audio_from_search", lambda *a: None)
+    monkeypatch.setattr(app, "find_yt", lambda q: [
+        {"src": "youtube", "url": "https://www.youtube.com/watch?v=bbbbbbbbbbb", "title": "Other - Thing", "author": "Other", "duration": 200, "cover": ""},
+        {"src": "youtube", "url": "https://www.youtube.com/watch?v=aaaaaaaaaaa", "title": "Ashe - Stop The Wedding!", "author": "Ashe", "duration": 199, "cover": ""}])
+    c = make_client()
+    yt = c.post("/api/extract", json={"url": "https://youtu.be/dQw4w9WgXcQ", "title": "Alone", "author": "Marshmello", "store": "local"})
+    assert yt.status_code == 502 and yt.json["official"] == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    track = "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b"
+    sp = c.post("/api/extract", json={"url": track, "title": "Stop The Wedding!", "author": "Ashe", "duration": 198, "store": "local"})
+    assert sp.status_code == 502 and sp.json["official"] == "https://www.youtube.com/watch?v=aaaaaaaaaaa"
+    monkeypatch.setattr(app, "find_yt", lambda q: (_ for _ in ()).throw(OSError("coupé")))
+    again = c.post("/api/extract", json={"url": track, "title": "Stop The Wedding!", "author": "Ashe", "duration": 198, "store": "local"})
+    assert again.status_code == 502 and not again.json.get("official")
+
+
+def test_mashups_are_told_apart_from_the_song(app):
+    many = lambda t, a, c: app.extra_words(t, a, c) > 1
+    assert many("hate that i made you love me", "Ariana Grande", "hate that i made you love me X One Of the Girls (tiktok) Ariana Grande")
+    assert many("Djadja", "Aya Nakamura", "Aya Nakamura - Djadja (DJ ITZKO) Final")
+    assert many("Alors on danse", "Stromae", "(33 - 39Hz) Stromae - Alors On Danse (Screwed And Low Bass By KiriLL)")
+    assert not many("One Dance", "Drake", "Drake - One Dance (Official Audio) ft. Wizkid & Kyla Reid")
+    assert not many("La kiffance", "Naps", "Naps - La Kiffance (Clip Officiel 2021)")

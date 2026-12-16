@@ -11,7 +11,7 @@ from flask import Flask, request, jsonify, send_from_directory, make_response
 from werkzeug.middleware.proxy_fix import ProxyFix
 import yt_dlp
 from i18n_server import T, lang
-from music_match import distinct_catalog_tracks, normalize, rank_search, versions
+from music_match import distinct_catalog_tracks, normalize, rank_search, recording_matches, versions
 from spotify_import import DDL as SPOTIFY_IMPORT_DDL, parse_other_url, parse_spotify_url, register_spotify_import
 from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +22,7 @@ from social import CARD as SOCIAL_CARD, DDL as SOCIAL_DDL, register_social
 import community
 from gifts import DDL as GIFTS_DDL, register_gifts, stripe_grant, wave_tier
 import partner
+import dj
 from theme_shop import DDL as THEME_ORDERS_DDL, LIVE_ORDER_INDEX, register_theme_shop, theme_access
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -2003,6 +2004,7 @@ GIFTS = register_gifts(app, engine=engine, q=q, q1=q1, body=body, err=err, requi
                        premium_state=premium_state, paywall_on=lambda: paywall_on() and bool(STRIPE_WH), wave_price=lambda: premium_price(),
                        create_wave_checkout=lambda *a: stripe_create_wave_checkout(*a), public_base=public_base)
 partner.register_partner(app, engine=engine, q=q, body=body, err=err, require_admin=lambda: require_admin())
+dj.register_dj(app, body=body, err=err, require_auth=require_auth, limited=limited)
 
 
 def key_json(r, users=()):
@@ -2173,7 +2175,7 @@ def manifest():
 @app.get("/api/health")
 def health():
     # youtube : seulement oui / non (YouTube bloque-t-il le serveur, les cookies sont-ils lus), jamais leur contenu
-    return jsonify(ok=True, mail=MAIL_ON, paywall=paywall_on(), adsense=adsense_public(),
+    return jsonify(ok=True, mail=MAIL_ON, paywall=paywall_on(), dj=dj.enabled(), adsense=adsense_public(),
                    youtube={"blocked": yt_blocked(), "cookies": bool(_cookie_file())})
 
 
@@ -2563,10 +2565,13 @@ def _score(c, title, author, want):
         sc -= 0.5
     return sc
 
+SAME_RECORDING = {"remaster", "edit"}      # même enregistrement, la durée départage
+
 def audio_from_search(opts, title, author, want):
     """Cherche le titre sur YouTube puis SoundCloud avec plusieurs formulations, classe les résultats
     (titre, artiste, durée) et essaie les meilleurs jusqu'à ce qu'un téléchargement réussisse."""
     first = re.split(r",|&| feat\.?| ft\.?", author or "")[0].strip()
+    title = song_title(title)
     clean = re.sub(r"\s*[\(\[].*?[\)\]]", "", title).strip() or title
     queries = []
     for qq in (f"{first} {clean}".strip(), f"{first} - {title} audio".strip(" -"),
@@ -2590,11 +2595,11 @@ def audio_from_search(opts, title, author, want):
             if keep: os.replace(f, base + ".alt." + ext)
             else: os.remove(f)
     for qi_, query in enumerate(queries):
-        if time.time() - t0 > 85 or tried >= 7:
+        if time.time() - t0 > 85 or tried >= 7 or (qi_ > 1 and yt_blocked()):      # SoundCloud seul : deux formulations suffisent
             break
         pools = [search_candidates("ytsearch", query, 6)]
         if qi_ == 0 or not pools[0] or yt_blocked():
-            pools.append(search_candidates("scsearch", query, 8 if yt_blocked() else 4))
+            pools.append(search_candidates("scsearch", query, 20 if yt_blocked() else 6))
         cands = []
         for p in pools:
             for c in p:
@@ -2605,11 +2610,16 @@ def audio_from_search(opts, title, author, want):
                     continue
                 if artist and not artist.intersection(words | set(normalize(c["chan"]).split())):
                     continue
-                if versions(title) != versions(c["title"]) or other_version(title, c["title"]):
+                if versions(title) - SAME_RECORDING != versions(c["title"]) - SAME_RECORDING or other_version(title, c["title"]):
+                    continue
+                if wrong_song(required, c["title"]):
                     continue
                 if want and c["duration"] and abs(c["duration"] - want) > max(10, want * .08):
                     continue
-                c["score"] = _score(c, title, author, want)
+                extra = extra_words(title, author, c["title"])
+                if extra > 1 and c["src"] == "scsearch":
+                    continue
+                c["score"] = _score(c, title, author, want) - .4 * extra
                 cands.append(c)
         cands.sort(key=lambda c: -c["score"])
         for c in cands:
@@ -2668,9 +2678,9 @@ TWIN_NOISE = re.compile(r"[\(\[][^)\]]*[\)\]]|\b(?:official|officiel(?:le)?|musi
 
 def clean_title(title, author=""):
     """« Artiste - Titre (Official Video) » → (titre, artiste) sans le bruit des chaînes YouTube."""
-    title = re.sub(r"\s+", " ", TWIN_NOISE.sub(" ", str(title or ""))).strip(" -|")
+    title = re.sub(r"\s+", " ", TWIN_NOISE.sub(" ", str(title or "").replace("_", " "))).strip(" -|")   # « JUL _-_ La Zone »
     author = re.sub(r"\s*(?:-\s*Topic|VEVO|Official)$", "", str(author or ""), flags=re.I).strip()
-    m = re.match(r"^(.+?)\s+[-–—|:]\s+(.+)$", title)
+    m = re.match(r"^(.+?)\s+[-–—|:~]+\s+(.+)$", title)
     if m:
         author, title = m.group(1).strip(), m.group(2).strip()
     elif TWIN_NOISE.search(author):
@@ -2681,7 +2691,9 @@ def clean_title(title, author=""):
 DRM_RE = re.compile(r"DRM", re.I)
 
 # Copies à refuser : instrumentales, beats, karaokés, reprises… (sauf si c'est justement ce qui est demandé)
-OTHER_VERSION = re.compile(r"\b(?:[a-z]*beats?|instru(?:mental)?|karaoke|remake|cover|reprise|prod|8d|nightcore|bass ?boost(?:ed)?)\b", re.I)
+OTHER_VERSION = re.compile(r"\b(?:[a-z]*beats?|instru(?:mental)?|karaoke|remake|cover|reprise|prod|8d|nightcore|bass ?boost(?:ed)?|"
+                           r"edit|(?<!original )mix|bootleg|flip|rework|rearrang\w*|orchestral|piano|guitare?|acapella|medley|reversed|demo|"
+                           r"snippet|teaser|amapiano|techno|hardstyle|frenchcore|jersey club|sped|free (?:dl|download))\b", re.I)
 
 def other_version(wanted, candidate):
     """Vrai si la copie est une autre version que le titre demandé (instrumentale, remix, slowed…)."""
@@ -2689,6 +2701,28 @@ def other_version(wanted, candidate):
     if versions(candidate) - versions(wanted):
         return True
     return any(m.group(0).lower() not in plain_wanted for m in OTHER_VERSION.finditer(plain))
+
+SUFFIX_RE = re.compile(r"\s+[-–]\s+(?:\d{4}\s+)?(?:(?:digital\s+)?remaster(?:ed)?|radio edit|single version|album version|mono|stereo|"
+                       r"bonus track|original version)\b.*$", re.I)
+
+def song_title(title):
+    """« Bohemian Rhapsody - Remastered 2011 » (façon Spotify) → « Bohemian Rhapsody » : c'est le même enregistrement."""
+    return SUFFIX_RE.sub("", title).strip() or title
+
+def wrong_song(words, candidate):
+    """Vrai si le titre cherché n'est qu'entre parenthèses : « Ninho - Mood (Jefe) » est « Mood », de l'album Jefe."""
+    main = set(normalize(re.sub(r"[\(\[][^)\]]*[\)\]]", " ", candidate)).split())
+    return bool(main) and not main & set(words)
+
+PLAIN_WORDS = {"officiel", "officielle", "music", "musique", "clip", "lyrics", "lyric", "paroles", "parole", "letra", "hd", "hq", "4k", "visualizer",
+               "visualiser", "mv", "son", "song", "nouveau", "new", "explicit", "album", "single", "full", "original", "mix", "mp3", "prod", "by"}
+
+def extra_words(title, author, candidate):
+    """Mots de la copie qui ne viennent ni du titre ni de l'artiste : à partir de 2, c'est un mélange ou une autre version
+    (« … X One Of The Girls », « … (DJ ITZKO) Final »). Les invités (« feat. … ») ne comptent pas."""
+    plain = re.sub(r"\b(?:feat|ft|featuring|avec)\b\.?[^()\[\]–-]*", " ", str(candidate or ""), flags=re.I)
+    known = set(normalize(title).split()) | set(normalize(author).split()) | PLAIN_WORDS | STOP
+    return sum(1 for w in set(normalize(plain).split()) - known if len(w) > 1 and not w.isdigit())
 
 def soundcloud_twin(opts, title, author, want):
     """Le même son sur SoundCloud, quand YouTube refuse de le donner. None si rien ne ressemble assez."""
@@ -2699,24 +2733,27 @@ def soundcloud_twin(opts, title, author, want):
         return None
     cands, seen = [], set()
     for q in dict.fromkeys((f"{author} {title}".strip(), title)):
-        for c in search_candidates("scsearch", q, 8):
+        for c in search_candidates("scsearch", q, 20):
             if c["url"] in seen:
                 continue
             seen.add(c["url"])
             ct = set(_loose(c["title"] + " " + c["chan"]))
             log.info("  SoundCloud « %s » : %s | %s | %ss", q, c["title"][:60], c["chan"][:30], c["duration"])
             match = sum(1 for w in tk if w in ct) / len(tk)
-            if other_version(asked, c["title"] + " " + c["chan"]) or versions(asked) - versions(c["title"]):
+            if other_version(asked, c["title"] + " " + c["chan"]) or versions(asked) - versions(c["title"]) or wrong_song(tk, c["title"]):
                 continue                                 # « Ninho Privilege | TECHNOBEAT » : l'instrumentale, pas le morceau
             if artist and not artist & ct:
                 continue                                 # artiste connu : jamais « Pretty Privilege » de quelqu'un d'autre
             if match >= 0.6 and not (want and c["duration"] and abs(c["duration"] - want) > max(20, want * 0.15)):
-                cands.append((-match, abs((c["duration"] or 0) - want) if want else 0, c["url"]))
+                extra = extra_words(asked, author, c["title"])
+                if extra > 1:
+                    continue
+                cands.append((-match, extra, abs((c["duration"] or 0) - want) if want else 0, c["url"]))
         if cands:
             break
-    log.info("Copie SoundCloud de « %s » : %d possible(s) %s", title, len(cands), [u for _, _, u in sorted(cands)[:3]])
+    log.info("Copie SoundCloud de « %s » : %d possible(s) %s", title, len(cands), [c[-1] for c in sorted(cands)[:3]])
     fails = 0
-    for _, _, u in sorted(cands):
+    for *_, u in sorted(cands):
         if fails >= 3:
             break
         try:
@@ -2743,6 +2780,7 @@ SPOTIFY_ID = os.environ.get("SPOTIFY_CLIENT_ID", "")
 SPOTIFY_SECRET = os.environ.get("SPOTIFY_CLIENT_SECRET", "")
 FIND_N, FIND_MAX_DUR, FIND_TIMEOUT = 5, 1200, 18
 _find_cache, _sp_token = {}, {"t": "", "exp": 0}
+_find_live = {}                          # recherches en cours : la 2e demande de l'appli attend celle de la 1re au lieu de la relancer
 # Fils partagés par toutes les recherches (8 requêtes × 3 plateformes, comme avant) : des recherches bloquées attendent leur tour
 # au lieu de s'empiler sans limite en arrière-plan.
 _FIND_POOL = concurrent.futures.ThreadPoolExecutor(24, thread_name_prefix="find")
@@ -2792,13 +2830,13 @@ def find_public(query):
     return rank_search(query, tracks, minimum=0.6)[:25]
 
 
-def find_response(query, pools, page, unavailable=()):
+def find_response(query, pools, page, unavailable=(), pending=()):
     start, end = page * FIND_N, (page + 1) * FIND_N
     results = {source: tracks[start:end] for source, tracks in pools.items() if source != "tikwave" or tracks}
     ordered = _rank(query, [track for tracks in results.values() for track in tracks])
     return jsonify(q=query, sources=list(results), results=results,
                    ordered=[dict(track, versions=sorted(versions(track["title"]))) for track in ordered],
-                   unavailable=list(unavailable),
+                   unavailable=list(unavailable), pending=list(pending),
                    more=any(len(tracks) > end for tracks in pools.values()))
 
 
@@ -2852,12 +2890,32 @@ def find():
     hit = _find_cache.get(key)
     if hit and time.monotonic() - hit[0] < 900:
         return find_response(q, dict(hit[1], tikwave=find_public(q)), page)
-    if limited("find:" + ip(), 30, 600):
-        return err("Trop de recherches d'un coup, patiente un peu", 429)
+    live = _find_live.get(key)
+    if not live:
+        if limited("find:" + ip(), 30, 600):
+            return err("Trop de recherches d'un coup, patiente un peu", 429)
+        for k in [k for k, v in list(_find_live.items()) if time.monotonic() - v[0] > 60]:
+            _find_live.pop(k, None)                       # recherches dont la suite n'a jamais été demandée
+        live = _find_live[key] = (time.monotonic(), {k: _FIND_POOL.submit(f, q) for k, f in jobs.items()})
+    started, futs = live
+    end = started + FIND_TIMEOUT                              # un seul délai pour toutes les plateformes
+
+    def ready(f):
+        try: return list(distinct_catalog_tracks(_rank(q, f.result(timeout=0))))[:30] if f.done() else []
+        except Exception: return []
+    if request.args.get("fast") and not page:                 # l'appli montre tout de suite la plateforme la plus rapide,
+        left = set(futs.values())                             #  puis redemande sans « fast » pour avoir le reste
+        while left and not any(ready(f) for f in futs.values()):
+            done, left = concurrent.futures.wait(left, timeout=max(0, end - time.monotonic()),
+                                                 return_when=concurrent.futures.FIRST_COMPLETED)
+            if not done:
+                break
+        pending = [k for k, f in futs.items() if not f.done()]
+        first = {k: ready(f) for k, f in futs.items() if f.done()}
+        if pending and any(first.values()):
+            return find_response(q, dict(first, tikwave=find_public(q)), 0, pending=pending)
     out, unavailable = {}, []
-    futs = {k: _FIND_POOL.submit(f, q) for k, f in jobs.items()}
     try:
-        end = time.monotonic() + FIND_TIMEOUT                 # un seul délai pour toutes les plateformes
         for k, f in futs.items():
             try:
                 ranked = _rank(q, f.result(timeout=max(0, end - time.monotonic())))
@@ -2867,6 +2925,7 @@ def find():
                 log.warning("Recherche %s échouée pour « %s » : %s", k, q, str(e)[:200])
                 out[k] = []
     finally:
+        _find_live.pop(key, None)
         for f in futs.values():
             f.cancel()                                   # pas encore lancée : on l'oublie ; bloquée : elle finit en arrière-plan, la réponse part
 
@@ -3130,14 +3189,30 @@ def extraire(b, online, forced):
         gc.collect()                                  # rend la mémoire du téléchargement avant le suivant
 
 
+def official_link(kind, url, title, author, want):
+    """Conversion impossible : lien que l'appli peut jouer dans le lecteur officiel de la plateforme ("" si aucun)."""
+    if kind != "spotify":
+        return url
+    try:                                      # la recherche YouTube marche même quand YouTube refuse de donner le son
+        target = {"title": song_title(title), "author": author, "duration": want}
+        hits = recording_matches(target, find_yt(f"{author.split(',')[0]} {song_title(title)}".strip()))
+        return next((h["url"] for h in hits if h["status"] != "review"), "")
+    except Exception as ex:
+        log.warning("Lecteur officiel introuvable pour « %s » : %s", title, str(ex)[:200])
+        return ""
+
+
 def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", author_in="", want=0):
     """TikTok, YouTube, SoundCloud (le lien lui-même) ou Spotify (même titre cherché sur YouTube puis SoundCloud) → MP3."""
     found = kind in ("youtube", "soundcloud")
     opts = {
         # YouTube & co : un fichier audio d'un seul tenant (m4a), pas une vidéo en morceaux qui remplit la mémoire
-        "format": "bestaudio/best" if kind == "tiktok" else "bestaudio[ext=m4a]/bestaudio[protocol=https]/bestaudio/best",
+        # « Go+ » de SoundCloud : sans abonnement, seulement un extrait de 30 s (format « …_preview ») : refusé, on cherche ailleurs
+        "format": "bestaudio/best" if kind == "tiktok" else "/".join(f + "[format_id!*=preview]" for f in
+                                                                      ("bestaudio[ext=m4a]", "bestaudio[protocol=https]", "bestaudio", "best")),
         "outtmpl": f"audio/{uid}.%(ext)s",
         "quiet": True,
+        "noprogress": True,
         "noplaylist": True,
         "socket_timeout": 20 if kind != "tiktok" else 12,
         "retries": 1,
@@ -3158,7 +3233,8 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
         info = audio_from_search(opts, title_in, author_in, want)
         if not info:
             cleanup_conversion(uid)
-            return err(T("Aucune version audio trouvée pour « {titre} ».", titre=title_in[:50]), 502, retry=True)
+            return err(T("Aucune version audio trouvée pour « {titre} ».", titre=title_in[:50]), 502, retry=True,
+                       official=official_link(kind, url, title_in, author_in, want))
     elif found:
         opts.update(_net_opts())
         yt = kind == "youtube"
@@ -3197,8 +3273,8 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
         if not info:
             cleanup_conversion(uid)
             if yt and yt_blocked():
-                return err("YouTube bloque le serveur en ce moment et ce son est introuvable sur SoundCloud. Essaie un résultat SoundCloud.", 502, retry=True)
-            return err("Impossible de récupérer ce son pour le moment. Essaie un autre résultat.", 502, retry=True)
+                return err("YouTube bloque le serveur en ce moment et ce son est introuvable sur SoundCloud. Essaie un résultat SoundCloud.", 502, retry=True, official=url)
+            return err("Impossible de récupérer ce son pour le moment. Essaie un autre résultat.", 502, retry=True, official=url)
     else:
         attempts = [url.replace("/photo/", "/video/"), url] if "/photo/" in url else [url]
         for attempt in attempts:
@@ -3253,6 +3329,7 @@ def audio(f):
     return send_from_directory(os.path.abspath("audio"), f, max_age=3600, conditional=True)
 
 STATIQUE["turntable.webp"] = "image/webp"
+STATIQUE["dj.webp"] = "image/webp"
 STATIQUE.update({f"badges/wave-t{i}{z}.webp": "image/webp" for i in range(6) for z in ("", "@64")})   # badge Wave 3D (Blender), un par palier d'ancienneté
 
 @app.get("/<path:f>")

@@ -108,3 +108,17 @@ def test_short_spotify_redirect_is_limited_to_spotify(monkeypatch):
     monkeypatch.setattr(si, "build_opener", lambda *a: Redirect())
     assert si.resolve_short("https://spotify.link/abc") == "https://open.spotify.com/track/"+TRACK
     assert requested == ["https://spotify.link/abc","https://spotify.app.link/xyz"]
+
+
+def test_spotify_cover_is_read_from_its_new_place(monkeypatch):
+    # Depuis fin 2026 la page d'un titre ou d'un album n'a plus « coverArt » : la pochette est dans « visualIdentity »
+    entity = {"trackList":[{"uri":"spotify:track:"+TRACK,"title":"Titre","duration":1000}], "coverArt":None,
+              "visualIdentity":{"image":[{"url":"https://image-cdn-fa.spotifycdn.com/image/s","maxHeight":64,"maxWidth":64},
+                                         {"url":"https://image-cdn-fa.spotifycdn.com/image/m","maxHeight":300,"maxWidth":300}]}}
+    html = "<script id='__NEXT_DATA__'>" + json.dumps({"entity":entity}) + "</script>"
+    class Read:
+        def open(self,*a,**kw):
+            return io.BytesIO(html.encode())
+    monkeypatch.setattr(si,"build_opener",lambda *a: Read())
+    d=si.read_embed("album",TRACK)
+    assert d["cover"].endswith("/m") and d["tracks"][0]["cover"].endswith("/m")

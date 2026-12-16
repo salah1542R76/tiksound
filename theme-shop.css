@@ -221,11 +221,8 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
 .dc-pack {contain-intrinsic-size:auto 360px}
 /* cartes de profil miniatures (verre dépoli) : leur fond est déjà le halo flouté, le second flou coûtait cher pour un rendu identique */
 .dc-stage .gcard {-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-/* hors de l'écran, les cartes des thèmes d'hiver (maquettes animées) et les bandeaux des collections ne tournent plus : ils occupaient le processeur en permanence, tout en bas de la page */
 .shop-card {content-visibility:auto;contain-intrinsic-size:auto 300px}
 .dc-hero {content-visibility:auto;contain-intrinsic-size:auto 170px}
-/* posée par shopWatch (index.html) sur les cartes loin de l'écran */
-.dc-off,.dc-off *,.dc-off *::before,.dc-off *::after {animation-play-state:paused!important}
 .dc-pack {grid-column:span 2}
 .dc-stage {position:relative;height:180px;display:grid;place-items:center;overflow:hidden;isolation:isolate;
   background:radial-gradient(120% 90% at 50% 0,#ffffff10,#0000 60%),#101015}
@@ -299,3 +296,45 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
 html[data-shop-theme="sakura"] .shop-snow {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='%23ffc2d9'%3E%3Cellipse cx='40' cy='40' rx='6' ry='3.6' transform='rotate(30 40 40)'/%3E%3Cellipse cx='190' cy='95' rx='5' ry='3' transform='rotate(-20 190 95)'/%3E%3Cellipse cx='120' cy='210' rx='7' ry='4' transform='rotate(60 120 210)'/%3E%3Cellipse cx='250' cy='255' rx='4.5' ry='2.8'/%3E%3C/g%3E%3C/svg%3E");opacity:.85}
 html[data-shop-theme="grece"] .shop-snow {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='%23a3b35f' fill-opacity='.7'%3E%3Cellipse cx='40' cy='60' rx='9' ry='3.4' transform='rotate(-30 40 60)'/%3E%3Cellipse cx='190' cy='30' rx='8' ry='3' transform='rotate(20 190 30)'/%3E%3Cellipse cx='120' cy='170' rx='9' ry='3.4' transform='rotate(-60 120 170)'/%3E%3Cellipse cx='260' cy='220' rx='8' ry='3' transform='rotate(40 260 220)'/%3E%3C/g%3E%3Cg fill='%23e8c26a' fill-opacity='.8'%3E%3Ccircle cx='80' cy='250' r='1.6'/%3E%3Ccircle cx='230' cy='120' r='1.4'/%3E%3C/g%3E%3C/svg%3E")}
 html[data-shop-theme="chaton"] .shop-snow {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='%23ff9cc4'%3E%3Cpath d='M40 44c-5-6-13-2-9 4l9 8 9-8c4-6-4-10-9-4z'/%3E%3Cpath d='M200 104c-4-5-11-2-8 3l8 7 8-7c3-5-4-8-8-3z' opacity='.7'/%3E%3Cpath d='M120 214c-5-6-13-2-9 4l9 8 9-8c4-6-4-10-9-4z' opacity='.85'/%3E%3C/g%3E%3C/svg%3E");opacity:.6}
+
+/* ── Relief : la carte penche vers la souris (index.html, pointermove), les calques glissent à des profondeurs différentes,
+   un reflet holographique suit le curseur. Rien sur téléphone (pas de survol) ni en mouvement réduit (transform jamais posé). */
+.dc-card .dc-stage > .dc-av,.dc-item .dc-stage > :not(.dc-glow):not(.dc-own) {translate:calc(var(--px,0)*-16px) calc(var(--py,0)*-12px);transition:translate .25s ease-out}
+.dc-card .dc-tilt.a {translate:calc(var(--px,0)*12px) calc(var(--py,0)*9px)}
+.dc-card .dc-tilt.b {translate:calc(var(--px,0)*22px) calc(var(--py,0)*16px)}
+.dc-card::after {content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .3s;mix-blend-mode:screen;
+  background:radial-gradient(300px circle at var(--mx,50%) var(--my,0%),#ffffff2a,transparent 60%),
+    linear-gradient(115deg,transparent 30%,#ff7ad930 42%,#7ad7ff30 50%,#ffe37a30 58%,transparent 70%);
+  background-size:100% 100%,260% 260%;background-position:0 0,calc(var(--px,0)*140% + 50%) 50%}
+.dc-card:hover::after {opacity:1}
+/* boutons d'achat, d'offre et de souhait sur une seule ligne */
+.dc-act {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dc-act .btn,.dc-act .shop-tag {margin:0}
+/* objet possédé */
+.dc-card.own {border-color:color-mix(in srgb,#8b6bff 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,#8b6bff 25%,transparent) inset}
+.dc-stage > .dc-own,.dc-own {position:absolute;top:9px;left:9px;z-index:7;display:inline-flex;align-items:center;gap:4px;padding:4px 9px 4px 7px;border-radius:99px;
+  background:color-mix(in srgb,#8b6bff 85%,#000);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;box-shadow:0 6px 16px #0007}
+/* achat : la carte jaillit, un éclat la traverse */
+.dc-card.just {animation:dcJust .9s cubic-bezier(.2,1.5,.4,1)}
+.dc-card.just::before {content:"";position:absolute;inset:0;z-index:8;pointer-events:none;background:linear-gradient(105deg,transparent 35%,#fff9 50%,transparent 65%);animation:dcSweep .9s ease-out forwards}
+@keyframes dcJust {0% {scale:1} 35% {scale:1.06;box-shadow:0 0 0 3px #8b6bff,0 0 60px color-mix(in srgb,#8b6bff 70%,transparent)} 100% {scale:1}}
+@keyframes dcSweep {from {transform:translateX(-100%)} to {transform:translateX(100%)}}
+.cr-fly {position:fixed;left:0;top:0;z-index:10000;width:24px;height:24px;margin:-12px 0 0 -12px;display:grid;place-items:center;pointer-events:none;color:#ffd25e;filter:drop-shadow(0 0 8px #ffb800)}
+.cr-fly svg {width:22px;height:22px}
+.xm-bal {transition:transform .2s}
+.xm-bal.bump {transform:scale(1.12);color:#ffd25e}
+/* progression d'une collection, dorée quand elle est complète */
+.dc-prog {display:block;width:min(260px,60vw);height:7px;margin-top:10px;border-radius:99px;background:#ffffff26;overflow:hidden}
+.dc-prog i {display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#fff,#ffffffb0);box-shadow:0 0 12px #fff8}
+.dc-hero .dc-pn {display:block;margin-top:5px;font-size:12px}
+.dc-hero.done {box-shadow:0 0 0 2px #ffd25e,0 0 40px #ffb80055}
+.dc-hero.done .dc-prog i {background:linear-gradient(90deg,#ffb800,#fff3b0,#ffb800);background-size:200% 100%}
+html[data-motion="on"] .dc-hero.done .dc-prog i {animation:dcGold 2s linear infinite}
+@keyframes dcGold {to {background-position:-200% 0}}
+.dc-hero.done .dc-pn {color:#ffe08a;font-weight:800}
+@media(max-width:560px){ .dc-card::after {display:none} }
+@media(prefers-reduced-motion:reduce){ .dc-card.just,.dc-card.just::before {animation:none} }
+/* une collection loin de l’écran ne coûte rien : ni style, ni mise en page */
+.dc-col {content-visibility:auto;contain-intrinsic-size:auto 1500px}
+.q-more>summary {padding:12px 0 4px;color:var(--mut);cursor:pointer;font-weight:600}
+.q-more>summary:hover {color:var(--tx)}

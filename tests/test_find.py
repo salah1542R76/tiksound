@@ -143,3 +143,20 @@ def test_youtube_gets_a_javascript_runtime(app, monkeypatch):
     monkeypatch.setattr(app.shutil, "which", lambda n: "/usr/bin/" + n if n in ("deno", "node") else None)
     o = app._net_opts()
     assert o["js_runtimes"] == {"deno": {}, "node": {}}
+
+
+def test_quick_search_answers_before_the_slow_platform(app, make_client, monkeypatch):
+    """YouTube répond en 1 s, SoundCloud parfois en 15 s : la 1re réponse part sans l'attendre, la 2e complète sans relancer la recherche."""
+    import threading
+    gate, calls = threading.Event(), []
+    item = lambda src, url: [{"src": src, "url": url, "title": "Marshmello - Alone", "author": "Marshmello", "duration": 200, "cover": ""}]
+    monkeypatch.setattr(app, "find_yt", lambda q: calls.append("yt") or item("youtube", "https://www.youtube.com/watch?v=vid00000000"))
+    monkeypatch.setattr(app, "find_sc", lambda q: calls.append("sc") or gate.wait(10) and item("soundcloud", "https://soundcloud.com/dj/alone"))
+    c = make_client()
+    d = c.get("/api/find?fast=1&q=marshmello alone").get_json()
+    assert d["pending"] == ["soundcloud"] and d["sources"] == ["youtube"] and len(d["ordered"]) == 1
+    gate.set()
+    full = c.get("/api/find?q=marshmello alone").get_json()
+    assert not full["pending"] and len(full["ordered"]) == 2 and sorted(calls) == ["sc", "yt"]
+    again = c.get("/api/find?fast=1&q=marshmello alone").get_json()              # gardé en mémoire : complet tout de suite
+    assert not again["pending"] and len(again["ordered"]) == 2 and len(calls) == 2

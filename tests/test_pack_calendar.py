@@ -106,15 +106,27 @@ def test_real_lunar_dream_pack_waits_for_its_monday(app, make_client, monkeypatc
     assert shop["packs"]["lunar-dream"]["items"] == list(christmas_shop.PACKS["lunar-dream"]) and "lunar-dream" in shop["assets"]
 
 
-def test_miami_nights_ships_its_cursor_and_trail_on_december_14(app, make_client, monkeypatch):
-    monkeypatch.setattr(christmas_shop, "RELEASES", dict(christmas_shop.RELEASES, **{"miami-nights": "2026-12-14"}))
+def test_a_pack_ships_its_cursor_and_trail_on_its_monday(app, make_client, monkeypatch):
+    monkeypatch.setattr(christmas_shop, "RELEASES", dict(christmas_shop.RELEASES, **{"jade-dragon": "2026-12-14"}))
     c = make_client()
     monkeypatch.setattr(christmas_shop, "NOW", lambda: calendar.timegm((2026, 12, 13, 22, 59, 59)))
-    assert c.get("/packs/miami-nights.js").status_code == 404
+    assert c.get("/packs/jade-dragon.js").status_code == 404
     monkeypatch.setattr(christmas_shop, "NOW", lambda: calendar.timegm((2026, 12, 13, 23, 0, 0)))
-    r = c.get("/packs/miami-nights.js")
-    assert r.status_code == 200 and b'"mn-voiture"' in r.data and b'"trails"' in r.data
-    assert c.get("/api/shop/christmas").get_json()["packs"]["miami-nights"]["price"] == 500
+    r = c.get("/packs/jade-dragon.js")
+    assert r.status_code == 200 and b'"dj-perle"' in r.data and b'"trails"' in r.data
+    assert c.get("/api/shop/christmas").get_json()["packs"]["jade-dragon"]["price"] == 500
+
+
+def test_miami_nights_is_removed_and_refunded(app, make_client, signup):
+    c = make_client(); signup(c, "m@example.com", "milo")
+    uid = app.q1("SELECT id FROM users WHERE email='m@example.com'").id
+    app.x("INSERT INTO user_items (user_id,item,created) VALUES (:u,'miami-nights','x'),(:u,'banner:mn-skyline','x')", u=uid)
+    assert dict(christmas_shop.refund_removed(app.engine)) == {uid: 500}
+    shop = c.get("/api/shop/christmas").get_json()
+    assert "miami-nights" not in shop["packs"] and not [i for i in list(shop["items"]) + shop["owned"] if ":mn-" in i]
+    assert all(col["id"] != "miami" for col in shop["collections"])
+    assert c.patch("/api/auth/me", json={"cos": {"frame": "mn-palmier"}}).get_json()["cos"].get("frame") != "mn-palmier"
+    assert c.get("/packs/miami-nights.js").status_code == 404
 
 
 def test_every_pack_is_on_sale_and_has_its_drawings(app, make_client):

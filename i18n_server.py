@@ -26,6 +26,10 @@ def T(fr, **kw):
 
 
 EN = {
+    "Le DJ en ligne n'est pas activé": "The online DJ is not enabled",
+    "Le DJ en ligne ne répond pas": "The online DJ is not answering",
+    "Le DJ en ligne a atteint sa limite du jour": "The online DJ has reached its daily limit",
+    "Trop de demandes au DJ, patiente un peu": "Too many DJ requests, please wait a bit",
     "Ce livre d'or est fermé": "This guestbook is closed",
     "Cette playlist n'est pas collaborative": "This playlist isn't collaborative",
     "Cette récompense est réservée à Wave": "This reward is for Wave members",

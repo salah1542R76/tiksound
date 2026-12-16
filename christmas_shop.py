@@ -29,9 +29,6 @@ ITEMS = {
     "banner:ch-nuages": 200, "name:ch-bonbon": 100, "cur:ch-patte": 150, "trail:ch-coeurs": 150, "theme:chaton": 400,
     # Céleste (sorties hebdomadaires, dessins dans packs/<id>.js)
     "frame:lu-croissant": 300, "pframe:lu-nuit": 300, "effect:lu-etoiles": 250, "banner:lu-ciel": 200, "name:lu-astral": 100,
-    # Miami (création originale : palmiers, néons, voiture de sport)
-    "frame:mn-palmier": 300, "pframe:mn-ocean": 300, "effect:mn-coucher": 250, "banner:mn-skyline": 200, "name:mn-neon": 100,
-    "cur:mn-voiture": 150, "trail:mn-neon": 150,
     # Packs hebdomadaires (créations originales, dessins dans packs/<id>.js, générés par tools/pack_<id>.py)
     "frame:il-drapeau": 300, "pframe:il-fanions": 300, "effect:il-feux": 250, "banner:il-defile": 200, "name:il-eclat": 100, "cur:il-drapeau": 150, "trail:il-fete": 150,
     "frame:dz-drapeau": 300, "pframe:dz-fanions": 300, "effect:dz-feux": 250, "banner:dz-defile": 200, "name:dz-eclat": 100, "cur:dz-drapeau": 150, "trail:dz-fete": 150,
@@ -63,8 +60,6 @@ PACKS = {
     "kawaii-cat": ("frame:ch-oreilles", "pframe:ch-chat", "effect:ch-coeurs", "banner:ch-nuages",
                    "cur:ch-patte", "trail:ch-coeurs", "theme:chaton"),
     "lunar-dream": ("frame:lu-croissant", "pframe:lu-nuit", "effect:lu-etoiles", "banner:lu-ciel", "name:lu-astral"),
-    "miami-nights": ("frame:mn-palmier", "pframe:mn-ocean", "effect:mn-coucher", "banner:mn-skyline", "name:mn-neon",
-                     "cur:mn-voiture", "trail:mn-neon"),
     "israel": ("frame:il-drapeau", "pframe:il-fanions", "effect:il-feux", "banner:il-defile", "name:il-eclat", "cur:il-drapeau", "trail:il-fete"),
     "algerie": ("frame:dz-drapeau", "pframe:dz-fanions", "effect:dz-feux", "banner:dz-defile", "name:dz-eclat", "cur:dz-drapeau", "trail:dz-fete"),
     "dark-folklore": ("frame:fo-ramure", "pframe:fo-sousbois", "effect:fo-brume", "banner:fo-clairiere", "name:fo-feu", "cur:fo-follet", "trail:fo-lueurs"),
@@ -102,12 +97,11 @@ EVENTS = {"nouvel-an-2027": {"name": "Nouvel An 2027", "start": os.environ.get("
 EVENT_ITEMS = {i for e in EVENTS.values() for i in e["items"]}
 ITEMS.update({i: 0 for i in EVENT_ITEMS if not i.startswith("event:")})   # valeurs portables (style du pseudo) ; prix 0 jamais utilisé : pas en vente
 MYSTERY_PRICE = 200
-PACK_PRICES = {"saint-valentin": 500, "spring-garden": 500, "summer-beach": 500, "halloween-night": 500, "christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500, "miami-nights": 500,
+PACK_PRICES = {"saint-valentin": 500, "spring-garden": 500, "summer-beach": 500, "halloween-night": 500, "christmas-magic": 500, "frozen-aurora": 500, "sakura-garden": 1100, "kawaii-cat": 1100, "lunar-dream": 500,
                "israel": 500, "algerie": 500, "dark-folklore": 500, "ink-steel": 500, "starlight-magic": 500, "lunar-new-year": 500, "mermaid-melodies": 500, "magic-portals": 500, "shark-attack": 500, "midnight-mantas": 500, "autumn-leaves": 500, "ancient-greece": 500, "frog-pond": 500, "crystal-cavern": 500, "jade-dragon": 500}
 # (id, nom, limitée dans le temps, préfixe des objets) : l'ordre est celui de la boutique
 COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura", False, "sk-"),
                ("chaton", "Chaton kawaii", False, "ch-"), ("celeste", "Céleste", False, "lu-"),
-               ("miami", "Miami Nights", False, "mn-"),
                ("israel", "Israël", False, "il-"),
                ("algerie", "Algérie", False, "dz-"),
                ("folklore", "Folklore sombre", False, "fo-"),
@@ -132,7 +126,7 @@ COLLECTIONS = (("noel", "Christmas Collection", True, "xm-"), ("sakura", "Sakura
 # Packs de saison : en vente à partir de leur lundi (3 semaines avant la fête), puis toute l'année ; l'admin peut décaler ou désactiver.
 RELEASES = {"saint-valentin": "2027-01-25", "spring-garden": "2027-03-22", "summer-beach": "2027-06-21", "halloween-night": "2027-10-18", "christmas-magic": "2026-11-30", "frozen-aurora": "2026-11-30",
             "sakura-garden": "2026-11-30", "kawaii-cat": "2026-11-30", "lunar-dream": "2026-11-30",
-            "miami-nights": "2026-11-30", "israel": "2026-11-30", "algerie": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30", "ancient-greece": "2026-11-30", "frog-pond": "2026-11-30", "crystal-cavern": "2026-11-30", "jade-dragon": "2026-11-30"}
+            "israel": "2026-11-30", "algerie": "2026-11-30", "dark-folklore": "2026-11-30", "ink-steel": "2026-11-30", "starlight-magic": "2026-11-30", "lunar-new-year": "2026-11-30", "mermaid-melodies": "2026-11-30", "magic-portals": "2026-11-30", "shark-attack": "2026-11-30", "midnight-mantas": "2026-11-30", "autumn-leaves": "2026-11-30", "ancient-greece": "2026-11-30", "frog-pond": "2026-11-30", "crystal-cavern": "2026-11-30", "jade-dragon": "2026-11-30"}
 # Dessins et libellés des nouveaux packs : packs/<id>.js, servi seulement une fois le pack sorti (jamais avant).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "packs")
 NOW = time.time            # remplacé par une horloge simulée dans les tests
@@ -302,6 +296,7 @@ REMOVED = {
     'rl-drop': (600, {'frame:rl-import': 300, 'frame:rl-exotique': 300, 'frame:rl-marche-noir': 300, 'pframe:rl-drop': 300, 'effect:rl-ouverture': 250, 'pcard:rl-arene': 200, 'name:rl-exotique': 100, 'cur:rl-caisse': 150, 'trail:rl-etincelles': 150}),
     'neon-chaos': (500, {'frame:nc-glitch': 300, 'pframe:nc-graffiti': 300, 'effect:nc-surtension': 250, 'pcard:nc-ruelle': 200, 'name:nc-acide': 100, 'cur:nc-eclair': 150, 'trail:nc-pixels': 150}),
     'uhq': (500, {'frame:uq-casque': 300, 'pframe:uq-setup': 300, 'effect:uq-allume': 250, 'pcard:uq-bureau': 200, 'name:uq-rgb': 100, 'cur:uq-micro': 150, 'trail:uq-touches': 150}),
+    'miami-nights': (500, {'frame:mn-palmier': 300, 'pframe:mn-ocean': 300, 'effect:mn-coucher': 250, 'pcard:mn-skyline': 200, 'name:mn-neon': 100, 'cur:mn-voiture': 150, 'trail:mn-neon': 150}),
     'pole-position': (500, {'frame:po-damier': 300, 'pframe:po-grille': 300, 'effect:po-depart': 250, 'pcard:po-circuit': 200, 'name:po-pole': 100, 'cur:po-monoplace': 150, 'trail:po-vitesse': 150}),
 }
 REMOVED_IDS = set(REMOVED) | {j for _, its in REMOVED.values() for i in its for j in (i, "banner:" + i.split(":", 1)[1] if i.startswith("pcard:") else i)}

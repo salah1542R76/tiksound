@@ -56,8 +56,11 @@ def test_free_account_buys_and_wears_a_christmas_pack(mk, live, monkeypatch):
     expect(page.locator(".xm-bal")).to_contain_text("100")
     page.locator(".dc-pack").filter(has_text="Christmas Magic").get_by_role("button", name="Équiper").click()
     expect(page.locator(".dc-pack").filter(has_text="Christmas Magic")).to_contain_text("Équipé")
-    page.wait_for_timeout(700)                                   # sauvegarde regroupée (400 ms)
-    assert live.app.q1("SELECT cosm FROM users WHERE email='noel@example.com'").cosm.count("xm-") == 5
+    worn = lambda: live.app.q1("SELECT cosm FROM users WHERE email='noel@example.com'").cosm.count("xm-")
+    for _ in range(50):                                          # sauvegarde regroupée (400 ms), plus lente sur une machine chargée
+        if worn() == 5: break
+        page.wait_for_timeout(100)
+    assert worn() == 5
     expect(page.locator("#quests .q-row")).to_have_count(10)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not c.logs
@@ -108,7 +111,7 @@ def test_pack_particles_respect_classic_mode_and_custom_colour(mk, live, monkeyp
     page = c.open("#boutique")
     page.wait_for_selector(".dc-pack .pack-open")
     c.ev("xmAssets(XM_ALL)")
-    page.wait_for_function("packTrails.size===24")
+    page.wait_for_function("packTrails.size===23")
     counts = page.evaluate("""async () => {
         const canvas = document.createElement('canvas').getContext('2d');
         for (const [k,art] of packTrails) {
@@ -134,5 +137,5 @@ def test_pack_particles_respect_classic_mode_and_custom_colour(mk, live, monkeyp
         cursorRing(2,2,true);
         return [n,coloured,classic,TR.p.at(-1).k];
     }""")
-    assert counts == [24, 0, 0, "ring"]
+    assert counts == [23, 0, 0, "ring"]
     assert not c.logs, c.logs

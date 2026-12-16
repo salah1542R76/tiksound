@@ -18,7 +18,7 @@ _VERSIONS = {
     "remaster": r"remaster(?:ed)?",
 }
 _VERSION_RE = {key: re.compile(r"\b(?:" + pattern + r")\b") for key, pattern in _VERSIONS.items()}
-_STOP = {"feat", "ft", "featuring", "official", "officiel", "video", "audio", "lyrics", "topic"}
+_STOP = {"feat", "ft", "featuring", "official", "officiel", "video", "audio", "lyrics", "lyric", "visualizer", "visualiser", "topic"}
 
 
 @lru_cache(maxsize=2048)
@@ -132,7 +132,8 @@ def recording_matches(target, candidates):
     out = []
     for item in {item["url"]: item for item in candidates}.values():
         other_title, other_artist = str(item.get("title") or ""), str(item.get("author") or "")
-        offered, candidate_title = versions(other_title), _title(other_title, other_artist)
+        offered = versions(other_title)
+        candidate_title = min(_title(other_title, other_artist), _title(other_title, artist), key=len)   # « Artiste - Titre » publié par une autre chaîne
         same_version = wanted == offered
         match_title = min(_coverage(source_title, candidate_title), _coverage(candidate_title, source_title))
         match_artist = max(_coverage(_words(artist), _words(other_artist)), _coverage(_words(artist), _words(other_title)))
