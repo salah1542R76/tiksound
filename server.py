@@ -3168,24 +3168,19 @@ def prepare_night(day, limit=NIGHT_MAX, pause=30):
 
 
 def _night_loop():
-    try:
-        load_ready()
-        log.info("%d sons déjà prêts (%d Mo)", len(_READY), _STORED["bytes"] >> 20)
-    except Exception as e:
-        log.warning("Liste des sons prêts illisible : %s", str(e)[:200])
-    start = time.monotonic()
+    start, loaded = time.monotonic(), False
     while True:
-        time.sleep(60)
         try:
             now = time.time()
-            if night_due(now, time.monotonic() - max(start, _LAST_ASK[0])):
+            if not loaded:                                   # sans la liste, pas de préparation : elle dit aussi la place prise
+                load_ready()
+                loaded = True
+                log.info("%d sons déjà prêts (%d Mo)", len(_READY), _STORED["bytes"] >> 20)
+            elif os.environ.get("NIGHT_PREPARE", "1") != "0" and night_due(now, time.monotonic() - max(start, _LAST_ASK[0])):
                 log.info("Préparation de nuit : %d sons", prepare_night(night_key(now)))
         except Exception as e:
-            log.warning("Préparation de nuit interrompue : %s", str(e)[:200])
-
-
-if R2_OK and os.environ.get("NIGHT_PREPARE", "1") != "0":
-    threading.Thread(target=_night_loop, name="night", daemon=True).start()
+            log.warning("Sons prêts ou préparation de nuit : %s", str(e)[:200])
+        time.sleep(60)
 
 
 def out_tmpl(opts):
@@ -3281,7 +3276,9 @@ def extraire(b, online, forced):
                 m = json.loads(s3().get_object(Bucket=os.environ["R2_BUCKET"], Key=f"meta/{candidate}.json")["Body"].read())
                 if kind in ("youtube", "soundcloud"):
                     m.update(title=title_in or m.get("title", ""), author=author_in or m.get("author", ""))
-                return jsonify(**(m if online else local_copy(m)))
+                out = jsonify(**(m if online else local_copy(m)))
+                _READY.add(candidate)
+                return out
             except Exception:
                 _READY.discard(candidate)
         return None
@@ -3471,3 +3468,8 @@ def statique(f):
     if ma == 31536000:
         r.cache_control.immutable = True
     return r
+
+
+# Tout à la fin : ce fil part aussitôt et se sert de fonctions définies dans tout le fichier
+if R2_OK:
+    threading.Thread(target=_night_loop, name="night", daemon=True).start()

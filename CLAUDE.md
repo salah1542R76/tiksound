@@ -45,7 +45,7 @@ Le compte Stripe est partagé avec un autre projet du propriétaire : ne jamais 
 Lancer chaque groupe séparément (les tests Chrome dans leur propre processus) :
 
 ```
-python3 -m pytest tests -q --ignore=tests/e2e_front.py --ignore=tests/e2e_v2.py   # serveur (378)
+python3 -m pytest tests -q --ignore=tests/e2e_front.py --ignore=tests/e2e_v2.py   # serveur (380)
 python3 -m pytest tests/e2e_front.py -q                                           # appli (59)
 python3 -m pytest tests/e2e_v2.py -q                                              # appli (307)
 ```

@@ -145,3 +145,44 @@ def test_the_night_targets_are_published_sounds_public_playlists_and_dj_moods(ap
     monkeypatch.setattr(app, "find_yt", lambda q: [found(1, q), dict(found(2, q + " mix"), duration=1100)])
     moods = app.night_targets()
     assert [t["title"] for t in moods] == list(app.DJ_MOODS)   # les longs mix sont laissés de côté, comme dans le DJ
+
+
+def test_a_real_start_of_the_server_reads_the_ready_list(tmp_path):
+    """Démarrage complet avec R2 : la liste est lue par un fil lancé au chargement, qui ne doit rien utiliser de pas encore défini."""
+    import os, subprocess, sys
+    from conftest import HERE, ROOT
+    code = """
+import sys, time, types
+sys.path[:0] = [%r, %r]
+import _shims; _shims.install()
+sys.setswitchinterval(1e-6)
+class R2:
+    tries = 0
+    def get_paginator(self, name): return self
+    def paginate(self, Bucket, Prefix):
+        R2.tries += 1
+        if R2.tries == 1: raise OSError('R2 ne repond pas')
+        return [{"Contents": [{"Key": Prefix + "abc.json", "Size": 7}]}]
+sys.modules["boto3"] = types.SimpleNamespace(client=lambda *a, **k: R2())
+real = time.sleep; time.sleep = lambda s: real(min(s, .05))
+import server
+for _ in range(100):
+    if server._READY and server._STORED["bytes"]: break
+    real(.05)
+print("PRETS", sorted(server._READY), server._STORED["bytes"])
+""" % (HERE, ROOT)
+    env = {k: v for k, v in os.environ.items() if k not in ("DATABASE_URL", "NIGHT_PREPARE")}
+    env.update(JWT_SECRET="x", R2_AUTO_CORS="0", PYTHONUTF8="1", **{k: "x" for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET", "R2_PUBLIC_URL")})
+    r = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env, capture_output=True, text=True, encoding="utf-8", timeout=90)
+    assert "PRETS ['abc'] 7" in r.stdout, r.stdout + r.stderr[-2000:]
+
+
+def test_a_sound_found_on_r2_is_remembered_as_ready(app, store, signup, make_client):
+    """Liste incomplète : un son servi depuis R2 est noté prêt pour les recherches suivantes."""
+    t = found(1)
+    put(app, store, t)
+    app._READY.clear()
+    c = make_client()
+    signup(c, "a@example.com", "alice")
+    r = c.post("/api/extract", json={k: t[k] for k in ("url", "title", "author", "duration")} | {"store": "online"})
+    assert r.status_code == 200 and app.is_ready(t)
