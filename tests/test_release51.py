@@ -61,6 +61,14 @@ def test_header_compression_keeps_304_and_language(make_client):
     assert len(page.data)<len(raw.data)*.42 and page.headers["ETag"]!=raw.headers["ETag"]
     assert c.get("/",headers={**h,"If-None-Match":page.headers["ETag"]}).status_code==304
     assert not c.get("/",headers={"Accept-Encoding":"gzip;q=0"}).headers.get("Content-Encoding")
+    brotli=pytest.importorskip("brotli")
+    br=c.get("/",headers={"Accept-Encoding":"br, gzip"})
+    assert br.headers["Content-Encoding"]=="br" and brotli.decompress(br.data)==raw.data and len(br.data)<len(page.data)
+
+
+def test_the_page_is_sent_without_its_comment_lines(make_client):
+    html=make_client().get("/").get_data(as_text=True)
+    assert not [l for l in html.splitlines() if l.lstrip().startswith("//")] and "function renderHome(){" in html
 
 
 def test_all_enamel_frames_are_transparent_and_served_by_release_date(make_client):

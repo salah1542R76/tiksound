@@ -79,6 +79,13 @@ PYTHONUTF8=1 .venv/Scripts/python.exe -m flask --app server run --host 127.0.0.1
 - DJ TikWave (`dj.py`, bloc « DJ » de `index.html`). Claude n'a été testé qu'avec un faux serveur : aucun appel réel, faute de clé.
 - Interface : pochettes colorées sans image, quêtes repliées après les 3 premières, Personnaliser s'ouvre en haut, micro dans le champ d'Explorer.
 
+## Fait le 16 décembre, deuxième livraison (`tk-v57`)
+
+- DJ instantané (sons déjà convertis d'abord), son suivant préparé pendant l'écoute, préparation de nuit : voir CLAUDE.md.
+- Écrans simplifiés (accueil, 5 onglets sur téléphone, réglages regroupés, boutique en galerie) et 3D (platine vivante, objets des écrans vides).
+- Page plus légère : `cosmetics.css` sorti d'`index.html`, brotli, lignes de commentaire retirées à l'envoi.
+- À vérifier en ligne : durée d'une nuit de préparation, place prise sur R2 (journaux : « sons déjà prêts (… Mo) », « Préparation de nuit : … sons »).
+
 ## Reste à faire (ordre conseillé)
 1. Un pack par semaine (`docs/RELEASE_CALENDAR.md`) : copier `tools/pack_lunar_dream.py`, dessiner, déclarer dans
    `christmas_shop.py` (ITEMS, PACKS, PACK_PRICES, RELEASES, COLLECTIONS), regarder chaque objet à l'écran, puis marquer terminé.

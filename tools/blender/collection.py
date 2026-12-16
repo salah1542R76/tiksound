@@ -1,4 +1,4 @@
-"""Blender 5.3: blender -b -t 6 -P tools/blender/collection.py [-- turntable lunar-dream ...].
+"""Blender 5.3: blender -b -t 6 -P tools/blender/collection.py [-- turntable art lunar-dream ...].
 Original hard-surface models in XY. Camera along Z. Avatar radius = 1.
 """
 import bpy
@@ -95,7 +95,17 @@ def render(path,scale,w=400,h=400):
     for o in list(sc.objects):
         if o.type=='MESH': bpy.data.objects.remove(o,do_unlink=True)
 
+# Posed like the turntable: the whole object leans towards the viewer
+from mathutils import Matrix
+POSE=Matrix.Rotation(-.26,4,'X') @ Matrix.Rotation(.19,4,'Y') @ Matrix.Rotation(-.20,4,'Z')
+def pose(m=POSE):
+    bpy.context.view_layer.update()
+    for o in list(sc.objects):
+        if o.type=='MESH': o.matrix_world=m @ o.matrix_world
+
+# The label (cover of the current song) and the tonearm move in the app: index.html places them with the same POSE (.dk-lab, .dk-arm)
 if __name__ == '__main__' and (not only or 'turntable' in only):
+    sc.render.image_settings.quality = 75
     red='fb4424'
     box(0,0,0,1.61,1.24,'292734',d=.16,b=.11)
     box(0,0,.13,1.61,1.24,red,d=.095,b=.085)
@@ -106,28 +116,91 @@ if __name__ == '__main__' and (not only or 'turntable' in only):
     for i in range(43):
         ring(.41+.0145*i,.005 if i%11 else .009,'292936',x,0,.367)
     disc(x,0,.37,.391,'ff602a')
-    ring(.345,.005,white,x,0,.413)
-    for i,h in enumerate([.05,.095,.15,.07,.117,.06]):
-        box(x-.17+i*.067,.14,.417,.019,h*.6,white,d=.006,b=.004)
-    disc(x,0,.432,.048,silver)
     for cx,cy,r in [(1.22,.81,.24),(1.29,-.87,.136),(-1.36,-.97,.115)]:
         disc(cx,cy,.26,r,ink)
         disc(cx,cy,.34,r*.76,silver,.07)
         ring(r*.65,.014,white,cx,cy,.41)
+    box(1.36,-.025,.23,.034,.39,ink)
+    box(1.36,.1,.298,.092,.057,silver)
+    for i in range(7): box(-1.475,-.35+i*.12,.23,.05,.009,ink,d=.009,b=.003)
+    pose()
+    render(ROOT/'turntable.webp',4.04,830,740)
     box(1.115,.188,.472,.044,.66,silver,-.17)
     box(.855,-.57,.47,.245,.044,silver,.68)
     box(.63,-.75,.46,.17,.086,ink,.68)
     box(.61,-.77,.51,.084,.063,white,.68)
-    box(1.36,-.025,.23,.034,.39,ink)
-    box(1.36,.1,.298,.092,.057,silver)
-    for i in range(7): box(-1.475,-.35+i*.12,.23,.05,.009,ink,d=.009,b=.003)
-    bpy.context.view_layer.update()
-    for o in list(sc.objects):
-        if o.type=='MESH':
-            from mathutils import Matrix
-            o.matrix_world=Matrix.Rotation(-.26,4,'X') @ Matrix.Rotation(.19,4,'Y') @ Matrix.Rotation(-.20,4,'Z') @ o.matrix_world
-    render(ROOT/'turntable.webp',4.04,830,740)
+    disc(1.22,.81,.5,.1,silver,.05)
+    pose()
+    render(ROOT/'turntable-arm.webp',4.04,830,740)
 
+# Objects for empty screens and big actions (art/<name>.webp)
+LEAN=Matrix.Rotation(-.95,4,'X') @ Matrix.Rotation(-.5,4,'Z')      # seen from above, three quarters
+def cube(x,y,z,w,h,d,c,b=.05): box(x,y,z,w,h,c,d=d,b=b)
+def record(x,y,z,r,c,ry=0,rz=0):
+    """A vinyl standing on its edge (spun around Y, then Z)."""
+    before=set(sc.objects)
+    disc(0,0,0,r,ink,.02)
+    for i in range(6): ring(r*(.48+.085*i),.006,'343342',0,0,.026)
+    disc(0,0,.012,r*.36,c,.02)
+    disc(0,0,.03,r*.06,white,.02)
+    bpy.context.view_layer.update()
+    for o in set(sc.objects)-before: o.matrix_world=Matrix.Translation((x,y,z)) @ Matrix.Rotation(rz,4,'Z') @ Matrix.Rotation(pi/2+ry,4,'X') @ o.matrix_world
+if __name__ == '__main__' and (not only or 'art' in only):
+    sc.render.image_settings.quality = 80
+    red,teal,wood='fb4424','1aa7a0','d98a3d'
+    # crate of records
+    for y,c,t in [(-.42,red,.16),(-.14,teal,.08),(.14,gold,0),(.42,'8b6bff',-.1)]: record(.04*sin(y*9),y,.62,.82,c,t)
+    for y in (-.74,.74):
+        for z in (.12,.46): cube(0,y,z,1.06,.05,.13,wood,.03)
+    for x in (-1.03,1.03):
+        for z in (.12,.46): cube(x,0,z,.05,.74,.13,wood,.03)
+        for y in (-.74,.74): cube(x,y,.3,.08,.08,.36,'a85f22',.03)
+    cube(0,0,-.03,1.0,.7,.04,'a85f22',.02)
+    pose(Matrix.Translation((0,-.27,0)) @ LEAN)
+    render(ROOT/'art'/'crate.webp',3.35,420,360)
+    # cassette
+    cube(0,0,0,1.25,.8,.16,'2b2836',.09)
+    cube(0,.06,.15,1.12,.6,.05,red,.06)
+    cube(0,.3,.21,.95,.2,.02,white,.03)
+    for i in range(3): cube(-.1,.39-i*.09,.235,.7,.008,.004,'c9b99a',.002)
+    cube(0,-.14,.2,.62,.2,.03,ink,.09)
+    for x in (-.4,.4):
+        disc(x,-.14,.24,.155,white,.02)
+        disc(x,-.14,.262,.07,ink,.02)
+        for i in range(6): box(x+.115*cos(i*pi/3),-.14+.115*sin(i*pi/3),.265,.028,.02,ink,i*pi/3,d=.012,b=.004)
+    cube(0,-.14,.235,.17,.1,.01,'4a4658',.02)
+    polygon([(-.7,-.8),(.7,-.8),(.6,-.6),(-.6,-.6)],.17,'3b3748',.05,.02)
+    for x in (-.4,.4): disc(x,-.7,.23,.05,ink,.01)
+    for x in (-1.13,1.13):
+        for y in (-.68,.68): jewel(x,y,.16,.045,.045,silver)
+    pose()
+    render(ROOT/'art'/'cassette.webp',2.95,420,360)
+    # compass
+    disc(0,0,0,1.06,'b97a1e',.13)
+    ring(1.0,.09,gold,0,0,.13)
+    disc(0,0,.12,.93,white,.03)
+    ring(.78,.012,'c9b99a',0,0,.155)
+    for i in range(24): box(.85*cos(i*pi/12),.85*sin(i*pi/12),.16,.05 if i%6==0 else .028,.012,ink,i*pi/12,d=.008,b=.003)
+    star(0,0,.15,.6,teal,4,pi/4)
+    star(0,0,.19,.72,'2b2836',4)
+    for s,c in ((1,red),(-1,silver)): polygon([(s*.1*cos(.75+pi/2),s*.1*sin(.75+pi/2)),(s*.7*cos(.75),s*.7*sin(.75)),(-s*.1*cos(.75+pi/2),-s*.1*sin(.75+pi/2))][::s],.29,c,.035,.012)
+    jewel(0,0,.34,.09,.09,gold,d=.07)
+    cube(0,1.16,.04,.1,.12,.09,gold,.04)
+    ring(.17,.04,gold,0,1.38,.05)
+    pose(Matrix.Translation((0,-.17,0)) @ POSE)
+    render(ROOT/'art'/'compass.webp',3.5,420,360)
+    # mystery box
+    cube(0,0,0,.72,.72,.7,'7c4dff',.08)
+    cube(0,0,.82,.8,.8,.14,'9a73ff',.06)
+    cube(0,0,.02,.735,.15,.71,gold,.03); cube(0,0,.02,.15,.735,.71,gold,.03)
+    cube(0,0,.83,.815,.16,.145,gold,.03); cube(0,0,.83,.16,.815,.145,gold,.03)
+    for s in (-1,1): jewel(s*.28,.02*s,1.13,.3,.17,gold,s*.5,d=.15)
+    jewel(0,0,1.1,.12,.12,gold,d=.12)
+    pose(Matrix.Translation((0,-.22,0)) @ LEAN)
+    star(-.98,.95,.3,.16,white); star(1.05,.75,.3,.11,gold); star(.98,-.75,.3,.09,white)
+    render(ROOT/'art'/'mystery.webp',3.3,420,360)
+
+sc.render.image_settings.quality = 91
 # Each edition has a different enamel, mounting and silhouette.
 editions={
     'christmas-magic':('c51122','147950','holly'),

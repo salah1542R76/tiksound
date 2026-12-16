@@ -49,10 +49,8 @@ html[data-shop-theme="christmas-wave"] .np-viz i:nth-child(3n) {background:#f594
 html[data-shop-theme="frozen-night"] .np-viz i {clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%)}
 /* Boutique : en-tête sobre, collection de Noël, puis trois thèmes présentés comme de petites scènes dessinées. */
 #theme-shop {--sh-card:#141519;--sh-line:color-mix(in srgb,#fff 9%,transparent)}
-.shop-head {display:flex;align-items:center;gap:12px;margin:4px 0 18px;font-size:1.05rem}
 .shop-intro {margin:0 4px 26px;max-width:620px}
-.shop-eyebrow {margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.shop-intro h1 {margin:0;font-family:var(--fd);font-size:clamp(1.9rem,4.2vw,2.6rem);line-height:1.05;letter-spacing:-.015em}
+.shop-intro h1 {margin:0;max-width:none;font-family:var(--fd);font-size:clamp(1.9rem,4.2vw,2.6rem);line-height:1.05;letter-spacing:-.015em}
 .shop-intro p.a {margin:10px 0 0;font-size:15px;line-height:1.5}
 .shop-themes-head {display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:40px 4px 14px}
 .shop-themes-head h2 {margin:0;font-family:var(--fd);font-size:1.35rem}
@@ -104,10 +102,7 @@ html[data-shop-theme="frozen-night"] .np-viz i {clip-path:polygon(50% 0,100% 45%
 @media(prefers-reduced-motion:reduce){.shop-card{transition:none}.shop-card:hover{transform:none}html[data-shop-theme] #aurora::after{animation:none!important}}
 /* Collection de Noël (crédits) */
 #xm-shop {position:relative}
-.shop-h2 {margin:0 22px 12px;font-family:var(--fd);font-size:1.35rem}
-#xm-shop .shop-h2 {margin:0}
 .xm-head {display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.xm-head p {margin:4px 0 0}
 .xm-bal {padding:7px 14px;border-radius:999px;font-weight:800;background:#ffffff14;border:1px solid #ffffff2a;white-space:nowrap}
 .xm-hint {margin:-4px 0 14px}
 .xm-packs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-bottom:16px}
@@ -130,7 +125,6 @@ html[data-shop-theme="frozen-night"] .np-viz i {clip-path:polygon(50% 0,100% 45%
 @media(max-width:560px){
   .xm-pack {grid-template-columns:1fr}
   .xm-items {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .shop-h2 {margin-inline:8px}
 }
 #quests {padding:14px 16px;border-radius:14px;margin-bottom:16px}
 .q-head {display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
@@ -189,24 +183,22 @@ html[data-shop-theme="sakura"] .np-viz i {background:linear-gradient(#ffc2d9,#ff
 html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff9cc4)}
 /* Boutique façon Discord : une bannière par collection, des cartes qui montrent l'objet porté, légèrement de travers */
 .dc-col {margin:0 0 38px;scroll-margin-top:120px}
-/* Barre des collections : défile à la molette, au doigt et avec les flèches ; fondu sur le bord qui cache encore des collections */
-.dc-navw {position:sticky;top:64px;z-index:5;margin:0 -4px 22px;background:linear-gradient(var(--bg,#0f0f12) 70%,transparent)}
-.dc-nav {display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 4px;scroll-behavior:smooth;overscroll-behavior-x:contain;
-  -webkit-mask:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent)}
-/* la barre est un <nav> : sur téléphone, la règle « nav » de la barre d'onglets de l'appli la collait en bas de l'écran (cachée sous les onglets) avec un flou de fond recalculé sans arrêt */
-.dc-nav {position:relative;inset:auto;z-index:auto;justify-content:flex-start;background:var(--card);border:1px solid var(--br);border-radius:99px;-webkit-backdrop-filter:none;backdrop-filter:none}
-.dc-navw.l .dc-nav {--fl:48px}.dc-navw.r .dc-nav {--fr:48px}
-.dc-arr {position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff26;background:#1b1b22ee;
-  color:#fff;display:none;place-items:center;cursor:pointer;font-size:18px;line-height:1}
-.dc-arr:hover {background:#2a2a34}.dc-arr.p {left:2px}.dc-arr.n {right:2px}
-.dc-navw.l .dc-arr.p,.dc-navw.r .dc-arr.n {display:grid}
-@media (hover:none) {.dc-arr {display:none!important}}
-.dc-nav::-webkit-scrollbar {display:none}
-.dc-chip {flex:none;display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;border:1px solid #ffffff1a;background:#1b1b22;
-  color:#fff;font-weight:600;font-size:13px;line-height:1;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
-.dc-chip:hover {background:#26262f;border-color:#ffffff40;transform:translateY(-1px)}
-.dc-chip i {position:relative;width:26px;height:26px;border-radius:50%;flex:none;overflow:hidden;background-size:cover;background-position:center}
-.dc-chip i::before,.dc-chip i::after {display:none}
+/* Galerie : une tuile par collection, son décor 3D sur un socle de lumière */
+.in-col > :is(.shop-intro,.shop-themes-head,.shop-grid) {display:none}
+.dc-gal {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px;margin-bottom:38px}
+.dc-tile {--c:#8b6bff;position:relative;display:flex;flex-direction:column;gap:3px;padding:0 16px 16px;text-align:left;border-radius:20px;border:1px solid #ffffff14;color:#fff;cursor:pointer;
+  background:radial-gradient(90% 62% at 50% 34%,color-mix(in srgb,var(--c) 46%,transparent),transparent 72%),#17171c;transform-style:preserve-3d;transition:transform .3s cubic-bezier(.2,.7,.2,1),border-color .25s}
+.dc-tile:hover {border-color:color-mix(in srgb,var(--c) 70%,#fff3)}
+.dc-tile:focus-visible {outline:2px solid #fff;outline-offset:2px}
+.dc-art {display:grid;place-items:center;height:150px;margin:0 -16px 8px}
+.dc-art img {width:min(190px,86%);height:auto;translate:calc(var(--px,0)*26px) calc(var(--py,0)*18px - 2px);transition:translate .25s ease-out,scale .35s cubic-bezier(.2,1.4,.4,1)}
+.dc-tile:hover img {scale:1.1}
+.dc-tile b {font-size:16px;line-height:1.2}
+.dc-tile .a {font-size:12.5px;color:#ffffffb0}
+.dc-tile .dc-prog {width:100%;margin-top:9px}
+.dc-tile .dc-pn {font-size:12px;color:#ffffffc8;margin-top:4px}
+.dc-tile.done {border-color:#ffd25e}
+.dc-tile.done .dc-prog i {background:linear-gradient(90deg,#ffb800,#fff3b0,#ffb800)}
 .dc-hero {position:relative;height:170px;border-radius:18px;overflow:hidden;display:flex;align-items:flex-end;margin-bottom:14px}
 .dc-hero::after {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000a,#0000 70%)}
 .dc-hero > div {position:relative;z-index:1;padding:18px 22px}
@@ -286,7 +278,8 @@ html[data-shop-theme="chaton"] .np-viz i {background:linear-gradient(#e2d0ff,#ff
   .dc-pack .dc-stage {height:220px}
   .dc-tilt.a {transform:translateX(-30%) scale(.62) rotate(-4deg)}
   .dc-pack .dc-stage > .dc-av {left:2%}
-  .dc-navw {top:56px}
+  .dc-gal {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .dc-art {height:118px}.dc-tile {padding:0 12px 13px}.dc-art {margin-inline:-12px}
   .dc-stage > .dc-glow {filter:none;inset:0;opacity:.2}
   .dc-tilt.a,.dc-pack .dc-stage > .dc-av {filter:none}
   .dc-tilt.c {display:none}

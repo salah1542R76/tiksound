@@ -14,6 +14,7 @@ Aide-mémoire, au cas où tu n'as que ce fichier :
 | `CONTACT_EMAIL` | Adresse affichée sur `/confidentialite` |
 | `ANTHROPIC_API_KEY` | Facultatif et payant : le DJ passe par Claude pour les comptes connectés. Sans cette clé, le DJ intégré marche quand même. À créer sur console.anthropic.com, à coller seulement dans Render |
 | `AI_DAILY`, `AI_MODEL` | Facultatifs : demandes par jour pour tout le site (100 par défaut) et modèle (`claude-opus-5-5` par défaut, `claude-haiku-5-5` bien moins cher) |
+| `NIGHT_PREPARE` | Facultatif : `0` coupe la préparation de nuit des sons les plus demandés |
 
 Webhook Stripe : `https://tikwave.fr/api/stripe/webhook`, 5 événements : `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.updated`, `customer.subscription.deleted`.
 

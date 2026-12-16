@@ -546,6 +546,8 @@ def test_home_sections_can_be_hidden(live, mk):
     assert c.page.locator("#home-dyn .stat-row").count() == 0 and c.page.locator("#home-dyn .tip").count() == 0
     c.ev("setHome('tip',true)")
     assert c.page.locator("#home-dyn .tip").count() == 1
+    assert c.page.locator("#home-dyn .feat").count() == 0                 # rangé par défaut : accueil simple
+    c.ev("setHome('feats',true)")
     assert c.page.locator("#home-dyn .feat").count() == 8
     c.ev("setHome('feats',false)")
     assert c.page.locator("#home-dyn .feat").count() == 0
@@ -571,10 +573,12 @@ def test_header_search_near_profile_and_playlist_import(live, mk):
 
 def test_home_effects_showcase_lists_eight_tools_with_premium_tag(live, mk):
     c = opened(mk, tracks(2))                       # compte gratuit, abonnement actif sur le serveur
+    c.ev("setHome('feats',true)")                   # rangé par défaut
     assert c.page.locator("#home-dyn .feat").count() == 8
     assert c.page.locator("#home-dyn .feat .pbadge").count() == 1
     assert c.page.locator("#home-dyn [data-feat=rev] .pbadge").count() == 1
     p = opened(mk, tracks(2), premium=True)
+    p.ev("setHome('feats',true)")
     assert p.page.locator("#home-dyn .feat").count() == 8
     assert p.page.locator("#home-dyn .feat .pbadge").count() == 0
 
@@ -584,6 +588,7 @@ def test_effects_showcase_opens_the_right_player_tool(live, mk):
     c = opened(mk, tracks(2), paywall=False)
     start(c, 1)
     playing_src(c, 1)
+    c.ev("setHome('feats',true)")
     c.page.click("#home-dyn [data-feat=slowed]")
     c.page.wait_for_selector("#gen:not([hidden]) #genb .fx")
     c.ev("closeSh('gen')")
@@ -599,11 +604,13 @@ def test_effects_showcase_opens_the_right_player_tool(live, mk):
 
 def test_effects_showcase_without_a_sound_explains_instead(live, mk):
     c = opened(mk, [])
+    c.ev("setHome('feats',true)")
     c.page.click("#home-dyn [data-feat=eq]")
     assert "Ajoute d'abord des sons" in toasts(c)
     assert c.ev("document.activeElement.id") == "u1"
     assert c.ev("$('#gen').hidden") is True
     d = opened(mk, tracks(2))
+    d.ev("setHome('feats',true)")
     d.page.click("#home-dyn [data-feat=car]")
     assert "Lance d'abord un son" in toasts(d) and d.ev("$('#car').hidden") is True
 
@@ -998,15 +1005,20 @@ def test_admin_sees_reports_and_marks_them_done(live, mk):
 
 def test_faq_on_home_can_be_hidden(live, mk):
     no_paywall(live)
-    c = opened(mk, tracks(1), paywall=False)
-    assert c.page.locator("section[data-v=accueil] .faq details").count() >= 4
+    c = opened(mk, [], paywall=False)
+    assert c.page.locator("section[data-v=accueil] .faq details").count() >= 4 and c.page.locator("section[data-v=accueil] .faq").is_visible()
     c.ev("setHome('faq',false)")
     assert c.page.locator("section[data-v=accueil] .faq").is_hidden()
+    d = opened(mk, tracks(1), paywall=False)                              # un habitué les trouve dans Profil → Réglages et données
+    assert d.page.locator("section[data-v=accueil] .faq").is_hidden()
+    d.ev("location.hash='profil'"); d.page.click("#prefs summary")
+    d.page.click("#prefs-dyn .kv:has-text('Questions fréquentes') button")
+    d.page.wait_for_selector("#gen .faq details")
 
 
 def test_faq_explains_search_and_playlist_import(live, mk):
     no_paywall(live)
-    c = opened(mk, tracks(1), paywall=False)
+    c = opened(mk, [], paywall=False)
     sums = c.page.locator("section[data-v=accueil] .faq summary").all_inner_texts()
     for q in ("Comment importer une playlist ?", "Comment trouver un titre ?"):
         assert q in sums
@@ -1017,7 +1029,7 @@ def test_faq_is_fully_translated_in_english(live, mk):
     c = mk(locale="en-US")
     c.seed(en_tracks())
     c.open()
-    c.ev("document.querySelectorAll('.faq details').forEach(d=>d.open=true)")
+    c.ev("setHome('faq',true); document.querySelectorAll('.faq details').forEach(d=>d.open=true)")
     txt = c.page.inner_text("section[data-v=accueil] .faq")
     assert "How do I find a track?" in txt and "How do I import a playlist?" in txt
     assert not leaks(c, "faq")
@@ -1034,15 +1046,15 @@ def test_profile_settings_are_folded(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(2), paywall=False)
     c.page.goto(live.base + "/#profil")
-    c.page.wait_for_selector("#profil-content details.setd")
-    assert c.ev("document.querySelector('#profil-content details.setd').open") is False
+    c.page.wait_for_selector("#prefs")
+    assert c.ev("document.querySelector('#prefs').open") is False
     assert "Personnaliser l'interface" not in c.page.inner_text("#profil-content")      # plus de grande boîte « Apparence »
-    c.page.click("#profil-content details.setd summary")
-    txt = c.page.inner_text("#profil-content details.setd")
+    c.page.click("#prefs summary")
+    txt = c.page.inner_text("#prefs")
     for w in ("Personnalisation", "Statistiques", "Synchronisation", "Corbeille", "Sauvegarde", "Raccourcis", "nouveautés"):
         assert w in txt, w
     c.ev("renderProf()")                                     # reste ouvert après un re-rendu
-    assert c.ev("document.querySelector('#profil-content details.setd').open") is True
+    assert c.ev("document.querySelector('#prefs').open") is True
 
 
 # ═══════════════════════════ Derniers ajouts ═══════════════════════════
@@ -1070,6 +1082,7 @@ def test_trim_from_player_menu(live, mk):
 def test_sound_of_the_day_on_home(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(5), paywall=False)
+    c.ev("setHome('day',true)")
     day = c.page.inner_text("#home-dyn .sotd")
     assert "son du jour" in day.lower()
     assert c.ev("sotd().id") == c.ev("sotd().id")                    # le même toute la journée
@@ -1125,8 +1138,8 @@ def test_whats_new_reachable_from_settings(live, mk):
     no_paywall(live)
     c = opened(mk, tracks(2), paywall=False)
     c.page.goto(live.base + "/#profil")
-    c.page.click("#profil-content details.setd summary")
-    c.page.click("#profil-content details.setd .kv:has-text('Les nouveautés de TIKWAVE') button")
+    c.page.click("#prefs summary")
+    c.page.click("#prefs .kv:has-text('Les nouveautés de TIKWAVE') button")
     c.page.wait_for_selector("#gen:not([hidden]) .wn")
 
 
@@ -2111,6 +2124,7 @@ def test_language_can_be_chosen_in_settings_and_is_remembered(live, mk):
     c = mk(locale="fr-FR")
     c.open()
     c.ev("location.hash='profil'")
+    c.page.click("#prefs summary")
     c.page.select_option("#langsel", "en")
     c.page.wait_for_function("document.documentElement.lang==='en' && typeof route==='function'")
     assert c.ev("localStorage.getItem('tklang')") == "en"
@@ -3439,6 +3453,10 @@ def test_wave_shows_only_the_3d_sticker_in_header_and_profile(live, mk):
 def test_shop_stays_light_offscreen_cards_paused_and_no_useless_redraw(live, mk):
     c = mk(**PHONE)
     page = c.open("#boutique")
+    page.wait_for_selector(".dc-tile")
+    c.ev("document.querySelector('#theme-shop .shop-card').scrollIntoView({block:'center'})")
+    page.wait_for_function("document.querySelector('#theme-shop .shop-card.live')")
+    page.click(".dc-tile")
     page.wait_for_selector(".dc-pack")
     page.wait_for_timeout(1500)                                                   # les fichiers des packs arrivent : un seul redessin regroupé
     c.ev("document.querySelector('.dc-pack').dataset.keep='1'; render()")
@@ -3446,10 +3464,7 @@ def test_shop_stays_light_offscreen_cards_paused_and_no_useless_redraw(live, mk)
     assert c.ev("document.querySelectorAll('#theme-shop .dc-card.live').length") <= 3                  # au doigt, seule la carte du milieu de l'écran bouge
     still = "getComputedStyle(document.querySelector('#theme-shop .dc-card:not(.live) .pfr')).animationPlayState"
     assert c.ev(still) == "paused"
-    assert c.ev("getComputedStyle(document.querySelector('.dc-nav')).position") != "fixed"            # la barre des collections n'est plus collée sous les onglets
     assert c.ev("document.querySelectorAll('#theme-shop .pfx[style*=\"--fxu\"]').length") == 0       # pas de copie blob: des effets dans la boutique
-    c.ev("document.querySelector('#theme-shop .shop-card').scrollIntoView({block:'center'})")
-    page.wait_for_function("document.querySelector('#theme-shop .shop-card.live')")
     assert not c.logs
 
 
@@ -3651,18 +3666,28 @@ def test_playlist_made_private_elsewhere_is_not_republished(live, mk):
     assert "POST" not in hits and c.ev("S.pls[0].pubId") is None
 
 
-def test_shop_loads_pack_files_only_near_the_screen(live, mk):
+def test_shop_loads_a_pack_only_when_its_collection_is_opened(live, mk):
     c = mk(**PHONE)
     page = c.open("#boutique")
-    page.wait_for_selector(".dc-col[data-pk]")
+    page.wait_for_selector(".dc-tile")
     page.wait_for_timeout(1500)
-    total = c.ev("XM_ALL.length")
-    first = c.ev("XM_ASSETS.size")
-    assert first < total                                                          # pas tous les packs à l'ouverture
-    last = c.ev("[...document.querySelectorAll('.dc-col[data-pk]')].filter(s=>s.dataset.pk).at(-1).dataset.pk.split(' ')[0]")
-    assert not c.ev(f"XM_ASSETS.has({last!r})")
-    c.ev("[...document.querySelectorAll('.dc-col[data-pk]')].filter(s=>s.dataset.pk).at(-1).scrollIntoView()")
-    page.wait_for_function(f"XM_ASSETS.has({last!r})")                           # chargé en arrivant dessus
+    assert c.ev("XM_ASSETS.size") == 0 and page.locator(".dc-card").count() == 0   # la galerie ne charge aucun fichier de pack
+    last = c.ev("[...document.querySelectorAll('.dc-tile')].at(-1).dataset.col")
+    c.ev("[...document.querySelectorAll('.dc-tile')].at(-1).scrollIntoView({block:'center'})")
+    y = c.ev("scrollY"); assert y > 0
+    page.click(f".dc-tile[data-col={last}]")
+    page.wait_for_selector(f"#col-{last} .dc-card")
+    page.wait_for_function("XM_ASSETS.size>=1")
+    assert page.locator(".dc-col").count() == 1 and c.ev("scrollY") == 0
+    page.go_back()                                                                # le bouton Retour du téléphone ramène à la galerie, au même endroit
+    page.wait_for_selector(".dc-tile")
+    assert c.ev("location.hash") == "#boutique" and abs(c.ev("scrollY") - y) < 60
+    page.click(f".dc-tile[data-col={last}]"); page.wait_for_selector(".dc-card")
+    page.click(".xm-head .btn:has-text('Collections')")
+    page.wait_for_selector(".dc-tile")
+    page.click(f".dc-tile[data-col={last}]"); page.wait_for_selector(".dc-card")
+    page.click("#header-shop")                                                    # toucher le panier depuis une collection : la galerie aussi
+    page.wait_for_selector(".dc-tile")
     assert not c.logs
 
 
@@ -3670,6 +3695,7 @@ def test_buying_lights_up_the_card_and_the_profile_shows_level_and_collection(li
     c = signed_in(mk)
     live.app.x("UPDATE users SET credits=1000 WHERE username='moi_test'")
     c.ev("location.hash='boutique'")
+    c.page.click(".dc-tile[data-col=sakura]")
     c.page.wait_for_selector('.dc-card[data-id="frame:sk-branche"] .dc-act .btn')
     assert c.ev("document.querySelector('#col-sakura .dc-pn').textContent") == "0/9 possédés"
     c.ev("""window.SEEN={}; new MutationObserver(()=>{ if(document.querySelector('.cr-fly')) SEEN.fly=1; if(document.querySelector('.dc-card.just')) SEEN.just=1; if(document.querySelector('.rwd')) SEEN.rwd=1; }).observe(document.body,{subtree:true,childList:true,attributes:true})""")
@@ -3726,11 +3752,12 @@ def test_search_shows_the_fastest_platform_first(live, mk):
 def test_shop_art_is_still_until_hovered(live, mk):
     """Un SVG animé en fond tourne sur le processeur : les cartes montrent une copie arrêtée, l'original revient au survol."""
     c = mk(); page = c.open("#boutique")
+    page.click(".dc-tile[data-col=noel]")
     page.wait_for_selector(".dc-pack .pfr.pf-xm-guirlande")
     c.ev("document.querySelector('.dc-pack').scrollIntoView({block:'center'})"); page.mouse.move(2, 2); page.wait_for_timeout(300)
     bg = "getComputedStyle(document.querySelector('.dc-pack .pfr.pf-xm-guirlande'),'::before').backgroundImage.includes('animation-play-state:paused')"
     assert c.ev(bg)
-    assert c.ev("getComputedStyle(document.querySelector('.dc-chip .banner.bn-xm-magic')).backgroundImage.includes('animation-play-state:paused')")
+    assert c.ev("getComputedStyle(document.querySelector('#col-noel .dc-hero')).backgroundImage.includes('animation-play-state:paused')")
     page.hover(".dc-pack .dc-foot b")
     assert not c.ev(bg)
     assert not c.logs
@@ -3782,6 +3809,39 @@ def test_dj_understands_plain_sentences_without_any_key(live, mk):
     ask("crée une playlist Jul"); assert c.ev("S.pls.map(p=>[p.name,p.ids.length])") == [["Jul", 3]]
 
 
+def test_dj_starts_with_a_sound_that_is_already_converted(live, mk):
+    """Attendre 50 s le premier son n'a pas de sens quand un autre du même genre est déjà prêt sur le serveur."""
+    c, _ = dj_app(live, mk)
+    def hit(i, title, ready, versions=()): return dict(src="youtube", url=f"https://www.youtube.com/watch?v=fast000000{i}", title=title, author="Aya", duration=200, ready=ready, versions=list(versions))
+    c.ctx.route("**/api/find?**", lambda r: r.fulfill(json=dict(sources=["youtube"], results={}, pending=[], more=False, ordered=[
+        hit(1, "Djadja", False), hit(2, "Pookie", True), hit(3, "Djadja (sped up)", True, ["sped up"])])))
+    c.ctx.route("**/api/extract", lambda r: r.fulfill(json=dict(title="x", author="Aya", cover="", duration=200, remote=True, audio_url=live.base + "/__m/silence.wav?x=" + r.request.post_data_json["url"][-1])))
+    names = "DJ.ids.map(i=>S.tracks.find(t=>t.id===i).title)"
+    c.ev("openDJ('mets aya')"); c.page.wait_for_function("!DJ.busy && DJ.ids.length===3")
+    assert c.ev(names) == ["Pookie", "Djadja", "Djadja (sped up)"] and "démarre" in c.ev("DJ.log.at(-1).t")      # l'artiste demandé, prêt
+    c.ev("djAsk('mets djadja')"); c.page.wait_for_function("!DJ.busy && DJ.ids.length===3")
+    assert c.ev(names)[0] == "Djadja"                                      # un titre précis : ni un autre son, ni une version accélérée
+
+
+def test_the_next_sounds_are_prepared_while_one_is_playing(live, mk):
+    no_paywall(live)
+    c = mk(); yt = "https://www.youtube.com/watch?v=next000000"
+    c.seed([dict(id="t0", title="Prêt", author="A", duration=60, url="https://www.tiktok.com/@a/video/1", remote="{BASE}/__m/silence.wav?n=0", local=False, added=9)]
+           + [dict(id=f"t{i}", title=f"Son {i}", author="A", duration=60, url=yt + str(i), remote="", local=False, pending=True, added=9 - i) for i in range(1, 5)])
+    asked = []
+    def extract(r):
+        n = r.request.post_data_json["url"][-1]; asked.append(n)
+        if n == "1": return r.fulfill(status=404, json=dict(error="introuvable"))
+        r.fulfill(json=dict(title="Son " + n, author="A", cover="", duration=60, remote=True, audio_url=live.base + "/__m/silence.wav?n=" + n))
+    c.ctx.route("**/api/extract", extract); c.open()
+    c.ev("play(['t0','t1','t2','t3','t4'],0)"); c.page.wait_for_function("!au.paused && au.currentTime>0")
+    c.ev("PREP.at=0"); c.page.wait_for_function("PREP.bad.has('t1')", timeout=9000); c.ev("PREP.at=0")
+    c.page.wait_for_function("!!S.tracks.find(t=>t.id==='t2').remote", timeout=9000)
+    assert asked == ["1", "2"]                                             # deux d'avance, pas toute la file
+    c.ev("onEnded()"); c.page.wait_for_function("curT().id==='t2' && !au.paused")   # l'introuvable est sauté, le suivant part sans attente
+    assert asked[:2] == ["1", "2"] and "2" not in asked[2:]
+
+
 def test_dj_uses_claude_when_the_server_offers_it_and_survives_its_failure(live, mk):
     c, asked = dj_app(live, mk)
     sent = []
@@ -3797,3 +3857,44 @@ def test_dj_uses_claude_when_the_server_offers_it_and_survives_its_failure(live,
     assert c.ev("q.length") == 2 and "zoe" not in json.dumps(sent[0])
     c.ev("djAsk('un truc calme')"); c.page.wait_for_function("!DJ.busy && DJ.ids.length>2")               # limite atteinte : le DJ intégré répond
     assert len(sent) == 2
+
+
+def test_phone_has_five_tabs_and_playlists_live_in_my_sounds(live, mk):
+    no_paywall(live)
+    c = mk(**PHONE); c.seed(tracks(2)); c.open("#bibliotheque")
+    tabs = c.page.locator("header nav a:visible")
+    assert tabs.count() == 5 and c.page.locator("#header-custom").is_hidden() and c.page.locator("#header-profile").is_hidden()
+    c.page.click("section[data-v=bibliotheque] .libsw button:has-text('Playlists')")
+    c.page.wait_for_selector("section[data-v=playlists]:not([hidden]) #plsv")
+    assert c.ev("document.querySelector('header nav a.on').getAttribute('href')") == "#bibliotheque"     # l'onglet Mes sons reste allumé
+    c.page.click("section[data-v=playlists] .libsw button:has-text('Mes sons')")
+    c.page.wait_for_selector("section[data-v=bibliotheque]:not([hidden]) #lib")
+    pc = mk(); pc.seed(tracks(2)); pc.open("#bibliotheque")
+    assert pc.page.locator("header nav a[href='#playlists']").is_visible() and pc.page.locator(".libsw:visible").count() == 0     # sur ordinateur, Playlists garde son onglet
+    assert not c.logs and not pc.logs
+
+
+def test_the_turntable_plays_and_pauses_the_last_sound(live, mk):
+    no_paywall(live)
+    c = opened(mk, [dict(tracks(1)[0], title="Titre <b>platine</b>")], paywall=False)
+    assert c.page.inner_text("#hnow h2") == "Titre <b>platine</b>" and "Reprendre".lower() in c.page.inner_text("#hnow").lower()
+    c.page.click("#deck")
+    c.page.wait_for_function("!au.paused && document.querySelector('#hnow .btn').textContent.includes('Pause')")
+    assert c.ev("getComputedStyle(document.querySelector('.dk-lab i')).animationPlayState") == "running"
+    c.page.click("#hnow .btn")
+    c.page.wait_for_function("au.paused && document.querySelector('#hnow .btn').textContent.includes('Écouter')")
+    assert c.ev("getComputedStyle(document.querySelector('.dk-lab i')).animationPlayState") == "paused"
+    new = opened(mk, [], paywall=False)                                # sans aucun son : la phrase d'accueil, et la platine mène au champ d'ajout
+    assert new.page.locator("#hnow").is_hidden() and new.page.locator("section[data-v=accueil] h1").is_visible()
+    new.page.click("#deck")
+    assert new.ev("document.activeElement.id") == "u1"
+    assert not c.logs and not new.logs
+
+
+def test_cosmetic_drawings_arrive_after_the_app_is_ready(live, mk):
+    c = opened(mk, tracks(1))
+    c.page.wait_for_function("[...document.styleSheets].some(s=>s.href&&s.href.includes('/cosmetics.css')&&s.cssRules.length>10)")
+    assert c.ev("[...document.styleSheets].findIndex(s=>s.href&&s.href.includes('/cosmetics.css'))") < c.ev("[...document.styleSheets].findLastIndex(s=>!s.href)")      # même place dans la cascade qu'avant
+    for f in ("turntable-arm.webp", "art/crate.webp", "art/cassette.webp", "art/compass.webp", "art/mystery.webp"):
+        r = c.page.request.get(live.base + "/" + f)
+        assert r.status == 200 and r.headers["content-type"] == "image/webp", f

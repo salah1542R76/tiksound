@@ -17,7 +17,7 @@ from sqlalchemy import create_engine, text, inspect, bindparam
 from sqlalchemy.exc import IntegrityError
 import christmas_shop
 from christmas_shop import DDL as CHRISTMAS_DDL, grant as CHRISTMAS_GRANT, XMAS_VALUES, owned_items, owned_values, register_christmas_shop
-from quests import DDL as QUESTS_DDL, paris_day, register_quests, week_bounds
+from quests import DDL as QUESTS_DDL, paris_day, paris_offset, register_quests, week_bounds
 from social import CARD as SOCIAL_CARD, DDL as SOCIAL_DDL, register_social
 import community
 from gifts import DDL as GIFTS_DDL, register_gifts, stripe_grant, wave_tier
@@ -94,6 +94,7 @@ STATIQUE = {
     "sw.js":                "text/javascript",
     "theme-shop.css":       "text/css",
     "wave-cos.css":         "text/css",
+    "cosmetics.css":        "text/css",
     "icon-192.png":         "image/png",
     "icon-512.png":         "image/png",
     "icon-maskable-512.png": "image/png",
@@ -2086,10 +2087,14 @@ def redeem_key():
 # ── Extraction audio ─────────────────────────────────────────────────────────
 _index = {"m": None, "h": ""}
 
-@lru_cache(maxsize=2)
-def compressed_home(modified, tags):
+try: import brotli                          # arrive avec yt-dlp[default] ; 13 % plus léger que gzip
+except ImportError: brotli = None
+
+@lru_cache(maxsize=4)
+def compressed_home(modified, tags, enc):
     # Deux pages génériques FR/EN uniquement, jamais les aperçus des profils.
-    return gzip.compress(_index["h"].replace("<!--og-->", tags, 1).encode(), compresslevel=5, mtime=0)
+    page = _index["h"].replace("<!--og-->", tags, 1).encode()
+    return brotli.compress(page, quality=9) if enc == "br" else gzip.compress(page, compresslevel=9, mtime=0)
 
 
 def index_html():
@@ -2097,7 +2102,7 @@ def index_html():
     m = os.path.getmtime(path)
     if _index["m"] != m:
         with open(path, encoding="utf-8") as f:
-            _index.update(m=m, h=f.read())
+            _index.update(m=m, h=re.sub(r"(?m)^[ \t]*//.*\n", "", f.read()))      # lignes de commentaire : utiles ici, pas sur un téléphone
     return _index["h"]
 
 def og_tags(title, desc, image="", url=""):
@@ -2140,10 +2145,10 @@ def accueil(short_user=None):
     except Exception:
         log.exception("aperçu de lien"); tags = ""
     html = index_html()
-    compressed = not short_user and not request.args and request.accept_encodings["gzip"] > 0
-    if compressed:
-        r = make_response(compressed_home(_index["m"], tags))
-        r.headers["Content-Encoding"] = "gzip"
+    enc = next((e for e in (("br", "gzip") if brotli else ("gzip",)) if request.accept_encodings[e] > 0), "")
+    if enc and not short_user and not request.args:
+        r = make_response(compressed_home(_index["m"], tags, enc))
+        r.headers["Content-Encoding"] = enc
     else:
         r = make_response(html.replace("<!--og-->", tags, 1))
     r.mimetype = "text/html"
@@ -2835,7 +2840,7 @@ def find_response(query, pools, page, unavailable=(), pending=()):
     results = {source: tracks[start:end] for source, tracks in pools.items() if source != "tikwave" or tracks}
     ordered = _rank(query, [track for tracks in results.values() for track in tracks])
     return jsonify(q=query, sources=list(results), results=results,
-                   ordered=[dict(track, versions=sorted(versions(track["title"]))) for track in ordered],
+                   ordered=[dict(track, versions=sorted(versions(track["title"])), ready=is_ready(track)) for track in ordered],
                    unavailable=list(unavailable), pending=list(pending),
                    more=any(len(tracks) > end for tracks in pools.values()))
 
@@ -2878,6 +2883,7 @@ def find():
     q = re.sub(r"\s+", " ", str(request.args.get("q", ""))).strip()[:100]
     if len(q) < 2:
         return err("Écris au moins 2 lettres")
+    _LAST_ASK[0] = time.monotonic()
     if request.args.get("scope") == "tikwave":
         if limited("find-local:" + ip(), 60, 600):
             return err("Trop de recherches d'un coup, patiente un peu", 429)
@@ -3023,6 +3029,7 @@ def stream_source():
 def extract():
     if limited("extract:" + ip(), 40, 600):
         return err("Trop de conversions d'un coup, patiente un peu", 429)
+    _LAST_ASK[0] = time.monotonic()
     nettoyer()
     b = body()
     # Gratuit (ou anonyme) quand l'abonnement est actif : stockage en ligne imposé, jamais de fichier local.
@@ -3096,6 +3103,91 @@ def prefetch():
     return jsonify(ok=True, queued=len(items))
 
 
+# ── Sons préparés la nuit ──
+# Tout ce qui se lance d'un toucher (sons publiés, playlists publiques les plus aimées, ambiances du DJ) est converti d'avance,
+#  une fois par nuit après 3 h (heure de Paris) ; si la machine dormait, au premier moment calme de la journée.
+DJ_MOODS = ("chill lofi", "workout phonk", "party dance hits", "sad songs", "love songs", "lofi study beats")   # mêmes recherches que DJ_MOODS de l'appli
+NIGHT_MAX, NIGHT_QUIET_S, NIGHT_MAX_BYTES = 20, 120, 8 << 30            # peu et espacé : YouTube bloque vite un serveur gourmand ; 8 Go : on s'arrête avant la fin des 10 Go gratuits de R2
+night_key = lambda ts: paris_day(ts - 3 * 3600)
+
+
+def night_state(save=None):
+    """{"day", "tried", "end"} gardé sur R2 : une machine endormie ou redémarrée en pleine nuit reprend où elle en était."""
+    where = dict(Bucket=os.environ["R2_BUCKET"], Key="night.json")
+    if save is not None:
+        s3().put_object(**where, Body=json.dumps(save).encode(), ContentType="application/json")
+        return save
+    try:
+        return json.loads(s3().get_object(**where)["Body"].read())
+    except Exception:
+        return {}
+
+
+def night_due(now, quiet):
+    if quiet < NIGHT_QUIET_S or _pf_q or _WAITING[0]:
+        return False
+    state = night_state()
+    return state.get("day") != night_key(now) or not state.get("end")
+
+
+def night_targets():
+    out = [{"url": r.url, "title": r.title or "", "author": r.author or "", "duration": r.duration or 0}
+           for r in q(POST_SELECT + "WHERE COALESCE(p.edit,'')='' ORDER BY likes DESC, p.created DESC LIMIT 25")]
+    for r in q(PL_SELECT + "WHERE p.tracks <> '[]' ORDER BY likes DESC, p.updated DESC LIMIT 6"):
+        out += [{k: t.get(k) or ("" if k != "duration" else 0) for k in ("url", "title", "author", "duration")} for t in json.loads(r.tracks)[:8]]
+    for mood in DJ_MOODS:
+        try:
+            out += [t for t in list(distinct_catalog_tracks(_rank(mood, find_yt(mood))))[:FIND_N] if 45 <= t["duration"] <= 720]
+        except Exception as e:
+            log.warning("Préparation de nuit : « %s » introuvable (%s)", mood, str(e)[:120])
+    return out
+
+
+def prepare_night(day, limit=NIGHT_MAX, pause=30):
+    state = night_state()
+    tried = state["tried"] if state.get("day") == day else []
+    for t in night_targets():
+        if len(tried) >= limit or _STORED["bytes"] >= NIGHT_MAX_BYTES:
+            break
+        link = provider_link(t["url"])
+        if t["url"] in tried or is_ready(t) or link and link[0] == "youtube" and yt_blocked():
+            continue
+        while _pf_q or _WAITING[0] or _LAST_ASK[0] and time.monotonic() - _LAST_ASK[0] < NIGHT_QUIET_S:
+            time.sleep(10)                                   # quelqu'un cherche ou attend un son : il passe d'abord
+        tried.append(t["url"])
+        night_state({"day": day, "tried": tried})
+        try:
+            with app.test_request_context("/api/extract", method="POST"):
+                nettoyer()
+                extraire({**{k: t[k] for k in ("url", "title", "author", "duration")}, "store": "online"}, True, False)
+        except Exception as e:
+            log.warning("Préparation de nuit échouée (%s) : %s", t["url"][:80], str(e)[:200])
+        time.sleep(pause)
+    night_state({"day": day, "tried": tried, "end": True})
+    return len(tried)
+
+
+def _night_loop():
+    try:
+        load_ready()
+        log.info("%d sons déjà prêts (%d Mo)", len(_READY), _STORED["bytes"] >> 20)
+    except Exception as e:
+        log.warning("Liste des sons prêts illisible : %s", str(e)[:200])
+    start = time.monotonic()
+    while True:
+        time.sleep(60)
+        try:
+            now = time.time()
+            if night_due(now, time.monotonic() - max(start, _LAST_ASK[0])):
+                log.info("Préparation de nuit : %d sons", prepare_night(night_key(now)))
+        except Exception as e:
+            log.warning("Préparation de nuit interrompue : %s", str(e)[:200])
+
+
+if R2_OK and os.environ.get("NIGHT_PREPARE", "1") != "0":
+    threading.Thread(target=_night_loop, name="night", daemon=True).start()
+
+
 def out_tmpl(opts):
     """Modèle du nom de fichier ; yt-dlp le transforme en dict {"default": …} dès qu'il a servi."""
     v = opts.get("outtmpl", "")
@@ -3121,6 +3213,46 @@ def twin_key(url, title, author, duration):
     return hashlib.sha1(f"twin|{url}|{title}|{author}|{duration}".encode()).hexdigest()
 
 
+def sound_keys(kind, url, title, author, want):
+    """Noms possibles d'un son sur R2 : le son lui-même, puis la copie trouvée ailleurs quand la plateforme a refusé."""
+    # Spotify : le son vient du titre envoyé par l'appli, la clé en dépend (sinon le premier venu choisit le son de tous)
+    keys = [hashlib.sha1((f"{url}|{title}|{author}|{want}" if kind == "spotify" else url).encode()).hexdigest()]
+    if kind in ("youtube", "soundcloud") and title:
+        keys.append(twin_key(url, title, author, want))
+    return keys
+
+
+# ── Sons déjà convertis ──
+# La liste des fiches meta/ de R2 est lue au démarrage puis tenue à jour : la recherche sait quels sons démarrent tout de suite
+#  sans une seule lecture R2 de plus.
+_READY, _STORED, _LAST_ASK = set(), {"bytes": 0}, [0.0]      # _LAST_ASK : dernière recherche ou conversion demandée par quelqu'un
+
+
+def load_ready():
+    bucket = os.environ["R2_BUCKET"]
+    for page in s3().get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix="meta/"):
+        _READY.update(o["Key"][5:-5] for o in page.get("Contents", []))
+    _STORED["bytes"] = sum(o["Size"] for page in s3().get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix="audio/")
+                           for o in page.get("Contents", []))
+
+
+def is_ready(track):
+    link = provider_link(str(track.get("url") or ""))
+    kind, url = (link[0], link[1]) if link else ("tiktok", str(track.get("url") or ""))
+    return any(k in _READY for k in sound_keys(kind, url, track.get("title") or "", track.get("author") or "", track.get("duration") or 0))
+
+
+def local_copy(meta):
+    """Son déjà rangé sur R2, demandé par quelqu'un qui garde ses sons sur son appareil : copié ici au lieu d'être reconverti."""
+    name = meta["audio_url"].rsplit("/", 1)[1]
+    if not MEDIA_RE.match("audio/" + name):
+        raise ValueError(name)
+    uid = uuid.uuid4().hex
+    path = f"audio/{uid}.{name.rsplit('.', 1)[1]}"
+    s3().download_file(os.environ["R2_BUCKET"], "audio/" + name, path)
+    return dict(meta, id=uid, remote=False, audio_url="/" + path)
+
+
 def extraire(b, online, forced):
     raw = str(b.get("url", "")).strip()[:500]
     title_in, author_in = str(b.get("title") or "")[:120], str(b.get("author") or "")[:60]
@@ -3139,22 +3271,19 @@ def extraire(b, online, forced):
         kind, url = "tiktok", trouver_lien(raw)
         if not url or not TT_RE.match(url):
             return err("Lien TikTok invalide")
-    # Spotify : le son vient du titre envoyé par l'appli, la clé en dépend (sinon le premier venu choisit le son de tous)
-    key = hashlib.sha1((f"{url}|{title_in}|{author_in}|{want}" if kind == "spotify" else url).encode()).hexdigest()
+    keys = sound_keys(kind, url, title_in, author_in, want)
+    key = keys[0]
     def cached():
-        if not online:
-            return None
-        keys = [key]
-        if kind in ("youtube", "soundcloud") and title_in:
-            keys.append(twin_key(url, title_in, author_in, want))
         for candidate in keys:
+            if not online and candidate not in _READY:
+                continue
             try:
                 m = json.loads(s3().get_object(Bucket=os.environ["R2_BUCKET"], Key=f"meta/{candidate}.json")["Body"].read())
                 if kind in ("youtube", "soundcloud"):
                     m.update(title=title_in or m.get("title", ""), author=author_in or m.get("author", ""))
-                return jsonify(**m)
+                return jsonify(**(m if online else local_copy(m)))
             except Exception:
-                continue
+                _READY.discard(candidate)
         return None
 
     hit = cached()
@@ -3309,6 +3438,7 @@ def convert_file(url, key, online, forced, uid, *, kind="tiktok", title_in="", a
             meta = dict(res, title=real_title, author=real_author) if found and not twin else res   # le cache partagé garde le vrai titre
             s3().put_object(Bucket=bucket, Key=f"meta/{key}.json", Body=json.dumps(meta).encode(),
                             ContentType="application/json")
+            _READY.add(key)
             cleanup_conversion(uid)
         except Exception as e:
             if forced:
@@ -3328,7 +3458,7 @@ def ads_file(f):
 def audio(f):
     return send_from_directory(os.path.abspath("audio"), f, max_age=3600, conditional=True)
 
-STATIQUE["turntable.webp"] = "image/webp"
+STATIQUE.update({f: "image/webp" for f in ("turntable.webp", "turntable-arm.webp", "art/crate.webp", "art/cassette.webp", "art/compass.webp", "art/mystery.webp")})
 STATIQUE["dj.webp"] = "image/webp"
 STATIQUE.update({f"badges/wave-t{i}{z}.webp": "image/webp" for i in range(6) for z in ("", "@64")})   # badge Wave 3D (Blender), un par palier d'ancienneté
 

@@ -1731,5 +1731,14 @@ window.TK_EN={
   "Ma collection":"My collection",
   "Tes objets de la boutique s'afficheront ici. Gagne des crédits avec les quêtes de la semaine.":"Your shop items will show up here. Earn credits with the weekly quests.",
   "Boutique et profil en 3D":"3D shop and profile",
-  "Les cartes suivent ta souris avec un reflet holographique, les achats font voler tes crédits, et ton profil affiche ton niveau et ta collection.":"Cards follow your mouse with a holographic shine, purchases send your credits flying, and your profile shows your level and collection."
+  "Les cartes suivent ta souris avec un reflet holographique, les achats font voler tes crédits, et ton profil affiche ton niveau et ta collection.":"Cards follow your mouse with a holographic shine, purchases send your credits flying, and your profile shows your level and collection.",
+  "Des collections achetées avec les crédits des quêtes, gardées pour toujours, même sans Wave.":"Collections bought with quest credits, yours forever, even without Wave.",
+  "Pas dans ta bibliothèque : j'ai trouvé {0} en ligne, ça démarre.":"Not in your library: I found {0} online, starting now.",
+  "Prêt":"Ready",
+  "Moins d'attente":"Less waiting",
+  "Les sons déjà prêts démarrent tout de suite avec le DJ, et les deux suivants se préparent pendant que tu écoutes.":"With the DJ, sounds that are already prepared start right away, and the next two get ready while you listen.",
+  "Un accueil plus simple":"A simpler home",
+  "La platine joue ton son en cours : touche-la pour lancer ou mettre en pause. Les réglages sont regroupés dans ton profil.":"The turntable plays your current sound: tap it to play or pause. Settings are grouped in your profile.",
+  "La boutique en galerie":"The shop as a gallery",
+  "Choisis une collection, elle s'ouvre seule : plus besoin de tout faire défiler.":"Pick a collection and it opens on its own: no more endless scrolling."
 };

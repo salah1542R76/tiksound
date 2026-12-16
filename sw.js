@@ -1,6 +1,6 @@
-const C = "tk-v56";
-// Coquille de l'appli gardée dès l'installation : elle s'ouvre hors ligne après une seule visite. lang-en.js suit le N de tk-vN (même ?v=N que index.html).
-const SHELL = ["/", "/manifest.webmanifest", "/lang-en.js?v=" + C.slice(4), "/favicon.svg", "/favicon.ico", "/icon-192.png"];
+const C = "tk-v57";
+// Coquille de l'appli gardée dès l'installation : elle s'ouvre hors ligne après une seule visite. lang-en.js et cosmetics.css suivent le N de tk-vN (même ?v=N que index.html).
+const SHELL = ["/", "/manifest.webmanifest", "/lang-en.js?v=" + C.slice(4), "/cosmetics.css?v=" + C.slice(4), "/favicon.svg", "/favicon.ico", "/icon-192.png"];
 // La page "/" est obligatoire : sans elle l'installation échoue et l'ancienne version (avec sa copie) reste en place. Le reste est facultatif.
 const isPage = res => res.ok && res.headers.get("X-Tiksound") && (res.headers.get("Content-Type") || "").startsWith("text/html");
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u =>

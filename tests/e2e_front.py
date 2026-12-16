@@ -335,6 +335,7 @@ def test_profile_storage_locked_for_free_and_value_reflects_setting(live, mk):
     free.open("#profil")
     free.page.wait_for_selector("#profil-content .disp")
     assert free.page.locator("#stor").count() == 1                      # plus d'identifiant en double
+    free.page.click("#prefs summary")                                    # rangé dans « Réglages et données »
     sel = free.page.locator("#storsel")
     assert sel.is_disabled() and sel.input_value() == "online" and free.page.locator("#stor-lock").is_visible()
 
@@ -344,6 +345,7 @@ def test_profile_storage_locked_for_free_and_value_reflects_setting(live, mk):
     prem.seed(ui={"storage": "local"})
     prem.open("#profil")
     prem.page.wait_for_function("isPrem()===true")
+    prem.page.click("#prefs summary")
     sel = prem.page.locator("#storsel")
     assert sel.is_enabled() and sel.input_value() == "local" and prem.page.locator("#stor-lock").is_hidden()
     sel.select_option("online")

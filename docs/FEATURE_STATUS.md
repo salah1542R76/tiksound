@@ -33,8 +33,6 @@
 
 ## À améliorer
 - Les dessins sont faits en code (SVG) : plus simples que des illustrations professionnelles.
-- Le fichier `index.html` est très gros (beaucoup de CSS de décorations) : envisager de sortir ce CSS dans un fichier chargé
-  à la demande comme `theme-shop.css`.
 - Rendu sur un vrai téléphone jamais vérifié (seulement en émulation).
 
 ## Bloqué / dépend du propriétaire
