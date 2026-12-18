@@ -1477,19 +1477,19 @@ html:not([data-layout=deck]) #hnow .btn{order:4;margin-top:12px}
 html:not([data-layout=deck]) #hnow h2{font-size:clamp(32px,3.6vw,48px);margin:0;padding:0 0 .11em;letter-spacing:-.035em;text-wrap:balance}
 html:not([data-layout=deck]) #hnow .a{font-size:14px}
 html:not([data-layout=deck]) #hnow .btn{padding:7px 17px;border-radius:100px;font-size:14px;min-height:36px;background:var(--card);border:1px solid var(--br2);color:var(--tx)}
-.listening{display:none}
+.record-art{display:none}
 html:not([data-layout=deck]) .record-intro .deck{order:0;position:relative;isolation:isolate;aspect-ratio:1;width:90px;max-width:28%;border-radius:50%;filter:none;background:none}
-html:not([data-layout=deck]) .listening{display:block;width:100%;height:100%}
+html:not([data-layout=deck]) .record-art{display:block;width:100%;height:100%}
 html:not([data-layout=deck]) .dk-arm,html:not([data-layout=deck]) .dk-lab::after{display:none}
-html:not([data-layout=deck]) .dk-lab{width:63%;left:50%;top:56.25%;transform:translate(-50%,-50%)}
+html:not([data-layout=deck]) .dk-lab{width:44%;left:50%;top:50%;transform:translate(-50%,-50%)}
 html:not([data-layout=deck]) .dk-lab i{background:none center/cover;box-shadow:none}
-html:not([data-layout=deck]) .vinyl-wings{display:block;position:absolute;top:56%;width:61%;height:42%;pointer-events:none;color:var(--signal)}
+html:not([data-layout=deck]) .vinyl-wings{display:block;position:absolute;top:50%;width:61%;height:42%;pointer-events:none;color:var(--signal)}
 #deck.no-wave .vinyl-wings{display:none}
 .vinyl-wings.left{right:110%;transform:translateY(-50%) scaleX(-1)}
 .vinyl-wings.right{left:110%;transform:translateY(-50%)}
-html[data-motion=on]:not([data-layout=deck]) .listening{transition:transform .23s ease}
+html[data-motion=on]:not([data-layout=deck]) .record-art{transition:transform .23s ease}
 @media(hover:hover){
- html[data-motion=on]:not([data-layout=deck]) .deck:not(.has-cover):hover .listening{transform:rotate(-8deg)}
+ html[data-motion=on]:not([data-layout=deck]) .deck:not(.has-cover):hover .record-art{transform:rotate(-8deg)}
 }
 html[data-layout=focus] #hello[hidden]~:is(h1,#hnow){margin-top:20px}
 html:not([data-layout=deck]) .nohero #hello{margin-bottom:20px}
@@ -1588,7 +1588,7 @@ html[data-layout=deck] .record-copy .paste button svg{display:none}
 .mode-choice[aria-pressed=true]{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal)}
 .mode-pic{display:block;position:relative;background:var(--bg);border-radius:calc(var(--r)*.55);height:76px;margin-bottom:8px}
 .mode-pic>*{display:block;position:absolute;border-radius:4px}
-.mode-pic i{width:18px;height:18px;left:calc(50% - 9px);top:12px;border-radius:100%;background:var(--signal);border:0}
+.mode-pic i{width:18px;height:18px;left:calc(50% - 9px);top:12px;border-radius:100%;background:radial-gradient(var(--signal) 29%,#222226 31%);border:1px solid #69696e}
 .mode-pic b{top:36px;left:28%;width:44%;height:4px;background:var(--tx)}
 .mode-pic em{top:47px;left:15%;width:70%;height:16px;background:var(--cardS);border:1px solid var(--br2)}
 .mode-pic.compact i{right:10%;left:auto}
@@ -1680,17 +1680,14 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
       <button type="button" class="vmic" onclick="voiceSearch('u1')" aria-label="Recherche vocale" title="Recherche vocale" data-i="mic" data-s="18" hidden></button>
     </div>
   </div>
-  </div><button class="deck" id="deck" type="button" onclick="deckTap()" aria-label="Lecture / Pause"><svg class="listening" aria-hidden="true" viewBox="0 0 96 96" fill="none">
-    <path d="M11 56V46a37 37 0 0 1 74 0v10" stroke="var(--tx)" stroke-width="6" stroke-linecap="round"/>
-    <circle cx="48" cy="54" r="34" fill="var(--signal)"/>
-    <g fill="var(--tx)">
-      <rect x="4" y="46" width="14" height="27" rx="7" transform="rotate(-9 11 59)"/>
-      <rect x="78" y="46" width="14" height="27" rx="7" transform="rotate(9 85 59)"/>
+  </div><button class="deck" id="deck" type="button" onclick="deckTap()" aria-label="Lecture / Pause"><svg class="record-art" aria-hidden="true" viewBox="0 0 96 96" fill="none">
+    <circle cx="48" cy="48" r="45" fill="#222226" stroke="#69696e" stroke-width="2"/>
+    <g stroke-linecap="round" stroke-width="3">
+      <path d="M12 41A37 37 0 0 1 41 12M84 55A37 37 0 0 1 55 84" stroke="#86868c"/>
+      <path d="M20 40A29 29 0 0 1 40 20M76 56A29 29 0 0 1 56 76" stroke="#55555c"/>
     </g>
-    <g class="tune-face" stroke="var(--signal-ink)" stroke-linecap="round">
-      <path d="M36 48v5m24-5v5" stroke-width="5.6"/>
-      <path d="M38 63q10 10 20 0" stroke-width="4"/>
-    </g>
+    <circle cx="48" cy="48" r="19" fill="var(--signal)"/>
+    <circle cx="48" cy="48" r="4" fill="#19191c"/>
   </svg><span class="dk-lab" id="dklab"><i></i></span><span class="dk-arm"><i><b></b></i></span></button></div>
   <div class="quick" id="quick"></div>
   <div class="dj-card gcard" id="djcard">
@@ -1896,7 +1893,7 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=62"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=63"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -3498,7 +3495,7 @@ function pzPreview(){
     const deck=S.ui.layout==="deck";
     return `<div class="pzv-in"><div class="eyebrow">${_t("Aperçu en direct")}</div>
       <div class="home-demo gcard" aria-hidden="true">
-        ${hs("hero")?`<div class="demo-disc">${$("#deck .listening").outerHTML}</div>`:""}
+        ${hs("hero")?`<div class="demo-disc">${$("#deck .record-art").outerHTML}</div>`:""}
         ${hs("hello")?`<small>${greet()[1]}${ME?", "+esc(ME.username):""}</small>`:""}
         ${hs("hero")?`<strong class="home-title">${deck?_t("Tes sons,"):_t("On écoute quoi ?")}</strong>`:""}
         <div class="demo-search">${_t("Titre, artiste ou lien")}<i>${I("next1",16)}</i></div>
@@ -7654,7 +7651,7 @@ addEventListener("hashchange", route);
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();
-  $("#cos-css").href="/cosmetics.css?v=62";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
+  $("#cos-css").href="/cosmetics.css?v=63";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
   spotifyReturn();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);

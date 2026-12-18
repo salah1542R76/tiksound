@@ -29,7 +29,7 @@ def test_home_layouts_persist_and_cancel(mk):
 def test_playlist_shortcut_and_search(mk):
     c = mk()
     page = c.open()
-    expect(page.locator("#deck .listening")).to_be_visible()
+    expect(page.locator("#deck .record-art")).to_be_visible()
     page.locator("#deck").click()
     expect(page.locator("#u1")).to_be_focused()
     url = "https://open.spotify.com/playlist/" + ("B" * 22)
@@ -51,7 +51,7 @@ def test_home_modes_fit_on_phone_and_desktop(mk):
     page.wait_for_selector("#hnow h2")
     for mode in ("focus", "compact", "deck"):
         c.ev(f"setUI('layout','{mode}')")
-        assert page.locator("#deck .listening").is_visible() == (mode != "deck")
+        assert page.locator("#deck .record-art").is_visible() == (mode != "deck")
         for width in (320, 390, 761, 1280):
             page.set_viewport_size({"width":width, "height":810})
             assert c.ev("document.documentElement.scrollWidth <= innerWidth"), (mode, width)
