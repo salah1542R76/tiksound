@@ -130,3 +130,17 @@ def test_spotify_cover_is_read_from_its_new_place(monkeypatch):
     monkeypatch.setattr(si,"build_opener",lambda *a: Read())
     d=si.read_embed("album",TRACK)
     assert d["cover"].endswith("/m") and d["tracks"][0]["cover"].endswith("/m")
+
+
+def test_catalog_artwork_and_release_dates(make_client):
+    root=Path(__file__).resolve().parents[1]
+    c=make_client()
+    live=c.get("/api/shop/christmas").json["assets"]
+    for pack in christmas_shop.PACKS:
+        for name,size in [("panorama",(1200,270)),("vitrine",(520,380))]:
+            path=root/"packs"/pack/f"{name}.webp"
+            with Image.open(path) as im:
+                assert im.size==size, (path,im.size)
+                assert path.stat().st_size<65000
+            response=c.get(f"/packs/{pack}/{name}.webp")
+            assert response.status_code==(200 if pack in live else 404)

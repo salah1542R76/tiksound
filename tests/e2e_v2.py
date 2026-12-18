@@ -3693,6 +3693,8 @@ def test_shop_loads_a_pack_only_when_its_collection_is_opened(live, mk):
 
 def test_buying_lights_up_the_card_and_the_profile_shows_level_and_collection(live, mk):
     c = signed_in(mk)
+    # Fixer le solde après le bonus de connexion, qui peut arriver pendant la préparation de la boutique.
+    c.page.wait_for_function("localStorage.getItem('tkdaily:'+ME.id)===new Date().toDateString()")
     live.app.x("UPDATE users SET credits=1000 WHERE username='moi_test'")
     c.ev("location.hash='boutique'")
     c.page.click(".dc-tile[data-col=sakura]")

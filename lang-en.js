@@ -1740,5 +1740,15 @@ window.TK_EN={
   "Un accueil plus simple":"A simpler home",
   "La platine joue ton son en cours : touche-la pour lancer ou mettre en pause. Les réglages sont regroupés dans ton profil.":"The turntable plays your current sound: tap it to play or pause. Settings are grouped in your profile.",
   "La boutique en galerie":"The shop as a gallery",
-  "Choisis une collection, elle s'ouvre seule : plus besoin de tout faire défiler.":"Pick a collection and it opens on its own: no more endless scrolling."
+  "Choisis une collection, elle s'ouvre seule : plus besoin de tout faire défiler.":"Pick a collection and it opens on its own: no more endless scrolling.",
+  "À la une": "Featured",
+  "Voir la collection": "View collection",
+  "Chercher une collection": "Search collections",
+  "Filtrer les collections": "Filter collections",
+  "Toutes": "All",
+  "À compléter": "Incomplete",
+  "Complètes": "Complete",
+  "Aucune collection trouvée": "No collections found",
+  "Réorganiser": "Reorder",
+  "Aucune écoute": "No listens yet"
 };

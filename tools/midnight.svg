@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 270" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <radialGradient id="ocean" cx=".68" cy="-.15" r="1" gradientTransform="translate(0 0) scale(1 1.4)">
+  <stop stop-color="#bcf9ff"/><stop offset=".18" stop-color="#27b5dc"/><stop offset=".38" stop-color="#2062b2"/><stop offset=".68" stop-color="#182858"/><stop offset="1" stop-color="#090e29"/>
+ </radialGradient>
+ <linearGradient id="fin" x1=".85" y1="0" x2=".28" y2="1"><stop stop-color="#55e2ff"/><stop offset=".23" stop-color="#3059ad"/><stop offset=".5" stop-color="#182648"/><stop offset=".78" stop-color="#14213c"/><stop offset="1" stop-color="#050f2b"/></linearGradient>
+ <linearGradient id="wing" x2=".44" y2="1"><stop stop-color="#dbffff"/><stop offset=".26" stop-color="#7feaf2"/><stop offset=".74" stop-color="#166799"/><stop offset="1" stop-color="#152a59"/></linearGradient>
+ <linearGradient id="shaft" x2="0" y2="1"><stop stop-color="#efffff" stop-opacity=".5"/><stop offset="1" stop-color="#ddffff" stop-opacity="0"/></linearGradient>
+ <filter id="fog" height="180%" y="-40%"><feGaussianBlur stdDeviation="5"/></filter>
+ <pattern id="stars" width="157" height="83" patternUnits="userSpaceOnUse">
+  <g fill="#eaffff"><circle cx="23" cy="35" r=".8"/><circle cx="15" cy="4" r="1"/><circle cx="87" cy="58" r="1.25"/><circle cx="137" cy="12" r=".85"/><circle cx="95" cy="45" r=".5"/><circle cx="118" cy="80" r="1"/><circle cx="150" cy="44" r=".6"/></g>
+ </pattern>
+ <pattern id="plankton" width="27" height="24" patternUnits="userSpaceOnUse">
+  <g fill="#98edff"><circle cx="10" cy="12" r="1.5"/><circle cx="18" cy="16" r=".9"/><circle cx="22" cy="4" r="1.7"/><circle cx="4" cy="7" r=".8"/></g>
+ </pattern>
+ <g id="ray">
+   <path d="M37 -4Q103 15 147 32T263 40Q211 49 146 35T36 0" fill="#121d3d"/>
+   <path d="M-39 -16Q12 -53 132 -88Q112 -50 77 -30L50 -5Q15 16 -45 15Z" fill="url(#fin)" stroke="#82eafc"/>
+   <path d="M-45 0Q20 -39 131 -88Q108 -47 26 6" fill="url(#wing)"/>
+   <path d="M-57 -12C-31 -25 6 -28 40 -16Q52 -11 68 2L38 8Q10 19 -23 21L-56 12Q-68 0 -57 -12Z" fill="url(#fin)"/>
+   <path d="M-35 2C-6 28 112 39 166 48Q137 55 54 62Q-18 71 -35 2Z" fill="url(#wing)"/>
+   <path d="M-33 -9C-2 -18 13 -15 43 -2Q76 18 174 49C99 58 47 50 0 34Q-24 24 -33 -9Z" fill="url(#fin)" stroke="#3b8cbd" stroke-width="1.4"/>
+   <path d="M-21 -10Q0 21 132 46Q38 43 2 28Q-18 16 -21 -10" fill="url(#plankton)" opacity=".8"/>
+   <path d="M-26 -21Q38 -57 121 -83Q86 -66 66 -57L-15 -18" fill="url(#plankton)"/>
+   <path d="M-60 2Q-22 16 -4 33L-33 20L-53 12Q-59 8 -60 2" fill="#b9f4f3"/>
+   <path d="M-54 -12Q-76 -13 -88 -25Q-80 -4 -56 0L-45 -2M-56 5Q-78 4 -90 18Q-72 10 -53 15" fill="url(#fin)" stroke="#6ed4e4" stroke-width="1.2"/>
+   <path d="M-47 -12Q-14 -24 21 -20M-41 -4Q-4 -9 36 -7" fill="none" stroke="#9ceffc" stroke-linecap="round" opacity=".53"/>
+   <circle cx="-49" cy="2" r="4" fill="#0b1333"/><circle cx="-50" cy="1" r="1.6" fill="#caffff"/>
+ </g>
+ <path id="fish" d="M0 0Q6 -4 13 0L19 -3L18 3L13 1Q7 4 0 0" fill="#9ce9ff"/>
+ <path id="spark" d="M0 -8Q0 0 6 0Q0 0 0 8Q0 0 -6 0Q0 0 0 -8" fill="#dbffff"/>
+</defs>
+<path fill="url(#ocean)" d="M0 0H1200V270H0Z"/>
+<g filter="url(#fog)" fill="url(#shaft)">
+ <path d="M670 0H727L507 264H341Z"/><path d="M795 0H825L786 265H600Z"/><path d="M881 0H912L1081 263H946Z"/><path d="M742 0H766L556 210Z"/>
+</g>
+<path fill="url(#stars)" opacity=".8" d="M0 0H1200V270H0Z"/>
+<path d="M269 13Q360 23 412 11T520 12T626 12T745 9T870 12T1023 13T1168 10L1200 0H269" fill="#b4ffff" opacity=".25"/>
+<path d="M358 15Q403 13 458 19T570 16T710 13T826 14T924 16T1048 17T1186 15" stroke="#e0ffff" stroke-width="1.4" fill="none" opacity=".55"/>
+<g opacity=".54"><use href="#ray" transform="translate(1012 66) rotate(-17) scale(.5)"/><use href="#ray" transform="translate(590 185) rotate(6) scale(.34)"/></g>
+<use href="#ray" transform="translate(805 124) rotate(-10) scale(1.33)"/>
+<g opacity=".68"><use href="#fish" x="540" y="115"/><use href="#fish" x="520" y="110"/><use href="#fish" x="555" y="103"/><use href="#fish" x="579" y="107"/><use href="#fish" x="512" y="128"/><use href="#fish" x="570" y="133"/><use href="#fish" x="586" y="116"/><use href="#fish" x="605" y="104"/></g>
+<g><use href="#spark" x="657" y="80"/><use href="#spark" x="681" y="219"/><use href="#spark" x="942" y="176"/><use href="#spark" x="1067" y="97"/><use href="#spark" x="486" y="61"/></g>
+<g fill="none" stroke="#c4f6ff" opacity=".54"><circle cx="681" cy="134" r="3"/><circle cx="668" cy="117" r="6"/><circle cx="673" cy="102" r="2"/><circle cx="691" cy="109" r="3"/><circle cx="896" cy="196" r="4"/><circle cx="905" cy="202" r="2"/></g>
+<path d="M0 198Q310 267 530 241Q708 225 868 260Q925 242 1040 205Q1154 217 1200 151V270H0Z" fill="#101a47" opacity=".54"/>
+<path d="M0 235Q233 201 480 270H820Q954 265 1011 226Q1070 246 1108 207Q1140 218 1200 178V270H0" fill="#070e29"/>
+</svg>

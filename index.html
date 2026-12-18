@@ -158,7 +158,7 @@ html[data-glow=on] .btn:not(.alt),html[data-glow=on] .chip.on,html[data-glow=on]
 @keyframes rwdIn{from{opacity:0}}@keyframes rwdPop{from{transform:scale(.4) rotate(-6deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.rwd,.rwd-c{animation:none}}
 @keyframes ubShine{0%,70%,100%{transform:none}80%{transform:scale(1.18) rotate(-8deg)}90%{transform:scale(1) rotate(4deg)}}
-.bord{gap:8px}.bchip{display:inline-flex;align-items:center;gap:2px}.bmv{width:26px;height:30px;border-radius:8px;border:1px solid var(--line,#ffffff22);background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}.bmv:disabled{opacity:.3;cursor:default}
+
 @media (prefers-reduced-motion:reduce){.ub.t3 svg{animation:none}}
 .pfx{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden;border-radius:inherit}
 .pfx::before,.pfx::after{content:"";position:absolute;left:0;right:0;top:-240px;bottom:-240px;background-repeat:repeat;will-change:transform}
@@ -542,7 +542,7 @@ section.has .promo,html[lang=en] .promo{display:none}   /* vidéo en français (
 .top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
 .top input{padding:12px 16px;border-radius:calc(var(--r)*.75);border:1px solid var(--br2);background:var(--card);flex:1 1 200px;min-width:0}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(var(--cs),1fr))}
-.hs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(var(--cs),calc(var(--cs) + 30px));gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 -20px;padding-left:20px;padding-right:20px;scrollbar-width:thin}
+.hs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(var(--cs),calc(var(--cs) + 30px));gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 -20px;padding-left:20px;padding-right:20px}
 .hs>*{scroll-snap-align:start}
 .tc{position:relative;background:var(--card);border:1px solid var(--br);border-radius:var(--r);padding:10px;transition:transform .25s cubic-bezier(.2,.8,.3,1),box-shadow .25s,border-color .25s;box-shadow:inset 0 1px 0 var(--hl);transform-style:preserve-3d}
 .tc::before,.pc::before,.user-card::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),var(--hl),transparent 65%);opacity:0;transition:opacity .3s;pointer-events:none;z-index:0}
@@ -1263,9 +1263,7 @@ section[data-v=ajouter] .paste{display:grid;gap:12px}
 /* Les rendus transparents complètent les dessins existants sans couvrir la photo ni les commandes. */
 .pbox>.phd,.pbox>.pbd{z-index:7}
 .pbox.hpc>.pbd .pname .disp{filter:drop-shadow(0 1px 2px #08080b) drop-shadow(0 0 4px #08080ba6)}
-.pack-scene,.pack-clasp,.pack-dust{display:none;pointer-events:none;position:absolute;z-index:1;background:center/contain no-repeat}
-.pack-scene{top:3%;right:5%;width:min(43%,195px);height:min(45%,140px);filter:drop-shadow(0 5px 5px #0005)}
-.pbox.mini .pack-scene{width:46%;height:40%;right:5%}
+.pack-clasp,.pack-dust{display:none;pointer-events:none;position:absolute;z-index:1;background:center/contain no-repeat}
 .pack-clasp{width:32px;height:32px;left:8px;top:8px;transform:rotate(-18deg)}
 .pzfx .pack-clasp{width:18px;height:18px;left:2px;top:2px}
 .pack-dust{top:13%;left:29%;width:18px;height:18px}
@@ -1274,7 +1272,6 @@ section[data-v=ajouter] .paste{display:grid;gap:12px}
 html[data-pack-art=on][data-motion=on] .pack-dust{animation-name:packFloat;animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
 html[data-motion=off] .pfx .pack-dust{display:none!important}
 @keyframes packFloat{0%,100%{opacity:.42;transform:translateY(-5px) rotate(-12deg)}50%{opacity:.96;transform:translateY(12px) rotate(18deg)}}
-.dc-pack .dc-stage .pack-open{position:absolute;z-index:5;right:9px;bottom:9px;background:#121214e8;color:#fff;border:1px solid #ffffff44;padding:8px 12px;border-radius:10px;font-weight:650;font-size:13px}
 .pack-pieces{list-style:none;padding:0;margin:16px 0}
 .pack-pieces li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--br)}
 .pack-pieces li b{text-align:right;font-size:14px}
@@ -1307,6 +1304,59 @@ html[data-motion="on"] .lvl-orb i{animation:orbSpin 3.4s linear infinite}
 .pcol-top .lvl-bar{flex:1}
 .pcol-n{font-size:22px;font-weight:900;white-space:nowrap}
 .pcol-row{display:flex;gap:12px;flex-wrap:wrap}
+/* Listes horizontales au doigt, au clavier ou à la souris. */
+.hs,.ss-scroll{scrollbar-width:none;scroll-padding-inline:18px}
+.hs::-webkit-scrollbar,.ss-scroll::-webkit-scrollbar,.np-x::-webkit-scrollbar,.dj-try::-webkit-scrollbar{display:none}
+.rail{position:relative;min-width:0;flex:1}
+.rail>.step{position:absolute;top:50%;transform:translateY(-50%);z-index:5;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#15161bea;color:white;border:1px solid #ffffff27;box-shadow:0 2px 10px #0003}
+.rail>.step.prev{left:0}.rail>.step.next{right:0}
+.rail>.step.next svg{transform:rotate(180deg)}
+.rail>.step:disabled{visibility:hidden}
+@media(hover:none){.rail>.step{display:none}}
+.pz-tabs{flex-wrap:wrap;gap:4px;overflow:visible;margin-bottom:12px}
+.pz-tabs button{font-size:14px;padding:8px 11px;background:transparent;border:0;border-radius:10px;font-weight:550}
+.pz-tabs button.on{background:var(--card);color:var(--tx);box-shadow:inset 0 0 0 1px var(--br)}
+.pzc.bord{display:block;border:1px solid var(--br);background:var(--card);border-radius:16px;overflow:hidden}
+.bord-head{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px;gap:8px}
+.bord-head h4{margin:0}.bord-head button{font-size:14px;font-weight:600;background:none;border:0;padding:7px 4px;color:var(--tx)}
+.bchip{display:flex;align-items:center;gap:6px;margin:0 12px;min-height:50px}
+.bchip+.bchip{border-top:1px solid var(--br)}
+.bshow{background:none;border:0;display:flex;flex:1;align-items:center;text-align:left;gap:10px;padding:10px 0;min-height:48px;font-size:14px;font-weight:550}
+.bshow .ub{width:24px;height:24px;flex-shrink:0}
+.bshow i{margin-left:auto;display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:50%;border:1.5px solid var(--br2)}
+.bshow[aria-checked=true] i{background:var(--ac);color:var(--on);border:0}
+.bshow[aria-checked=false] i svg{display:none}
+.bmv{width:36px;height:36px;display:grid;place-items:center;background:var(--card);border:0;border-radius:10px}
+.bmv svg{transform:rotate(90deg)}.bmv+.bmv svg{transform:rotate(-90deg)}
+.st{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.st .stg{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 8px;background:var(--card);padding:18px 15px;border-radius:18px}
+.st .stg div{background:none;border:none;padding:0;min-width:0}
+.st .stg div:first-child{grid-column:1/-1;border-bottom:1px solid var(--br);padding-bottom:14px;border-radius:0}
+.st .stg b{line-height:1.2;font-family:inherit;font-weight:650;letter-spacing:-.03em;font-size:clamp(16px,4.4vw,20px);overflow-wrap:anywhere}
+.st .stg div:first-child b{font-size:35px}
+.st .stg span{display:block;font-size:12px;line-height:1.25;color:var(--mut);margin-top:4px}
+.st h4.eyebrow{font:650 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-transform:none;letter-spacing:-.02em;color:var(--tx);margin:23px 0 9px}
+.st .chips{gap:4px;margin-top:12px}
+.st .chip{flex:1;justify-content:center;min-height:35px;background:var(--card);border:0;border-radius:11px;padding:7px;font-size:13px;font-weight:550}
+.st .chip.on{background:var(--ac);color:var(--on)}
+.st .bars{background:repeating-linear-gradient(0deg,transparent 0 calc(33.333% - 1px),var(--br) calc(33.333% - 1px) 33.333%);gap:clamp(4px,1.5vw,9px);height:105px}
+.st .bars i{cursor:pointer;background:var(--ac);opacity:.48;border-radius:4px 4px 0 0}
+.st .bars i.z{background:var(--br2)}
+.st .bars i.active,.st .bars i:hover{opacity:1}
+.st .bars i:before{content:"";position:absolute;inset:auto -2px 0;height:100px}
+.st .bars.hrs i:before{height:68px}
+.st .readout{font-size:13px;color:var(--mut);display:block;margin:4px 0}
+.st .tops{gap:0;counter-reset:ranking}
+.st .tops div{background:none;border-radius:0;padding:11px 2px;align-items:center}
+.st .tops div+div{border-top:1px solid var(--br)}
+.st .tops div:before{counter-increment:ranking;content:counter(ranking);color:var(--mut);width:18px}
+.st .tops .ell{flex:1}.st .tops .a{font-size:13px}
+.st .tro{border:none;background:var(--card);padding:8px;border-radius:10px}
+@media(max-width:500px){
+ .st .stg{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pz-tabs button{padding:9px;font-size:13px}.pz-tabs button svg{display:none}
+}
+
 </style>
 </head>
 <body class="nopl">
@@ -1552,7 +1602,7 @@ html[data-motion="on"] .lvl-orb i{animation:orbSpin 3.4s linear infinite}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=57"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=58"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -1663,7 +1713,7 @@ function loadShopStyle(){
   const link=document.createElement("link");
   link.id="shop-css";
   link.rel="stylesheet";
-  link.href="/theme-shop.css?v=16";
+  link.href="/theme-shop.css?v=17";
   document.head.appendChild(link);
 }
 // Fonds plein écran des thèmes d'hiver : une vraie scène (sapins, montagnes, cristaux, aurore) et une neige de vrais flocons
@@ -1742,8 +1792,7 @@ function drawShop(){
   if(!section || location.hash!=="#boutique") return;
   loadShopStyle(); stillBase(); xmLoad(); questLoad();
   const open=Object.keys(WINTER_THEMES).some(shopOwned);
-  const html=`<div class="shop-intro"><h1>${_t("La boutique d'hiver")}</h1><p class="a">${_t("Des collections achetées avec les crédits des quêtes, gardées pour toujours, même sans Wave.")}</p></div>
-    <div id="xm-shop"></div>
+  const html=`    <div id="xm-shop"></div>
     <div class="shop-themes-head"><div><h2>${_t("Thèmes d'hiver")}</h2><p class="a">${_t("Fond, couleurs, lecteur et curseur changent ensemble.")}</p></div>
       ${open?`<span class="shop-pill">${I("star",13)} ${_t("Inclus avec Wave")}</span>`:`<button class="btn sm" onclick="${ME?"openPremium()":"openAuth()"}">${ME?_t("Passer à Wave"):_t("Se connecter")}</button>`}</div>
     <div class="shop-grid">${Object.entries(WINTER_THEMES).filter(([,t])=>!t.bought).map(([k,t])=>{
@@ -1820,6 +1869,7 @@ function xmAdd(d){
   Object.entries(d.labels||{}).forEach(([k,l])=>{ XM[k]=(XM[k]||[]).filter(([v])=>!l.some(([w])=>w===v)).concat(l.map(([v,fr])=>[v,_t(fr)])); });   // le fichier du pack remplace le libellé déjà connu, sans doublon
   Object.entries(d.packs||{}).forEach(([id,[name,fr]])=>{ XM_PACKS[id]=[_t(name),_t(fr)]; });
   Object.entries(d.hero||{}).forEach(([id,[cls,fr]])=>{ XM_HERO[id]=[cls,_t(fr)]; });
+  if(d.hero?.jade) XM_HERO.dragon=XM_HERO.jade;
   Object.assign(CURS,d.curs||{});
   Object.entries(d.trails||{}).forEach(([k,t])=>{ TRAILS[k]=Object.assign(t,{src:t.sprites.map(x=>"data:image/svg+xml,"+encodeURIComponent(x))}); t.imgs=t.src.map(u=>{ const i=new Image(); i.src=u; return i; }); });
   if(d.curs||d.trails) applyFx();
@@ -1829,7 +1879,7 @@ function xmAdd(d){
 const XM_PFX={}; let XM_ALL=[];
 function xmNeed(c){ if(FXSTATIC) return;   /* boutique en construction : ses fichiers se chargent quand la collection approche de l'écran */ for(const k in c){ const v=c[k], id=typeof v==="string"&&XM_PFX[v]; if(id&&!XM_ASSETS.has(id)) xmAssets([id]); } }
 // Le dessin du pack reste visible tant que le rendu WebP n'est pas décodé.
-const packTrails=new Map();
+const packTrails=new Map(), delayedFrames=new Set();
 function enamelFrame(id){
   const items=XMAS.packs[id]?.items||[];
   const path="/packs/"+encodeURIComponent(id)+"/";
@@ -1841,24 +1891,27 @@ function enamelFrame(id){
   const style=document.createElement("style");
   const rule=(selector,key,child,asset)=>values[key]
     ? ("html[data-pack-art=on] ."+selector+values[key]+" > ."+child+"{display:block;background-image:url('"+path+asset+".webp?v=1')}"):"";
-  style.textContent=rule("pcd-","pcard","pack-scene","scene")
-    +rule("pf-","pframe","pack-clasp","spark")+rule("pfx-","effect","pack-dust","spark");
+  style.textContent=rule("pf-","pframe","pack-clasp","spark")+rule("pfx-","effect","pack-dust","spark");
   document.head.appendChild(style);
   if(values.trail) packTrails.set(values.trail,{path:path+"spark.webp?v=1",count:0});
   if(!values.frame) return;
-  const image=new Image();
-  image.decoding="async";
-  image.onload=()=>{
-    style.textContent+="html[data-pack-art=on] .av.fr-"+values.frame+"::before{inset:-20%;border-radius:0;border:0;background:url('"+path+"enamel.webp?v=1') center/contain no-repeat;animation:none;-webkit-mask:none}";
-  };
-  image.src=path+"enamel.webp?v=1";
+  function loadFrame(){
+    const image=new Image();
+    image.decoding="async";
+    image.onload=()=>{
+      style.textContent+="html[data-pack-art=on] .av:not(.dc-stage *).fr-"+values.frame+"::before{inset:-20%;border-radius:0;border:0;background:url('"+path+"enamel.webp?v=1') center/contain no-repeat;animation:none;-webkit-mask:none}";
+    };
+    image.src=path+"enamel.webp?v=1";
+  }
+  if(S.ui.packArt) loadFrame();
+  else delayedFrames.add(loadFrame);
 }
 function xmAssets(list){
   (list||[]).forEach(id=>{
     if(XM_ASSETS.has(id)) return;
     XM_ASSETS.add(id);
     const sc=document.createElement("script");
-    sc.src="/packs/"+encodeURIComponent(id)+".js?v=56";
+    sc.src="/packs/"+encodeURIComponent(id)+".js?v=58";
     sc.async=true;
     sc.onerror=()=>{ XM_ASSETS.delete(id); sc.remove(); };
     sc.onload=()=>{
@@ -1885,7 +1938,7 @@ async function xmLoad(){
 function xmAction(id,price,owned){
   if(owned){
     const pieces=XMAS.packs[id]?XMAS.packs[id].items:[id], on=pieces.every(p=>{const [k,v]=p.split(/:(.*)/);return (k==="theme"?shopActive():k==="cur"||k==="trail"?S.ui[k]:cosOf(ME)[k])===v;});
-    return (on?`<span class="shop-tag">${_t("Équipé")}</span>`:`<button class="btn sm" onclick="xmEquip('${id}')">${_t("Équiper")}</button>`)+(/(^|:)xm-|christmas-magic|frozen-aurora/.test(id)&&!XMAS.open?"":xmGiftBtn(id));
+    return (on?`<span class="shop-tag">${_t("Équipé")}</span>`:`<button class="btn sm" onclick="if(this.closest('.deal')) closeSh('gen');xmEquip('${id}')">${_t("Équiper")}</button>`)+(/(^|:)xm-|christmas-magic|frozen-aurora/.test(id)&&!XMAS.open?"":xmGiftBtn(id));
   }
   if(!XMAS.open&&/(^|:)xm-|christmas-magic|frozen-aurora/.test(id)) return `<span class="shop-tag lock">${_t("Plus en vente")}</span>`;
   return `<button class="btn sm${XMAS.credits<price?" alt":""}" onclick="xmBuy('${id}',this)">${_t("{0} crédits",price)}</button>${xmGiftBtn(id)}${wishBtn(id)}`;
@@ -1904,49 +1957,151 @@ function previewPack(id){
     const icon=k==="cur"||k==="trail"?xmPiece(item):"";
     return `<li><span class="a">${esc(XM_KIND[k]||k)}</span>${icon}<b>${esc(label||v)}</b></li>`;
   }).join("");
-  const user={username:ME?.username||_t("toi"),color:ME?.color||0,cos};
-  openGen((XM_PACKS[id]||[id])[0],`<div class="pack-demo">${profCard(user)}<ul class="pack-pieces">${rows}</ul></div>`);
+  const user={username:ME?.username||_t("toi"),color:ME?.color||0,avatar:ME?.avatar,pic:ME?.pic,cos};
+  openGen((XM_PACKS[id]||[id])[0],`<div class="pack-demo">${profCard(user)}${detailActions(id,XMAS.packs[id].price,items.every(i=>XMAS.owned.has(i)))}<ul class="pack-pieces">${rows}</ul></div>`);
+}
+// Maquettes anonymes dans la grille. La fiche ouverte montre le résultat sur le profil.
+function shopMono(size){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${WAVE_SVG.replaceAll("url(#@)","#a9acb8")}</svg>`;
+}
+function displayAvatar(frame=""){
+  return `<span class="dc-av"><span class="av${frame?" fr-"+frame:""}">${shopMono(42)}</span></span>`;
+}
+function displayProfile(c){
+  return `<span class="sample-id">
+     <i></i><i></i><i></i><i></i>
+     ${c.pcard?`<span class="pcd pcd-${c.pcard}"></span>`:""}
+     ${displayAvatar()}
+     ${c.pframe?`<span class="pfr pf-${c.pframe}"></span>`:""}
+     ${c.effect?fxEl(c.effect):""}
+  </span>`;
+}
+function displayBundle(items){
+  const c=Object.fromEntries(items.map(i=>i.split(":")));
+  const focus=/^(lu|fo|si|gn|hw|ee)-/.test(c.frame)?"solo":/^(sk|ma|cr|dj|sa|pt)-/.test(c.frame)?"portrait":"";
+  return `<div class="bundle ${focus}" aria-hidden="true">${displayProfile({pframe:c.pframe})}
+    ${displayAvatar(c.frame)}
+    <span class="nameplate banner bn-${c.pcard}">${shopMono(20)}<i></i></span>
+  </div>`;
+}
+function displayPiece(id){
+  const [k,v]=id.split(":");
+  if(k==="frame") return displayAvatar(v);
+  if(k==="name") return `<span class="sample-name nf-${v}">@${esc(ME?.username||"Wave")}</span>`;
+  if(["effect","pcard","pframe"].includes(k)) return displayProfile({[k]:v});
+  return xmPiece(id);
+}
+function displayDetail(id){
+  const [k,v]=id.split(":");
+  if(["cur","trail","theme"].includes(k)) return xmPiece(id,true);
+  return profCard({username:ME?.username||"Wave",color:ME?.color||0,avatar:ME?.avatar,pic:ME?.pic,cos:{[k]:v}});
+}
+function previewItem(id){
+  const [k,v]=id.split(":");
+  openGen(xmLabel(k,v),`<div class="pack-demo"><div class="piece-view">${displayDetail(id)}</div><p class="a">${XM_KIND[k]}</p>${detailActions(id,XMAS.items[id],XMAS.owned.has(id))}</div>`);
+}
+function detailActions(id,price,owned){
+  return `<div class="deal">${xmAction(id,price,owned)}</div>`;
+}
+function shopFace(id,title,info,price,own,art,off=0){
+  const pack=!!XMAS.packs[id], label=pack?_t("Voir le pack")+" · "+title:title;
+  return `<article class="dc-card ${pack?"dc-pack":"dc-item dc-"+id.split(":")[0]}${own?" own":""}" data-id="${id}">
+    <div class="dc-stage">${art}</div>
+    <button class="pack-open" aria-label="${esc(label)}" onclick="${pack?"previewPack":"previewItem"}('${id}')"></button>
+    ${own?xmOwnTag():""}
+    <div class="dc-foot"><b title="${esc(title)}">${esc(title)}</b>
+    <div class="dc-price">${CR} ${price} ${off>0?`<em>−${off} %</em>`:""}<small>${esc(info)}</small></div>
+    <span class="dc-act">${xmAction(id,price,own)}</span></div></article>`;
 }
 function xmPackCard(id,p){
-  const owned=p.items.every(i=>XMAS.owned.has(i)), cos={}, full=p.items.reduce((n,i)=>n+(XMAS.items[i]||0),0), off=full?Math.round((1-p.price/full)*100):0;
-  p.items.forEach(i=>{const [k,v]=i.split(/:(.*)/); if(k!=="cur"&&k!=="trail"&&k!=="theme") cos[k]=v;});
-  const me=Object.assign({},ME||{username:_t("toi"),color:0},{cos}), theme=p.items.find(i=>i.startsWith("theme:"));
-  return `<article class="dc-card dc-pack${owned?" own":""}" data-id="${id}">
-    <div class="dc-stage">${owned?xmOwnTag():""}<button type="button" class="pack-open" onclick="previewPack('${id}')">${_t("Voir le pack")}</button>${xmGlow(cos.pcard)}${theme?`<span class="dc-tilt b">${themeMock(theme.slice(6))}</span>`:""}<span class="dc-tilt a">${profCard(me,{mini:true})}</span>
-      <span class="dc-av">${avatarHTML(Object.assign({},me,{cos:{frame:cos.frame}}),104)}</span></div>
-    <div class="dc-foot"><b>${_t("{0} articles · Pack {1}",p.items.length,(XM_PACKS[id]||[id])[0])}</b>
-      <span class="dc-price">${CR} ${p.price}${off>0?` <em>(-${off} %)</em>`:""}</span><span class="dc-act">${xmAction(id,p.price,owned)}</span></div></article>`;
+  const owned=p.items.every(i=>XMAS.owned.has(i)), full=p.items.reduce((n,i)=>n+(XMAS.items[i]||0),0);
+  return shopFace(id,(XM_PACKS[id]||[id])[0],plural(p.items.length,"article"),p.price,owned,displayBundle(p.items),full?Math.round((1-p.price/full)*100):0);
 }
-const xmOwnTag=()=>`<span class="dc-own">${I("check",12)}${_t("Possédé")}</span>`;
-const xmGlow=b=>b?`<span class="dc-glow banner bn-${b}" aria-hidden="true"></span>`:"";
-function xmItemCard(id,glow){
-  const [k,v]=id.split(/:(.*)/), price=XMAS.items[id], own=XMAS.owned.has(id);
-  return `<article class="dc-card dc-item dc-${k}${own?" own":""}" data-id="${id}"><div class="dc-stage">${own?xmOwnTag():""}${xmGlow(glow)}${xmPiece(id)}</div>
-    <div class="dc-foot"><b>${esc(xmLabel(k,v))}</b><span class="a">${XM_KIND[k]}</span><span class="dc-price">${CR} ${price}</span><span class="dc-act">${xmAction(id,price,own)}</span></div></article>`;
+const xmOwnTag=()=>`<span class="dc-own" title="${_t("Possédé")}" aria-label="${_t("Possédé")}">${I("check",15)}</span>`;
+function xmItemCard(id){
+  const [k,v]=id.split(":");
+  return shopFace(id,xmLabel(k,v),XM_KIND[k],XMAS.items[id],XMAS.owned.has(id),displayPiece(id));
 }
 // Redessine les collections. Sans force, rien n'est touché si le code HTML est le même (render() → drawShop arrive souvent)
 let XMT=0;
-function xmDraw(force){ const box=$("#xm-shop"); if(!box) return; const h=xmShopHTML(); if(!force&&box._h===h) return; box._h=h; box.innerHTML=h; shopWatch(); }
+function xmDraw(force){ const box=$("#xm-shop"); if(!box) return; const h=xmShopHTML(); if(!force&&box._h===h) return; box._h=h; box.innerHTML=h;
+  const input=box.querySelector(".gallery-tools input"), select=box.querySelector(".gallery-tools select");
+  if(input) input.value=catalog.query;
+  if(select) select.value=catalog.status;
+  filterTiles(); shopWatch(); }
 function xmShopHTML(){ FXSTATIC=1; try{ return xmShopBody(); } finally{ FXSTATIC=0; } }
 // fichiers de packs dont une collection a besoin : chargés seulement quand elle (ou sa pastille) approche de l'écran
 const colPk=c=>[...new Set([...(c.packs||[]).filter(id=>XM_ALL.includes(id)),...(c.items||[]).map(i=>XM_PFX[i.split(":")[1]]).filter(Boolean)])].join(" ");
 const xmCols=()=>(XMAS.collections||[]).filter(c=>!c.limited||XMAS.open||c.items.some(i=>XMAS.owned.has(i)));
-function xmProg(c){                                // barre « x/y possédés » d'une collection
-  const own=c.items.filter(i=>XMAS.owned.has(i)).length, all=c.items.length, done=!!(ME&&all&&own===all);
-  return [done,ME&&all?`<span class="dc-prog" aria-hidden="true"><i style="width:${Math.round(own/all*100)}%"></i></span><span class="dc-pn">${done?_t("Collection complète !"):_t("{0}/{1} possédés",own,all)}</span>`:""];
+function xmProg(c){
+  const n=c.items.filter(i=>XMAS.owned.has(i)).length, total=c.items.length, done=!!(ME&&total&&n===total);
+  return [done,ME&&total?`<span class="dc-pn">${done?I("check",13)+" "+_t("Collection complète !"):_t("{0}/{1} possédés",n,total)}</span>`:""];
 }
-function xmSub(c){ const when=(XM_HERO[c.id]||[])[1]; return (when?when+" · ":"")+plural(c.items.length,"article"); }
-function xmTile(c){                                // galerie : le décor 3D du pack, rien d'autre à charger
-  const id=(c.packs||[]).find(id=>XM_ALL.includes(id)), [done,prog]=xmProg(c);
-  return `<button type="button" class="dc-tile${done?" done":""}" data-col="${c.id}" onclick="xmOpen('${c.id}')"><span class="dc-art">${id?`<img src="/packs/${id}/scene.webp" width="360" height="262" loading="lazy" decoding="async" alt="" onload="artTint(this)">`:I("bag",44)}</span>
-    <b>${esc(_t(c.name))}</b><span class="a">${xmSub(c)}</span>${prog}</button>`;
+function xmSub(c){ return plural(c.items.length,"article"); }
+const coverPack=c=>c.packs.find(id=>XM_ALL.includes(id));
+function xmTile(c){
+  const id=coverPack(c), [done,prog]=xmProg(c);
+  return `<button type="button" class="dc-tile${done?" done":""}" data-col="${c.id}" onclick="xmOpen('${c.id}')">
+    ${id?`<img src="/packs/${id}/vitrine.webp?v=2" width="520" height="380" decoding="async" loading="lazy" alt="">`:""}
+    <b>${esc(_t(c.name))}</b><span class="tile-meta">${xmSub(c)}${prog}</span></button>`;
 }
-// lueur de la tuile : la couleur moyenne de son décor
-function artTint(img){ try{ const x=Object.assign(document.createElement("canvas"),{width:1,height:1}).getContext("2d"); x.drawImage(img,0,0,1,1); const [r,g,b]=x.getImageData(0,0,1,1).data; img.closest(".dc-tile").style.setProperty("--c",`rgb(${r} ${g} ${b})`); }catch(e){} }
+const catalog={query:"",status:"all",spot:""};
+function galleryHead(cols){
+  if(!cols.length) return "";
+  const choice=cols.find(c=>c.id===catalog.spot)||cols.find(c=>c.packs.includes("midnight-mantas"))||cols[0];
+  const id=coverPack(choice);
+  return `<div class="store-cover">
+    <button class="feature" onclick="xmOpen('${choice.id}')">
+      ${id?`<img src="/packs/${id}/panorama.webp?v=2" alt="" fetchpriority="high">`:""}
+      <span class="feature-text"><small>${_t("À la une")}</small><strong>${esc(_t(choice.name))}</strong><span>${_t("Voir la collection")} ${I("back",16)}</span></span>
+    </button>
+    ${cols.length>1?`<div class="feature-arrows"><button aria-label="${_t("Précédent")}" onclick="shiftCover('${choice.id}',-1)">${I("back",19)}</button><button aria-label="${_t("Suivant")}" onclick="shiftCover('${choice.id}',1)">${I("back",19)}</button></div>`:""}
+  </div>`;
+}
+function shiftCover(id,d){
+  const cols=xmCols(), i=cols.findIndex(c=>c.id===id);
+  if(!cols.length) return;
+  catalog.spot=cols[(i+d+cols.length)%cols.length].id;
+  const host=$("#xm-shop"); host.querySelector(".store-cover").outerHTML=galleryHead(cols);
+  host._h=xmShopHTML();
+  host.querySelectorAll(".feature-arrows button")[d===1?1:0]?.focus({preventScroll:true});
+}
+function filterTiles(){
+  const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const tiles=$$("#xm-shop .dc-tile");
+  const q=norm(catalog.query.trim()), status=ME?catalog.status:"all";
+  let found=0;
+  for(const t of tiles){
+    t.hidden=!norm(t.querySelector("b").textContent).includes(q)||(status!=="all"&&t.classList.contains("done")!==(status==="done"));
+    if(!t.hidden) found++;
+  }
+  if($("#no-tiles")) $("#no-tiles").hidden=!!found;
+}
+function galleryTools(){
+  return `<div class="gallery-tools"><h2>${_t("Collections")}</h2>
+   <label>${I("search",16)}<input type="search" aria-label="${_t("Chercher une collection")}" placeholder="${_t("Rechercher")}" oninput="catalog.query=this.value;filterTiles()"></label>
+   ${ME?`<select aria-label="${_t("Filtrer les collections")}" onchange="catalog.status=this.value;filterTiles()"><option value="all">${_t("Toutes")}</option><option value="todo">${_t("À compléter")}</option><option value="done">${_t("Complètes")}</option></select>`:""}</div>`;
+}
 function xmCol(c){
-  const glow=(c.items.find(i=>i.startsWith("pcard:"))||"").slice(6), [done,prog]=xmProg(c);
+  const [done,prog]=xmProg(c);
   return `<section class="dc-col" id="col-${c.id}" data-pk="${colPk(c)}"><div class="dc-hero banner ${(XM_HERO[c.id]||[""])[0]}${done?" done":""}"><div><h2>${esc(_t(c.name))}</h2><span>${xmSub(c)}</span>${prog}</div></div>
-    <div class="dc-grid">${c.packs.map(id=>xmPackCard(id,XMAS.packs[id])).join("")}${c.items.map(i=>xmItemCard(i,glow)).join("")}</div></section>`;
+    <div class="dc-grid">${c.packs.map(id=>xmPackCard(id,XMAS.packs[id])).join("")}${c.items.map(i=>xmItemCard(i)).join("")}</div></section>`;
+}
+function surpriseIcon(){
+  return `<svg viewBox="0 0 90 84" width="72" height="66" aria-hidden="true">
+   <defs>
+    <linearGradient id="box58" x2=".28" y2="1"><stop stop-color="#bff7ff"/><stop offset=".45" stop-color="#70baff"/><stop offset="1" stop-color="#485aea"/></linearGradient>
+    <linearGradient id="ribbon58" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#faf5ff"/><stop offset="1" stop-color="#c5c6ff"/></linearGradient>
+   </defs>
+   <g transform="rotate(-9 44 43)">
+    <rect x="19" y="33" width="51" height="41" rx="9" fill="url(#box58)"/>
+    <path d="M19 38h51v8H19z" fill="#4048cf" opacity=".34"/>
+    <path d="M44 28C20 29 22 6 34 12Q40 14 44 28C56 -3 77 25 44 28Z" fill="none" stroke="url(#ribbon58)" stroke-width="5.6" stroke-linejoin="round"/>
+    <rect x="14" y="27" width="61" height="15" rx="5" fill="url(#box58)" stroke="#d8f6ff" stroke-width=".8"/>
+    <path d="M39 27h11v47H39z" fill="url(#ribbon58)"/>
+   </g>
+   <path fill="#aceaff" d="M75 5q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10M10 47q0 7 7 7-7 0-7 7 0-7-7-7 7 0 7-7"/>
+  </svg>`;
 }
 // Ouvrir une collection ajoute une étape à l'historique : le bouton Retour du téléphone ramène à la galerie, là où on était
 function xmOpen(id){ SHOP.y=scrollY; SHOP.col=id; history.pushState({col:id},"",location.href); drawShop(); scrollTo(0,0); }
@@ -1956,11 +2111,13 @@ function xmShopBody(){
   const bal=ME?`<span style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="xm-bal">${CR} ${_t("{0} crédits",XMAS.credits)}</span><button class="btn alt sm" onclick="openGiftHistory()">${I("gift",15)}${_t("Cadeaux")}</button></span>`:`<button class="btn sm" onclick="openAuth()">${_t("Se connecter")}</button>`;
   const cols=xmCols(), one=cols.find(c=>c.id===SHOP.col);
   if(one) return `<div class="xm-head"><button type="button" class="btn alt sm" onclick="xmBack()">${I("back",16)}${_t("Collections")}</button>${bal}</div>${xmCol(one)}`;
-  return `<div class="xm-head">${bal}</div>
-    ${ME?`<div id="quests" class="gcard">${questsHTML()}</div>`:""}
+  return `<div class="xm-head"><h1>${_t("Boutique")}</h1>${bal}</div>
+    ${galleryHead(cols)}
+    ${ME?`<details class="quest-fold" ontoggle="catalog.quests=this.open"${catalog.quests?" open":""}><summary>${I("trophy",17)} ${_t("Quêtes de la semaine")}</summary><div id="quests">${questsHTML()}</div></details>`:""}
     ${(XMAS.events||[]).map(ev=>`<div class="ev-card gcard"><div class="ev-art">${I("spark",28)}</div><div class="m"><span class="eyebrow">${_t("Événement")} · ${_t("jusqu'au {0}",new Date(ev.end+"T12:00:00").toLocaleDateString(LOC,{day:"numeric",month:"long"}))}</span><b>${esc(_t(ev.name))}</b><span class="a">${_t("Un style de pseudo doré et un badge exclusifs, offerts à qui passe pendant l'événement.")}</span></div>${ev.claimed?`<span class="shop-tag">✓ ${_t("Récupéré")}</span>`:ME?`<button class="btn sm" onclick="eventClaim(${js(ev.id)},this)">${_t("Récupérer")}</button>`:`<button class="btn sm" onclick="openAuth()">${_t("Se connecter")}</button>`}</div>`).join("")}
-    ${ME?`<div class="ev-card gcard my-card"><div class="ev-art my-box"><img src="/art/mystery.webp?v=1" width="420" height="360" loading="lazy" alt=""></div><div class="m"><span class="eyebrow">${_t("Pack mystère")}</span><b>${_t("Un objet au hasard")}</b><span class="a">${_t("Un objet de la boutique que tu n'as pas encore, tiré au sort.")}</span></div><button class="btn sm" onclick="mysteryOpen(this)">${CR} ${XMAS.mystery||200}</button></div>`:""}
-    <div class="dc-gal">${cols.map(xmTile).join("")}</div>`;
+    ${ME?`<div class="ev-card gcard my-card"><div class="ev-art my-box">${surpriseIcon()}</div><div class="m"><span class="eyebrow">${_t("Pack mystère")}</span><b>${_t("Un objet au hasard")}</b><span class="a">${_t("Un objet de la boutique que tu n'as pas encore, tiré au sort.")}</span></div><button class="btn sm" onclick="mysteryOpen(this)">${CR} ${XMAS.mystery||200}</button></div>`:""}
+    ${galleryTools()}<div class="dc-gal">${cols.map(xmTile).join("")}</div>
+    <p class="a" hidden id="no-tiles" role="status">${_t("Aucune collection trouvée")}</p>`;
 }
 
 // ── Wave (l'abonnement) : logo, page, crédits du mois ; cadeaux entre utilisateurs (envoi, boîte animée, historique)
@@ -2185,6 +2342,7 @@ async function eventClaim(id,btn){
   xmDraw(1);
 }
 async function xmBuy(id,btn){
+  if(btn.closest(".deal")) closeSh("gen");
   if(!ME) return openAuth();
   btn.disabled=true; XMG++;
   const before=XMAS.credits;
@@ -2291,7 +2449,7 @@ const FONTS   = {
 const PREM_UI={theme:new Set(["bordeaux","pastel","synth"]),bg:new Set(["vagues","etoiles","degrade"]),font:new Set(["playfair","caveat","pixel"]),
   amb:new Set(["stars","petals","snow","fireflies"])};
 const premUI=(k,v)=>(PREM_UI[k]&&PREM_UI[k].has(v))||(k==="accent2"&&!!v)||(k==="autoAcc"&&!!v)||(k==="glow"&&!!v)||(k==="trc"&&!!v)||(k==="curc"&&!!v);
-const UI_DEF  = {theme:"dark",accent:"#dcdce0",accent2:"",autoAcc:false,packArt:true,bg:"plain",grain:false,blur:18,radius:16,size:"m",font:"sys",motion:true,haptic:true,sfx:true,sfxv:60,cover:"square",view:"grid",sort:"recent",filter:"all",bgo:50,bgb:0,hasBg:false,syncUI:null,zoom:100,card:"flat",navl:true,viz:true,npbg:"cover",trail:"off",cur:"def",curw:8,tbg:"",amb:"off",glow:false,trc:"",curc:"",home:{}};
+const UI_DEF  = {theme:"dark",accent:"#dcdce0",accent2:"",autoAcc:false,packArt:false,bg:"plain",grain:false,blur:18,radius:16,size:"m",font:"sys",motion:true,haptic:true,sfx:true,sfxv:60,cover:"square",view:"grid",sort:"recent",filter:"all",bgo:50,bgb:0,hasBg:false,syncUI:null,zoom:100,card:"flat",navl:true,viz:true,npbg:"cover",trail:"off",cur:"def",curw:8,tbg:"",amb:"off",glow:false,trc:"",curc:"",home:{}};
 // Animations : réglage de l'appli ET préférence « réduire les animations » du système (sans toucher au réglage enregistré)
 const RM=matchMedia("(prefers-reduced-motion: reduce)"), motionOn=()=>S.ui.motion&&!RM.matches;
 const RATES   = {"1":[1,true,_t("Vitesse normale")],"0.75":[.75,true,(.75).toLocaleString(LOC)+"×"],"1.25":[1.25,true,(1.25).toLocaleString(LOC)+"×"],"1.5":[1.5,true,(1.5).toLocaleString(LOC)+"×"],"2":[2,true,"2×"],"slowed":[.85,false,"Slowed"],"spedup":[1.25,false,"Sped up"],"uslow":[.7,false,"Ultra slowed"],"uspeed":[1.5,false,"Ultra sped up"],"slowrev":[.85,false,"Slowed + reverb"],"nightcore":[1.25,false,"Nightcore"],"daycore":[.8,false,"Daycore"],"chipmunk":[1.6,false,"Chipmunk"],"vapor":[.8,false,"Vaporwave"]};
@@ -2348,7 +2506,7 @@ const P = {
   logout:'<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>', db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   next1:'<path d="M5 12h14M13 6l6 6-6 6"/>', sliders:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   pin:'<path d="M12 17v5M8.5 3h7l-1 6 3.5 3.5V15h-12v-2.5L9.5 9z"/>', folder:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
-  trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 3M17 6h3a3 3 0 01-3 3"/>', gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7a1 1 0 001 1h12a1 1 0 001-1v-7M12 8v13M12 8c-1.5-3-5-4-5.5-1.5S10 8 12 8zm0 0c1.5-3 5-4 5.5-1.5S14 8 12 8z"/>', chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 3M17 6h3a3 3 0 01-3 3"/>', gift:'<path d="M4.25 12v7.2c0 1 .8 1.8 1.8 1.8h11.9c1 0 1.8-.8 1.8-1.8V12M12 7.5V21M12 7.5C4 8.5 4 2.8 7.3 2.8c2.4 0 3.8 2.6 4.7 4.7Zm0 0c8 1 8-4.7 4.7-4.7-2.4 0-3.8 2.6-4.7 4.7Z"/><rect x="2.5" y="7.5" width="19" height="4.7" rx="1.6"/>' , chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'
 };
 Object.assign(P,{
@@ -2569,7 +2727,7 @@ function trailAdd(k,x,y,dx,dy){
     if(T.orient) Object.assign(base,{r:Math.atan2(dy||0,dx||1),vr:0}); }   // orient : l'image suit le mouvement (traces de pneus, pas, comètes) ; seq : images dans l'ordre (pied gauche, pied droit)
   // Un éclat Blender toutes les quatre particules, uniquement avec les couleurs du pack.
   const art=packTrails.get(k);
-  if(art&&S.ui.packArt!==false&&!TRC){
+  if(art&&S.ui.packArt===true&&!TRC){
     if(!art.img){ art.img=new Image(); art.img.src=art.path; }
     if(art.img.naturalWidth&&++art.count%4===0) base.spark=art.img;
   }
@@ -2613,7 +2771,7 @@ let TRC="";                                   // couleur choisie pour la traîn�
 const trCol=(p,def)=>TRC==="rainbow"?`hsl(${p.h|0} 95% 66%)`:(TRC||def);
 function drawP(g,p,t){
   g.save(); g.translate(p.x,p.y); g.rotate(p.r); const a=1-t;
-  if(p.spark&&S.ui.packArt!==false){ const r=Math.min(13,p.s+5)*(1-t*.35); g.globalAlpha=a; g.drawImage(p.spark,-r,-r,r*2,r*2); }
+  if(p.spark&&S.ui.packArt===true){ const r=Math.min(13,p.s+5)*(1-t*.35); g.globalAlpha=a; g.drawImage(p.spark,-r,-r,r*2,r*2); }
   else if(p.k==="ring"){ g.globalAlpha=a*.7; g.strokeStyle=trCol(p,accNow()); g.lineWidth=1.6*(1-t)+.4; g.beginPath(); g.arc(0,0,p.s*(.35+t*.9),0,6.283); g.stroke(); }
   else if(p.k==="spark"){ g.globalAlpha=a*.9; g.fillStyle=trCol(p,accNow()); g.beginPath(); g.arc(0,0,p.s*(1-t*.5),0,6.283); g.fill(); }
   else if(p.k==="star"){ g.globalAlpha=a; g.fillStyle=trCol(p,accNow()); g.shadowColor=g.fillStyle; g.shadowBlur=6; sparkle(g,p.s*(1-t*.3)); }
@@ -2729,7 +2887,8 @@ function applyUI(){
   navIcons(skin?"":th); h.dataset.theme=th;
   if(!skin&&u.hourTheme){ const hr=new Date().getHours(), day=hr>=7&&hr<20; h.dataset.theme=day?"clair":(LIGHT.has(th)?"dark":th); }
   h.dataset.light=!skin&&LIGHT.has(h.dataset.theme)?"1":""; h.dataset.bg=skin?"shop":(bg==="image"&&!u.hasBg)?"aurora":bg; h.style.setProperty("--bgo",(u.bgo==null?50:u.bgo)/100); h.style.setProperty("--bgb",(u.bgb||0)+"px"); h.dataset.motion=motionOn()?"on":"off"; h.dataset.grain=u.grain?"on":"off"; h.dataset.cover=u.cover;
-  h.dataset.packArt=u.packArt===false?"off":"on"; h.dataset.card=u.card||"flat"; h.dataset.navl=u.navl===false?"off":"on"; h.dataset.viz=u.viz===false?"off":"on"; h.dataset.npbg=u.npbg||"cover";
+  if(u.packArt&&delayedFrames.size){ delayedFrames.forEach(load=>load()); delayedFrames.clear(); }
+  h.dataset.packArt=u.packArt===true?"on":"off"; h.dataset.card=u.card||"flat"; h.dataset.navl=u.navl===false?"off":"on"; h.dataset.viz=u.viz===false?"off":"on"; h.dataset.npbg=u.npbg||"cover";
   if(th==="perso"&&u.tbg&&!skin){ const L=lum(u.tbg)>.4, mx=(p,c)=>`color-mix(in oklab,${u.tbg} ${p}%,${c})`;
     Object.entries({"--bg":u.tbg,"--cardS":mx(88,L?"#000":"#fff"),"--card":`color-mix(in oklab,${mx(80,L?"#000":"#fff")} 55%,transparent)`,"--glass":`color-mix(in oklab,${u.tbg} 72%,transparent)`,
       "--tx":L?"#15151a":"#ececee","--mut":L?"#5f5f6b":"#9a9aa5","--br":L?"rgba(0,0,0,.1)":"rgba(255,255,255,.09)","--br2":L?"rgba(0,0,0,.2)":"rgba(255,255,255,.18)"}).forEach(([k,v])=>h.style.setProperty(k,v));
@@ -2919,6 +3078,20 @@ function cosSave(){
   COSP=setTimeout(async()=>{ try{ const d=await api("/api/auth/me",{method:"PATCH",body:{cos:ME.cos||{}}}); if(ME&&n===COSV) ME.cos=d.cos||{}; }catch(e){ toast(e.message,{type:"err"}); try{ const d=await api("/api/auth/me"); if(ME&&n===COSV){ ME.cos=d.cos||{}; cosChanged(); } }catch(_){} } if(n===COSV) COSP=null; },400);   // refusé : on remet ce que le serveur a gardé
 }
 function cosChanged(){ if(pzOn()) pzRefresh(); if($("#profil-content")&&$("#profil-content").innerHTML) renderProf(); }
+let badgesSorting=false;
+function editBadges(c){
+  const badges=(ME.badges||[]).filter(k=>BADGES[k]);
+  if(!badges.length) return "";
+  return `<div class="bord-head"><h4>${_t("Badges")}</h4>${badges.length>1?`<button onclick="badgesSorting=!badgesSorting;pzRefresh()">${badgesSorting?_t("Terminé"):_t("Réorganiser")}</button>`:""}</div>
+    <div class="pzc bord">${badges.map((k,i)=>{
+      const shown=!(c.hb||"").split(",").includes(k);
+      const text=badgeIcon(ME,k)+esc(badgeTitle(ME,k));
+      return badgesSorting?`<div class="bchip"><span class="bshow">${text}</span>
+       <button class="bmv" ${i?"":"disabled"} onclick="moveBadge('${k}',-1)" aria-label="${_t("Avancer le badge")}">${I("back",16)}</button>
+       <button class="bmv" ${i<badges.length-1?"":"disabled"} onclick="moveBadge('${k}',1)" aria-label="${_t("Reculer le badge")}">${I("back",16)}</button></div>`:
+       `<div class="bchip"><button class="bshow" role="switch" aria-checked="${shown}" onclick="toggleBadge('${k}')">${text}<i>${I("check",13)}</i></button></div>`;
+    }).join("")}</div>`;
+}
 function moveBadge(k,d){                     // ordre des badges choisi par la personne (gratuit)
   const b=(ME.badges||[]).slice(), i=b.indexOf(k), j=i+d;
   if(i<0||j<0||j>=b.length) return;
@@ -2932,7 +3105,7 @@ function toggleBadge(k){
 }
 function setCos(k,v){
   if(!ME) return openAuth("login");
-  if(v&&k!=="hb"&&!(isXm(k,v)?xmOwn(k,v):premActive())) return isXm(k,v)?(location.hash="boutique"):premLock(_t("Les cosmétiques font partie de Wave"));
+  if(v&&k!=="hb"&&k!=="bo"&&!(isXm(k,v)?xmOwn(k,v):premActive())) return isXm(k,v)?(location.hash="boutique"):premLock(_t("Les cosmétiques font partie de Wave"));
   delete PV[k];
   const cos=Object.assign({},ME.cos||{}); if(v) cos[k]=v; else delete cos[k];
   ME.cos=cos; cosChanged(); cosSave();
@@ -2976,11 +3149,11 @@ function pzProfil(K){
     <h4>${_t("Image de bannière")}</h4><div class="pzc" style="margin-top:0"><button class="btn alt sm" onclick="bannerMenu()">${I("up2",16)}${ME.ban?_t("Changer l'image"):_t("Ajouter une image")}</button><span class="a">${_t("Elle s'affiche en haut de ta carte, devant ta carte de profil.")}</span></div>`)+
   box(`${_t("Cosmétiques")} ${pBadge(ME)}`,P_?_t("Visibles par tous ceux qui ouvrent ton profil."):_t("Touche-les pour les essayer dans l'aperçu. Pour les afficher sur ton profil, passe à Wave."),`
     <h4>${_t("Décoration d'avatar")}</h4><div class="pzg sm">${t("frame","",`<span class="pzav">${avatarHTML(Object.assign({},me,{cos:{}}),46)}</span>`,_t("Aucune"))}${[...COSF,...XM.frame].map(([v,l])=>t("frame",v,`<span class="pzav">${avatarHTML(Object.assign({},me,{cos:{frame:v,fc:c.fc}}),46)}</span>`,l)).join("")}</div>
-    ${(ME.badges||[]).length?`<h4>${_t("Badges")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Touche un badge pour l'afficher ou le cacher sur ton profil. Les flèches changent leur ordre.")}</p><div class="pzc bord" style="margin-top:0">${ME.badges.filter(k=>BADGES[k]).map((k,i,all)=>{const shown=!(c.hb||"").split(",").includes(k);return `<span class="bchip"><button class="chip ${shown?"on":""}" aria-pressed="${shown}" onclick="toggleBadge('${k}')">${badgeIcon(ME,k)}${esc(badgeTitle(ME,k))}</button><button class="bmv" ${i?"":"disabled"} onclick="moveBadge('${k}',-1)" aria-label="${_t("Avancer le badge")}">‹</button><button class="bmv" ${i<all.length-1?"":"disabled"} onclick="moveBadge('${k}',1)" aria-label="${_t("Reculer le badge")}">›</button></span>`;}).join("")}</div>`:""}
+    ${editBadges(c)}
     <h4>${_t("Cadre du profil")}</h4><div class="pzg sm">${t("pframe","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${[...COSPF,...XM.pframe].map(([v,l])=>t("pframe",v,`<span class="pzfx"><span class="pfr pf-${v}"><i class="pack-clasp"></i></span></span>`,l)).join("")}</div>
     <h4>${_t("Effet de profil")}</h4><div class="pzg sm">${t("effect","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${[...COSE,...XM.effect].map(([v,l])=>t("effect",v,`<span class="pzfx" style="${vars}" onpointerenter="fxReplay(this)" onpointerleave="this.querySelector('.pfx')?.style.removeProperty('--fxu')">${fxEl(v)}</span>`,l)).join("")}</div>
     <h4>${_t("Fond animé")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Un fond qui bouge derrière ta carte (caché si tu as une carte de profil).")}</p><div class="pzg sm">${t("pbg","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucun"))}${COSBG.map(([v,l])=>t("pbg",v,`<span class="pzfx pzpbg"><span class="pbg pbg-${v}"></span></span>`,l)).join("")}</div>
-    <h4>${_t("Carte de profil")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Un décor illustré derrière toute ta carte. Ta propre image de bannière reste devant.")}</p><div class="pzg sm">${t("pcard","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucune"))}${(XM.pcard||[]).map(([v,l])=>t("pcard",v,`<span class="pzfx pzpc"><span class="pcd pcd-${v}"><i class="pack-scene"></i></span></span>`,l)).join("")}</div>
+    <h4>${_t("Carte de profil")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Un décor illustré derrière toute ta carte. Ta propre image de bannière reste devant.")}</p><div class="pzg sm">${t("pcard","",`<span class="none" style="height:60px">${I("x",18)}</span>`,_t("Aucune"))}${(XM.pcard||[]).map(([v,l])=>t("pcard",v,`<span class="pzfx pzpc"><span class="pcd pcd-${v}"></span></span>`,l)).join("")}</div>
     <h4>${_t("Thème du profil")}</h4><p class="a" style="margin:-2px 0 10px;font-size:13px">${_t("Deux couleurs pour le fond et le contour de ta carte.")}</p>
     <div class="pzc" style="margin-top:0"><button class="chip ${c.t1?"":"on"}" onclick="cosClear('t1','t2')">${_t("Aucun")}</button>${COSPAIR.map(([a,b])=>`<button class="pzpair ${c.t1===a&&c.t2===b?"on":""}" onclick="cosPair('${a}','${b}')" aria-label="${_t("Thème {0} et {1}",a,b)}"><i style="background:${a}"></i><i style="background:${b}"></i></button>`).join("")}${col("t1",_t("Couleur 1 du thème"),"#7c5cff")}${col("t2",_t("Couleur 2 du thème"),"#ff5fa2")}</div>
     <h4>${_t("Style du pseudo")}</h4><div class="pzc" style="margin-top:0"><button class="chip ${c.name?"":"on"}" onclick="pickCos('name','')">${_t("Normal")}</button>${[...COSN,...XM.name].map(([v,l])=>`<button class="chip ${c.name===v?"on":""}" style="${vars}" onclick="pickCos('name','${v}')"><span class="pznm nf-${v}">${l}</span>${isXm("name",v)?(xmOwn("name",v)?"":CR):lk}</button>`).join("")}</div>
@@ -3009,7 +3182,7 @@ function profCard(u,o={}){
   const c=cosOf(u), vars=[accStyle(u)];
   for(const [k,v] of Object.entries(CV)) if(c[k]) vars.push(`${v}:${c[k]}`);
   return `<div class="pbox gcard ${c.t1?"pth":""} ${c.pcard?"hpc":""} ${c.pbg&&!c.pcard?"hpbg":""} ${o.mini?"mini":""}" style="${vars.join(";")}">
-    ${c.pbg&&!c.pcard?`<div class="pbg pbg-${esc(c.pbg)}" aria-hidden="true"></div>`:""}${c.pcard?`<div class="pcd pcd-${c.pcard}" aria-hidden="true"><i class="pack-scene"></i></div>`:""}${bannerHTML(u)}${c.effect?fxEl(c.effect):""}${c.pframe?`<div class="pfr pf-${c.pframe}" aria-hidden="true"><i class="pack-clasp"></i></div>`:""}
+    ${c.pbg&&!c.pcard?`<div class="pbg pbg-${esc(c.pbg)}" aria-hidden="true"></div>`:""}${c.pcard?`<div class="pcd pcd-${c.pcard}" aria-hidden="true"></div>`:""}${bannerHTML(u)}${c.effect?fxEl(c.effect):""}${c.pframe?`<div class="pfr pf-${c.pframe}" aria-hidden="true"><i class="pack-clasp"></i></div>`:""}
     <div class="phd"><div class="pav">${avatarHTML(u,o.mini?78:116)}${o.editAv?`<button class="icon-btn ring pav-e" onclick="avatarMenu()" aria-label="${_t("Changer la photo")}">${I("edit",15)}</button>`:""}</div>${o.actions?`<div class="pact">${o.actions}</div>`:""}</div>
     <div class="pbd"><div class="pname"><span class="disp ${c.name?"nf-"+c.name:""}" style="${nameStyle(c)}">@${esc(u.username)}</span>${o.badge||""}${badgeOf(u)}</div>
       ${o.meta?`<div class="a pmeta">${o.meta}</div>`:""}${u.status?`<div class="stt">${esc(u.status)}</div>`:""}${u.bio?`<p class="pbio">${esc(u.bio)}</p>`:""}</div>${o.mini?"":`<i class="p-holo" aria-hidden="true"></i>`}</div>`;
@@ -3086,14 +3259,14 @@ const fine = matchMedia("(hover:hover) and (pointer:fine)");
 let tiltEl=null;
 document.addEventListener("pointermove", e => {
   if(!fine.matches) return;
-  const el=e.target.closest(".tc,.pc,.user-card,.np-stage,.dj-card,.dc-card,.dc-tile,.pbox:not(.mini),.stat,.lvl")||e.target.closest(".record-intro")?.querySelector(".deck");
+  const el=e.target.closest(".tc,.pc,.user-card,.np-stage,.dj-card,.pbox:not(.mini),.stat,.lvl")||e.target.closest(".record-intro")?.querySelector(".deck");
   if(tiltEl && tiltEl!==el) untilt();
   if(!el) return;
   const r=el.getBoundingClientRect(), cl=v=>Math.min(1,Math.max(0,v)), x=cl((e.clientX-r.left)/r.width), y=cl((e.clientY-r.top)/r.height);
   el.style.setProperty("--mx",(x*100)+"%"); el.style.setProperty("--my",(y*100)+"%");
   if(motionOn() && !el.classList.contains("user-card")){
     // [perspective, inclinaison verticale, horizontale, soulèvement] : grandes scènes, carte de profil, cartes de boutique, le reste
-    const k=el.matches(".np-stage,.deck")?[1100,14,18,0]:el.matches(".pbox")?[1400,5,8,0]:el.matches(".dc-card,.dc-tile")?[800,10,12,-6]:[700,7,7,-4];
+    const k=el.matches(".np-stage,.deck")?[1100,14,18,0]:el.matches(".pbox")?[1400,5,8,0]:[700,7,7,-4];
     el.style.transform=`perspective(${k[0]}px) rotateX(${(.5-y)*k[1]}deg) rotateY(${(x-.5)*k[2]}deg)`+(k[3]?` translateY(${k[3]}px)`:"");
     el.style.setProperty("--px",(x-.5).toFixed(3)); el.style.setProperty("--py",(y-.5).toFixed(3)); tiltEl=el; }
 }, {passive:true});
@@ -3520,8 +3693,8 @@ const QR=(()=>{
   return {make,svg};
 })();
 function showQR(url,title){ openGen(title||_t("QR code"),`<div class="qr">${QR.svg(url,6)}</div><p class="sub" style="text-align:center;word-break:break-all">${esc(url)}</p><div class="nw"><button class="btn alt" style="flex:1" onclick="copyTxt(${esc(JSON.stringify(url))},_t('Lien copié'))">${I("copy",16)}${_t("Copier le lien")}</button></div>`); }
-async function loadAdmStats(){ const el=$("#adm-stats"); if(!el) return; try{ const d=await api("/api/admin/stats");
-  el.innerHTML=`<div class="stg">${[["inscrits",d.users],["nouveaux (7 j)",d.users_7d],[_t("Wave payants"),d.premium_paid],[_t("Wave offerts"),d.premium_keys],["playlists publiques",d.playlists],[_t("sons publiés"),d.posts],[_t("signalements à traiter"),d.reports_new]].map(([l,n])=>`<div><b>${n}</b><span>${l}</span></div>`).join("")}</div>`; }catch(e){} }
+async function loadAdmStats(){ const el=$("#adm-stats"); if(!el||el.dataset.pending) return; el.dataset.pending="1"; try{ const d=await api("/api/admin/stats");
+  el.innerHTML=`<div class="stg">${[["inscrits",d.users],["nouveaux (7 j)",d.users_7d],[_t("Wave payants"),d.premium_paid],[_t("Wave offerts"),d.premium_keys],["playlists publiques",d.playlists],[_t("sons publiés"),d.posts],[_t("signalements à traiter"),d.reports_new]].map(([l,n])=>`<div><b>${n}</b><span>${l}</span></div>`).join("")}</div>`; }catch(e){} finally{ delete el.dataset.pending; } }
 let REPORTS=null;
 async function loadReports(){ const el=$("#reports-list"); if(!el) return; try{ REPORTS=(await api("/api/admin/reports")).reports; }catch(e){ el.innerHTML=`<p class="a">${esc(e.message)}</p>`; return; }
   el.innerHTML=REPORTS.length?REPORTS.map(r=>`<div class="row" style="grid-template-columns:1fr auto"><div class="m"><div class="t">${esc(r.name||r.email)} · ${r.reason==="copyright"?_t("droits d'auteur"):"autre"}</div><div class="a" style="white-space:normal">${esc(r.created)} · <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.url)}</a> · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.details?"<br>"+esc(r.details):""}</div></div>${r.status==="done"?`<span class="a">${_t("Traité ✓")}</span>`:`<button class="btn alt sm" onclick="reportDone('${esc(r.id)}')">${_t("Traité")}</button>`}</div>`).join(""):`<p class="a">${_t("Aucun signalement.")}</p>`; }
@@ -5408,9 +5581,33 @@ function openHistory(){
     h+=row(t,"hist",i,`<span class="a dur2">${new Date(at).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"})}</span>`); });
   openGen(_t("Historique d'écoute"),rows.length?`<div class="list">${h}</div><button class="btn alt sm" style="margin-top:14px" onclick="if(confirm(_t('Effacer tout l\'historique ?'))){ S.hist=[]; save(); openHistory(); }">${I("trash",14)}${_t("Effacer l'historique")}</button>`:`<p class="a">${_t("Rien pour l'instant : les sons que tu écoutes apparaîtront ici.")}</p>`);
 }
+function listenChart(values,labels,short=false){
+  const max=Math.max(60,...values), mark=short?values.indexOf(Math.max(...values)):values.length-1;
+  const text=labels.map((x,i)=>x+" · "+fmtLen(values[i]));
+  return `<div class="listen-chart"><output class="readout">${values.some(Boolean)?esc(text[mark]):_t("Aucune écoute")}</output>
+    <div class="bars${short?" hrs":""}" ${short?'style="height:70px"':""} role="group" onclick="selectBar(event.target)" onmouseover="selectBar(event.target)" onfocusin="selectBar(event.target)" onkeydown="stepBar(event)">
+      ${values.map((s,i)=>`<i role="button" aria-label="${esc(text[i])}" tabindex="${i===mark?0:-1}" class="${s?"":"z"} ${i===mark?"active":""}" style="height:${Math.max(2,s/max*100)}%"></i>`).join("")}
+    </div></div>`;
+}
+function selectBar(el){
+  if(!el.matches(".bars i")) return;
+  const old=el.parentNode.querySelector(".active");
+  if(old){ old.classList.remove("active"); old.tabIndex=-1; }
+  el.classList.add("active");el.tabIndex=0;
+  el.parentNode.previousElementSibling.textContent=el.getAttribute("aria-label");
+}
+function stepBar(e){
+  const i=e.target;
+  if(["ArrowLeft","ArrowRight","Enter"," "].includes(e.key)){
+    e.preventDefault();
+    if(e.key==="ArrowLeft") i.previousElementSibling?.focus();
+    else if(e.key==="ArrowRight") i.nextElementSibling?.focus();
+    else selectBar(i);
+  }
+}
 function openStats(){
   const by=S.stats.byDay||{}, days=[...Array(14)].map((_,i)=>{ const x=new Date(); x.setDate(x.getDate()-13+i); return [x,by[dayKey(x)]||0]; });
-  const mx=Math.max(60,...days.map(d=>d[1])), hrs=[...Array(24)].map((_,h)=>(S.stats.hours||[])[h]||0), mh=Math.max(60,...hrs);
+  const hrs=[...Array(24)].map((_,h)=>(S.stats.hours||[])[h]||0);
   const plays=S.tracks.reduce((s,t)=>s+(t.plays||0),0), au={};
   S.tracks.forEach(t=>{ if(t.plays) au[t.author||_t("Inconnu")]=(au[t.author||_t("Inconnu")]||0)+t.plays; });
   const topA=Object.entries(au).sort((a,b)=>b[1]-a[1]).slice(0,5), topT=S.tracks.filter(t=>t.plays).sort((a,b)=>b.plays-a.plays).slice(0,5);
@@ -5418,8 +5615,8 @@ function openStats(){
   openGen(_t("Tes statistiques"),`<div class="st">
     <div class="stg"><div><b>${fmtLen(S.stats.sec)}</b><span>${_t("d'écoute au total")}</span></div><div><b>${plays}</b><span>${_t("écoutes")}</span></div><div><b>${streak()}</b><span>${_t("jours d'affilée")}</span></div><div><b>${bestStreak()}</b><span>${_t("meilleure série")}</span></div><div><b>${fmtLen(weekSec())}</b><span>${_t("cette semaine")}</span></div></div>
     <div class="chips"><button class="chip" onclick="openHistory()">${I("clock",14)} ${_t("Historique d'écoute")}</button><button class="chip" onclick="openRecap()">${I("gift",14)} ${_t("Ton année {0}",new Date().getFullYear())}</button></div>
-    <h4 class="eyebrow">${_t("14 derniers jours")}</h4><div class="bars">${days.map(([x,s])=>`<i class="${s?"":"z"}" style="height:${Math.max(2,s/mx*100)}%" title="${x.toLocaleDateString(LOC,{weekday:"short",day:"numeric"})} : ${fmtLen(s)}"></i>`).join("")}</div><div class="bars-l"><span>${_t("il y a 2 semaines")}</span><span>${_t("aujourd'hui")}</span></div>
-    <h4 class="eyebrow">${_t("Quand tu écoutes")}</h4><div class="bars" style="height:70px">${hrs.map((s,h)=>`<i class="${s?"":"z"}" style="height:${Math.max(2,s/mh*100)}%" title="${h} h : ${fmtLen(s)}"></i>`).join("")}</div><div class="bars-l"><span>0 h</span><span>12 h</span><span>23 h</span></div>
+    <h4 class="eyebrow">${_t("14 derniers jours")}</h4>${listenChart(days.map(d=>d[1]),days.map(([x])=>x.toLocaleDateString(LOC,{weekday:"short",day:"numeric",month:"short"})))}<div class="bars-l"><span>${_t("il y a 2 semaines")}</span><span>${_t("aujourd'hui")}</span></div>
+    <h4 class="eyebrow">${_t("Quand tu écoutes")}</h4>${listenChart(hrs,hrs.map((_,h)=>h+" h"),true)}<div class="bars-l"><span>0 h</span><span>12 h</span><span>23 h</span></div>
     ${Math.max(...hrs)>0?`<p class="a" style="font-size:14px">${_t("Ton heure préférée : vers {0} h.",peak)}</p>`:""}
     ${topA.length?`<h4 class="eyebrow">${_t("Artistes les plus écoutés")}</h4><div class="tops">${topA.map(([n,p])=>`<div><span class="ell">${esc(n)}</span><span class="a">${plural(p,"écoute")}</span></div>`).join("")}</div>`:""}
     ${topT.length?`<h4 class="eyebrow">${_t("Sons les plus écoutés")}</h4><div class="tops">${topT.map(t=>`<div><span class="ell">${esc(t.title)}</span><span class="a">${plural(t.plays,"écoute")}</span></div>`).join("")}</div>`:""}
@@ -5588,6 +5785,28 @@ function heroDraw(){
   if(on) $("#deck").style.setProperty("--arm",(8+13*Math.min(1,au.currentTime/(au.duration||1e9))).toFixed(1)+"deg");
 }
 function deckTap(){ if(curT()) return togglePlay(); const t=heroT(); t?play([t.id],0):$("#u1").focus(); }
+function rail(content){
+  if(!railFrame) railFrame=requestAnimationFrame(syncRails);
+  return `<div class="rail">${content}<button class="step prev" aria-label="${_t("Précédent")}" disabled onclick="stepRail(this,-1)">${I("back",19)}</button><button class="step next" aria-label="${_t("Suivant")}" disabled onclick="stepRail(this,1)">${I("back",19)}</button></div>`;
+}
+function stepRail(btn,d){
+  const row=btn.parentNode.firstElementChild;
+  row.scrollBy({left:d*row.clientWidth*.82,behavior:motionOn()?"smooth":"instant"});
+}
+function railState(row){
+  const host=row.parentNode;
+  if(!host?.classList?.contains("rail")) return;
+  host.querySelector(".prev").disabled=row.scrollLeft<2;
+  host.querySelector(".next").disabled=row.scrollLeft+row.clientWidth>=row.scrollWidth-2;
+}
+const watchRails=new ResizeObserver(entries=>entries.forEach(e=>railState(e.target)));
+document.addEventListener("scroll",e=>{ if(e.target.matches?.(".hs,.ss-scroll")) railState(e.target); },true);
+let railFrame=0;
+function syncRails(){
+  railFrame=0;
+  watchRails.disconnect();
+  document.querySelectorAll(".rail>.hs,.rail>.ss-scroll").forEach(row=>{railState(row);watchRails.observe(row);});
+}
 function renderHome(){
   const [ico,g]=greet(), has=libT().length, st=streak();
   $("#hello").innerHTML=`<span>${ico}</span><span>${g}${ME?`, <b>${esc(ME.username)}</b>`:""}</span>${st>1?`<span>· ${_t("{0} jours d'affilée",st)}</span>`:""}`;
@@ -5604,7 +5823,7 @@ function renderHome(){
   if(sd){ LISTS.sotd=[sd.id]; h+=`<div class="sotd gcard">${cover(sd)}<div class="m"><span class="eyebrow">${I("spark",12)} ${_t("Son du jour")}</span><div class="t" style="font-size:18px">${esc(sd.title)}</div><div class="a ell">${esc(sd.author||"")}</div></div><button class="pi-btn p" onclick="playL('sotd',0)" aria-label="${_t("Lire le son du jour")}">${I("play",20)}</button></div>`; }
   if(has){
     const rec=byAdded(libT()).slice(0,10); LISTS.rec=rec.map(t=>t.id);
-    if(hs("recent")) h+=`<div class="sec-h"><h2>${_t("Récemment ajoutés")}</h2><a href="#bibliotheque">${_t("Tout voir →")}</a></div><div class="hs">${rec.map((t,i)=>card(t,"rec",i)).join("")}</div>`;
+    if(hs("recent")) h+=`<div class="sec-h"><h2>${_t("Récemment ajoutés")}</h2><a href="#bibliotheque">${_t("Tout voir →")}</a></div>${rail(`<div class="hs">${rec.map((t,i)=>card(t,"rec",i)).join("")}</div>`)}`;
     const top=S.tracks.filter(t=>t.plays).sort((a,b)=>b.plays-a.plays).slice(0,5);
     if(hs("top")&&top.length>=2){ LISTS.top=top.map(t=>t.id); h+=`<div class="sec-h"><h2>${_t("Tes plus écoutés")}</h2><button class="lnk" onclick="openPl='smart:top';location.hash='playlists';render()">${_t("Voir la playlist →")}</button></div><div class="list">${top.map((t,i)=>row(t,"top",i)).join("")}</div>`; }
     if(hs("goal")&&S.goal){ const w=weekSec(), p=Math.min(1,w/(S.goal*60));
@@ -5613,8 +5832,8 @@ function renderHome(){
   }
   if(hs("feats")) h+=featsHTML();
   const wait=FEED_WAIT&&!FEED&&!DOWN, ph=f=>Array.from({length:4},()=>f({id:"",name:"\u00a0",username:"·",count:0,likes:0,week:0,preview:[]}).replace('<button class="pc"','<button class="pc skel ph" disabled aria-hidden="true"')).join("");
-  if(hs("trend")&&(wait||FEED&&FEED.trend&&FEED.trend.length)) h+=`<div class="sec-h"><h2>${_t("Tendances de la semaine")}</h2><a href="#decouvrir">${_t("Explorer →")}</a></div><div class="hs trend">${wait?ph(trendCard):FEED.trend.slice(0,8).map(trendCard).join("")}</div>`;
-  if(hs("comm")&&(wait||FEED&&FEED.recent&&FEED.recent.length)) h+=`<div class="sec-h"><h2>${_t("De la communauté")}</h2><a href="#decouvrir">${_t("Explorer →")}</a></div><div class="hs">${wait?ph(pubCard):FEED.recent.slice(0,8).map(pubCard).join("")}</div>`;
+  if(hs("trend")&&(wait||FEED&&FEED.trend&&FEED.trend.length)) h+=`<div class="sec-h"><h2>${_t("Tendances de la semaine")}</h2><a href="#decouvrir">${_t("Explorer →")}</a></div>${rail(`<div class="hs trend">${wait?ph(trendCard):FEED.trend.slice(0,8).map(trendCard).join("")}</div>`)}`;
+  if(hs("comm")&&(wait||FEED&&FEED.recent&&FEED.recent.length)) h+=`<div class="sec-h"><h2>${_t("De la communauté")}</h2><a href="#decouvrir">${_t("Explorer →")}</a></div>${rail(`<div class="hs">${wait?ph(pubCard):FEED.recent.slice(0,8).map(pubCard).join("")}</div>`)}`;
   const tip=TIPS[(new Date().getDate()+(has?1:0))%TIPS.length];
   if(hs("tip")) h+=`<div class="tip gcard"><div class="ti">${I("spark",20)}</div><p>${_t("<b>Astuce · {0}</b>{1}",esc(tip[0]),esc(tip[1]))}</p></div>`;
   safeSet($("#home-dyn"),h);
@@ -5799,7 +6018,11 @@ function renderProf(){
     <div class="kv"><span>${_t("Questions fréquentes")}</span><button class="btn alt sm" onclick="openGen(_t('Questions fréquentes'),'<div class=faq>'+$('section .faq').innerHTML.replace(/<h2>.*?<\\/h2>/,'')+'</div>')">${_t("Voir")}</button></div>
     ${ME?`<div class="kv"><span>${_t("Supprimer mon compte et mes playlists publiques")}</span><button class="btn alt sm" style="color:var(--err)" onclick="deleteAccount()">${I("trash",16)}${_t("Supprimer")}</button></div>`:""}`;
   const wasEmpty=!el.innerHTML;
+  // Le catalogue peut arriver pendant que le tableau de bord se charge.
+  const numbers=ME?.is_admin&&el.querySelector("#adm-stats");
   safeSet(el,h); safeSet($("#prefs-dyn"),prefs);
+  const target=el.querySelector("#adm-stats");
+  if(numbers&&target&&target!==numbers) target.replaceWith(numbers);
   if(ME&&ME.is_admin){ keysDraw(); if(KEYS===null) renderAdminKeys(); loadReports(); loadAdmStats(); loadAdmPacks(); loadPartner(); }
   storage();
   if(wasEmpty||profAnim){ profAnim=false; countUp(el); }
@@ -6372,7 +6595,7 @@ function recsHTML(){
   if(!RECS||(!RECS.posts.length&&!RECS.playlists.length)) return "";
   return `<div class="sec-h" style="margin-top:0"><h2>${RECS.mode==="trend"?_t("Sons du moment"):_t("Suggestions pour toi")}</h2><button class="lnk" onclick="loadRecs(true).then(renderRecs)">${_t("Actualiser")}</button></div>`
     +(RECS.posts.length?`<div class="list">${RECS.posts.map(recRow).join("")}</div>`:"")
-    +(RECS.playlists.length?`<div class="hs" style="margin-top:16px">${RECS.playlists.map(pubCard).join("")}</div>`:"");
+    +(RECS.playlists.length?`${rail(`<div class="hs" style="margin-top:16px">${RECS.playlists.map(pubCard).join("")}</div>`)}`:"");
 }
 function renderRecs(){ const el=$("#recs"); if(el) el.innerHTML=recsHTML(); }   // recherche en cours ou autre écran : rien à remplir
 function recRow(p){ const tt={id:"x"+p.id,title:p.title,author:p.author,cover:p.cover};
@@ -6410,7 +6633,7 @@ async function renderExplore(force){
   if((FEED.trend||[]).length) h+=`<div class="sec-h" style="margin-top:0"><h2>${_t("Tendances de la semaine")}</h2></div><div class="pls trend">${FEED.trend.map(trendCard).join("")}</div>`;
   if(FEED.top.length) h+=`<div class="sec-h" ${(FEED.trend||[]).length?"":'style="margin-top:0"'}><h2>${_t("Populaires")}</h2><button class="lnk" onclick="renderExplore(true)">${_t("Actualiser")}</button></div><div class="pls">${FEED.top.map(pubCard).join("")}</div>`;
   const rec=FEED.recent.filter(p=>!FEED.top.slice(0,4).some(x=>x.id===p.id));
-  if(rec.length) h+=`<div class="sec-h"><h2>${_t("Nouveautés")}</h2></div><div class="hs">${rec.map(pubCard).join("")}</div>`;
+  if(rec.length) h+=`<div class="sec-h"><h2>${_t("Nouveautés")}</h2></div>${rail(`<div class="hs">${rec.map(pubCard).join("")}</div>`)}`;
   if(!FEED.top.length) h+=bigEmpty("spark",_t("Sois le premier à publier !"),_t("Aucune playlist publique pour l'instant. Ouvre une de tes playlists et active « Publique » pour qu'elle apparaisse ici."),`<a class="btn" href="#playlists">${_t("Mes playlists")}</a>`);
   if(FEED.users.length) h+=`<div class="sec-h"><h2>${_t("Nouveaux membres")}</h2></div><div class="users-grid">${FEED.users.map(userCard).join("")}</div>`;
   el.innerHTML=adSlot("banner",2)+h;
@@ -6561,7 +6784,7 @@ async function openSeason(){
   $("#genb").innerHTML=`<div class="ss"><div class="ss-h"><b>${esc(d.name)}</b><span class="a">${d.open?_t("Jusqu'au {0}",end):_t("La saison est terminée")}</span></div>
     <p class="a">${_t("Gagne des points en écoutant (1 par minute) et en récupérant tes quêtes (30 chacune). Chaque palier donne des crédits.")}</p>
     <div class="ss-lv"><span>${_t("Palier {0}",d.tier)}</span><div class="ss-bar"><i style="width:${d.tier>=d.tiers.length?100:pct}%"></i></div><span class="a">${d.xp} ${_t("points")}</span></div>
-    <div class="ss-rows"><div class="ss-lab"><span>${_t("Gratuit")}</span><span>${waveMark(18)} Wave</span></div><div class="ss-scroll">${d.tiers.map(t=>`<div class="ss-col${d.tier>=t.n?" on":""}"><span class="ss-n">${t.n}</span>${cell(t,"free")}${cell(t,"wave")}</div>`).join("")}</div></div>
+    <div class="ss-rows"><div class="ss-lab"><span>${_t("Gratuit")}</span><span>${waveMark(18)} Wave</span></div>${rail(`<div class="ss-scroll">${d.tiers.map(t=>`<div class="ss-col${d.tier>=t.n?" on":""}"><span class="ss-n">${t.n}</span>${cell(t,"free")}${cell(t,"wave")}</div>`).join("")}</div>`)}</div>
     ${!d.wave&&PAYWALL?`<button class="btn alt sm" onclick="closeSh('gen');openPremium()">${_t("Débloquer la piste Wave")}</button>`:""}</div>`;
   const cur=$(".ss-col.on:last-of-type")||[...$$(".ss-col.on")].pop(); cur?.scrollIntoView({inline:"center",block:"nearest"});
 }
@@ -6587,7 +6810,9 @@ async function dailyCheck(){
   if(localStorage.getItem(k)===today) return;
   let d; try{ d=await api("/api/daily",{method:"POST"}); }catch(e){ return; }
   localStorage.setItem(k,today);
+  if(!ME||k!=="tkdaily:"+ME.id) return;
   if(d.granted){ ME.credits=(ME.credits||0)+d.granted+(d.referral||0); ME.daily_streak=d.streak;
+    if(location.hash==="#boutique") xmLoad();
     // simple notification : une grande carte à chaque ouverture gênerait (et cacherait un lien direct)
     setTimeout(()=>toast(_t("Bonus du jour : +{0} crédits",d.granted)+" · "+(d.bonus?_t("Série de {0} jours : bonus de la semaine !",d.streak):_t("Série de {0} jour(s). Reviens demain pour +{1}",d.streak,d.next)),{ms:5000}),1200); }
   if(d.referral) setTimeout(()=>reward(I("users",46),_t("Parrainage : +{0} crédits",d.referral),_t("Merci d'avoir rejoint TIKWAVE avec un ami")),d.granted?6500:1200);
@@ -6847,14 +7072,15 @@ async function gbSend(ev,name){
 }
 async function gbDel(id,name){ try{ await api("/api/guestbook/"+encodeURIComponent(id),{method:"DELETE"}); gbLoad(name); }catch(e){ toast(e.message,{type:"err"}); } }
 // Liste de souhaits : objets et packs de la boutique que tes amis peuvent t'offrir
-function wishName(id){ if(XMAS.packs?.[id]) return XMAS.packs[id].name||id; const [k,v]=id.split(/:(.*)/); try{ return xmLabel(k,v)||id; }catch(e){ return id; } }
+function wishName(id){ if(XMAS.packs?.[id]) return XM_PACKS[id]?.[0]||XMAS.packs[id].name||id; const [k,v]=id.split(/:(.*)/); try{ return xmLabel(k,v)||id; }catch(e){ return id; } }
 async function wishToggle(id){
   if(!ME) return openAuth(); const w=new Set(ME.wish||[]); const on=!w.has(id); on?w.add(id):w.delete(id);
-  try{ const d=await api("/api/auth/me",{method:"PATCH",body:{wish:[...w]}}); ME.wish=d.wish||[...w]; xmDraw(1); if(pubData&&pubData.username===ME.username){ pubData.wish=ME.wish; renderPubProfile(); }
+  try{ const d=await api("/api/auth/me",{method:"PATCH",body:{wish:[...w]}}); ME.wish=d.wish||[...w]; xmDraw(1);
+    const wish=$(".deal [aria-pressed][data-wish]"); if(wish?.dataset.wish===id){ wish.classList.toggle("on",on); wish.setAttribute("aria-pressed",String(on)); } if(pubData&&pubData.username===ME.username){ pubData.wish=ME.wish; renderPubProfile(); }
     toast(on?_t("Ajouté à ta liste de souhaits : tes amis la voient sur ton profil"):_t("Retiré de ta liste de souhaits"),{type:"ok"}); }
   catch(e){ toast(e.message,{type:"err"}); }
 }
-const wishBtn=id=>ME&&!XMAS.owned.has(id)?`<button class="icon-btn ring sm gf-btn${(ME.wish||[]).includes(id)?" on":""}" onclick="wishToggle('${id}')" aria-pressed="${(ME.wish||[]).includes(id)}" aria-label="${_t("Liste de souhaits")}" title="${_t("Liste de souhaits")}">${I("heart",16)}</button>`:"";
+const wishBtn=id=>ME&&!XMAS.owned.has(id)?`<button class="icon-btn ring sm gf-btn${(ME.wish||[]).includes(id)?" on":""}" data-wish="${id}" onclick="wishToggle('${id}')" aria-pressed="${(ME.wish||[]).includes(id)}" aria-label="${_t("Liste de souhaits")}" title="${_t("Liste de souhaits")}">${I("heart",16)}</button>`:"";
 function giftTo(u){ if(GIFT){ GIFT.to=u; giftDraw(); } }
 function socialButtons(u){
   if(!ME) return `<button class="btn sm" onclick="openAuth('login')">${_t("Suivre")}</button>`;
@@ -7050,7 +7276,7 @@ addEventListener("hashchange", route);
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();
-  $("#cos-css").href="/cosmetics.css?v=57";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
+  $("#cos-css").href="/cosmetics.css?v=58";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
   spotifyReturn();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
