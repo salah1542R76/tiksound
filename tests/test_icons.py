@@ -52,9 +52,9 @@ def test_apple_touch_icon_is_opaque(make_client):
 def test_head_declares_icons_for_every_browser(make_client):
     h = make_client().get("/").get_data(as_text=True)
     head = h.split("</head>")[0]
-    for frag in ('rel="icon" href="/favicon.ico?v=60"', 'rel="shortcut icon"', 'type="image/svg+xml" href="/favicon.svg?v=60"',
-                 'sizes="32x32" href="/favicon-32.png?v=60"', 'sizes="16x16" href="/favicon-16.png?v=60"',
-                 'rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=60"', "msapplication-TileImage"):
+    for frag in ('rel="icon" href="/favicon.ico?v=66"', 'rel="shortcut icon"', 'type="image/svg+xml" href="/favicon.svg?v=66"',
+                 'sizes="32x32" href="/favicon-32.png?v=66"', 'sizes="16x16" href="/favicon-16.png?v=66"',
+                 'rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=66"', "msapplication-TileImage"):
         assert frag in head, frag
 
 
@@ -62,7 +62,7 @@ def test_manifest_icons_exist_and_maskable_is_separate(make_client):
     c = make_client()
     m = json.loads(c.get("/manifest.webmanifest").data)
     purposes = {i["src"]: i["purpose"] for i in m["icons"]}
-    assert purposes["/icon-maskable-512.png?v=60"] == "maskable"
+    assert purposes["/icon-maskable-512.png?v=66"] == "maskable"
     assert all("any" in p.split() or p == "maskable" for p in purposes.values())
     assert not any(set(p.split()) == {"any", "maskable"} for p in purposes.values())
     for i in m["icons"]:
@@ -71,7 +71,7 @@ def test_manifest_icons_exist_and_maskable_is_separate(make_client):
 
 def test_service_worker_does_not_swallow_icons():
     sw = open("sw.js").read()
-    assert "tk-v65" in sw
+    assert "tk-v66" in sw
 
 
 def test_profile_pins_are_transparent_and_distinct(make_client):
@@ -81,12 +81,14 @@ def test_profile_pins_are_transparent_and_distinct(make_client):
     client = make_client()
     pins = ["beta", "supporter", "ny2027", "fidele", "genereux", "bavard", "populaire", "noel2026"]
     pins += [f"{k}-t{tier}" for k in ("quetes", "createur", "ecoute", "collec") for tier in range(1, 4)]
+    pins += [f"wave-t{tier}{scale}" for tier in range(6) for scale in ("", "@64")]
     seen = set()
     for pin in pins:
         r = client.get(f"/badges/{pin}.webp")
         assert r.status_code == 200 and r.mimetype == "image/webp", pin
         with Image.open(BytesIO(r.data)) as image:
-            assert image.size == (128, 128) and image.mode == "RGBA", pin
+            size = 64 if pin.endswith("@64") else 128
+            assert image.size == (size, size) and image.mode == "RGBA", pin
             assert image.getchannel("A").getextrema() == (0, 255), pin
         assert r.data not in seen, pin
         seen.add(r.data)

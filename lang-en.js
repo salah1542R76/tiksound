@@ -1,6 +1,8 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Évolution du badge Wave":"Wave badge progression",
+  "Début":"Start",
   "Le DJ TikWave est là":"Meet the TikWave DJ",
   "Dis ce que tu veux écouter avec tes mots : une ambiance, un artiste, une durée ou un ordre. Il pioche dans tes sons et cherche le reste.":"Say what you want to hear in your own words: a mood, an artist, a length or a command. It picks from your sounds and finds the rest.",
   "Bien plus fluide":"Much smoother",
@@ -1490,9 +1492,9 @@ window.TK_EN={
   "Sur Android, installe l'app puis partage directement depuis TikTok vers <b>TIKWAVE</b>.":"On Android, install the app, then share straight from TikTok to <b>TIKWAVE</b>.",
   "Importer depuis Spotify":"Import from Spotify",
   "Colle le lien d'une playlist, d'un album ou d'un titre public. Une playlist est créée avec tous les sons ; l'audio ne se charge qu'au moment où tu les écoutes.":"Paste the link of a public playlist, album or track. A playlist is created with all the sounds; the audio only loads when you play them.",
-  "Rechercher un son, un auteur ou #étiquette":"Search a sound, an author or #tag",
+  "Son, artiste ou #étiquette":"Sound, artist or #tag",
   "Rechercher":"Search",
-  "Rechercher un utilisateur ou une playlist…":"Search a user or a playlist…",
+  "Membre ou playlist":"Member or playlist",
   "Mon profil":"My profile",
   "Stockage des nouveaux sons":"Storage for new sounds",
   "Sur l'appareil : le son est téléchargé et marche hors connexion. En ligne : le son reste sur le serveur et se lit en streaming, sans occuper la mémoire de ton téléphone (internet nécessaire).":"On device: the sound is downloaded and works offline. Online: the sound stays on the server and streams, without using your phone's storage (internet required).",

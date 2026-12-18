@@ -1034,7 +1034,7 @@ def test_app_opens_offline_after_a_single_visit(live, browser):
     v = re.search(r"lang-en\.js\?v=(\d+)", open(os.path.join(HERE, "..", "index.html"), encoding="utf-8").read()).group(1)
     page.wait_for_function(f"caches.match('/lang-en.js?v={v}').then(Boolean)")
     page.wait_for_function(f"caches.match('/interface.css?v={v}').then(Boolean)")
-    for u in ["/", "/manifest.webmanifest", "/icon-192.png?v=60"]:
+    for u in ["/", "/manifest.webmanifest", "/icon-192.png?v=66"]:
         assert page.evaluate(f"caches.match('{u}').then(Boolean)"), u
     ctx.set_offline(True)
     page.reload()
@@ -1180,3 +1180,23 @@ def test_global_bass_applies_to_next_track_and_can_be_disabled_for_one(live, mk)
     c.ev("step(1)")
     c.page.wait_for_function("curT().id==='t3'&&!au.paused&&au===au2&&FX.lo.gain.value>5")
     assert not c.logs
+
+
+def test_touch_cover_favorite_and_selection(mk):
+    c = mk(viewport={"width": 320, "height": 640}, is_mobile=True, has_touch=True)
+    c.signup("covers@example.com", "Covers")
+    c.seed(tracks(3))
+    page = c.open("#bibliotheque")
+    card = page.locator("#lib .tc").first
+    heart = card.locator(".fav")
+    heart.tap()
+    assert heart.get_attribute("aria-pressed") == "true"
+    assert c.ev("au.paused")
+    c.ev("selStart()")
+    assert heart.is_hidden()
+    card.locator(".art").tap()
+    assert c.ev("SEL.size === 1 && au.paused")
+    c.ev("selEnd()")
+    heart.tap()
+    assert heart.get_attribute("aria-pressed") == "false"
+    assert not c.logs, c.logs

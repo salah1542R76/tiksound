@@ -23,9 +23,9 @@ def test_badges_and_name_styles(mk, live, monkeypatch):
             assert page.locator(".name-grid .nf-"+item[5:]).count() == 1, item
     assert page.locator(".bord .ub img").count() == 13
     page.wait_for_function("[...document.querySelectorAll('.bord .ub img')].every(i=>i.naturalWidth===128)")
-    assert page.locator(".bord .ub-ecoute img").get_attribute("src") == "/badges/ecoute-t3.webp"
-    assert page.locator(".bord .ub-createur img").get_attribute("src") == "/badges/createur-t2.webp"
-    assert page.locator(".bord .ub-quetes img").get_attribute("src") == "/badges/quetes-t1.webp"
+    assert page.locator(".bord .ub-ecoute img").get_attribute("src") == "/badges/ecoute-t3.webp?v=66"
+    assert page.locator(".bord .ub-createur img").get_attribute("src") == "/badges/createur-t2.webp?v=66"
+    assert page.locator(".bord .ub-quetes img").get_attribute("src") == "/badges/quetes-t1.webp?v=66"
     assert c.ev("""!badgeOf({badges:['beta','populaire'],cos:{hb:'beta'}}).includes('ub-beta')""")
     page.locator(".name-grid").scroll_into_view_if_needed()
     assert page.locator(".name-grid .pznm").first.text_content() == "@Nova"
@@ -68,4 +68,36 @@ def test_owned_name_on_free_profile(mk, live, monkeypatch):
     assert c.ev("!premActive()")
     c.ev("document.documentElement.dataset.light='1'")
     assert c.ev("getComputedStyle(document.querySelector('#profil-content .pname .disp')).filter.includes('brightness')")
+    assert not c.logs, c.logs
+
+
+def test_wave_pin_visibility_survives_reload(mk, live, monkeypatch):
+    monkeypatch.setattr(live.app, "paywall_on", lambda: True)
+    c = mk(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    c.signup("wavepin@example.com", "WavePin")
+    live.app.x("UPDATE users SET gift_until=:g WHERE email='wavepin@example.com'", g=live.app.FOREVER)
+    page = c.open("#profil")
+    pin = "#profil-content .pname .wvb"
+    page.wait_for_selector(pin)
+    c.ev("openCustom('profil')")
+    toggle = page.locator(".bshow:has(.ub-wave)")
+    toggle.tap()
+    page.wait_for_function("ME.cos?.hb?.includes('wave') && COSP===null")
+    assert page.locator("#pzv .pname .wvb").count() == 0
+    page.reload()
+    page.wait_for_function("ME?.cos?.hb?.includes('wave')")
+    c.ev("location.hash='profil'")
+    page.wait_for_selector("#profil-content .pname")
+    assert page.locator(pin).count() == 0
+    assert page.locator("#premb.on .wvi img").count() == 1
+    c.ev("openCustom('profil')")
+    toggle.tap()
+    page.wait_for_selector("#pzv .pname .wvb")
+    page.wait_for_function("COSP===null")
+    page.reload()
+    c.ev("location.hash='profil'")
+    page.wait_for_selector(pin)
+    page.locator("#premb").tap()
+    page.locator(".wave-levels summary").tap()
+    page.wait_for_function("[...document.querySelectorAll('.wave-levels img')].filter(i=>i.naturalWidth===128).length===6")
     assert not c.logs, c.logs
