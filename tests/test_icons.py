@@ -71,4 +71,22 @@ def test_manifest_icons_exist_and_maskable_is_separate(make_client):
 
 def test_service_worker_does_not_swallow_icons():
     sw = open("sw.js").read()
-    assert "tk-v58" in sw
+    assert "tk-v59" in sw
+
+
+def test_profile_pins_are_transparent_and_distinct(make_client):
+    from io import BytesIO
+    from PIL import Image
+
+    client = make_client()
+    pins = ["beta", "supporter", "ny2027", "fidele", "genereux", "bavard", "populaire", "noel2026"]
+    pins += [f"{k}-t{tier}" for k in ("quetes", "createur", "ecoute", "collec") for tier in range(1, 4)]
+    seen = set()
+    for pin in pins:
+        r = client.get(f"/badges/{pin}.webp")
+        assert r.status_code == 200 and r.mimetype == "image/webp", pin
+        with Image.open(BytesIO(r.data)) as image:
+            assert image.size == (128, 128) and image.mode == "RGBA", pin
+            assert image.getchannel("A").getextrema() == (0, 255), pin
+        assert r.data not in seen, pin
+        seen.add(r.data)

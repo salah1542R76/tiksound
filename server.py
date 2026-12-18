@@ -3457,6 +3457,10 @@ def audio(f):
 
 STATIQUE.update({f: "image/webp" for f in ("turntable.webp", "turntable-arm.webp", "art/crate.webp", "art/cassette.webp", "art/compass.webp", "art/mystery.webp")})
 STATIQUE["dj.webp"] = "image/webp"
+STATIQUE.update({f"badges/{k}.webp": "image/webp" for k in (
+    "beta", "supporter", "ny2027", "fidele", "genereux", "bavard", "populaire", "noel2026")})
+STATIQUE.update({f"badges/{k}-t{i}.webp": "image/webp"
+                 for k in ("quetes", "createur", "ecoute", "collec") for i in range(1, 4)})
 STATIQUE.update({f"badges/wave-t{i}{z}.webp": "image/webp" for i in range(6) for z in ("", "@64")})   # badge Wave 3D (Blender), un par palier d'ancienneté
 
 @app.get("/<path:f>")
