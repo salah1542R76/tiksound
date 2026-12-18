@@ -19,7 +19,7 @@ Le propriétaire n'est pas développeur : il parle français, tutoie, et veut de
 | `i18n_server.py` | Traductions anglaises du serveur (messages d'erreur, e-mails, aperçus de liens) et choix de la langue d'une requête |
 | `index.html` | Toute l'appli front en un seul fichier (HTML + CSS + JS, ~740 Ko, ~190 Ko envoyés) |
 | `lang-en.js` | Traductions anglaises de l'appli (chargé seulement pour les visiteurs en anglais) |
-| `sw.js` | Service worker (cache `tk-vN` : augmenter N à chaque livraison d'`index.html` ou de `lang-en.js`, avec `?v=N` dans `index.html`, et mettre à jour `tests/test_icons.py`). Actuellement `tk-v63`. Le `SHELL` (page, manifest, `lang-en.js?v=N`, `cosmetics.css?v=N`, icônes) est gardé dès l'installation : l'appli s'ouvre hors ligne après une seule visite |
+| `sw.js` | Service worker (cache `tk-vN` : augmenter N à chaque livraison d'`index.html` ou de `lang-en.js`, avec `?v=N` dans `index.html`, et mettre à jour `tests/test_icons.py`). Actuellement `tk-v64`. Le `SHELL` (page, manifest, `lang-en.js?v=N`, `cosmetics.css?v=N`, icônes) est gardé dès l'installation : l'appli s'ouvre hors ligne après une seule visite |
 | `promo.mp4`, `promo-poster.jpg` | Vidéo de présentation de l'accueil (nouveaux visiteurs). Servie par `statique` (morceaux 206, cache long via `?v=N`), jamais gardée par le service worker. La remplacer = changer `?v=` dans `index.html` |
 | `manifest.webmanifest`, icônes, favicons | PWA installable. Le logo vinyle provient de `tools/tikwave-vinyle.png`. Exécuter `python tools/make_icons.py` pour reconstruire les icônes. |
 | `conditions.html`, `confidentialite.html`, `signalement.html` + `*.en.html` | Pages légales en français et en anglais (à faire relire) |

@@ -1766,7 +1766,7 @@ window.TK_EN={
   "Compacte": "Compact",
   "Platine": "Turntable",
   "Titre de l’accueil": "Home heading",
-  "Titre et illustration": "Title and artwork",
+  "Titre et vinyle": "Title and vinyl",
   "Raccourcis de lecture": "Playback shortcuts",
   "Coller un lien": "Paste a link",
   "Suggestions du DJ": "DJ suggestions",
