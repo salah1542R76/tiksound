@@ -525,7 +525,9 @@ def username_problem(u, exclude_email=None, exclude_uid=None):
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 IMG_RE = re.compile(r"^data:image/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$")
-UI_KEYS = {"theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean", "contraste", "bordeaux", "pastel", "synth", "studio", "perso"),
+UI_KEYS = {"layout": ("focus", "compact", "deck"), "headline": ("auto", "serif", "app"),
+           "pageWidth": ("slim", "normal", "wide"), "density": ("tight", "normal", "airy"),
+           "theme": ("dark", "oled", "nuit", "clair", "sepia", "foret", "ocean", "contraste", "bordeaux", "pastel", "synth", "studio", "perso"),
            "bg": ("aurora", "cover", "mesh", "plain", "image", "vagues", "etoiles", "degrade"),
            "cover": ("square", "round", "vinyl"),
            "font": ("sys", "dm", "outfit", "space", "nunito", "syne", "mono", "atkinson", "poppins", "lexend", "playfair", "caveat", "pixel"),
@@ -563,7 +565,7 @@ def clean_cos(d, owned=()):
             out[key] = v
     return out
 UI_NUM = {"blur": (0, 40), "radius": (4, 28), "bgo": (5, 100), "bgb": (0, 40), "zoom": (85, 130), "curw": (0, 30)}
-UI_HOME = ("hello", "hero", "steps", "pins", "day", "resume", "recent", "top", "stats", "goal", "comm", "trend", "tip", "faq")
+UI_HOME = ("waveform", "dj", "feats", "playlist", "clipboard", "suggest", "quick", "promo", "hello", "hero", "steps", "pins", "day", "resume", "recent", "top", "stats", "goal", "comm", "trend", "tip", "faq")
 
 def clean_ui(d, owned=()):
     """Réglages d'apparence synchronisables (rien de lié à l'appareil : taille, tri, vues…).

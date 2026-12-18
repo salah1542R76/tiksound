@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-theme="dark" data-bg="plain" data-motion="on" data-grain="off" data-cover="square">
+<html lang="fr" data-layout="focus" data-title="serif" data-theme="dark" data-bg="plain" data-motion="on" data-grain="off" data-cover="square">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1410,6 +1410,217 @@ html[data-motion="on"] .lvl-orb i{animation:orbSpin 3.4s linear infinite}
  .pz-tabs button{padding:9px;font-size:13px}.pz-tabs button svg{display:none}
 }
 
+/* Accueil centré et compact. La platine garde sa mise en page d'origine. */
+html[data-width=slim] main{max-width:926px}
+html[data-width=wide] main{max-width:1360px}
+html[data-density=tight] :is(main .grid,main .hs){gap:10px}
+html[data-density=tight] main .row{padding-block:4px}
+html[data-density=tight] main .sec-h{margin-block:28px 12px}
+html[data-density=tight] main :is(.tc,.pc){padding:7px}
+html[data-density=airy] :is(main .grid,main .hs){gap:22px}
+html[data-density=airy] main .row{padding-block:13px}
+html[data-density=airy] main .sec-h{margin-block:58px 22px}
+html[data-density=airy] main :is(.tc,.pc){padding:14px}
+html[data-theme=dark]:not([data-shop-theme])[data-bg=plain]:not([data-layout=deck]){
+  --bg:#191918;--cardS:#252523;--card:#ffffff09;--mut:#acaeaa;--tx:#f3f2ee;--glass:#191918e8;--br:#ffffff14;--br2:#ffffff27
+}
+html[data-theme=clair]:not([data-shop-theme])[data-bg=plain]:not([data-layout=deck]){
+  --bg:#f8f8f5;--tx:#242522;--mut:#696a64;--glass:#f8f8f5e8;--br:#262b2419;--br2:#262b242c
+}
+html[data-theme=clair][data-house-accent=on]:not([data-shop-theme]){--signal:#bd471e;--signal-ink:white}
+html[data-theme=clair]:not([data-layout=deck]) .prem-btn:not(.on){color:var(--tx);background:var(--card);border:1px solid var(--br2);box-shadow:none}
+html[data-theme=clair]:not([data-layout=deck]) .prem-btn:not(.on) svg{color:var(--signal)}
+html:not([data-layout=deck]):not([data-theme=studio]) header.glass{border:0;border-bottom:1px solid var(--br);box-shadow:none}
+html:not([data-layout=deck]) .bar{max-width:1520px;padding-block:10px}
+html:not([data-layout=deck]) .bar .logo{letter-spacing:-.04em}
+html:not([data-layout=deck]) .bar .hdr{gap:4px}
+html:not([data-layout=deck]) .bar .hdr .ring:not(:hover),html:not([data-layout=deck]) .bar .don:not(:hover){background:none;border-color:transparent;box-shadow:none;color:var(--mut)}
+html:not([data-layout=deck]) .bar .hdr .ring:is(:hover,:focus-visible){color:var(--tx);background:var(--card)}
+html:not([data-layout=deck]) .bar .hdr #header-profile{background:var(--card);border-color:var(--br);color:var(--tx)}
+html:not([data-layout=deck]) #header-search .fnd-bar{background:var(--card);border-color:var(--br);border-radius:calc(var(--r)*.83);font-size:14px}
+html:not([data-layout=deck]) #header-search input{font-size:14px}
+html:not([data-layout=deck]) #header-search .icon-btn{color:var(--mut)}
+html:not([data-layout=deck]) :is(.sec-h h2,.pzs>h3,.empty h3){font-weight:650;letter-spacing:-.03em}
+html:not([data-layout=deck]) .sec-h h2{font-size:clamp(20px,2.1vw,24px)}
+html:not([data-layout=deck]) .sec-h :is(a,.lnk){font-size:13px}
+html:not([data-layout=deck]) section:is([data-v=ajouter],[data-v=bibliotheque],[data-v=playlists],[data-v=decouvrir])>h2{font-weight:650;letter-spacing:-.04em}
+html:not([data-layout=deck]) :is(.top input,#add-search,.search-bar input,.paste textarea){border-radius:var(--r);border-color:var(--br);background:var(--card)}
+html:not([data-layout=deck]) .pz-tabs button:not(.on){border-color:transparent;background:none}
+html:not([data-layout=deck]) .pz-tabs button:not(.on):hover{background:var(--card)}
+html:not([data-layout=deck]) .pz-tabs button{font-size:14px;font-weight:550;padding:9px 13px;border-radius:calc(var(--r)*.72)}
+html:not([data-layout=deck]) .pzs h4{font-size:13px;text-transform:none;font-weight:600;letter-spacing:0}
+@media(min-width:761px){
+ html:not([data-layout=deck]):not([data-theme=studio]) header nav a{padding:8px clamp(8px,.86vw,13px);border-radius:calc(var(--r)*.68);font-size:14px}
+ html:not([data-layout=deck]):not([data-theme=studio]) header nav a.on{background:color-mix(in srgb,var(--tx) 8%,transparent);font-weight:550}
+ html:not([data-layout=deck]):not([data-theme=studio]) header nav a.on::after{display:none}
+}
+.home-title,.home-tools,.vinyl-wings,.home-short,.home-personal,.focus-action{display:none}
+html:not([data-layout=deck]) section[data-v=accueil]{display:flex;flex-direction:column}
+html:not([data-layout=deck]) .record-intro{display:flex;flex-direction:column;position:relative;gap:0;align-items:center;margin:clamp(40px,10svh,116px) auto 0;width:min(100%,692px)}
+html:not([data-layout=deck]) .has .record-intro{margin-top:clamp(8px,2svh,28px)}
+html:not([data-layout=deck]) .record-copy{display:contents}
+html:not([data-layout=deck]) .record-copy :is(.classic-title,.lead,.send-label){display:none}
+html:not([data-layout=deck]) .record-copy h1{order:2;text-align:center;font-size:clamp(38px,4.5vw,58px);letter-spacing:-.045em;line-height:1.12;font-weight:540;margin:0 0 30px;text-wrap:balance;max-width:100%;overflow-wrap:anywhere}
+html:not([data-layout=deck]) .record-copy .home-title{display:inline}
+html[data-title=serif] .home-title,html[data-title=serif]:not([data-layout=deck]) #hnow h2{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+html:not([data-layout=deck]) #hello{order:1;font:500 15px/1.5 var(--fb);letter-spacing:0;text-transform:none;justify-content:center;text-align:center;max-width:100%;overflow-wrap:anywhere;flex-wrap:wrap;margin:19px 0 7px;gap:4px}
+html:not([data-layout=deck]) #hello b{color:inherit;font-weight:inherit}
+html:not([data-layout=deck]) #hello::before,html:not([data-layout=deck]) #hello span:empty{display:none}
+html:not([data-layout=deck]) #hnow{order:2;text-align:center;width:100%;margin:2px 0 22px}
+html:not([data-layout=deck]) #hnow .eyebrow{order:1;font:500 14px/1.5 var(--fb);letter-spacing:0;text-transform:none;color:var(--mut)}
+html:not([data-layout=deck]) #hnow .eyebrow:has(~.a:not(:empty))::after{content:" · ";white-space:pre}
+html:not([data-layout=deck]) #hnow{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap}
+html:not([data-layout=deck]) #hnow h2{flex-basis:100%}
+html:not([data-layout=deck]) #hnow .a{order:2;max-width:70%;margin-bottom:0}
+html:not([data-layout=deck]) #hnow::after{content:"";flex-basis:100%;order:3}
+html:not([data-layout=deck]) #hnow .btn{order:4;margin-top:12px}
+html:not([data-layout=deck]) #hnow h2{font-size:clamp(32px,3.6vw,48px);margin:0;padding:0 0 .11em;letter-spacing:-.035em;text-wrap:balance}
+html:not([data-layout=deck]) #hnow .a{font-size:14px}
+html:not([data-layout=deck]) #hnow .btn{padding:7px 17px;border-radius:100px;font-size:14px;min-height:36px;background:var(--card);border:1px solid var(--br2);color:var(--tx)}
+html:not([data-layout=deck]) .record-intro .deck{order:0;position:relative;isolation:isolate;aspect-ratio:1;width:90px;max-width:28%;border-radius:50%;filter:none;background:repeating-radial-gradient(circle,#fff1 0 .45px,transparent .8px 2px),conic-gradient(from 25deg,#111113,#38383b 8%,#131315 17%,#070709 31%,#55555b 42%,#121214 48%,#070709 62%,#242429 69%,#08080b 75%,#606066 87%,#09090a 95%,#111113);box-shadow:inset 0 0 0 1px #ffffff42,inset 0 0 0 3px #101011,0 6px 16px #0004}
+html:not([data-layout=deck]) .dk-arm{display:none}
+html:not([data-layout=deck]) .dk-lab{width:39%;left:50%;top:50%;transform:translate(-50%,-50%)}
+html:not([data-layout=deck]) .dk-lab i{background-color:var(--signal);background-size:cover;background-position:center}
+html:not([data-layout=deck]) .dk-lab::after{background:#161617;box-shadow:0 0 0 1px #ffffff48}
+html:not([data-layout=deck]) .vinyl-wings{display:block;position:absolute;top:50%;width:145%;height:68%;pointer-events:none;color:var(--signal)}
+#deck.no-wave .vinyl-wings{display:none}
+.vinyl-wings.left{right:113%;transform:translateY(-50%) scaleX(-1)}
+.vinyl-wings.right{left:113%;transform:translateY(-50%)}
+html[data-layout=focus] #hello[hidden]~:is(h1,#hnow){margin-top:20px}
+html:not([data-layout=deck]) .nohero #hello{margin-bottom:20px}
+html:not([data-layout=deck]) .record-copy .paste{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;order:3;gap:9px 6px;width:100%;padding:12px 14px 13px;
+  background:color-mix(in srgb,var(--cardS) 94%,var(--tx) 6%);border:1px solid var(--br2);border-radius:calc(var(--r) + 10px);
+  box-shadow:0 8px 28px #0000000d,0 2px 5px #0000000a;transition:border-color .15s,box-shadow .15s
+}
+html[data-card=glass]:not([data-layout=deck]) .record-copy .paste{background:var(--glass);backdrop-filter:blur(var(--blur))}
+html[data-card=line]:not([data-layout=deck]) .record-copy .paste{background:var(--bg);box-shadow:none}
+html:not([data-layout=deck]) .record-copy .paste:focus-within{border-color:color-mix(in srgb,var(--tx) 40%,transparent);box-shadow:0 6px 22px #0001}
+html:not([data-layout=deck]) .record-copy #u1{width:100%;grid-column:1/-1;background:none;min-height:44px;border:0;padding:6px 8px 9px;border-radius:0;font:400 18px/1.4 var(--fb);box-shadow:none;outline:none}
+html:not([data-layout=deck]) #u1::placeholder{color:var(--mut);opacity:1}
+html:not([data-layout=deck]) .record-copy .paste .btn{grid-row:2;grid-column:2;min-height:38px;min-width:38px;padding:0 9px;border-radius:99px;background:var(--signal);color:var(--signal-ink);font-size:13px;gap:4px}
+html:not([data-layout=deck]) .home-tools{display:flex;gap:4px;grid-row:2;align-items:center;min-width:0;flex-wrap:wrap}
+html:not([data-layout=deck]) .focus-action{display:block}
+.home-tools button,.home-personal{border:0;background:none;color:var(--mut);font-weight:500;gap:7px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;padding:8px 10px;border-radius:calc(var(--r)*.8)}
+.home-tools button:hover,.home-personal:hover{color:var(--tx);background:var(--br)}
+.home-tools .vmic{margin-left:auto;width:38px;height:38px}
+.home-tools button svg{flex:none}
+.home-tools button span{display:inline-flex}
+html:not([data-layout=deck]) #djcard{order:1;display:flex;justify-content:center;background:none!important;box-shadow:none;border:0;gap:9px;margin:17px auto 0;padding:0;align-items:stretch}
+html:not([data-layout=deck]) #djcard>.dj-face,html:not([data-layout=deck]) #djcard .m,html[data-layout=deck] .home-short{display:none}
+html:not([data-layout=deck]) #djcard .home-short{display:contents}
+html:not([data-layout=deck]) #djcard :is(.btn,.chip){flex:auto;width:auto;border:1px solid var(--br);padding:8px 14px;min-height:38px;color:var(--mut);background:transparent;font:500 14px var(--fb);gap:8px;border-radius:100px}
+html:not([data-layout=deck]) #djcard :is(.btn,.chip):hover{border-color:var(--br2);background:var(--card);color:var(--tx)}
+html:not([data-layout=deck]) #djcard .btn{order:-1}
+html:not([data-layout=deck]) .quick{order:2;justify-content:center;margin:16px 0 0}
+.quick:empty{display:none}
+html:not([data-layout=deck]) #home-dyn{order:3}
+html:not([data-layout=deck]) #home-dyn:empty{display:none}
+html:not([data-layout=deck]) .home-personal{order:4;align-self:center;margin:26px auto 0;font-size:13px}
+html[data-layout=deck] .home-personal{display:none}
+html:not([data-layout=deck]) section[data-v=accueil]:not(.has) .record-intro{margin-top:clamp(48px,12svh,148px)}
+html:not([data-layout=deck]) section[data-v=accueil]:not(.has) .home-personal{margin-bottom:clamp(64px,18svh,185px)}
+html:not([data-layout=deck]) section[data-v=accueil]>:is(.steps,.promo,.faq){order:5;width:min(100%,760px);margin:32px auto 0}
+html:not([data-layout=deck]) .faq h2{font-size:21px;font-weight:600;letter-spacing:-.02em}
+html:not([data-layout=deck]) .faq summary{font-weight:450}
+html:not([data-layout=deck]) #promo{order:6}
+html[data-layout=compact] section[data-v=accueil] .record-intro{margin-top:12px!important;width:100%;align-items:start}
+html[data-layout=compact] .record-intro .deck{position:absolute;width:60px;right:4px;top:0}
+html[data-layout=compact] .record-intro .vinyl-wings{display:none}
+html[data-layout=compact] .record-copy :is(h1,#hnow){text-align:left;max-width:calc(100% - 78px);font-size:34px;margin-bottom:20px}
+html[data-layout=compact] #hello{margin:0 0 6px;max-width:calc(100% - 77px)}
+html[data-layout=compact] :is(#djcard,.quick,.home-personal){justify-content:start;margin-left:0;align-self:start}
+html[data-layout=compact] section[data-v=accueil]:not(.has) .home-personal{margin-bottom:12px}
+html[data-layout=compact] .record-copy .paste{display:flex;flex-wrap:wrap;padding:9px 12px;align-items:center}
+html[data-layout=compact] .record-copy #u1{flex:1 1 200px;padding:4px 8px;font-size:16px}
+html[data-layout=compact] .home-tools{margin-left:auto}
+html[data-layout=compact] .record-copy .paste .btn{order:1}
+html[data-layout=compact] .record-copy .paste #u1{flex:1 1 124px;min-width:0}
+html[data-layout=compact] .home-tools button{padding-inline:7px}
+html[data-layout=compact] .home-tools .vmic{width:32px}
+html[data-layout=compact] #hello[hidden]~h1{margin-top:0}
+html[data-layout=compact] .record-copy #hnow{margin:0 0 10px;justify-content:flex-start}
+html[data-layout=compact] .record-copy #hnow h2{font-size:30px}
+html[data-layout=compact] #hnow .btn{font-size:13px;padding:4px 11px}
+html[data-layout=compact] .home-tools button span:not([data-i]){display:none}
+html[data-layout=compact] .record-copy .paste .btn{height:38px}
+html[data-layout=compact] #hello[hidden]~h1{min-height:48px}
+html[data-layout=deck] .record-copy .paste button svg{display:none}
+@media(max-width:760px){
+ html:not([data-layout=deck]) .record-intro .deck{width:74px}
+ html[data-layout=compact] .record-intro .deck{width:52px}
+ html:not([data-layout=deck]) .record-copy #u1{font-size:16px}
+ html:not([data-layout=deck]) .record-copy .paste{padding:9px 10px 10px}
+ html:not([data-layout=deck]) .record-copy h1{font-size:clamp(32px,9vw,44px);margin-bottom:24px}
+ html[data-layout=compact] .record-copy h1{font-size:clamp(25px,6.8vw,32px)}
+ html:not([data-layout=deck]) #djcard{gap:6px;flex-wrap:wrap}
+ html:not([data-layout=deck]) #djcard :is(.btn,.chip){font-size:13px;padding:8px 11px;gap:5px;flex:none}
+ html:not([data-layout=deck]) .home-tools button{font-size:13px;gap:5px;padding:8px}
+ html:not([data-layout=deck]) section[data-v=accueil]:not(.has) .record-intro{margin-top:clamp(32px,9svh,90px)}
+ html:not([data-layout=deck]) section[data-v=accueil]:not(.has) .home-personal{margin-bottom:clamp(90px,18svh,174px)}
+ html[data-layout=compact] section[data-v=accueil]:not(.has) .home-personal{margin-bottom:10px}
+}
+@media(max-width:480px){
+ html:not([data-layout=deck]) #djcard:has(.home-short:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,328px)}
+ html:not([data-layout=deck]) #djcard :is(.btn,.chip){justify-content:center;min-height:40px;padding-inline:5px}
+ html[data-layout=compact] .record-copy .paste{flex-wrap:nowrap;gap:3px;padding-inline:7px}
+ html[data-layout=compact] .record-copy .paste #u1{font-size:16px;flex-basis:0}
+ html[data-layout=compact] .home-tools{flex-wrap:nowrap;gap:1px}
+ html[data-layout=compact] .home-tools button{padding-inline:6px}
+ html:not([data-layout=deck]) .has #djcard{margin-top:12px}
+ html:not([data-layout=deck]) .has #hnow{margin:13px 0}
+ html:not([data-layout=deck]) .has .quick{margin-top:9px;gap:6px}
+ html:not([data-layout=deck]) .has .quick .chip{padding:7px 12px;font-size:13px}
+ html:not([data-layout=deck]) .has #home-dyn>.sec-h:first-child{margin-top:29px}
+ html[data-layout=focus] .has #deck{width:62px}
+}
+@media(max-width:359px){
+ html:not([data-layout=deck]) .home-tools button span:not([data-i]){display:none}
+}
+
+.home-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:15px 0}
+.mode-choice{background:none;border:1px solid var(--br2);border-radius:calc(var(--r)*.8);padding:7px;min-width:0;font:500 14px var(--fb);overflow-wrap:anywhere}
+.mode-choice[aria-pressed=true]{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal)}
+.mode-pic{display:block;position:relative;background:var(--bg);border-radius:calc(var(--r)*.55);height:76px;margin-bottom:8px}
+.mode-pic>*{display:block;position:absolute;border-radius:4px}
+.mode-pic i{width:18px;height:18px;left:calc(50% - 9px);top:12px;border-radius:100%;background:radial-gradient(var(--signal) 24%,#151514 26%);border:1px solid #fff3}
+.mode-pic b{top:36px;left:28%;width:44%;height:4px;background:var(--tx)}
+.mode-pic em{top:47px;left:15%;width:70%;height:16px;background:var(--cardS);border:1px solid var(--br2)}
+.mode-pic.compact i{right:10%;left:auto}
+.mode-pic.compact b{left:10%;top:19px;width:42%}
+.mode-pic.compact em{width:80%;left:10%;top:35px;height:11px;box-shadow:0 15px var(--cardS)}
+.mode-pic.deck i{margin:0;left:54%;width:43%;top:15px;height:46px;background:url("/turntable.webp?v=2") center/contain no-repeat;border:0;border-radius:0}
+.mode-pic.deck b{left:10%;width:34%;top:21px;box-shadow:0 8px var(--signal)}
+.mode-pic.deck em{top:44px;width:38%;left:10%;height:10px}
+.home-demo{padding:30px 18px;text-align:center;overflow-wrap:anywhere}
+.home-demo .home-title{display:block;font-size:26px;letter-spacing:-.03em}
+.home-demo small{display:block;color:var(--mut);margin-bottom:4px}
+.demo-disc{margin:0 auto 13px;width:48px;height:48px;border-radius:50%;background:radial-gradient(var(--signal) 24%,transparent 25%),conic-gradient(#101010,#555,#111,#161616,#54545a,#101010);box-shadow:0 0 0 1px #fff3}
+.demo-search,.home-demo>span,.demo-row{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.demo-search{padding:15px 10px 15px 14px;margin:18px 0 12px;border-radius:var(--r);border:1px solid var(--br2);background:var(--cardS);justify-content:space-between}
+.demo-search i{background:var(--signal);color:var(--signal-ink);padding:5px;border-radius:50%;display:grid}
+.home-demo>span{display:inline-flex;margin-bottom:14px}
+.demo-row{border-top:1px solid var(--br);padding:10px 0;text-align:left}
+html[data-density=airy] .demo-row{padding:16px 0}
+html[data-density=tight] .demo-row{padding:6px 0}
+html[data-width=slim] .home-demo{margin-inline:8%}
+html[data-width=normal] .home-demo{margin-inline:3%}
+html[data-layout=compact] .home-demo,html[data-layout=deck] .home-demo{text-align:left}
+html[data-layout=compact] .demo-disc{float:right;width:30px;height:30px}
+html[data-layout=compact] .demo-search{padding-block:6px}
+html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:url("/turntable.webp?v=2") center/contain no-repeat;box-shadow:none;border-radius:0}
+@media(max-width:900px){
+ .pz[data-t=accueil] .pzv-in{gap:6px}
+ .pz[data-t=accueil] .home-demo{padding:14px 12px}
+ .pz[data-t=accueil] .home-demo .demo-row,.pz[data-t=accueil] .home-demo>span{display:none}
+ .pz[data-t=accueil] .home-demo .demo-search{margin:8px 0 0;padding:7px 10px}
+ .pz[data-t=accueil] .demo-disc{width:30px;height:30px;margin-bottom:6px}
+ .pz[data-t=accueil] .home-title{font-size:21px}
+ .pz[data-t=accueil] .pzs{padding:14px}
+ .pz[data-t=accueil] .seg{max-width:100%}
+ .pz[data-t=accueil] .seg button{padding:8px 6px;font-size:13px;overflow-wrap:anywhere;min-width:0}
+}
+@media(max-width:480px){.home-modes{gap:6px}.mode-choice{font-size:12px;padding:4px 3px 7px}.mode-pic{height:72px}}
 </style>
 </head>
 <body class="nopl">
@@ -1452,18 +1663,32 @@ html[data-motion="on"] .lvl-orb i{animation:orbSpin 3.4s linear infinite}
 <section data-v="accueil">
   <div class="record-intro"><div class="record-copy">
   <div class="hello" id="hello"></div>
-  <h1>Tes sons, <span class="grad">à ta façon.</span></h1>
+  <h1><span class="home-title">On écoute quoi ?</span><span class="classic-title">Tes sons, <span class="grad">à ta façon.</span></span></h1>
   <p class="lead">Cherche un titre ou colle un lien. Garde tes sons et règle les basses à ton goût.</p>
   <div class="now" id="hnow" hidden></div>
-  <div class="paste"><input id="u1" placeholder="Titre, artiste ou lien" aria-label="Lien ou titre à ajouter" enterkeyhint="go" onkeydown="if(event.key==='Enter')homeGo(this.nextElementSibling)"><button class="btn" onclick="homeGo(this)">Ajouter</button></div>
+  <div class="paste" role="search" aria-label="Recherche de musique">
+    <input id="u1" placeholder="Titre, artiste ou lien" aria-label="Lien ou titre à ajouter" enterkeyhint="search" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.isComposing)homeGo(this.nextElementSibling)">
+    <button class="btn" type="button" aria-label="Chercher ou ajouter" onclick="homeGo(this)"><span class="send-label">Ajouter</span><svg class="focus-action" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+    <div class="home-tools">
+      <button type="button" onclick="homePlaylist()" aria-label="Importer une playlist" title="Importer une playlist"><span data-i="plus" data-s="18"></span><span>Playlist</span></button>
+      <button type="button" onclick="pasteIt('u1')" aria-label="Coller un lien" title="Coller un lien"><span data-i="link" data-s="17"></span><span>Coller</span></button>
+      <button type="button" class="vmic" onclick="voiceSearch('u1')" aria-label="Recherche vocale" title="Recherche vocale" data-i="mic" data-s="18" hidden></button>
+    </div>
+  </div>
   </div><button class="deck" id="deck" type="button" onclick="deckTap()" aria-label="Lecture / Pause"><span class="dk-lab" id="dklab"><i></i></span><span class="dk-arm"><i><b></b></i></span></button></div>
   <div class="quick" id="quick"></div>
   <div class="dj-card gcard" id="djcard">
     <span class="dj-face" aria-hidden="true"><i></i><i></i></span>
     <div class="m"><span class="eyebrow">DJ TikWave</span><h2>Dis ce que tu veux, je m'occupe du reste.</h2>
       <div class="dj-try"><button class="chip" type="button" onclick="openDJ(this.textContent)">Un truc calme pour dormir</button><button class="chip" type="button" onclick="openDJ(this.textContent)">30 minutes pour le sport</button><button class="chip" type="button" onclick="openDJ(this.textContent)">Surprends-moi</button></div></div>
-    <button class="btn" type="button" onclick="openDJ()">Parler au DJ</button>
+    <button class="btn" type="button" onclick="openDJ()"><span class="focus-action" data-i="wave" data-s="17"></span>Parler au DJ</button>
+    <div class="home-short">
+      <button class="chip" type="button" onclick="openDJ(_t('Un truc calme pour dormir'))"><span data-i="moon" data-s="15"></span>Au calme</button>
+      <button class="chip" type="button" onclick="openDJ(_t('30 minutes pour le sport'))"><span data-i="bolt" data-s="15"></span>Sport</button>
+      <button class="chip" type="button" onclick="openDJ(this.textContent.trim())"><span data-i="shuffle" data-s="15"></span>Surprends-moi</button>
+    </div>
   </div>
+  <button type="button" class="home-personal" onclick="openCustom('accueil')"><span data-i="sliders" data-s="15"></span>Personnaliser l’accueil</button>
   <div class="steps">
     <div class="gcard"><div class="num">1</div><h3>Colle le lien</h3><p>TikTok, SoundCloud, YouTube ou Spotify. Un lien par ligne, jusqu’à 20 à la fois.</p></div>
     <div class="gcard"><div class="num">2</div><h3>Garde le son</h3><p>Retrouve les titres disponibles dans Mes sons, avec tes fichiers et tes favoris.</p></div>
@@ -1655,7 +1880,7 @@ html[data-motion="on"] .lvl-orb i{animation:orbSpin 3.4s linear infinite}
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=60"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=61"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2502,7 +2727,7 @@ const FONTS   = {
 const PREM_UI={theme:new Set(["bordeaux","pastel","synth"]),bg:new Set(["vagues","etoiles","degrade"]),font:new Set(["playfair","caveat","pixel"]),
   amb:new Set(["stars","petals","snow","fireflies"])};
 const premUI=(k,v)=>(PREM_UI[k]&&PREM_UI[k].has(v))||(k==="accent2"&&!!v)||(k==="autoAcc"&&!!v)||(k==="glow"&&!!v)||(k==="trc"&&!!v)||(k==="curc"&&!!v);
-const UI_DEF  = {theme:"dark",accent:"#dcdce0",accent2:"",autoAcc:false,packArt:false,bg:"plain",grain:false,blur:18,radius:16,size:"m",font:"sys",motion:true,haptic:true,sfx:true,sfxv:60,cover:"square",view:"grid",sort:"recent",filter:"all",bgo:50,bgb:0,hasBg:false,syncUI:null,zoom:100,card:"flat",navl:true,viz:true,npbg:"cover",trail:"off",cur:"def",curw:8,tbg:"",amb:"off",glow:false,trc:"",curc:"",home:{}};
+const UI_DEF  = {layout:"focus",headline:"auto",pageWidth:"normal",density:"normal",theme:"dark",accent:"#dcdce0",accent2:"",autoAcc:false,packArt:false,bg:"plain",grain:false,blur:18,radius:16,size:"m",font:"sys",motion:true,haptic:true,sfx:true,sfxv:60,cover:"square",view:"grid",sort:"recent",filter:"all",bgo:50,bgb:0,hasBg:false,syncUI:null,zoom:100,card:"flat",navl:true,viz:true,npbg:"cover",trail:"off",cur:"def",curw:8,tbg:"",amb:"off",glow:false,trc:"",curc:"",home:{}};
 // Animations : réglage de l'appli ET préférence « réduire les animations » du système (sans toucher au réglage enregistré)
 const RM=matchMedia("(prefers-reduced-motion: reduce)"), motionOn=()=>S.ui.motion&&!RM.matches;
 const RATES   = {"1":[1,true,_t("Vitesse normale")],"0.75":[.75,true,(.75).toLocaleString(LOC)+"×"],"1.25":[1.25,true,(1.25).toLocaleString(LOC)+"×"],"1.5":[1.5,true,(1.5).toLocaleString(LOC)+"×"],"2":[2,true,"2×"],"slowed":[.85,false,"Slowed"],"spedup":[1.25,false,"Sped up"],"uslow":[.7,false,"Ultra slowed"],"uspeed":[1.5,false,"Ultra sped up"],"slowrev":[.85,false,"Slowed + reverb"],"nightcore":[1.25,false,"Nightcore"],"daycore":[.8,false,"Daycore"],"chipmunk":[1.6,false,"Chipmunk"],"vapor":[.8,false,"Vaporwave"]};
@@ -2937,6 +3162,8 @@ function applyUI(){
   const u=S.ui, h=document.documentElement, th=uiv("theme"), bg=uiv("bg"), skin=WINTER_THEMES[shopActive()];
   if(skin){ h.dataset.shopTheme=shopActive(); loadShopStyle(); } else delete h.dataset.shopTheme;
   shopBg(skin?shopActive():"");
+  h.dataset.layout=u.layout; h.dataset.width=u.pageWidth; h.dataset.density=u.density;
+  h.dataset.title=u.headline==="auto"?(uiv("font")==="sys"?"serif":"app"):u.headline;
   navIcons(skin?"":th); h.dataset.theme=th;
   if(!skin&&u.hourTheme){ const hr=new Date().getHours(), day=hr>=7&&hr<20; h.dataset.theme=day?"clair":(LIGHT.has(th)?"dark":th); }
   h.dataset.light=!skin&&LIGHT.has(h.dataset.theme)?"1":""; h.dataset.bg=skin?"shop":(bg==="image"&&!u.hasBg)?"aurora":bg; h.style.setProperty("--bgo",(u.bgo==null?50:u.bgo)/100); h.style.setProperty("--bgb",(u.bgb||0)+"px"); h.dataset.motion=motionOn()?"on":"off"; h.dataset.grain=u.grain?"on":"off"; h.dataset.cover=u.cover;
@@ -2961,7 +3188,7 @@ function applyUI(){
 }
 const UI_KEEP=["view","sort","filter","storage","syncUI","hasBg"];   // réglages qui ne sont pas de l'apparence : ni réinitialisés ni annulés
 setInterval(()=>{ if(S.ui.hourTheme) applyUI(); },300000);   // le thème change tout seul au passage de 7 h / 20 h
-const UI_SYNC=["packArt","hourTheme","trail","cur","amb","glow","trc","curc","curw","tbg","theme","accent","bg","grain","blur","radius","font","motion","cover","bgo","bgb","accent2","autoAcc","zoom","card","navl","viz","npbg","home"];
+const UI_SYNC=["layout","headline","pageWidth","density","packArt","hourTheme","trail","cur","amb","glow","trc","curc","curw","tbg","theme","accent","bg","grain","blur","radius","font","motion","cover","bgo","bgb","accent2","autoAcc","zoom","card","navl","viz","npbg","home"];
 const syncOn=()=>S.ui.syncUI==null ? matchMedia("(min-width:761px) and (pointer:fine)").matches : !!S.ui.syncUI;
 let uiPushT=null;
 function pushUI(){
@@ -2976,12 +3203,13 @@ function applyServerUI(d){
   if(d.ui_v && d.ui_v===S.uiVer) return;                    // déjà à jour
   UI_SYNC.forEach(k=>{ if(k in ui) S.ui[k]=ui[k]; });
   S.uiVer=d.ui_v; save(); applyUI(); renderCustom();
+  if(!$('section[data-v="accueil"]').hidden) renderHome();
 }
 function toggleSyncUI(){ S.ui.syncUI=!syncOn(); save(); if(S.ui.syncUI&&ME){ S.uiVer=null; applyServerUI(ME); toast(_t("Apparence synchronisée avec ton compte"),{type:"ok"}); } renderCustom(); }
 function setUI(k,v,noRe){ if(premUI(k,v)&&!isPrem()){ premLock(); return; } if((k==="cur"||k==="trail")&&isXm(k,v)&&!xmOwn(k,v)){ location.hash="boutique"; return; } S.ui[k]=v; if(k==="tbg") S.ui.theme="perso"; save(); if(k==="sfx"&&v) sfx("on"); applyUI(); if(!noRe) renderCustom(); if(["size","view"].includes(k)) render(); if(UI_SYNC.includes(k)) pushUI(); }
-const HOME_SECS=[["hello",_t("Salutation")],["dj",_t("DJ TikWave")],["hero",_t("Titre et explication")],["steps",_t("Les 3 étapes")],["feats",_t("Effets et outils")],["pins",_t("Épinglés")],["day",_t("Son du jour")],["resume",_t("Reprendre l'écoute")],["recent",_t("Récemment ajoutés")],["top",_t("Tes plus écoutés")],["goal",_t("Objectif de la semaine")],["stats",_t("Chiffres")],["comm",_t("De la communauté")],["trend",_t("Tendances")],["tip",_t("Astuce du jour")],["faq",_t("Questions fréquentes")]];
+const HOME_SECS=[["hello",_t("Salutation")],["dj",_t("DJ TikWave")],["hero",_t("Titre et vinyle")],["waveform",_t("Onde sonore")],["quick",_t("Raccourcis de lecture")],["playlist",_t("Importer une playlist")],["clipboard",_t("Coller un lien")],["suggest",_t("Suggestions du DJ")],["promo",_t("Vidéo de présentation")],["steps",_t("Les 3 étapes")],["feats",_t("Effets et outils")],["pins",_t("Épinglés")],["day",_t("Son du jour")],["resume",_t("Reprendre l'écoute")],["recent",_t("Récemment ajoutés")],["top",_t("Tes plus écoutés")],["goal",_t("Objectif de la semaine")],["stats",_t("Chiffres")],["comm",_t("De la communauté")],["trend",_t("Tendances")],["tip",_t("Astuce du jour")],["faq",_t("Questions fréquentes")]];
 const HOME_OFF=new Set(["feats","stats","tip","day"]);          // accueil simple : rangés par défaut, à rallumer dans Personnaliser → Accueil
-const hs=k=>S.ui.home?.[k]??!(HOME_OFF.has(k)||k==="faq"&&libT().length);   // questions fréquentes : sur l'accueil des nouveaux, puis dans les réglages
+const hs=k=>S.ui.home?.[k]??!(k==="steps"&&S.ui.layout!=="deck"||HOME_OFF.has(k)||k==="faq"&&libT().length);   // questions fréquentes : sur l'accueil des nouveaux, puis dans les réglages
 function setHome(k,v){ S.ui.home=Object.assign({},S.ui.home,{[k]:!!v}); save(); renderHome(); renderCustom(); pushUI(); }
 // ═══════════════════════════════════════════════════════════════════════════
 //  Page Personnalisation : onglets, réglages à gauche, aperçu en direct à droite
@@ -3070,7 +3298,13 @@ function pzPanel(tab){
     box(_t("Toucher et sons"),"",`${sw("navl",_t("Texte sous les icônes du menu"),_t("Sur téléphone"))}${sw("motion",_t("Animations et effets"))}${sw("haptic",_t("Vibrations au toucher"))}${sw("sfx",_t("Sons de l'interface"),_t("Petits clics et pops discrets"))}${u.sfx?rng("sfxv",_t("Volume des sons"),0,100," %","sfx('pop')"):""}`);
   if(tab==="lecteur") return box(_t("Pochettes"),"",`<h4>${_t("Taille")}</h4>${seg("size",[["s",_t("Petite")],["m",_t("Moyenne")],["l",_t("Grande")]])}<h4>${_t("Forme")}</h4>${seg("cover",[["square",_t("Carrée")],["round",_t("Ronde")],["vinyl",_t("Vinyle qui tourne")]])}`)+
     box(_t("Lecteur plein écran"),"",`<h4>${_t("Fond")}</h4>${seg("npbg",[["cover",_t("Pochette floue")],["accent",_t("Couleur")],["plain",_t("Uni")]])}${sw("viz",_t("Barres animées"),_t("Petit égaliseur qui bouge pendant l'écoute"))}`);
-  if(tab==="accueil") return box(_t("Page d'accueil"),_t("Choisis ce qui s'affiche sur l'accueil."),HOME_SECS.map(([k,l])=>sw("home_"+k,l,"",hs(k),`setHome("${k}",${!hs(k)})`)).join(""));
+  if(tab==="accueil") return box(_t("Disposition"),"",`<div class="home-modes">${[
+    ["focus",_t("Centrée")],["compact",_t("Compacte")],["deck",_t("Platine")]
+  ].map(([v,l])=>`<button type="button" class="mode-choice" aria-pressed="${u.layout===v}" onclick="setUI('layout','${v}')"><span class="mode-pic ${v}" aria-hidden="true"><i></i><b></b><em></em></span>${l}</button>`).join("")}</div>
+    ${u.layout==="deck"?"":`<h4>${_t("Titre de l’accueil")}</h4>${seg("headline",[["auto",_t("Auto")],["serif",_t("Éditorial")],["app",_t("Police du site")]])}`}
+    <h4>${_t("Largeur du site")}</h4>${seg("pageWidth",[["slim",_t("Étroite")],["normal",_t("Normale")],["wide",_t("Large")]])}
+    <h4>${_t("Espacement des listes")}</h4>${seg("density",[["tight",_t("Serré")],["normal",_t("Normal")],["airy",_t("Aéré")]])}`)+
+    box(_t("Page d'accueil"),_t("Choisis ce qui s'affiche sur l'accueil."),HOME_SECS.filter(([k])=>!(u.layout==="deck"&&["playlist","clipboard"].includes(k))&&!(u.layout!=="focus"&&k==="waveform")&&!(k==="suggest"&&!hs("dj"))&&!(k==="promo"&&LANG==="en")).map(([k,l])=>sw("home_"+k,l,"",hs(k),`setHome("${k}",${!hs(k)})`)).join(""));
   return box(_t("Accessibilité"),"",`${sw("_c",_t("Contraste élevé"),"",u.theme==="contraste",`accToggle("_c")`)}
       ${sw("_f",_t("Police très lisible"),"Atkinson Hyperlegible",u.font==="atkinson",`accToggle("_f")`)}
       ${sw("_m",_t("Réduire les animations"),"",!u.motion,`setUI("motion",${!u.motion})`)}
@@ -3244,6 +3478,18 @@ function pzProfil(K){
     <h4>${_t("Couleur du pseudo")}</h4><div class="pzc" style="margin-top:0"><button class="chip ${c.nc?"":"on"}" onclick="pickCos('nc','')">${_t("Normal")}</button>${col("nc",_t("Couleur du pseudo"),"#ffffff")}</div>`);
 }
 function pzPreview(){
+  if(PZ.tab==="accueil"){
+    const deck=S.ui.layout==="deck";
+    return `<div class="pzv-in"><div class="eyebrow">${_t("Aperçu en direct")}</div>
+      <div class="home-demo gcard" aria-hidden="true">
+        ${hs("hero")?`<div class="demo-disc"></div>`:""}
+        ${hs("hello")?`<small>${greet()[1]}${ME?", "+esc(ME.username):""}</small>`:""}
+        ${hs("hero")?`<strong class="home-title">${deck?_t("Tes sons,"):_t("On écoute quoi ?")}</strong>`:""}
+        <div class="demo-search">${_t("Titre, artiste ou lien")}<i>${I("next1",16)}</i></div>
+        ${hs("dj")?`<span>${I("wave",16)}${_t("Parler au DJ")}</span>`:""}
+        ${hs("recent")?`<div class="demo-row">${I("music",14)}${_t("Récemment ajoutés")}</div><div class="demo-row">${I("music",14)}${_t("<b>Ton son préféré</b>")}</div>`:""}
+      </div></div>`;
+  }
   const pu=ME?Object.assign({},ME,{cos:cosNow()}):{username:_t("toi"),color:(S.prof&&S.prof.color)||0,status:_t("en boucle"),bio:_t("Ton profil, à ton image.")};
   const tryOn=ME&&!premActive()&&Object.keys(PV).length;
   return `<div class="pzv-in"><div class="eyebrow">${_t("Aperçu en direct")}</div>
@@ -3862,6 +4108,18 @@ function searchKey(event){
   if(first){ event.preventDefault(); first.focus(); }
 }
 // Accueil : un lien est converti/ajouté, un texte lance la recherche de Ajouter.
+function homePlaylist(){
+  const text=$("#u1").value.trim();
+  const panel=$("#playlist-import"), field=$("#spurl");
+  if(text && catalogList(text)) field.value=text;
+  panel.open=true;
+  location.hash="ajouter";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(location.hash!=="#ajouter") return;
+    field.focus({preventScroll:true});
+    panel.scrollIntoView({block:"center",behavior:"instant"});
+  }));
+}
 function homeGo(btn){
   const value=$("#u1").value.trim();
   if(!value) return toast(_t("Colle un lien ou écris un titre"),{type:"err"});
@@ -4552,7 +4810,15 @@ function dlResume(){                                           // téléchargeme
   dlAll(left);
 }
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&BOOTED) dlResume(); });
-async function pasteIt(){ try{ $("#u2").value=await navigator.clipboard.readText(); if(linksIn($("#u2").value).length) toast(_t("Lien collé")); }catch(e){ toast(_t("Colle le lien à la main")); $("#u2").focus(); } }
+async function pasteIt(id="u2"){
+  const input=$("#"+id);
+  try{
+    const text=await navigator.clipboard.readText();
+    if(text.trim()) input.value=text;
+    if(linksIn(input.value).length) toast(_t("Lien collé"));
+  }catch(e){ toast(_t("Colle le lien à la main")); }
+  input.focus();
+}
 async function loadCovers(){ for(const t of S.tracks){ if(COVERS[t.id]||isProviderTrack(t)) continue; try{ const b=await dbop("get","cv:"+t.id); if(b) COVERS[t.id]=URL.createObjectURL(b); }catch(e){} } render(); }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -5863,11 +6129,18 @@ function heroDraw(){
   now.hidden=!t; sec.querySelector("h1").hidden=sec.querySelector(".lead").hidden=!hs("hero")||!!t;
   if(t){ const h=`<span class="eyebrow">${on?_t("En lecture"):_t("Reprendre")}</span><h2>${esc(t.title)}</h2><p class="a ell">${esc(t.author||"")}</p><button class="btn" type="button" onclick="deckTap()">${I(on?"pause":"play",18)}${on?_t("Pause"):_t("Écouter")}</button>`, f=now.contains(document.activeElement);
     if(now._h!==h){ now._h=h; now.innerHTML=h; if(f) now.querySelector(".btn").focus(); } }
+  $("#deck").setAttribute("aria-label",t?(on?_t("Pause"):_t("Écouter")):_t("Chercher un son"));
   const src=t&&cvSrc(t), lab=$("#dklab i"), bg=src?`url("${src.replace(/["\\\n]/g,encodeURIComponent)}")`:"";
   if(lab.dataset.bg!==bg){ lab.dataset.bg=bg; lab.style.backgroundImage=bg; }
   if(on) $("#deck").style.setProperty("--arm",(8+13*Math.min(1,au.currentTime/(au.duration||1e9))).toFixed(1)+"deg");
 }
-function deckTap(){ if(curT()) return togglePlay(); const t=heroT(); t?play([t.id],0):$("#u1").focus(); }
+// Le motif est purement décoratif et reste statique même pendant la lecture.
+for(const side of ["left","right"]){
+  const heights=[12,22,32,14,9,25,48,36,14,7,17,28,12,8,18,24,16,6,9,15,7,4,8,5,3,4,3,2];
+  const bars=heights.map((height,i)=>`<path opacity="${1-i/31}" d="M${3+i*5} ${30-height/2}v${height}"/>`).join("");
+  $("#deck").insertAdjacentHTML("beforeend",`<svg aria-hidden="true" class="vinyl-wings ${side}" viewBox="0 0 142 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">${bars}</svg>`);
+}
+function deckTap(){ if(!hs("resume")) return $("#u1").focus(); if(curT()) return togglePlay(); const t=heroT(); t?play([t.id],0):$("#u1").focus(); }
 function rail(content){
   if(!railFrame) railFrame=requestAnimationFrame(syncRails);
   return `<div class="rail">${content}<button class="step prev" aria-label="${_t("Précédent")}" disabled onclick="stepRail(this,-1)">${I("back",19)}</button><button class="step next" aria-label="${_t("Suivant")}" disabled onclick="stepRail(this,1)">${I("back",19)}</button></div>`;
@@ -5894,7 +6167,13 @@ function renderHome(){
   const [ico,g]=greet(), has=libT().length, st=streak();
   $("#hello").innerHTML=`<span>${ico}</span><span>${g}${ME?`, <b>${esc(ME.username)}</b>`:""}</span>${st>1?`<span>· ${_t("{0} jours d'affilée",st)}</span>`:""}`;
   const sec=$('section[data-v="accueil"]'); sec.classList.toggle("has",!!has);
-  const pv=$("#promo video"); if(!has&&LANG==="fr"&&!pv.getAttribute("poster")) pv.setAttribute("poster",pv.dataset.poster);   // aperçu seulement si la vidéo est montrée
+  $("#quick").hidden=!hs("quick");
+  $("#deck").classList.toggle("no-wave",!hs("waveform"));
+  $("#promo").hidden=!hs("promo");
+  $(".home-tools button:first-child").hidden=!hs("playlist");
+  $(".home-tools button:nth-child(2)").hidden=!hs("clipboard");
+  for(const el of $$("#djcard .home-short,#djcard .dj-try")) el.hidden=!hs("suggest");
+  const pv=$("#promo video"); if(!has&&hs("promo")&&LANG==="fr"&&!pv.getAttribute("poster")) pv.setAttribute("poster",pv.dataset.poster);   // aperçu seulement si la vidéo est montrée
   $("#hello").hidden=!hs("hello"); sec.querySelector(".faq").hidden=!hs("faq"); sec.classList.toggle("nohero",!hs("hero")); heroDraw(); sec.querySelector(".steps").hidden=!hs("steps"); $("#djcard").hidden=!hs("dj");
   const favN=S.tracks.filter(t=>t.fav).length;
   $("#quick").innerHTML=has?`<button class="chip" onclick="playAll(0)">${I("play",14)}${_t("Tout lire")}</button><button class="chip" onclick="playAll(1)">${I("shuffle",14)}${_t("Aléatoire")}</button>${favN?`<button class="chip" onclick="openPl='smart:fav';location.hash='playlists';render()">${I("heart",14)}${_t("Favoris <b>{0}</b>",favN)}</button>`:""}${hs("dj")?"":`<button class="chip" onclick="surprise()">${_t("Surprends-moi")}</button>`}`:"";
@@ -6921,7 +7200,7 @@ function voiceSearch(id){
   const r=VREC=new SPEECH(); r.lang=LOC; r.interimResults=true; r.maxAlternatives=1;
   document.querySelectorAll(".vmic").forEach(b=>b.classList.add("on")); toast(_t("Je t'écoute… dis un titre ou un artiste"));
   r.onresult=e=>{ const txt=[...e.results].map(x=>x[0].transcript).join(" ").trim(); inp.value=txt; inp.dispatchEvent(new Event("input",{bubbles:true}));
-    if(e.results[e.results.length-1].isFinal){ if(id==="fq") findGo(); if(id==="djq") djSend(); } };
+    if(e.results[e.results.length-1].isFinal){ if(id==="fq") findGo(); if(id==="u1"&&!inp.closest("section").hidden) homeGo(inp.nextElementSibling); if(id==="djq") djSend(); } };
   r.onerror=e=>{ if(e.error==="not-allowed") toast(_t("Autorise le micro pour chercher à la voix"),{type:"err"}); };
   r.onend=()=>{ VREC=null; document.querySelectorAll(".vmic").forEach(b=>b.classList.remove("on")); };
   try{ r.start(); }catch(e){ VREC=null; }
@@ -7359,7 +7638,7 @@ addEventListener("hashchange", route);
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();
-  $("#cos-css").href="/cosmetics.css?v=60";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
+  $("#cos-css").href="/cosmetics.css?v=61";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
   spotifyReturn();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
