@@ -92,6 +92,7 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
 STATIQUE = {
     "lang-en.js":           "text/javascript",
     "sw.js":                "text/javascript",
+    "interface.css":        "text/css",
     "theme-shop.css":       "text/css",
     "wave-cos.css":         "text/css",
     "cosmetics.css":        "text/css",

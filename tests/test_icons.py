@@ -71,7 +71,7 @@ def test_manifest_icons_exist_and_maskable_is_separate(make_client):
 
 def test_service_worker_does_not_swallow_icons():
     sw = open("sw.js").read()
-    assert "tk-v64" in sw
+    assert "tk-v65" in sw
 
 
 def test_profile_pins_are_transparent_and_distinct(make_client):

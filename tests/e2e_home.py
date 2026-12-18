@@ -62,3 +62,50 @@ def test_home_modes_fit_on_phone_and_desktop(mk):
     expect(page.locator("#djcard")).to_be_hidden()
     expect(page.locator("#u1")).to_be_visible()
     assert not c.logs
+
+
+def test_settings_on_touch_and_keyboard(mk):
+    c = mk(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page = c.open()
+    page.locator(".home-personal").tap()
+    switch = page.locator(".pz-peek")
+    switch.tap()
+    expect(page.locator("#pzv")).to_be_hidden()
+    page.locator("#pz-tab-theme").tap()
+    expect(switch).to_have_attribute("aria-expanded", "false")
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("#pz-tab-fond")).to_be_focused()
+    expect(page.locator("#pzp")).to_have_attribute("aria-labelledby", "pz-tab-fond")
+    switch.tap()
+    expect(page.locator("#pzv")).to_be_visible()
+    for w in (320, 390, 844, 1280):
+        page.set_viewport_size({"width": w, "height": 800})
+        assert c.ev("""[...document.querySelectorAll('#pztabs button,#pzsave,#pzcancel')].every(e=>{
+            const b=e.getBoundingClientRect();
+            return b.left>=0 && b.right<=innerWidth+1 && b.height>=40 && e.scrollWidth<=e.clientWidth+1
+        })""")
+    page.locator("#pzsave").click()
+    expect(page.locator("#u1")).to_be_visible()
+    assert not c.logs
+
+
+def test_player_actions_in_portrait_and_landscape(mk):
+    c = mk(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    c.seed([dict(tracks(1)[0], title="Concert du soir " * 7)])
+    page = c.open()
+    page.locator("#hnow .btn").tap()
+    page.wait_for_function("curT() && au.currentTime > 0")
+    c.ev("au.pause();openNP()")
+    expect(page.locator("#npc .np-monogram")).to_be_visible()
+    page.wait_for_function("document.querySelector('#np.on')?.getBoundingClientRect().top===0")
+    for w, h in ((320, 568), (390, 844), (568, 320), (844, 390), (1360, 915)):
+        page.set_viewport_size({"width": w, "height": h})
+        assert c.ev("""[...document.querySelectorAll('#np .np-x button,#np .np-ctl button')].every(e=>{
+            const b=e.getBoundingClientRect();
+            return b.left>=0 && b.right<=innerWidth+1 && b.bottom<=innerHeight+1 && b.height>=44 && b.width>=44
+        })"""), (w, h)
+    page.set_viewport_size({"width": 390, "height": 844})
+    c.ev("toast('Lecture')")
+    page.locator("#nprate").tap()
+    expect(page.locator("#gen .sheet")).to_be_visible()
+    assert not c.logs

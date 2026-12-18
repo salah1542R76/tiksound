@@ -1622,6 +1622,7 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
 }
 @media(max-width:480px){.home-modes{gap:6px}.mode-choice{font-size:12px;padding:4px 3px 7px}.mode-pic{height:72px}}
 </style>
+<link rel="stylesheet" href="/interface.css?v=65">
 </head>
 <body class="nopl">
 <div id="splash" aria-hidden="true"><div class="spl"><img src="/icon-192.png?v=60" width="54" height="54" alt=""><b>TIKWAVE</b></div></div>
@@ -1820,7 +1821,7 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
 <div id="np" hidden role="dialog" aria-modal="true" aria-label="Lecteur">
   <div class="np-bg" id="npbg"></div>
   <div class="np-in">
-    <div class="np-top" id="npdrag"><button class="icon-btn ring" onclick="closeNP()" aria-label="Fermer" data-i="down"></button><span class="eyebrow">En lecture</span><button class="icon-btn ring" onclick="toggleQ()" aria-label="File d'attente" data-i="queue"></button></div>
+    <div class="np-top" id="npdrag"><button class="icon-btn ring" onclick="closeNP()" aria-label="Fermer" data-i="down"></button><span class="eyebrow">En lecture</span><button class="icon-btn ring" id="npqueue" aria-controls="npq" aria-expanded="false" onclick="toggleQ()" aria-label="File d'attente" data-i="queue"></button></div>
     <div class="np-main">
       <div class="np-stage"><div class="np-disc" aria-hidden="true"></div><div class="np-cover" id="npc"></div></div>
       <div class="np-side">
@@ -1880,7 +1881,7 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=64"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=65"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -3162,7 +3163,7 @@ function applyUI(){
   const u=S.ui, h=document.documentElement, th=uiv("theme"), bg=uiv("bg"), skin=WINTER_THEMES[shopActive()];
   if(skin){ h.dataset.shopTheme=shopActive(); loadShopStyle(); } else delete h.dataset.shopTheme;
   shopBg(skin?shopActive():"");
-  h.dataset.layout=u.layout; h.dataset.width=u.pageWidth; h.dataset.density=u.density;
+  h.dataset.layout=u.layout; h.dataset.size=u.size; h.dataset.width=u.pageWidth; h.dataset.density=u.density;
   h.dataset.title=u.headline==="auto"?(uiv("font")==="sys"?"serif":"app"):u.headline;
   navIcons(skin?"":th); h.dataset.theme=th;
   if(!skin&&u.hourTheme){ const hr=new Date().getHours(), day=hr>=7&&hr<20; h.dataset.theme=day?"clair":(LIGHT.has(th)?"dark":th); }
@@ -3232,9 +3233,23 @@ function renderPerso(){
   const el=$("#perso"); if(!el) return;
   if(!PZ.tab||!PZT.some(t=>t[0]===PZ.tab)) PZ.tab=ME?"profil":"theme";
   el.innerHTML=`<div class="pz">
-    <div class="pz-head"><button class="icon-btn ring" onclick="pzBack()" aria-label="${_t("Retour")}">${I("back",18)}</button><div class="m"><h2>${_t("Personnalisation")}</h2><p class="a" id="pzsub"></p></div><div class="pzact"><button class="btn alt sm" id="pzcancel" onclick="pzCancel()">${_t("Annuler les changements")}</button><button class="btn sm" id="pzsave" onclick="pzSave()">${_t("Enregistrer")}</button></div></div>
-    <div class="pz-tabs" role="tablist" id="pztabs"></div>
-    <div class="pz-grid"><div class="pz-main" id="pzp"></div><aside class="pz-prev" id="pzv" aria-label="${_t("Aperçu en direct")}"></aside></div></div>`;
+    <div class="pz-head"><button class="icon-btn ring" onclick="pzBack()" aria-label="${_t("Retour")}">${I("back",18)}</button><div class="m"><h2>${_t("Personnalisation")}</h2><p class="a" id="pzsub"></p></div></div>
+    <div class="pzact"><button class="btn alt sm" id="pzcancel" onclick="pzCancel()" aria-label="${_t("Annuler les changements")}">${_t("Annuler")}</button><button class="btn sm" id="pzsave" onclick="pzSave()">${I("check",16)}${_t("Enregistrer")}</button></div>
+    <div class="pz-grid">
+      <div class="pz-tabs" role="tablist" aria-label="${_t("Personnalisation")}" id="pztabs"></div>
+      <div class="pz-main" id="pzp" role="tabpanel"></div>
+      <aside class="pz-prev" aria-label="${_t("Aperçu en direct")}">
+        <button class="pz-peek" aria-expanded="true" aria-controls="pzv" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">${_t("Aperçu en direct")}${I("down",16)}</button>
+        <div id="pzv"></div>
+      </aside>
+    </div></div>`;
+  $("#pztabs").addEventListener("keydown",event=>{
+    const tabs=PZT.map(t=>t[0]), current=tabs.indexOf(PZ.tab);
+    const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key];
+    if(!step&&event.key!=="Home"&&event.key!=="End") return;
+    event.preventDefault();
+    pzTab(tabs[event.key==="Home"?0:event.key==="End"?tabs.length-1:(current+step+tabs.length)%tabs.length]);
+  });
   pzRefresh();
 }
 function pzRefresh(){
@@ -3243,22 +3258,23 @@ function pzRefresh(){
   // Garder le champ et sa sélection intacts jusqu’à l’enregistrement au changement de focus.
   if(PZ.tab==="profil"&&document.activeElement?.matches("#pzp #bio,#pzp #stt")) return;
   $("#pzsub").textContent=`${_t("Tout s'applique en direct")} · ${ME&&syncOn()?_t("synchronisé avec ton compte"):_t("gardé sur cet appareil")}`;
-  $("#pztabs").innerHTML=PZT.map(([k,l,ic])=>`<button role="tab" data-tab="${k}" aria-selected="${k===PZ.tab}" class="${k===PZ.tab?"on":""}" onclick="pzTab('${k}')">${I(ic,16)}<span>${l}</span></button>`).join("");
+  $("#pztabs").innerHTML=PZT.map(([k,l,ic])=>`<button role="tab" id="pz-tab-${k}" aria-controls="pzp" tabindex="${k===PZ.tab?0:-1}" data-tab="${k}" aria-selected="${k===PZ.tab}" class="${k===PZ.tab?"on":""}" onclick="pzTab('${k}')">${I(ic,16)}<span>${l}</span></button>`).join("");
   $(".pz").dataset.t=PZ.tab;
+  $("#pzp").setAttribute("aria-labelledby","pz-tab-"+PZ.tab);
   $("#pzcancel").hidden=PZ.tab==="profil";   // le profil est enregistré sur le serveur à chaque changement : rien à annuler ici
   stillBase();
   FXSTATIC=1; try{ $("#pzp").innerHTML=pzPanel(PZ.tab); }finally{ FXSTATIC=0; }      // tuiles : image figée partagée, pas une copie animée chacune
   $("#pzv").innerHTML=pzPreview();
   $$("#pzp input[type=range]").forEach(paintRange);
 }
-function pzTab(k){ PZ.tab=k; pzRefresh(); const t=$(`#pztabs [data-tab="${k}"]`); if(t&&t.scrollIntoView) t.scrollIntoView({block:"nearest",inline:"center"}); const p=$(".pz-grid"); if(p&&p.getBoundingClientRect().top<0) scrollTo({top:scrollY+p.getBoundingClientRect().top-140}); }
+function pzTab(k){ PZ.tab=k; pzRefresh(); const t=$(`#pztabs [data-tab="${k}"]`); t?.focus({preventScroll:true}); const p=$(".pz-grid"); if(p&&p.getBoundingClientRect().top<0) scrollTo({top:scrollY+p.getBoundingClientRect().top-140}); }
 
 // Petites briques réutilisées par tous les onglets
 function pzKit(){
   const u=S.ui, P_=isPrem();
   const star=(k,v)=>premUI(k,v)&&!P_?`<span class="lk" title="Wave">${I("star",11)}</span>`:"";
   const k={u,P_,star}, al=s=>esc(String(s).replace(/<[^>]*>/g,""));   // nom lu par les lecteurs d'écran (sans balises)
-  k.seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${uiv(key)===v?"on":""}" onclick='setUI("${key}","${v}")'>${l}${star(key,v)}</button>`).join("")}</div>`;
+  k.seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button aria-pressed="${uiv(key)===v}" class="${uiv(key)===v?"on":""}" onclick='setUI("${key}","${v}")'>${l}${star(key,v)}</button>`).join("")}</div>`;
   k.sw=(key,lbl,sub,val,fn)=>{ const on=val!=null?val:!!u[key]; return `<div class="cz-row"><span>${lbl}${star(key,true)}${sub?`<br><small class="a">${sub}</small>`:""}</span><button class="sw2 ${on?"on":""}" role="switch" aria-checked="${on}" aria-label="${al(lbl)}" onclick='${fn||`setUI("${key}",${!on})`}'><i></i></button></div>`; };
   k.rng=(key,lbl,min,max,unit,chg)=>`<h4>${lbl} <em>${esc(u[key])}${unit}</em></h4><input type="range" data-k="${key}" aria-label="${al(lbl)}" ${chg?`onchange="${chg}"`:""} min="${min}" max="${max}" value="${esc(u[key])}" oninput="setUI('${key}',+this.value,1);this.previousElementSibling.querySelector('em').textContent=this.value+'${unit}'">`;
   k.tile=(key,v,inner,lbl)=>{ const on=uiv(key)===v||(u[key]===v&&P_); return `<button class="pzt ${on?"on":""}" data-v="${v}" onclick='setUI("${key}","${v}")' aria-pressed="${on}">${star(key,v)}${inner}<span>${lbl}</span></button>`; };
@@ -5643,9 +5659,10 @@ function renderNP(){
   const t=curT(); if(!t) return; const src=cvSrc(t);
   showPlayerAvailability($("#np"),t);
   const nb=S.ui.npbg||"cover"; $("#npbg").style.backgroundImage=nb==="plain"?"none":(src&&nb==="cover")?`url("${src.replace(/"/g,"%22")}")`:`radial-gradient(circle at 30% 20%,var(--g1,var(--ac)),transparent 65%)`;
-  tintEl($("#np"),t,src); $("#npc").innerHTML=`<span>${esc(initial(t))}</span>${src?`<img src="${esc(src)}" alt="">`:""}`;
+  tintEl($("#np"),t,src); $("#npc").innerHTML=`<span class="np-monogram" aria-hidden="true">${esc(initial(t))}</span>${src?`<img src="${esc(src)}" alt="">`:""}`;
   $(".np-stage").style.setProperty("--npimg",src?`url("${src.replace(/"/g,"%22")}")`:"none");
   $("#npt").textContent=t.title; $("#npa").textContent=t.author||_t("Son TikTok");
+  $("#npf").setAttribute("aria-pressed",String(!!t.fav)); $("#npsh").setAttribute("aria-pressed",String(!!S.player.shuffle));
   $("#npf").classList.toggle("on",!!t.fav); $("#plf").classList.toggle("on",!!t.fav);
   $("#npsh").classList.toggle("on",S.player.shuffle);
   const rp=$("#nprp"); rp.classList.toggle("on",S.player.repeat!=="off"); rp.innerHTML=I("repeat",22)+(S.player.repeat==="one"?"<em>1</em>":"");
@@ -5684,7 +5701,7 @@ swipeCover.addEventListener("pointerup",finishCoverSwipe);
 swipeCover.addEventListener("pointercancel",finishCoverSwipe);
 swipeCover.addEventListener("lostpointercapture",event=>{ if(event.target===swipeCover) finishCoverSwipe(event); });
 
-function toggleQ(){ const e=$("#npq"); e.hidden=!e.hidden; if(!e.hidden){ renderQueue(); setTimeout(()=>e.scrollIntoView({behavior:"smooth",block:"start"}),50); } }
+function toggleQ(){ const e=$("#npq"); e.hidden=!e.hidden; $("#npqueue").setAttribute("aria-expanded",String(!e.hidden)); if(!e.hidden){ renderQueue(); setTimeout(()=>e.scrollIntoView({behavior:"smooth",block:"start"}),50); } }
 function renderQueue(){
   LISTS.queue=q.slice();
   $("#npql").innerHTML=q.length?q.map((id,i)=>{ const t=S.tracks.find(x=>x.id===id); if(!t) return ""; const c=i===qi;
@@ -7638,7 +7655,7 @@ addEventListener("hashchange", route);
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();
-  $("#cos-css").href="/cosmetics.css?v=64";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
+  $("#cos-css").href="/cosmetics.css?v=65";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
   spotifyReturn();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
