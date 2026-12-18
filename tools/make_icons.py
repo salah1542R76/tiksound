@@ -1,54 +1,77 @@
-"""Logo TikWave (3 barres de son qui deviennent une vague) : génère favicon.svg, favicon.ico, les PNG et l'icône maskable.
+"""Exporte les icônes de TikWave à partir du master tools/tikwave-vinyle.png.
 
-Lancer depuis la racine du projet : .venv/Scripts/python.exe tools/make_icons.py
-Rendu des PNG par Chromium (Playwright) ; CHROME_BIN peut pointer vers un Chrome installé.
+Lancer python tools/make_icons.py avec Playwright et Chromium (ou CHROME_BIN).
 """
-import base64, io, os, pathlib
-from PIL import Image
+import base64
+import os
+from pathlib import Path
+import struct
+
 from playwright.sync_api import sync_playwright
 
-BG, LIGHT, DARK = "#0a0a0b", "#ececf0", "#7a7c87"
+
+ROOT = Path(__file__).resolve().parents[1]
+# Chromium produit les vignettes dans les tailles natives de chaque plateforme.
+EXPORT = """async src => {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  if (img.width !== img.height || img.width < 512) throw Error("Source carrée de 512 px minimum");
+  function png(size, format="round") {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    if (format === "round") {
+      ctx.roundRect(0, 0, size, size, size * .22);
+      ctx.clip();
+    }
+    // Android peut rogner les bords. Réserver au motif le cercle central de 80 %.
+    const inset = format === "maskable" ? Math.round(size * .12) : 0;
+    const side = size - 2*inset;
+    if (inset) {
+      // Prolonger la couleur du fond jusqu'aux bords sans doubler le motif.
+      const last = img.width - 1;
+      for (const [s,x] of [[0,0],[last,size-inset]]) {
+        ctx.drawImage(img,s,0,1,img.height,x,inset,inset,side);
+        ctx.drawImage(img,0,s,img.width,1,inset,x,side,inset);
+        for (const [t,y] of [[0,0],[last,size-inset]])
+          ctx.drawImage(img,s,t,1,1,x,y,inset,inset);
+      }
+    }
+    ctx.drawImage(img,inset,inset,side,side);
+    return canvas.toDataURL("image/png").split(",")[1];
+  }
+  return {16:png(16), 32:png(32), 48:png(48), 128:png(128), 192:png(192), 512:png(512),
+          apple:png(180,"square"), maskable:png(512,"maskable")};
+}"""
 
 
-def mark(scale=1.0):
-    """Le dessin seul, centré sur 512×512 ; scale < 1 pour la zone sûre des icônes maskable."""
-    st = f'stroke="{LIGHT}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" fill="none"'
-    bars = "".join(f'<rect x="{x - 15}" y="{y}" width="30" height="{352 - y}" rx="15" fill="{c}"/>'
-                   for x, y, c in ((112, 300, DARK), (160, 262, LIGHT), (208, 222, DARK)))
-    wave = (f'<path d="M256 337 C256 240 296 162 360 162 C404 162 428 194 428 228 '
-            f'C428 256 408 274 384 274 C364 274 350 260 350 242" {st}/>')
-    # le dessin va de x 97 à 444 et de y 146 à 367 : on le recentre puis on l'agrandit un peu
-    return f'<g transform="translate(256 256) scale({1.18 * scale}) translate(-270 -256)">{bars}{wave}</g>'
-
-
-def svg(rounded=True, scale=1.0):
-    rx = ' rx="112"' if rounded else ""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
-            f'<rect width="512" height="512"{rx} fill="{BG}"/>{mark(scale)}</svg>')
-
-
-def render(page, s, n):
-    page.set_viewport_size({"width": n, "height": n})
-    page.set_content(f'<html><body style="margin:0;background:transparent">'
-                     f'<img src="data:image/svg+xml;base64,{base64.b64encode(s.encode()).decode()}" width="{n}" height="{n}" style="display:block"></body></html>')
-    page.wait_for_load_state("load")
-    return Image.open(io.BytesIO(page.screenshot(omit_background=True))).convert("RGBA")
+def pack_ico(images):
+    # Le répertoire ICO indique la taille et la position de chaque PNG.
+    entries = []
+    offset = 6 + 16 * len(images)
+    for n, data in images.items():
+        entries.append(struct.pack("<BBBBHHII", n, n, 0, 0, 1, 32, len(data), offset))
+        offset += len(data)
+    return struct.pack("<HHH", 0, 1, len(images)) + b"".join(entries) + b"".join(images.values())
 
 
 def main():
-    root = pathlib.Path(__file__).resolve().parent.parent
-    (root / "favicon.svg").write_text(svg(), encoding="utf-8")
+    source = (ROOT / "tools/tikwave-vinyle.png").read_bytes()
     with sync_playwright() as pw:
-        b = pw.chromium.launch(executable_path=os.environ.get("CHROME_BIN") or None)
-        p = b.new_page()
-        for name, n in (("favicon-16.png", 16), ("favicon-32.png", 32), ("icon-192.png", 192), ("icon-512.png", 512)):
-            render(p, svg(), n).save(root / name, optimize=True)
-        render(p, svg(rounded=False), 180).convert("RGB").save(root / "apple-touch-icon.png", optimize=True)   # iOS veut une image opaque, il arrondit lui-même
-        render(p, svg(rounded=False, scale=0.78), 512).convert("RGB").save(root / "icon-maskable-512.png", optimize=True)  # dessin dans la zone sûre (cercle de 80 %)
-        ico = [render(p, svg(), n) for n in (16, 32, 48)]
-        ico[2].save(root / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)], append_images=ico[:2])
-        b.close()
-    print("icônes écrites dans", root)
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROME_BIN") or None)
+        exports = browser.new_page().evaluate(EXPORT, "data:image/png;base64," + base64.b64encode(source).decode())
+        browser.close()
+
+    for name, key in {"favicon-16": 16, "favicon-32": 32, "icon-192": 192, "icon-512": 512,
+                      "apple-touch-icon": "apple", "icon-maskable-512": "maskable"}.items():
+        (ROOT / (name + ".png")).write_bytes(base64.b64decode(exports[str(key)]))
+    (ROOT / "favicon.ico").write_bytes(pack_ico({n: base64.b64decode(exports[str(n)]) for n in (16, 32, 48)}))
+    (ROOT / "favicon.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">'
+        f'<image width="128" height="128" href="data:image/png;base64,{exports["128"]}"/></svg>\n',
+        encoding="utf-8")
 
 
 if __name__ == "__main__":

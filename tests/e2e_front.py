@@ -1033,7 +1033,7 @@ def test_app_opens_offline_after_a_single_visit(live, browser):
     ctx, page = _sw_ctx(browser, live)
     v = re.search(r"lang-en\.js\?v=(\d+)", open(os.path.join(HERE, "..", "index.html"), encoding="utf-8").read()).group(1)
     page.wait_for_function(f"caches.match('/lang-en.js?v={v}').then(Boolean)")
-    for u in ["/", "/manifest.webmanifest", "/icon-192.png"]:
+    for u in ["/", "/manifest.webmanifest", "/icon-192.png?v=60"]:
         assert page.evaluate(f"caches.match('{u}').then(Boolean)"), u
     ctx.set_offline(True)
     page.reload()

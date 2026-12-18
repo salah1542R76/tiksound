@@ -52,9 +52,9 @@ def test_apple_touch_icon_is_opaque(make_client):
 def test_head_declares_icons_for_every_browser(make_client):
     h = make_client().get("/").get_data(as_text=True)
     head = h.split("</head>")[0]
-    for frag in ('rel="icon" href="/favicon.ico"', 'rel="shortcut icon"', 'type="image/svg+xml" href="/favicon.svg"',
-                 'sizes="32x32" href="/favicon-32.png"', 'sizes="16x16" href="/favicon-16.png"',
-                 'rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"', "msapplication-TileImage"):
+    for frag in ('rel="icon" href="/favicon.ico?v=60"', 'rel="shortcut icon"', 'type="image/svg+xml" href="/favicon.svg?v=60"',
+                 'sizes="32x32" href="/favicon-32.png?v=60"', 'sizes="16x16" href="/favicon-16.png?v=60"',
+                 'rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=60"', "msapplication-TileImage"):
         assert frag in head, frag
 
 
@@ -62,7 +62,7 @@ def test_manifest_icons_exist_and_maskable_is_separate(make_client):
     c = make_client()
     m = json.loads(c.get("/manifest.webmanifest").data)
     purposes = {i["src"]: i["purpose"] for i in m["icons"]}
-    assert purposes["/icon-maskable-512.png"] == "maskable"
+    assert purposes["/icon-maskable-512.png?v=60"] == "maskable"
     assert all("any" in p.split() or p == "maskable" for p in purposes.values())
     assert not any(set(p.split()) == {"any", "maskable"} for p in purposes.values())
     for i in m["icons"]:
@@ -71,7 +71,7 @@ def test_manifest_icons_exist_and_maskable_is_separate(make_client):
 
 def test_service_worker_does_not_swallow_icons():
     sw = open("sw.js").read()
-    assert "tk-v59" in sw
+    assert "tk-v60" in sw
 
 
 def test_profile_pins_are_transparent_and_distinct(make_client):
