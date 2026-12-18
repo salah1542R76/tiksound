@@ -1,6 +1,6 @@
-const C = "tk-v66";
+const C = "tk-v67";
 // Coquille de l'appli gardée dès l'installation : elle s'ouvre hors ligne après une seule visite. interface.css, lang-en.js et cosmetics.css suivent le N de tk-vN (même ?v=N que index.html).
-const SHELL = ["/", "/manifest.webmanifest", "/interface.css?v=" + C.slice(4), "/lang-en.js?v=" + C.slice(4), "/cosmetics.css?v=" + C.slice(4), "/favicon.svg?v=66", "/favicon.ico?v=66", "/icon-192.png?v=66", "/icon-512.png?v=66", "/apple-touch-icon.png?v=66", "/badges/wave-t0@64.webp?v=66"];
+const SHELL = ["/", "/manifest.webmanifest", "/interface.css?v=" + C.slice(4), "/lang-en.js?v=" + C.slice(4), "/cosmetics.css?v=" + C.slice(4), "/favicon.svg?v=66", "/favicon.ico?v=66", "/icon-192.png?v=66", "/icon-512.png?v=66", "/apple-touch-icon.png?v=66", "/badges/wave-t0@64.webp?v=67"];
 // La page "/" est obligatoire : sans elle l'installation échoue et l'ancienne version (avec sa copie) reste en place. Le reste est facultatif.
 const isPage = res => res.ok && res.headers.get("X-Tiksound") && (res.headers.get("Content-Type") || "").startsWith("text/html");
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u =>

@@ -80,8 +80,15 @@ def test_wave_pin_visibility_survives_reload(mk, live, monkeypatch):
     pin = "#profil-content .pname .wvb"
     page.wait_for_selector(pin)
     c.ev("openCustom('profil')")
+    page.wait_for_function("XMAS.loaded")
     toggle = page.locator(".bshow:has(.ub-wave)")
+    # Capture the actual tap target, even if pack assets finish loading before the tap.
+    page.evaluate("""document.addEventListener('click', event => {
+        const button = event.target.closest('[data-pin="wave"]');
+        if (button) window.updatedInPlace = button.isConnected && button.ariaChecked === "false";
+    })""")
     toggle.tap()
+    assert page.evaluate("window.updatedInPlace")
     page.wait_for_function("ME.cos?.hb?.includes('wave') && COSP===null")
     assert page.locator("#pzv .pname .wvb").count() == 0
     page.reload()
@@ -91,6 +98,7 @@ def test_wave_pin_visibility_survives_reload(mk, live, monkeypatch):
     assert page.locator(pin).count() == 0
     assert page.locator("#premb.on .wvi img").count() == 1
     c.ev("openCustom('profil')")
+    page.wait_for_function("XMAS.loaded")
     toggle.tap()
     page.wait_for_selector("#pzv .pname .wvb")
     page.wait_for_function("COSP===null")
@@ -99,5 +107,23 @@ def test_wave_pin_visibility_survives_reload(mk, live, monkeypatch):
     page.wait_for_selector(pin)
     page.locator("#premb").tap()
     page.locator(".wave-levels summary").tap()
-    page.wait_for_function("[...document.querySelectorAll('.wave-levels img')].filter(i=>i.naturalWidth===128).length===6")
+    page.wait_for_function("[...document.querySelectorAll('.wave-options img')].filter(i=>i.naturalWidth===128).length===6")
+    current = page.locator(".wave-options [aria-current]")
+    current_label = current.get_attribute("aria-label")
+    original = page.locator(pin).get_attribute("src")
+    sample = page.locator(".wave-sample")
+    page.emulate_media(reduced_motion="no-preference")
+    for tier in range(6):
+        option = page.locator(".wave-options button").nth(tier)
+        option.tap()
+        assert option.get_attribute("aria-pressed") == "true"
+        assert sample.locator("img").get_attribute("src") == f"/badges/wave-t{tier}.webp?v=67"
+    assert sample.evaluate("el=>getComputedStyle(el).animationName") == "tw-turn"
+    assert current.get_attribute("aria-label") == current_label
+    assert page.locator(pin).get_attribute("src") == original
+    page.emulate_media(reduced_motion="reduce")
+    assert sample.evaluate("el=>getComputedStyle(el).animationName") == "none"
+    for width in (320, 375, 390, 844):
+        page.set_viewport_size({"width": width, "height": 780})
+        assert page.locator(".wave-levels").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     assert not c.logs, c.logs

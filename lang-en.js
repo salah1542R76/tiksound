@@ -1,6 +1,13 @@
 // Traductions anglaises de l'appli. À gauche : la phrase française exacte (la clé), à droite : l'anglais.
 // {0}, {1}… sont remplacés par des valeurs ; une traduction peut les déplacer ou en laisser de côté.
 window.TK_EN={
+  "Mandarine":"Tangerine",
+  "Framboise":"Raspberry",
+  "Azur":"Azure",
+  "Émeraude":"Emerald",
+  "Améthyste":"Amethyst",
+  "Ton badge actuel":"Your current badge",
+  "Aperçu du badge":"Badge preview",
   "Évolution du badge Wave":"Wave badge progression",
   "Début":"Start",
   "Le DJ TikWave est là":"Meet the TikWave DJ",

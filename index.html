@@ -1622,7 +1622,7 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
 }
 @media(max-width:480px){.home-modes{gap:6px}.mode-choice{font-size:12px;padding:4px 3px 7px}.mode-pic{height:72px}}
 </style>
-<link rel="stylesheet" href="/interface.css?v=66">
+<link rel="stylesheet" href="/interface.css?v=67">
 </head>
 <body class="nopl">
 <div id="splash" aria-hidden="true"><div class="spl"><img src="/icon-192.png?v=66" width="54" height="54" alt=""><b>TIKWAVE</b></div></div>
@@ -1881,7 +1881,7 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=66"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=67"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -2401,7 +2401,7 @@ function xmShopBody(){
 
 // ── Wave (l'abonnement) : logo, page, crédits du mois ; cadeaux entre utilisateurs (envoi, boîte animée, historique)
 const waveTier=u=>Math.max(0,Math.min(5,u?.wave_tier|0));
-const waveSrc=(tier,small=true)=>`/badges/wave-t${tier}${small?"@64":""}.webp?v=66`;
+const waveSrc=(tier,small=true)=>`/badges/wave-t${tier}${small?"@64":""}.webp?v=67`;
 const waveMark=(s=16,tier=0)=>`<img class="wvm" src="${waveSrc(tier,s<=32)}" width="${s}" height="${s}" alt="" aria-hidden="true">`;
 const monthsTxt=n=>n===1?_t("1 mois"):_t("{0} mois",n);
 function fmtMoney(cents,cur){ try{ return new Intl.NumberFormat(LOC,{style:"currency",currency:String(cur||"eur").toUpperCase()}).format(cents/100); }catch(e){ return (cents/100).toFixed(2)+" "+cur; } }
@@ -3373,9 +3373,9 @@ const BTIER={ecoute:[_t("Mélomane : 10 h d'écoute"),_t("Mélomane : 50 h d'éc
 const badgeTitle=(u,k)=>{ const t=((u&&u.tiers)||{})[k]; return t&&BTIER[k]?BTIER[k][t-1]:BADGES[k]; };
 function badgeIcon(u,k,mode=""){
   const t=BTIER[k]?Math.max(1,Math.min(3,u?.tiers?.[k]|0)):0;
-  const file=k==="wave"?"wave-t"+waveTier(u):k+(t?"-t"+t:"");
+  const src=k==="wave"?waveSrc(waveTier(u),false):`/badges/${k}${t?"-t"+t:""}.webp?v=66`;
   const title=mode==="profile"?esc(badgeTitle(u,k)):"";
-  return `<span class="ub ub-${k}${t?" t"+t:""}${mode==="reward"?" big":""}"${title?' title="'+title+'"':""}><img alt="${title}" src="/badges/${file}.webp?v=66" width="22" height="22" draggable="false"></span>`;
+  return `<span class="ub ub-${k}${t?" t"+t:""}${mode==="reward"?" big":""}"${title?' title="'+title+'"':""}><img alt="${title}" src="${src}" width="22" height="22" draggable="false"></span>`;
 }
 function badgeOf(u){
   const off=(cosOf(u).hb||"").split(",");
@@ -3402,7 +3402,7 @@ function editBadges(c){
       return badgesSorting?`<div class="bchip"><span class="bshow">${text}</span>
        <button class="bmv" ${i?"":"disabled"} onclick="moveBadge('${k}',-1)" aria-label="${_t("Avancer le badge")}">${I("back",16)}</button>
        <button class="bmv" ${i<badges.length-1?"":"disabled"} onclick="moveBadge('${k}',1)" aria-label="${_t("Reculer le badge")}">${I("back",16)}</button></div>`:
-       `<div class="bchip"><button class="bshow" role="switch" aria-checked="${shown}" onclick="toggleBadge('${k}')">${text}<i>${I("check",13)}</i></button></div>`;
+       `<div class="bchip"><button class="bshow" role="switch" aria-checked="${shown}" data-pin="${k}" onclick="toggleBadge('${k}',this)">${text}<i>${I("check",13)}</i></button></div>`;
     }).join("")}</div>`;
 }
 function moveBadge(k,d){                     // ordre des badges choisi par la personne (gratuit)
@@ -3411,17 +3411,25 @@ function moveBadge(k,d){                     // ordre des badges choisi par la p
   [b[i],b[j]]=[b[j],b[i]]; ME.badges=b;
   setCos("bo",b.join(","));
 }
-function toggleBadge(k){
+function toggleBadge(k,button){
   const off=new Set((cosOf(ME).hb||"").split(",").filter(Boolean));
   off.has(k)?off.delete(k):off.add(k);
-  setCos("hb",[...off].join(","));
+  setCos("hb",[...off].join(","),button);
 }
-function setCos(k,v){
+function setCos(k,v,badgeButton){
   if(!ME) return openAuth("login");
   if(v&&k!=="hb"&&k!=="bo"&&!(isXm(k,v)?xmOwn(k,v):premActive())) return isXm(k,v)?(location.hash="boutique"):premLock(_t("Les cosmétiques font partie de Wave"));
   delete PV[k];
   const cos=Object.assign({},ME.cos||{}); if(v) cos[k]=v; else delete cos[k];
-  ME.cos=cos; cosChanged(); cosSave();
+  ME.cos=cos;
+  // Garder les contrôles et les images du panneau en place, ainsi que le focus.
+  if(k==="hb" && badgeButton && pzOn() && $("#pzv")){
+    const shown=!(v||"").split(",").includes(badgeButton.dataset.pin);
+    badgeButton.setAttribute("aria-checked",String(shown));
+    badgeButton.classList.toggle("pin-changed",shown);
+    $("#pzv").innerHTML=pzPreview();
+  } else cosChanged();
+  cosSave();
 }
 function pickCos(k,v){                       // sans Wave : on essaie dans l'aperçu
   if(!ME) return openAuth("login");
@@ -3898,11 +3906,23 @@ function partnerCheck(){                    // annoncé une fois, puis toujours 
   try{ if(localStorage.getItem(key)===c) return; localStorage.setItem(key,c); }catch(e){ return; }
   setTimeout(()=>{ reward(I("gift",46),_t("Partenariat RL Drop"),_t("Ton code de 5 € de caisse t'attend sur la page Wave.")); setTimeout(openPremium,1600); },1200);
 }
+const waveColors=[_t("Mandarine"),_t("Framboise"),_t("Azur"),_t("Ambre"),_t("Émeraude"),_t("Améthyste")];
+function wavePreview(i){
+  const current=premActive()&&waveTier(ME)===i;
+  return `<span class="wave-sample" style="--pin:url('${waveSrc(i,false)}')">${waveMark(96,i)}</span>
+    <div><small>${current?_t("Ton badge actuel"):_t("Aperçu du badge")}</small><strong>${waveColors[i]}</strong></div>`;
+}
+function previewWave(button,i){
+  const panel=button.closest(".wave-levels");
+  panel.querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",String(el===button)));
+  panel.querySelector(".wave-preview").innerHTML=wavePreview(i);
+}
 function premHTML(p){
   const price=fmtPrice(p), head=`<div class="wv-hero">${waveMark(72,waveTier(ME))}<div><b class="wv-name">Wave</b><span>${_t("L'abonnement de TIKWAVE")}</span></div>${price?`<em class="wv-price prem-price">${esc(price)}</em>`:""}</div>`;
   const levels=[_t("Début"),monthsTxt(1),monthsTxt(2),monthsTxt(4),monthsTxt(6),monthsTxt(12)];
   const ribbon=`<details class="wave-levels"><summary>${_t("Évolution du badge Wave")}${I("down",16)}</summary>
-    <div>${levels.map((text,i)=>`<div${premActive()&&waveTier(ME)===i?' aria-current="true"':""}>${waveMark(42,i)}<span>${text}</span></div>`).join("")}</div></details>`;
+    <div class="wave-preview" aria-live="polite" aria-atomic="true">${wavePreview(waveTier(ME))}</div>
+    <div class="wave-options">${levels.map((text,i)=>`<button type="button" aria-label="${text} · ${waveColors[i]}" aria-pressed="${waveTier(ME)===i}"${premActive()&&waveTier(ME)===i?' aria-current="true"':""} onclick="previewWave(this,${i})">${waveMark(42,i)}<span>${text}</span></button>`).join("")}</div></details>`;
   const perks=ribbon+`<ul class="wv-perks perks">${WAVE_PERKS().map(([t,d],i)=>`<li>${I(["gem","star","palette","spark","check","music"][i],18)}<div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul>`;
   const gift=ME&&PAYWALL?`<button class="btn alt" style="width:100%;margin-top:10px" onclick="openGift('wave')">${I("gift",16)}${_t("Offrir Wave à un ami")}</button>`:"";
   if(!ME) return `${head}${perks}<button class="btn" style="width:100%" onclick="closeSh('gen');openAuth('register')">${_t("Créer un compte pour continuer")}</button>
@@ -7658,7 +7678,7 @@ addEventListener("hashchange", route);
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();
-  $("#cos-css").href="/cosmetics.css?v=66";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
+  $("#cos-css").href="/cosmetics.css?v=67";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
   spotifyReturn();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
