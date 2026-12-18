@@ -1477,15 +1477,20 @@ html:not([data-layout=deck]) #hnow .btn{order:4;margin-top:12px}
 html:not([data-layout=deck]) #hnow h2{font-size:clamp(32px,3.6vw,48px);margin:0;padding:0 0 .11em;letter-spacing:-.035em;text-wrap:balance}
 html:not([data-layout=deck]) #hnow .a{font-size:14px}
 html:not([data-layout=deck]) #hnow .btn{padding:7px 17px;border-radius:100px;font-size:14px;min-height:36px;background:var(--card);border:1px solid var(--br2);color:var(--tx)}
-html:not([data-layout=deck]) .record-intro .deck{order:0;position:relative;isolation:isolate;aspect-ratio:1;width:90px;max-width:28%;border-radius:50%;filter:none;background:repeating-radial-gradient(circle,#fff1 0 .45px,transparent .8px 2px),conic-gradient(from 25deg,#111113,#38383b 8%,#131315 17%,#070709 31%,#55555b 42%,#121214 48%,#070709 62%,#242429 69%,#08080b 75%,#606066 87%,#09090a 95%,#111113);box-shadow:inset 0 0 0 1px #ffffff42,inset 0 0 0 3px #101011,0 6px 16px #0004}
-html:not([data-layout=deck]) .dk-arm{display:none}
-html:not([data-layout=deck]) .dk-lab{width:39%;left:50%;top:50%;transform:translate(-50%,-50%)}
-html:not([data-layout=deck]) .dk-lab i{background-color:var(--signal);background-size:cover;background-position:center}
-html:not([data-layout=deck]) .dk-lab::after{background:#161617;box-shadow:0 0 0 1px #ffffff48}
-html:not([data-layout=deck]) .vinyl-wings{display:block;position:absolute;top:50%;width:145%;height:68%;pointer-events:none;color:var(--signal)}
+.listening{display:none}
+html:not([data-layout=deck]) .record-intro .deck{order:0;position:relative;isolation:isolate;aspect-ratio:1;width:90px;max-width:28%;border-radius:50%;filter:none;background:none}
+html:not([data-layout=deck]) .listening{display:block;width:100%;height:100%}
+html:not([data-layout=deck]) .dk-arm,html:not([data-layout=deck]) .dk-lab::after{display:none}
+html:not([data-layout=deck]) .dk-lab{width:63%;left:50%;top:56.25%;transform:translate(-50%,-50%)}
+html:not([data-layout=deck]) .dk-lab i{background:none center/cover;box-shadow:none}
+html:not([data-layout=deck]) .vinyl-wings{display:block;position:absolute;top:56%;width:61%;height:42%;pointer-events:none;color:var(--signal)}
 #deck.no-wave .vinyl-wings{display:none}
-.vinyl-wings.left{right:113%;transform:translateY(-50%) scaleX(-1)}
-.vinyl-wings.right{left:113%;transform:translateY(-50%)}
+.vinyl-wings.left{right:110%;transform:translateY(-50%) scaleX(-1)}
+.vinyl-wings.right{left:110%;transform:translateY(-50%)}
+html[data-motion=on]:not([data-layout=deck]) .listening{transition:transform .23s ease}
+@media(hover:hover){
+ html[data-motion=on]:not([data-layout=deck]) .deck:not(.has-cover):hover .listening{transform:rotate(-8deg)}
+}
 html[data-layout=focus] #hello[hidden]~:is(h1,#hnow){margin-top:20px}
 html:not([data-layout=deck]) .nohero #hello{margin-bottom:20px}
 html:not([data-layout=deck]) .record-copy .paste{
@@ -1583,7 +1588,7 @@ html[data-layout=deck] .record-copy .paste button svg{display:none}
 .mode-choice[aria-pressed=true]{border-color:var(--signal);box-shadow:0 0 0 1px var(--signal)}
 .mode-pic{display:block;position:relative;background:var(--bg);border-radius:calc(var(--r)*.55);height:76px;margin-bottom:8px}
 .mode-pic>*{display:block;position:absolute;border-radius:4px}
-.mode-pic i{width:18px;height:18px;left:calc(50% - 9px);top:12px;border-radius:100%;background:radial-gradient(var(--signal) 24%,#151514 26%);border:1px solid #fff3}
+.mode-pic i{width:18px;height:18px;left:calc(50% - 9px);top:12px;border-radius:100%;background:var(--signal);border:0}
 .mode-pic b{top:36px;left:28%;width:44%;height:4px;background:var(--tx)}
 .mode-pic em{top:47px;left:15%;width:70%;height:16px;background:var(--cardS);border:1px solid var(--br2)}
 .mode-pic.compact i{right:10%;left:auto}
@@ -1595,7 +1600,7 @@ html[data-layout=deck] .record-copy .paste button svg{display:none}
 .home-demo{padding:30px 18px;text-align:center;overflow-wrap:anywhere}
 .home-demo .home-title{display:block;font-size:26px;letter-spacing:-.03em}
 .home-demo small{display:block;color:var(--mut);margin-bottom:4px}
-.demo-disc{margin:0 auto 13px;width:48px;height:48px;border-radius:50%;background:radial-gradient(var(--signal) 24%,transparent 25%),conic-gradient(#101010,#555,#111,#161616,#54545a,#101010);box-shadow:0 0 0 1px #fff3}
+.demo-disc{margin:0 auto 13px;width:48px;height:48px}
 .demo-search,.home-demo>span,.demo-row{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
 .demo-search{padding:15px 10px 15px 14px;margin:18px 0 12px;border-radius:var(--r);border:1px solid var(--br2);background:var(--cardS);justify-content:space-between}
 .demo-search i{background:var(--signal);color:var(--signal-ink);padding:5px;border-radius:50%;display:grid}
@@ -1675,7 +1680,18 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
       <button type="button" class="vmic" onclick="voiceSearch('u1')" aria-label="Recherche vocale" title="Recherche vocale" data-i="mic" data-s="18" hidden></button>
     </div>
   </div>
-  </div><button class="deck" id="deck" type="button" onclick="deckTap()" aria-label="Lecture / Pause"><span class="dk-lab" id="dklab"><i></i></span><span class="dk-arm"><i><b></b></i></span></button></div>
+  </div><button class="deck" id="deck" type="button" onclick="deckTap()" aria-label="Lecture / Pause"><svg class="listening" aria-hidden="true" viewBox="0 0 96 96" fill="none">
+    <path d="M11 56V46a37 37 0 0 1 74 0v10" stroke="var(--tx)" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="48" cy="54" r="34" fill="var(--signal)"/>
+    <g fill="var(--tx)">
+      <rect x="4" y="46" width="14" height="27" rx="7" transform="rotate(-9 11 59)"/>
+      <rect x="78" y="46" width="14" height="27" rx="7" transform="rotate(9 85 59)"/>
+    </g>
+    <g class="tune-face" stroke="var(--signal-ink)" stroke-linecap="round">
+      <path d="M36 48v5m24-5v5" stroke-width="5.6"/>
+      <path d="M38 63q10 10 20 0" stroke-width="4"/>
+    </g>
+  </svg><span class="dk-lab" id="dklab"><i></i></span><span class="dk-arm"><i><b></b></i></span></button></div>
   <div class="quick" id="quick"></div>
   <div class="dj-card gcard" id="djcard">
     <span class="dj-face" aria-hidden="true"><i></i><i></i></span>
@@ -1880,7 +1896,7 @@ html[data-layout=deck] .demo-disc{float:right;width:35%;height:72px;background:u
 
 <div id="toasts" role="status" aria-live="polite"></div>
 
-<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=61"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
+<script>if(LANG==="en")document.write('<script src="/lang-en.js?v=62"><\/script>')   /* les textes anglais, seulement pour qui en a besoin */</script>
 <script>
 // ═══ Français / English : la phrase française est la clé ; les traductions sont dans lang-en.js ═══
 // Nouveau texte : passe-le dans la fonction _t (cases {0}, {1} pour les valeurs), puis ajoute la traduction dans lang-en.js.
@@ -3207,7 +3223,7 @@ function applyServerUI(d){
 }
 function toggleSyncUI(){ S.ui.syncUI=!syncOn(); save(); if(S.ui.syncUI&&ME){ S.uiVer=null; applyServerUI(ME); toast(_t("Apparence synchronisée avec ton compte"),{type:"ok"}); } renderCustom(); }
 function setUI(k,v,noRe){ if(premUI(k,v)&&!isPrem()){ premLock(); return; } if((k==="cur"||k==="trail")&&isXm(k,v)&&!xmOwn(k,v)){ location.hash="boutique"; return; } S.ui[k]=v; if(k==="tbg") S.ui.theme="perso"; save(); if(k==="sfx"&&v) sfx("on"); applyUI(); if(!noRe) renderCustom(); if(["size","view"].includes(k)) render(); if(UI_SYNC.includes(k)) pushUI(); }
-const HOME_SECS=[["hello",_t("Salutation")],["dj",_t("DJ TikWave")],["hero",_t("Titre et vinyle")],["waveform",_t("Onde sonore")],["quick",_t("Raccourcis de lecture")],["playlist",_t("Importer une playlist")],["clipboard",_t("Coller un lien")],["suggest",_t("Suggestions du DJ")],["promo",_t("Vidéo de présentation")],["steps",_t("Les 3 étapes")],["feats",_t("Effets et outils")],["pins",_t("Épinglés")],["day",_t("Son du jour")],["resume",_t("Reprendre l'écoute")],["recent",_t("Récemment ajoutés")],["top",_t("Tes plus écoutés")],["goal",_t("Objectif de la semaine")],["stats",_t("Chiffres")],["comm",_t("De la communauté")],["trend",_t("Tendances")],["tip",_t("Astuce du jour")],["faq",_t("Questions fréquentes")]];
+const HOME_SECS=[["hello",_t("Salutation")],["dj",_t("DJ TikWave")],["hero",_t("Titre et illustration")],["waveform",_t("Onde sonore")],["quick",_t("Raccourcis de lecture")],["playlist",_t("Importer une playlist")],["clipboard",_t("Coller un lien")],["suggest",_t("Suggestions du DJ")],["promo",_t("Vidéo de présentation")],["steps",_t("Les 3 étapes")],["feats",_t("Effets et outils")],["pins",_t("Épinglés")],["day",_t("Son du jour")],["resume",_t("Reprendre l'écoute")],["recent",_t("Récemment ajoutés")],["top",_t("Tes plus écoutés")],["goal",_t("Objectif de la semaine")],["stats",_t("Chiffres")],["comm",_t("De la communauté")],["trend",_t("Tendances")],["tip",_t("Astuce du jour")],["faq",_t("Questions fréquentes")]];
 const HOME_OFF=new Set(["feats","stats","tip","day"]);          // accueil simple : rangés par défaut, à rallumer dans Personnaliser → Accueil
 const hs=k=>S.ui.home?.[k]??!(k==="steps"&&S.ui.layout!=="deck"||HOME_OFF.has(k)||k==="faq"&&libT().length);   // questions fréquentes : sur l'accueil des nouveaux, puis dans les réglages
 function setHome(k,v){ S.ui.home=Object.assign({},S.ui.home,{[k]:!!v}); save(); renderHome(); renderCustom(); pushUI(); }
@@ -3482,7 +3498,7 @@ function pzPreview(){
     const deck=S.ui.layout==="deck";
     return `<div class="pzv-in"><div class="eyebrow">${_t("Aperçu en direct")}</div>
       <div class="home-demo gcard" aria-hidden="true">
-        ${hs("hero")?`<div class="demo-disc"></div>`:""}
+        ${hs("hero")?`<div class="demo-disc">${$("#deck .listening").outerHTML}</div>`:""}
         ${hs("hello")?`<small>${greet()[1]}${ME?", "+esc(ME.username):""}</small>`:""}
         ${hs("hero")?`<strong class="home-title">${deck?_t("Tes sons,"):_t("On écoute quoi ?")}</strong>`:""}
         <div class="demo-search">${_t("Titre, artiste ou lien")}<i>${I("next1",16)}</i></div>
@@ -6131,14 +6147,14 @@ function heroDraw(){
     if(now._h!==h){ now._h=h; now.innerHTML=h; if(f) now.querySelector(".btn").focus(); } }
   $("#deck").setAttribute("aria-label",t?(on?_t("Pause"):_t("Écouter")):_t("Chercher un son"));
   const src=t&&cvSrc(t), lab=$("#dklab i"), bg=src?`url("${src.replace(/["\\\n]/g,encodeURIComponent)}")`:"";
-  if(lab.dataset.bg!==bg){ lab.dataset.bg=bg; lab.style.backgroundImage=bg; }
+  if(lab.dataset.bg!==bg){ $("#deck").classList.toggle("has-cover",!!src); lab.dataset.bg=bg; lab.style.backgroundImage=bg; }
   if(on) $("#deck").style.setProperty("--arm",(8+13*Math.min(1,au.currentTime/(au.duration||1e9))).toFixed(1)+"deg");
 }
 // Le motif est purement décoratif et reste statique même pendant la lecture.
 for(const side of ["left","right"]){
-  const heights=[12,22,32,14,9,25,48,36,14,7,17,28,12,8,18,24,16,6,9,15,7,4,8,5,3,4,3,2];
-  const bars=heights.map((height,i)=>`<path opacity="${1-i/31}" d="M${3+i*5} ${30-height/2}v${height}"/>`).join("");
-  $("#deck").insertAdjacentHTML("beforeend",`<svg aria-hidden="true" class="vinyl-wings ${side}" viewBox="0 0 142 60" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">${bars}</svg>`);
+  const heights=[10,24,14,7,3];
+  const bars=heights.map((height,i)=>`<path opacity="${1-i*.17}" d="M${3+i*10} ${16-height/2}v${height}"/>`).join("");
+  $("#deck").insertAdjacentHTML("beforeend",`<svg aria-hidden="true" class="vinyl-wings ${side}" viewBox="0 0 46 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">${bars}</svg>`);
 }
 function deckTap(){ if(!hs("resume")) return $("#u1").focus(); if(curT()) return togglePlay(); const t=heroT(); t?play([t.id],0):$("#u1").focus(); }
 function rail(content){
@@ -7638,7 +7654,7 @@ addEventListener("hashchange", route);
   render();
   if(ME){ syncAllPublic(); syncLibrary().finally(restorePublic); }
   BOOTED=true; updatePremUI();
-  $("#cos-css").href="/cosmetics.css?v=61";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
+  $("#cos-css").href="/cosmetics.css?v=62";       // dessins des cosmétiques : après le premier affichage, sinon ils prennent la place de la page sur une connexion lente
   spotifyReturn();
   dlResume();
   if(PREM_) handlePremiumReturn(PREM_);
